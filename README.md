@@ -1,0 +1,66 @@
+# Sunset Riders — decompilation
+
+A reconstruction of Konami's 1991 arcade game *Sunset Riders* (a 68000 main board with a Z80 sound board) into
+platform-agnostic C, not an emulator, following the method of
+[segasonic-decomp](https://github.com/cheviman/segasonic-decomp) and the sister projects on Konami's boards (TMNT,
+The Simpsons): the game's programs decompiled one function at a time into readable C, and checked frame by frame
+against MAME in state, picture and sound.
+
+**This repository contains no game data.** As with [n64decomp/sm64](https://github.com/n64decomp/sm64), you bring
+your own ROM set (MAME's `ssriders`, 4 Players ver EAC) into `rom/`; the tools verify it and read it from there.
+
+## The board
+
+Konami GX064, in MAME's `konami/tmnt2.cpp` (`ssriders_state`):
+
+| Part | Chip | Shared with |
+|---|---|---|
+| Main CPU | 68000 at 16 MHz | TMNT (the 68000 frontend, its static analysis and the reference) |
+| Tile layers | K052109 | TMNT, The Simpsons |
+| Sprites | K053245 / K053244 | — |
+| Priorities | K053251 | The Simpsons |
+| Sound | Z80, YM2151, K053260 | The Simpsons |
+| Settings | ER5911 EEPROM | The Simpsons |
+| Protection | 053990 (collision and sprite priorities) | TMNT2 |
+
+## Status
+
+As of 22-11-2026:
+
+- [x] ROM set verification by CRC32 and SHA-1 of every file (`tools/verify_rom.py`)
+- [x] A first static analysis of the 68000 program, without traces: 705 functions (`tools/disassemble.py`)
+- [x] The board model in C (`runtime/src/machine.c`): memory map, inputs, the EEPROM, the 053990 protection, the
+      K052109's interrupt; checked against values worked out from MAME's driver
+- [x] The reference, `kref`: the original program on MAME's 68000 core against the board model. It boots through
+      its ROM, RAM and EEPROM checks and runs its frames on the VBLANK interrupt
+- [ ] The video reference (K053245, K053251) and the sound board (Z80, K053260): until then the reference answers
+      the boot's sound check as a passed self test, a stand-in that goes away with the sound board
+- [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
+
+## Building
+
+Windows, Visual Studio 2026 (Build Tools) and CMake (the one in `C:\Program Files\CMake`, not MSYS's):
+
+```
+git submodule update --init
+cmake -S . -B build/msvc -G "Visual Studio 18 2026" -A x64
+cmake --build build/msvc --config Release --target kref
+build/bin/kref --timing cycles --frames 3600 --rom rom --hashes build/reference/hashes.txt
+```
+
+The Python tools need Python 3.10 or later: `py tools/verify_rom.py`, `py tools/disassemble.py`.
+
+## Layout
+
+- `runtime/` — the board as the program sees it (`include/ssriders/`, `src/machine.c`), the control scripts and
+  the ROM set's reader (the development tools are the only ones that open the ROM)
+- `tools/` — this game's profile and ROM set (`game_profile.py`, `ssriders_rom.py`) and the shims that run the
+  shared core's tools
+- `tools/core/` — [arcade-decomp](https://github.com/cheviman/arcade-decomp), the core shared with the other
+  games (a git submodule): the decompiler, the 68000 and Z80 frontends, and the reference on MAME's cores
+
+## License
+
+The code of this repository is BSD-3-Clause (`LICENSE`). The behavior of the board model follows MAME
+(BSD-3-Clause; its terms are in `tools/core/konami/reference/mame/LICENSE`). *Sunset Riders* is © Konami; none of
+its data is here.

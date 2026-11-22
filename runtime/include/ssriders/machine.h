@@ -1,0 +1,208 @@
+﻿/**
+ *    Name:        machine.h
+ *    Description: the Sunset Riders board (Konami GX064) as the 68000 program sees it: memory map, inputs,
+ *                 interrupts, the video chips' memories and registers
+ *    Version:     0.1.0
+ *    Created:     22-11-2026
+ *    Modified:    22-11-2026
+ *    Author:      Sebastian Toyos
+ *
+ *    license:BSD-3-Clause
+ *    Behavior follows MAME: konami/tmnt2.cpp, konami/k052109.cpp, konami/k053245.cpp, konami/k053251.cpp and
+ *    konami/k053260.cpp. MAME's terms are in tools/core/konami/reference/mame/LICENSE.
+ *
+ *    The 68000 side is reached through ssriders_read16 / ssriders_write16: a big-endian 16-bit bus with 24
+ *    address lines, every access a word at an even address with MAME's mem_mask (0xFF00 for the even byte,
+ *    0x00FF for the odd one, 0xFFFF for both). What no device answers reads 0xFFFF and counts in
+ *    ssriders_board.unmapped, and a write there is ignored.
+ *
+ *    Time: the caller advances ssriders_board.cycles as the CPU runs and calls the frame's events itself
+ *    (tools/core/konami/reference/kref, to follow the real CPU's pace).
+ *
+ *    The work RAM is kept the other way round: the byte at its last address (107FFF) first. A big-endian value
+ *    of any width at any address is then a little-endian value of the host's at ssriders_work_ram_at(), which
+ *    the decompiled program reads and writes as plain C variables (game/support.h); the bus and the state hash
+ *    see the bytes at their addresses.
+ */
+#ifndef SSRIDERS_MACHINE_H
+#define SSRIDERS_MACHINE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define SSRIDERS_CPU_CLOCK        16000000u    /* 32 MHz / 2: the 68000 */
+#define SSRIDERS_VIDEO_CLOCK      24000000u    /* the K052109, the K053245 and the K053251 */
+#define SSRIDERS_LINE_CYCLES      1024u        /* 384 pixels at 6 MHz: 64 us, 1024 cycles of the 68000 */
+#define SSRIDERS_LINES            264
+#define SSRIDERS_VBLANK_START     240           /* the visible lines are 16-239 */
+#define SSRIDERS_VBLANK_END       16
+#define SSRIDERS_FRAME_CYCLES     (SSRIDERS_LINE_CYCLES * SSRIDERS_LINES)
+
+#define SSRIDERS_PROGRAM_SIZE     0xC0000       /* 000000-0BFFFF */
+#define SSRIDERS_WORK_RAM         0x104000u     /* 104000-107FFF */
+#define SSRIDERS_WORK_RAM_SIZE    0x4000
+#define SSRIDERS_PALETTE_SIZE     0x1000        /* 140000-140FFF: 2048 colors, xBGR 555 */
+#define SSRIDERS_TILE_RAM_SIZE    0x6000        /* the K052109's */
+#define SSRIDERS_SPRITE_RAM_SIZE  0x2000        /* 180000-183FFF: 8192 words */
+#define SSRIDERS_K053245_RAM_SIZE 0x400         /* the K053245's own copy: 1024 words */
+#define SSRIDERS_PROTECTION_RAM_SIZE 0x80       /* 1C0500-1C057F */
+
+/* The sound board: a Z80 at 8 MHz, a YM2151 and a K053260 on 3.579545 MHz */
+#define SSRIDERS_SOUND_CPU_CLOCK  8000000u
+#define SSRIDERS_SOUND_CLOCK      3579545u
+#define SSRIDERS_SOUND_RAM_SIZE   0x800         /* the Z80's RAM, F000-F7FF */
+
+/* The sound board's chips as the Z80 reaches them (ssriders_z80_read / ssriders_z80_write) */
+enum
+{
+	SSRIDERS_CHIP_K053260,
+	SSRIDERS_CHIP_YM2151
+};
+
+/* The inputs, as MAME's ports have them: every bit active low */
+enum
+{
+	SSRIDERS_LEFT = 0x01, SSRIDERS_RIGHT = 0x02, SSRIDERS_UP = 0x04, SSRIDERS_DOWN = 0x08,
+	SSRIDERS_BUTTON1 = 0x10, SSRIDERS_BUTTON2 = 0x20, SSRIDERS_START = 0x80
+};
+enum
+{
+	SSRIDERS_COIN1 = 0x01, SSRIDERS_COIN2 = 0x02,
+	SSRIDERS_SERVICE1 = 0x10, SSRIDERS_SERVICE2 = 0x20
+};
+/* 1C0102, the low byte: the EEPROM's lines, NVBLANK and the test switch */
+enum
+{
+	SSRIDERS_EEPROM_DO = 0x01, SSRIDERS_EEPROM_READY = 0x02,
+	SSRIDERS_NVBLANK = 0x08, SSRIDERS_TEST_SWITCH = 0x80
+};
+
+/* The ER5911's serial interface (MAME's eeprom_serial_er5911_device, as Simpsons' model has it) */
+#define SSRIDERS_EEPROM_SIZE      0x80
+#define SSRIDERS_EEPROM_WRITE_CYCLES 28000u    /* a cell's write, 1.75 ms (as Simpsons' model: 5250 cycles at 3 MHz) */
+typedef struct
+{
+	uint8_t data[SSRIDERS_EEPROM_SIZE];
+	uint8_t state;                 /* in reset, waiting for the start bit, the command, reading, writing, done */
+	bool cs, clk, di;
+	bool locked;
+	uint8_t command;
+	uint32_t bits;                 /* bits clocked in the present state */
+	uint32_t command_address;      /* the start bit's 2 command bits and 9 address bits */
+	uint32_t address;
+	uint32_t shift;                /* the shift register: the data read (from bit 31) or written */
+	uint64_t cs_rose_at;           /* the cycle CS last went up (a clock at the same cycle is ignored) */
+	uint64_t busy_until;           /* the cycle a write completes */
+} ssriders_eeprom;
+
+typedef struct
+{
+	uint8_t work_ram[SSRIDERS_WORK_RAM_SIZE];    /* the other way round: ssriders_work_ram_at */
+	uint8_t palette[SSRIDERS_PALETTE_SIZE];
+
+	/* K052109: three tile layers (codes, colors), their scroll and its registers, all in one RAM */
+	uint8_t tile_ram[SSRIDERS_TILE_RAM_SIZE];
+	uint8_t char_rom_bank[4];      /* 1D80, 1F00 */
+	uint8_t char_rom_bank_2[4];    /* 3D80 */
+	uint8_t rom_subbank;           /* 1E00 */
+	uint8_t rmrd;                  /* RMRD (1C0300 bit 3): the tile RAM's window reads the tile ROM */
+	uint8_t k052109_irq_control;   /* the last byte written to the K052109's offset 1D00: its bit 2 raises IRQ4 */
+
+	/* K053245 / K053244: the sprite list, the copy the chip draws and its registers */
+	uint16_t sprite_ram[SSRIDERS_SPRITE_RAM_SIZE];
+	uint16_t k053245_ram[SSRIDERS_K053245_RAM_SIZE];
+	uint8_t k053244[16];           /* 5A0000-5A001F: the sprite ROM readback is left for the video stage */
+	uint8_t sprite_bank;           /* 1C0200 bit 5, as the sprite ROM's bank (0 or 4) */
+	uint8_t dim_c;                 /* 1C0200 bits 3-4 */
+
+	uint8_t k053251[16];           /* 5C0700-5C071F */
+	uint8_t dim_v;                 /* 1C0300 bits 4-6 */
+
+	ssriders_eeprom eeprom;        /* 1C0200 bits 0-2 (DI, CS, CLK), 1C0102 bits 0-1 (DO, READY) */
+
+	uint8_t protection_ram[SSRIDERS_PROTECTION_RAM_SIZE];   /* 1C0500-1C057F */
+	uint32_t protection_unknown;   /* the 053990 commands it does not know */
+
+	uint8_t sound_to_z80[2];       /* the K053260's main side: a write of 5C0600 or 5C0602, what the Z80 reads */
+	uint8_t sound_from_z80[2];     /* a read of 5C0600 or 5C0602: what the Z80 wrote */
+	uint32_t sound_irqs;           /* the Z80's IRQs: a write of 5C0604 */
+
+	/* the sound board */
+	uint8_t sound_ram[SSRIDERS_SOUND_RAM_SIZE];
+	/* What the sound board's model (the reference's) does: brings the sound board up to the 68000's present
+	   before the 68000 changes what the Z80 sees; raises the Z80's IRQ (held until the Z80 takes it); reads
+	   and writes the sound chips. Unset, the sound board stands still */
+	void (*sound_sync)(void);
+	void (*sound_irq)(void);
+	uint8_t (*sound_chip_read)(int chip, int offset);
+	void (*sound_chip_write)(int chip, int offset, uint8_t data);
+	/* Where the program's data is: unset, the ROM set's image (game/data.h's game_program, for the reference,
+	   which runs the original code); the game sets the assets' pieces (assets_data_at), and a read where
+	   they have nothing (the program's code: the game has none to read) goes to program_outside */
+	const uint8_t *(*program_at)(uint32_t address);
+	void (*program_outside)(uint32_t address);
+	/* A development aid: called with every write the 68000 makes on the bus (runtime/src/game_program.c's watch) */
+	void (*write_watch)(uint32_t address, uint16_t data, uint16_t mem_mask);
+	uint8_t coin_counters[2];      /* 1C0300 bits 0-1 */
+	uint32_t watchdog_resets;      /* the reads and writes of 1C0400 */
+	uint32_t unmapped;             /* the reads of what no device answers */
+
+	/* the inputs, active low */
+	uint8_t coins;                 /* 1C0100 */
+	uint8_t players[4];            /* 1C0000, 1C0002, 1C0004, 1C0006 */
+	uint8_t test_switch;           /* 1C0102 bit 7, active low (idle 1) */
+
+	bool irq4;                     /* the 68000's IRQ4, from VBLANK, until the program acknowledges it */
+	uint64_t cycles;               /* the 68000's, since reset */
+	uint64_t now;                  /* the present within the CPU's run, set before each access by whoever runs
+	                                  it (kref); behind cycles (unset) it is cycles. The EEPROM's timing needs it */
+	uint64_t frame;                /* VBLANKs since reset */
+} ssriders_machine;
+
+extern ssriders_machine ssriders_board;
+
+/* The host's place of the 'size' bytes of work RAM from 'address' (a big-endian value there is a little-endian
+   one at this place) */
+static inline void *ssriders_work_ram_at(uint32_t address, uint32_t size)
+{
+	return &ssriders_board.work_ram[SSRIDERS_WORK_RAM_SIZE - size -
+		((address - SSRIDERS_WORK_RAM) & (SSRIDERS_WORK_RAM_SIZE - 1u))];
+}
+
+/* The work RAM's byte at 'address' */
+static inline uint8_t *ssriders_work_ram_byte(uint32_t address)
+{
+	return (uint8_t *)ssriders_work_ram_at(address, 1u);
+}
+
+/* The board after its reset, the inputs idle and the test switch off (its ROMs are game/data.h's regions) */
+void ssriders_reset(void);
+
+uint16_t ssriders_read16(uint32_t address, uint16_t mem_mask);
+void ssriders_write16(uint32_t address, uint16_t data, uint16_t mem_mask);
+
+/* The interrupt level the 68000 sees: 4 while the K052109's line is asserted, else 0 */
+int ssriders_irq_level(void);
+
+/* The screen's VBLANK begins (line 240): IRQ4 if the K052109's register 1D00 enables it */
+void ssriders_vblank_start(void);
+
+/* A hash of the state the program keeps: work RAM (leaving out the registers the 68000 itself saves and the
+   stacks, whose addresses are not known yet), palette, the K052109's RAM, sprite_ram, k053245_ram, the
+   K053244's and the K053251's registers, protection_ram and the EEPROM's cells */
+uint64_t ssriders_state_hash(void);
+
+/* The Z80's memory map: its program, its RAM (F000-F7FF), the K053260 and the YM2151. What no device answers
+   reads 0 */
+uint8_t ssriders_z80_read(uint16_t address);
+void ssriders_z80_write(uint16_t address, uint8_t data);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
