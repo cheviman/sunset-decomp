@@ -1,0 +1,69 @@
+# Sunset Riders (MAME set 'ssriders', 4 Players ver EAC) - 68000 program symbols
+#
+# Addresses and names only: no game data lives in this file.
+# Format:  ADDRESS  KIND  NAME  [LAYOUT]   [# comment]
+#   KIND: func = function entry, code = code label, data = data label
+# Addresses are the 68000's, 000000-0BFFFF (the program has no mirrors).
+#
+# LAYOUT, for data tables that hold code addresses the analysis cannot see the code load
+# (tools/core/m68000/analysis.py reads record=, code= and count=):
+#   record=N        the table is an array of N-byte records
+#   count=N         ... of N records
+#   code=A          every record holds a 32-bit code address at offset A
+# Sizes, offsets and counts are decimal.
+#
+# The analysis starts at the exception vectors and finds the code without traces, following what the address
+# registers hold into the tables of handlers; the lines here are what it cannot work out, each with how it was found
+# (kref --jumps: where a jump through a register went).
+
+# ======== tables of records with a code address ========
+
+# an object's handlers by the signed byte at its +20 (012E86 "lea $14f98.l, A6", 012E8C-012E92 the byte at ($20,A0),
+# "ext.w", times four, 012EA4 "jsr (A6)"; kref --jumps: 012EA4 -> 020930, 0414E8, 023580, 025910, ...): 114 handlers
+# for -114 to -1 from 014DD0 (after the rts at 014DCE), entry 0 zero (no handler), 67 for 1 to 67 up to 0150A4, and
+# zeros from 0150A8
+014DD0  data  object_handlers_below  record=4 count=114 code=0
+014F9C  data  object_handlers  record=4 count=67 code=0
+
+# 19 records of 24 bytes from 05A950, picked by the protection's answer at 1C0800 times 24 (05A584 "lea $5a938.l, A6",
+# 05A58A "mulu.w #$18, D7": record 0 would be the code at 05A938), each with a handler at +20 that 05A636 calls (kref
+# --jumps: 05A636 -> 05A6BE, 05A6F2, ...); record 20 on is other data
+05A950  data  protection_records  record=24 count=19 code=20
+
+# 020A12 "lea $20a26.l, A6", 020A18 "movea.l (A6,D7.w), A6", 020A1C "jmp (A6)": kref --jumps: 020A1C -> 020A2E, 020AA2, 020AA4
+020A22  data  state_handlers_020a1c  record=4 count=3 code=0
+
+# 023580 "lea $2359c.l, A6", 023586 "movea.l (A6,D7.w), A6": eight handlers by signed
+# D7.w, four below the base (kref --jumps: 02358A -> 023754, 023856, 023874, 023876, 023926, 023942)
+02358C  data  state_handlers_02358a  record=4 count=8 code=0
+
+# handlers by state, indexed by D7.w at 023620 "lea $2363c.l, A6", 023626 "movea.l (A6,D7.w), A6", 02362A "jmp (A6)":
+# kref --jumps: 02362A -> 02377E, 023856, 023874, 023876, 023926, 023942
+02362C  data  state_handlers_023620  record=4 count=8 code=0
+
+# handlers by signed D7.w for the jump at 023656 (02364C "lea $23668.l, A6", 023652 "movea.l (A6,D7.w), A6"): eight,
+# four below the base (kref --jumps: 023656 -> 023792, ...)
+023658  data  state_handlers_023656  record=4 count=8 code=0
+
+# handlers by signed D7.w for the jump at 0236AE (0236A4 "lea $236c0.l, A6", 0236AA "movea.l (A6,D7.w), A6"):
+# eight entries, four below the base (kref --jumps: 0236AE -> 0237CE, 023844, 023874, 023876)
+0236B0  data  state_handlers_0236ae  record=4 count=8 code=0
+
+# state handlers by D7.w (0244F6 "lea $2450a.l, A6", 0244FC "movea.l (A6,D7.w), A6", 024500 "jmp (A6)"),
+# kref --jumps: 024500 -> 024512, 02456C, 02456E, 024594
+024502  data  state_handlers_024500  record=4 count=4 code=0
+
+# the loop at 024984 "movea.l (A6,D7.w), A6" indexes a table of three handlers (kref --jumps: 024988 -> 02499A, 0249BC, 0249BE)
+02498E  data  handlers_024988  record=4 count=3 code=0
+
+# table jump at 0249F8 (0249EE "lea $24a06.l, A6", 0249F4 "movea.l (A6,D7.w), A6"): five handlers, three before the base
+# (kref --jumps: 0249F8 -> 024A4E, 024AE6, 024AE8, 024B12, 024B62)
+0249FA  data  handlers_0249f8  record=4 count=5 code=0
+
+# state_handlers_02591a: 025910 "lea $25924.l, A6", 025916 "movea.l (A6,D7.w), A6", 02591A "jmp (A6)"
+# kref --jumps: 02591A -> 025994, 025A3E, 025A40
+02591C  data  state_handlers_02591a  record=4 count=4 code=0
+
+# handlers by D7.w for the jump at 025982 (025978 "lea $2598c.l, A6", 02597E "movea.l (A6,D7.w), A6"):
+# kref --jumps: 025982 -> 0259E2, 025A3E, 025A40
+025984  data  state_handlers_025982  record=4 count=4 code=0
