@@ -23,9 +23,12 @@ if(MSVC)
 	add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
-# The board as the program sees it and the control scripts. The video and the sound board come later
+# The board as the program sees it, its sound chips and the control scripts. The video comes later
 add_library(ssriders_runtime STATIC
 	runtime/src/machine.c
+	runtime/src/sound.c
+	runtime/src/k053260.c
+	runtime/src/ym2151.c
 	runtime/src/script.c
 	runtime/src/game_data.c
 	runtime/src/inflate.c
@@ -39,9 +42,10 @@ target_include_directories(ssriders_rom_set PRIVATE runtime/src)
 
 find_package(Python3 COMPONENTS Interpreter)
 
-# The reference tools: the original program on MAME's cores (tools/core/konami/reference). This board's video
-# (K053245, K053251) and sound (K053260) are not in kvideo and ksound yet, and it has no assets, no frame-wait
-# address and an EEPROM instead of DIP switches: kref runs the 68000 and the board model alone
+# The reference tools: the original program on MAME's cores (tools/core/konami/reference). The sound board is
+# ksound_053260's (MAME's Z80 at 8 MHz, its K053260 and ymfm's YM2151 at 3.579545 MHz, routed as tmnt2.cpp's
+# ssriders does). This board's video (K053245, K053251) is not in kvideo yet, and it has no assets, no
+# frame-wait address and an EEPROM instead of DIP switches
 option(SSRIDERS_REFERENCE_TOOLS "Build the MAME-based reference tools" ON)
 if(SSRIDERS_REFERENCE_TOOLS)
 	if(NOT Python3_FOUND)
@@ -50,7 +54,9 @@ if(SSRIDERS_REFERENCE_TOOLS)
 	set(K_GAME_RUNTIME ssriders_rom_set)
 	set(K_BOARD ssriders)
 	set(K_REFERENCE_VIDEO OFF)
-	set(K_REFERENCE_SOUND OFF)
+	set(K_SOUND_CHIPS 053260)
+	set(K_SOUND_DEFINITIONS K_SOUND_CPU_CLOCK=SSRIDERS_SOUND_CPU_CLOCK
+		K_MIX_FM0_LEFT=1.0f K_MIX_FM0_RIGHT=0.0f K_MIX_FM1_LEFT=0.0f K_MIX_FM1_RIGHT=1.0f K_MIX_PCM=0.7f)
 	set(K_GAME_ASSETS OFF)
 	set(K_GAME_FRAME_WAIT OFF)
 	set(K_GAME_DIP OFF)

@@ -59,8 +59,8 @@ extern "C" {
 /* The sound board's chips as the Z80 reaches them (ssriders_z80_read / ssriders_z80_write) */
 enum
 {
-	SSRIDERS_CHIP_K053260,
-	SSRIDERS_CHIP_YM2151
+	SSRIDERS_CHIP_FM,          /* YM2151, F800-F801 */
+	SSRIDERS_CHIP_PCM          /* K053260, FA00-FA2F (its ports to the 68000 are the board's: sound_ports) */
 };
 
 /* The inputs, as MAME's ports have them: every bit active low */
@@ -127,8 +127,9 @@ typedef struct
 	uint8_t protection_ram[SSRIDERS_PROTECTION_RAM_SIZE];   /* 1C0500-1C057F */
 	uint32_t protection_unknown;   /* the 053990 commands it does not know */
 
-	uint8_t sound_to_z80[2];       /* the K053260's main side: a write of 5C0600 or 5C0602, what the Z80 reads */
-	uint8_t sound_from_z80[2];     /* a read of 5C0600 or 5C0602: what the Z80 wrote */
+	/* the K053260's ports between the 68000 and the Z80: 0-1 the 68000 writes (5C0601, 5C0603) and the Z80
+	   reads (FA00, FA01), 2-3 the Z80 writes (FA02, FA03) and the 68000 reads (5C0601, 5C0603) */
+	uint8_t sound_ports[4];
 	uint32_t sound_irqs;           /* the Z80's IRQs: a write of 5C0604 */
 
 	/* the sound board */
@@ -140,6 +141,7 @@ typedef struct
 	void (*sound_irq)(void);
 	uint8_t (*sound_chip_read)(int chip, int offset);
 	void (*sound_chip_write)(int chip, int offset, uint8_t data);
+	void (*sound_nmi_arm)(void);   /* FC00: the NMI's arming (MAME's sound_arm_nmi_w) */
 	/* Where the program's data is: unset, the ROM set's image (game/data.h's game_program, for the reference,
 	   which runs the original code); the game sets the assets' pieces (assets_data_at), and a read where
 	   they have nothing (the program's code: the game has none to read) goes to program_outside */
@@ -196,8 +198,10 @@ void ssriders_vblank_start(void);
    K053244's and the K053251's registers, protection_ram and the EEPROM's cells */
 uint64_t ssriders_state_hash(void);
 
-/* The Z80's memory map: its program, its RAM (F000-F7FF), the K053260 and the YM2151. What no device answers
-   reads 0 */
+/* The Z80's memory map (runtime/src/sound.c): its program (0000-EFFF), its RAM (F000-F7FF), the YM2151
+   (F800-F801), the K053260 (FA00-FA2F) and the NMI's arming (FC00). What no device answers reads 0.
+   ssriders_sound_offset gives the sound ROM's offset of a Z80 address, or -1 where there is no ROM */
+int32_t ssriders_sound_offset(uint16_t address);
 uint8_t ssriders_z80_read(uint16_t address);
 void ssriders_z80_write(uint16_t address, uint8_t data);
 

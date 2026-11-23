@@ -403,14 +403,14 @@ uint16_t ssriders_read16(uint32_t address, uint16_t mem_mask)
 	}
 	if (address >= 0x5C0600u && address < 0x5C0604u)
 	{
-		/* With no sound board model attached (no sound_sync: the reference has no K053260 yet), the boot's wait
-		   at 00194C for the Z80's answer (5C0601 bit 7) would never end: the answer stands in for a sound board
-		   whose self test passed (bit 7 done, bits 0-1 its RAM and ROM good). A stand-in, not MAME's behavior:
-		   it goes away with the sound board */
+		/* With no sound board attached (no sound_sync: a tool that runs the board without the reference's
+		   ksound_053260), the boot's wait at 00194C for the Z80's answer (5C0601 bit 7) would never end: the
+		   answer stands in for a sound board whose self test passed (bit 7 done, bits 0-1 its RAM and ROM good).
+		   A stand-in, not MAME's behavior: kref runs the Z80 and gets its own answer */
 		if (!ssriders_board.sound_sync)
 			return address == 0x5C0600u ? 0x80 : 0x00;
 		ssriders_board.sound_sync();
-		return ssriders_board.sound_from_z80[(address - 0x5C0600u) >> 1];
+		return ssriders_board.sound_ports[2u + ((address - 0x5C0600u) >> 1)];
 	}
 	if (address >= 0x600000u && address < 0x604000u)
 	{
@@ -529,7 +529,7 @@ void ssriders_write16(uint32_t address, uint16_t data, uint16_t mem_mask)
 		{
 			if (ssriders_board.sound_sync)
 				ssriders_board.sound_sync();
-			ssriders_board.sound_to_z80[(address - 0x5C0600u) >> 1] = (uint8_t)data;
+			ssriders_board.sound_ports[(address - 0x5C0600u) >> 1] = (uint8_t)data;
 		}
 		return;
 	}

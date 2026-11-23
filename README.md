@@ -33,8 +33,11 @@ As of 22-11-2026:
       K052109's interrupt; checked against values worked out from MAME's driver
 - [x] The reference, `kref`: the original program on MAME's 68000 core against the board model. It boots through
       its ROM, RAM and EEPROM checks and runs its frames on the VBLANK interrupt
-- [ ] The video reference (K053245, K053251) and the sound board (Z80, K053260): until then the reference answers
-      the boot's sound check as a passed self test, a stand-in that goes away with the sound board
+- [x] The sound board in the reference (tools/core's ksound_053260: MAME's Z80 at 8 MHz, its K053260 and ymfm's
+      YM2151 at 3.579545 MHz) on the board model's Z80 map (`runtime/src/sound.c`), with the game's own K053260 and
+      YM2151 (`runtime/src/k053260.c`, `ym2151.c`, from The Simpsons) for `kref --sound-check`. The boot's sound
+      check is the Z80's own answer; `kref --sound-wav` writes the stereo mix
+- [ ] The video reference (K053245, K053251)
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 
 ## Building

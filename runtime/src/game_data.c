@@ -12,5 +12,5 @@ uint8_t game_program[GAME_PROGRAM_SIZE];
 uint8_t game_sound[GAME_SOUND_SIZE];
 uint8_t game_tiles[GAME_TILES_SIZE];
 uint8_t game_sprites[GAME_SPRITES_SIZE];
-uint8_t game_pcm[GAME_PCM_SIZE];
+uint8_t game_samples[GAME_SAMPLES_SIZE];
 uint8_t game_eeprom[GAME_EEPROM_SIZE];

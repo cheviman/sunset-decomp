@@ -238,7 +238,7 @@ const char *game_rom_set_load(const char *source)
 		memcpy(game_sound, chips[SOUND], GAME_SOUND_SIZE);
 		interleave32(game_tiles, chips[TILES_1], chips[TILES_2], 0x80000u);
 		interleave32(game_sprites, chips[SPRITES_1], chips[SPRITES_2], 0x100000u);
-		memcpy(game_pcm, chips[PCM], GAME_PCM_SIZE);
+		memcpy(game_samples, chips[PCM], GAME_SAMPLES_SIZE);
 		memcpy(game_eeprom, chips[EEPROM], GAME_EEPROM_SIZE);
 	}
 	for (file = 0; file < FILES; file++)

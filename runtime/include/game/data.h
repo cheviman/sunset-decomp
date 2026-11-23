@@ -20,14 +20,14 @@ extern "C" {
 #define GAME_SOUND_SIZE     0x10000      /* the Z80's */
 #define GAME_TILES_SIZE     0x100000     /* the K052109's tile ROM */
 #define GAME_SPRITES_SIZE   0x200000     /* the K053245's sprite ROM */
-#define GAME_PCM_SIZE       0x100000     /* the K053260's samples */
+#define GAME_SAMPLES_SIZE       0x100000     /* the K053260's samples */
 #define GAME_EEPROM_SIZE    0x80         /* the ER5911 as it leaves the factory */
 
 extern uint8_t game_program[GAME_PROGRAM_SIZE];
 extern uint8_t game_sound[GAME_SOUND_SIZE];
 extern uint8_t game_tiles[GAME_TILES_SIZE];
 extern uint8_t game_sprites[GAME_SPRITES_SIZE];
-extern uint8_t game_pcm[GAME_PCM_SIZE];
+extern uint8_t game_samples[GAME_SAMPLES_SIZE];
 extern uint8_t game_eeprom[GAME_EEPROM_SIZE];
 
 #ifdef __cplusplus
