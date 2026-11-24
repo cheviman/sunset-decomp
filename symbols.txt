@@ -25,10 +25,28 @@
 014DD0  data  object_handlers_below  record=4 count=114 code=0
 014F9C  data  object_handlers  record=4 count=67 code=0
 
+# a second table by the same signed byte at +20 (013BF4 "lea $15608.l, A6", 013BFA "move.b ($20,A0), D7", 013C02
+# "movea.l (A6,D7.w), A6", 013C0E "jsr (A6)"; kref --jumps: 013C0E -> 0449EC): its entry for -1, below the base, is
+# the dispatcher at 029948 (the words before it are other data)
+015604  data  object_handlers_015608_below  record=4 count=1 code=0
+
+# 25 records of 28 bytes from 015620, right after 015608's table: an object's ($48) points 4 bytes into one (047BCC
+# "move.l #$15624, ($48,A0)" ... 023480 "move.l #$158c4, ($48,A0)"); 013858 calls the handler before it for each part
+# (013870 "movea.l (-$4,A5), A6", 013874 "jsr (A6)"; kref --jumps: 013874 -> 013882), 013882 or the 0139B8 of the last
+# one, and the six longs after it are addresses of data (01397E "movea.l ($48,A4), A5", 013982 "movea.l ($0,A5), A6")
+015620  data  part_records_015620  record=28 count=25 code=0 data=4,8,12,16,20,24
+
+# 017D34 "lea $19070.l, A4" (9 records: 017D26 "moveq #$8, D0") and 01828A "lea $1905c.l, A4" (5: 01827C "moveq #$4,
+# D0"): lists of the addresses of 14 records of 10 bytes from 019094, each a place in the layer RAM, a word and the
+# code 017D58 and 0182AE call (017D56 "movea.l (A3), A3", 017D58 "jsr (A3)"; kref never took them)
+019094  data  screen_items_019094  record=10 count=14 code=6
+
 # 19 records of 24 bytes from 05A950, picked by the protection's answer at 1C0800 times 24 (05A584 "lea $5a938.l, A6",
 # 05A58A "mulu.w #$18, D7": record 0 would be the code at 05A938), each with a handler at +20 that 05A636 calls (kref
-# --jumps: 05A636 -> 05A6BE, 05A6F2, ...); record 20 on is other data
-05A950  data  protection_records  record=24 count=19 code=20
+# --jumps: 05A636 -> 05A6BE, 05A6F2, ...); record 20 on is other data. Its +12 and +16 (05A5D8 "movea.l (A6)+, A4",
+# 05A5DA "movea.l (A6)+, A5") are the data 05A640 draws, FFFFFFFF none (05A640 "cmpa.l #$ffffffff, A6"): with bit 7
+# of the record's +8 or +9, a 20-byte record there (05A654-05A664), as the seven from 05AB18
+05A950  data  protection_records  record=24 count=19 code=20 data=12,16
 
 # 023580 "lea $2359c.l, A6", 023586 "movea.l (A6,D7.w), A6": eight handlers by signed
 # D7.w, four below the base (kref --jumps: 02358A -> 023754, 023856, 023874, 023876, 023926, 023942)
@@ -117,6 +135,126 @@
 01BC08  data  step_01bc08  record=12 count=2 code=0
 01BC1A  data  step_01bc1a  record=4 count=9 code=0
 
+# ---- what the lists above do not reach in the pool ----
+
+# 2 bytes in 013024's pool after the step record at 01B256 (handler 045736), which no list entry starts at: arguments
+# of that step
+01B25E  data  step_arguments_01b25e
+
+# 2 bytes in 013024's pool after the step record at 01B2A8 (handler 029166), which no list entry starts at: arguments
+# of that step
+01B2B0  data  step_arguments_01b2b0
+
+# 2 bytes in 013024's pool after the step record at 01B304 (handler 045736), which no list entry starts at: arguments
+# of that step
+01B30C  data  step_arguments_01b30c
+
+# 8 bytes of step records in 013024's pool that no list entry starts at: 1 with the handler 045958
+01B3AE  data  unused_steps_01b3ae
+
+# 4 bytes in 013024's pool after the step record at 01B3BE (handler 0246E8), which no list entry starts at: arguments
+# of that step
+01B3C6  data  step_arguments_01b3c6
+
+# 2 bytes in 013024's pool after the step record at 01B48C (handler 045858), which no list entry starts at: arguments
+# of that step
+01B492  data  step_arguments_01b492
+
+# 4 bytes in 013024's pool after the step record at 01B4D8 (handler 0241C6), which no list entry starts at: arguments
+# of that step
+01B4DC  data  step_arguments_01b4dc
+
+# 6 bytes of step records in 013024's pool that no list entry starts at: 1 with the handler 04599A
+01B522  data  unused_steps_01b522
+
+# 28 bytes of step records in 013024's pool that no list entry starts at, after 4 bytes of the record before: 3 with
+# the handler 024320
+01B53E  data  unused_steps_01b53e
+
+# 8 bytes of step records in 013024's pool that no list entry starts at: 1 with the handler 024320
+01B5B2  data  unused_steps_01b5b2
+
+# 8 bytes of step records in 013024's pool that no list entry starts at: 1 with the handler 024320
+01B5FA  data  unused_steps_01b5fa
+
+# 22 bytes of step records in 013024's pool that no list entry starts at: 4 with the handlers 025E00, 0456F6
+01B612  data  unused_steps_01b612
+
+# 54 bytes of step records in 013024's pool that no list entry starts at: 9 with the handler 0456F6
+01B62E  data  unused_steps_01b62e
+
+# 36 bytes of step records in 013024's pool that no list entry starts at: 6 with the handler 0456F6
+01B67C  data  unused_steps_01b67c
+
+# 42 bytes of step records in 013024's pool that no list entry starts at: 7 with the handler 0456F6
+01B6B8  data  unused_steps_01b6b8
+
+# 12 bytes of step records in 013024's pool that no list entry starts at: 2 with the handler 0456F6
+01B6EE  data  unused_steps_01b6ee
+
+# 14 bytes of step records in 013024's pool that no list entry starts at, after 2 bytes of the record before: 2 with
+# the handler 0456F6
+01B6FE  data  unused_steps_01b6fe
+
+# 140 bytes of step records in 013024's pool that no list entry starts at: 16 with the handler 0456F6
+01B736  data  unused_steps_01b736
+
+# 16 bytes of step records in 013024's pool that no list entry starts at: 2 with the handler 045702
+01BA6A  data  unused_steps_01ba6a
+
+# 4 bytes in 013024's pool after the step record at 01BB22 (handler 045786), which no list entry starts at: arguments
+# of that step
+01BB2C  data  step_arguments_01bb2c
+
+# 2 bytes in 013024's pool after the step record at 01BBCC (handler 045920), which no list entry starts at: arguments
+# of that step
+01BBD2  data  step_arguments_01bbd2
+
+# 2 bytes in 013024's pool after the step record at 01BBEE (handler 045858), which no list entry starts at: arguments
+# of that step
+01BBF4  data  step_arguments_01bbf4
+
+# 18 bytes of step records in 013024's pool that no list entry starts at: 3 with the handler 0456F6
+01BC3E  data  unused_steps_01bc3e
+
+# 86 bytes of step records in 013024's pool that no list entry starts at, after 2 bytes of the record before: 14 with
+# the handler 0456F6
+01BC54  data  unused_steps_01bc54
+
+# 104 bytes of step records in 013024's pool that no list entry starts at, after 2 bytes of the record before: 17 with
+# the handler 0456F6
+01BCAE  data  unused_steps_01bcae
+
+# 14 bytes of step records in 013024's pool that no list entry starts at, after 2 bytes of the record before: 2 with
+# the handler 0456F6
+01BD1A  data  unused_steps_01bd1a
+
+# 14 bytes of step records in 013024's pool that no list entry starts at, after 2 bytes of the record before: 2 with
+# the handler 0456F6
+01BD2C  data  unused_steps_01bd2c
+
+# 128 bytes of step records in 013024's pool that no list entry starts at, after 2 bytes of the record before: 21 with
+# the handler 0456F6
+01BD3E  data  unused_steps_01bd3e
+
+# two more lists after the last one (entry 34's at 01B9E8): from 01B9F2 and from 01BA20, P 01BA4E and 21 entries each,
+# the same but the first (0004 and 000C). No entry of 01B826 names them and no word of the ROM holds their addresses:
+# unused, and these 21 records only they reach, with the code at 0458DA that only 01BBFC's holds
+01B9F2  data  unused_step_list_01b9f2
+01BA20  data  unused_step_list_01ba20
+01BA52  data  unused_step_01ba52  record=8 count=2 code=0
+01BB98  data  unused_step_01bb98  record=12 count=3 code=0
+01BBB4  data  unused_step_01bbb4  record=12 count=2 code=0
+01BBC6  data  unused_step_01bbc6  record=6 count=2 code=0
+01BBD4  data  unused_step_01bbd4  record=14 count=2 code=0
+01BBE8  data  unused_step_01bbe8  record=6 count=2 code=0
+01BBF6  data  unused_step_01bbf6  record=6 count=3 code=0
+01BC50  data  unused_step_01bc50  record=4 count=1 code=0
+01BCAA  data  unused_step_01bcaa  record=4 count=1 code=0
+01BD16  data  unused_step_01bd16  record=4 count=1 code=0
+01BD28  data  unused_step_01bd28  record=4 count=1 code=0
+01BD3A  data  unused_step_01bd3a  record=4 count=1 code=0
+
 # the sequencer at 05C152: a list of 6-byte records from A6 (05B928 "lea $5c18c.l, A6", 05BA62 "lea $5c1ac.l, A6",
 # 05BA94 "lea $5c1e4.l, A6"), the one at $10400D times 6 (05C166 "mulu.w #$6, D0"), each the ticks to the next step
 # (FFFF ends the list) and its handler, 05C17C "movea.l (A6)+, A6", 05C17E "jsr (A6)" (kref --jumps: 05C17E -> 05C20A,
@@ -132,6 +270,13 @@
 04F352  data  handler_records_04f352  record=56 count=2 code=16
 04F366  data  handlers_04f352  record=4 count=3 code=0
 04F39E  data  handlers_04f38a  record=4 count=3 code=0
+
+# two records of 40 bytes read the same way (04F464/04F48A "lea $4f55e.l, A1", 04F476/04F49E "lea $4f586.l, A1"),
+# handlers at $10 (04F4E8, 04F4F2 "jsr (A5)"), $14 (04F4F8, 04F500 "jsr (A5)"), $18 (04F528, 04F530 "jsr (A2)") and
+# $1C (04F53E, 04F546 "jsr (A2)"); kref never took these jumps. One code field a line, as for 04F352
+04F55E  data  handler_records_04f55e  record=40 count=2 code=16
+04F572  data  handlers_04f55e  record=4 count=3 code=0
+04F59A  data  handlers_04f586  record=4 count=3 code=0
 
 # 018000 "lea $1800c.l, A0", 018006 "movea.l (A0,D0.w), A0", 01800A "jmp (A0)", D0 a byte times four (017FFA-017FFE):
 # twelve handlers, up to the first of them at 01803C (kref never took this jump: the attract does not get here)
@@ -154,6 +299,9 @@
 
 # 020930 "lea $20944.l, A6", 020936 "movea.l (A6,D7.w), A6", 02093A "jmp (A6)": 4 handlers, 2 below the base
 02093C  data  state_handlers_02093a  record=4 count=4 code=0
+
+# 029948 "lea $2995c.l, A6", 02994E "movea.l (A6,D7.w), A6", 029952 "jmp (A6)": 5 handlers, 2 below the base
+029954  data  state_handlers_029952  record=4 count=5 code=0
 
 # 02097E "lea $20992.l, A6", 020984 "movea.l (A6,D7.w), A6", 020988 "jmp (A6)": 4 handlers, 2 below the base
 02098A  data  state_handlers_020988  record=4 count=4 code=0
@@ -360,6 +508,51 @@
 # 044CD6 "lea $44cea.l, A6", 044CDC "movea.l (A6,D7.w), A6", 044CE0 "jmp (A6)": 4 handlers, 2 below the base
 044CE2  data  state_handlers_044ce0  record=4 count=4 code=0
 
+# the same with "jsr (A6)", D7 a signed index times four as above: the entries below the base lie between the code
+# before the table (an rts, a bra or a jmp) and the base
+
+# 021826 "lea $21846.l, A6", 02182C "movea.l (A6,D7.w), A6", 021830 "jsr (A6)": 4 handlers, 2 below the base
+02183E  data  state_handlers_021830  record=4 count=4 code=0
+
+# 02189A "lea $218ba.l, A6", 0218A0 "movea.l (A6,D7.w), A6", 0218A4 "jsr (A6)": 4 handlers, 2 below the base
+0218B2  data  state_handlers_0218a4  record=4 count=4 code=0
+
+# 0218E4 "lea $21904.l, A6", 0218EA "movea.l (A6,D7.w), A6", 0218EE "jsr (A6)": 4 handlers, 2 below the base
+0218FC  data  state_handlers_0218ee  record=4 count=4 code=0
+
+# 023B80 "lea $23b9e.l, A6", 023B86 "movea.l (A6,D7.w), A6", 023B8A "jsr (A6)": 9 handlers, 4 below the base
+023B8E  data  state_handlers_023b8a  record=4 count=9 code=0
+
+# 023BB2 "lea $23be0.l, A6", 023BB8 "movea.l (A6,D7.w), A6", 023BBC "jsr (A6)": 9 handlers, 4 below the base
+023BD0  data  state_handlers_023bbc  record=4 count=9 code=0
+
+# 023E32 "lea $23e5a.l, A6", 023E38 "movea.l (A6,D7.w), A6", 023E3C "jsr (A6)": 4 handlers, 2 below the base
+023E52  data  state_handlers_023e3c  record=4 count=4 code=0
+
+# 026062 "lea $2607e.l, A6", 026068 "movea.l (A6,D7.w), A6", 02606C "jsr (A6)": 4 handlers, 1 below the base
+02607A  data  state_handlers_02606c  record=4 count=4 code=0
+
+# 028C3C "lea $28c50.l, A6", 028C42 "movea.l (A6,D7.w), A6", 028C46 "jsr (A6)": 4 handlers, 1 below the base
+028C4C  data  state_handlers_028c46  record=4 count=4 code=0
+
+# 028D7C "lea $28d96.l, A6", 028D82 "movea.l (A6,D7.w), A6", 028D86 "jsr (A6)": 5 handlers, 1 below the base
+028D92  data  state_handlers_028d86  record=4 count=5 code=0
+
+# 040FE2 "lea $41002.l, A6", 040FE8 "movea.l (A6,D7.w), A6", 040FEC "jsr (A6)": 4 handlers, 2 below the base
+040FFA  data  state_handlers_040fec  record=4 count=4 code=0
+
+# 041038 "lea $41058.l, A6", 04103E "movea.l (A6,D7.w), A6", 041042 "jsr (A6)": 4 handlers, 2 below the base
+041050  data  state_handlers_041042  record=4 count=4 code=0
+
+# 04106E "lea $4108e.l, A6", 041074 "movea.l (A6,D7.w), A6", 041078 "jsr (A6)": 4 handlers, 2 below the base
+041086  data  state_handlers_041078  record=4 count=4 code=0
+
+# 0410A6 "lea $410c6.l, A6", 0410AC "movea.l (A6,D7.w), A6", 0410B0 "jsr (A6)": 4 handlers, 2 below the base
+0410BE  data  state_handlers_0410b0  record=4 count=4 code=0
+
+# 041618 "lea $41638.l, A6", 04161E "movea.l (A6,D7.w), A6", 041622 "jsr (A6)": 4 handlers, 2 below the base
+041630  data  state_handlers_041622  record=4 count=4 code=0
+
 # ======== code labels ========
 
 # handlers an object's animation stream names (0130B4 "movea.l ($1c,A4), A6", 0130B8-0130BA a frame's two bytes, bit 5
@@ -386,8 +579,284 @@
 025A4C  code  stream_handler_025a4c
 025A5A  code  stream_handler_025a5a
 
+# handlers kref never ran, with the same evidence in the streams: each word of the ROM that holds one comes right after
+# a frame's second byte with bit 5 set (a handler) and bit 4 clear (its fields would come first): 20, A0 or 21, as for
+# the words that hold the ones above: 013652 at 03EDAE, 0435C2 and 5 more; 01369A at 03DEC0; 0136B2 at 0354BC; 0136D2 at
+# 043676, 04367E, 0448B4; 013714 at 032416, 033F8C and 4 more; 01374A at 0313C8, 0313D2 and 14 more
+013652  code  stream_handler_013652
+01369A  code  stream_handler_01369a
+0136B2  code  stream_handler_0136b2
+0136D2  code  stream_handler_0136d2
+013714  code  stream_handler_013714
+01374A  code  stream_handler_01374a
+# the same for these: 01372A at 044250 (60: bit 6 too, a stream address after it) and 0444EC; 023D3C at 0376B4 and 7
+# more; 0247FA at 038732; 028506 at 03BF64; 028580 at 03BE8E, 03BED6 and 03BEE8; 02B314 at 03FD7C
+01372A  code  stream_handler_01372a
+023D3C  code  stream_handler_023d3c
+0247FA  code  stream_handler_0247fa
+028506  code  stream_handler_028506
+028580  code  stream_handler_028580
+02B314  code  stream_handler_02b314
+# and 013732 at 044496, 0444A0 and 8 more (A0, and one 60)
+013732  code  stream_handler_013732
+
 # ======== unused ========
 
 # unused: no code calls it (no jsr or bsr, and no word of the ROM holds 00B202) and no code writes $105D02, the state
 # it dispatches on (00B202 "lea $b218.l, A6", 00B216 "jmp (A6)"): six handlers from 00B218, 00B230 to 00B516
 00B202  func  unused_dispatch_105d02
+
+# the rest of that subsystem, a colour editor run with the inputs at $104058: colours split into three 5-bit
+# components at $105D0C-$105D10 (00B68E "move.w D7, $105d10.l"), places in the palette RAM from 140000 (00B710). Code no
+# path reaches (no call, jump or table names 00B8D0): its pages by $105D22 (00B8EA "lea $b900.l, A6", 00B8FA "movea.l
+# (A6,D1.w), A6", 00B8FE "jmp (A6)"), each with a table of 5 handlers that 00BE20 picks by bits 0-3 of $104058, 0 for
+# none and 1 to 4 for one of them (00BE20 "clr.w $105d40.l", 00BE32 "movea.l (A6,D7.w), A6", 00B948 "jmp (A6)")
+00B8D0  func  unreached_00b8d0
+00B94A  data  colour_editor_keys_00b94a  record=4 count=5 code=0
+00B9E4  data  colour_editor_keys_00b9e4  record=4 count=5 code=0
+00BA54  data  colour_editor_keys_00ba54  record=4 count=5 code=0
+00BACE  data  colour_editor_keys_00bace  record=4 count=5 code=0
+00BB4A  data  colour_editor_keys_00bb4a  record=4 count=5 code=0
+00BBB2  data  colour_editor_keys_00bbb2  record=4 count=5 code=0
+00BC1A  data  colour_editor_keys_00bc1a  record=4 count=5 code=0
+00BC82  data  colour_editor_keys_00bc82  record=4 count=5 code=0
+00BCEA  data  colour_editor_keys_00bcea  record=4 count=5 code=0
+00BD52  data  colour_editor_keys_00bd52  record=4 count=5 code=0
+00BDBA  data  colour_editor_keys_00bdba  record=4 count=5 code=0
+
+# data no code reads (no lea or table names 007E54, and the reference read none of it), after 007E52's rts: the
+# addresses of animation streams in four groups of five (007F56, 007EA4, 007ED0, one of 007EFC/007F20/007F32/007F44,
+# 007F18), and the streams from 007EA4 up to the code at 008000, whose frames name stream_handler_013688
+007E54  data  unused_animation_streams_007e54
+
+# code no path reaches (no call, jump or table names 05CE9E), after 05CE9C's rts: three steps by the state at $10400B
+# (05CE9E "lea $5ceb4.l, A6", 05CEA4 "move.b $10400b.l, D7", 05CEB2 "jmp (A6)"), 05CEC0, 05CF76 and 05D23C
+05CE9E  func  unreached_05ce9e
+
+# 8 bytes no code reads, after 012FDC's rts: the code takes their address as a number for the protection (012FC4
+# "move.l #$12fde, D0", 012FCA "addi.l #-$3a000000, D0", 012FD0 "move.l D0, $1c0800.l")
+012FDE  data  protection_value_012fde
+
+# code only step records no list entry starts at hold: 045984 at 01BBDC (between unused_step_01bbd4's two), 025E00 at
+# 01B612 (unused_steps_01b612); no call, jump or other table names them
+045984  func  unreached_045984
+025E00  func  unreached_025e00
+
+# the data the steps of 024320 take (024320 "movea.l (A2)+, A6", 024326 "jsr $13d4c.l"), held by records no list entry
+# starts at: 02433C at 01B536, 025D18 at 01B54E
+02433C  data  unused_animation_02433c
+025D18  data  unused_animation_025d18
+# what the step at 01B4D8 takes (01B4DC holds it): addresses of byte lists by the object's +43 (0241CC "movea.l (A2)+,
+# A6", 0241D0 "move.b ($43,A0), D6", 0241D6 "movea.l (A6,D6.w), A6")
+0241EE  data  step_lists_0241ee
+# what 045958's steps take (01B3B2 and 01BBD8 hold it, both in records no list in use reaches): bytes picked at random
+# (04595E "movea.l (A2)+, A6", 045962 "move.b $104310.l, D7", 04596A "move.b (A6,D7.w), ($72,A0)")
+0158FC  data  unused_random_waits_0158fc
+
+# code no path reaches (no call, jump or table names it; the 32-bit words equal to its address are other data): 001238
+# (00E8B5 and 010B27, odd) clears D1 and D2 and goes on into 00123C; 00880C (00450F, 0045A1, 01E235, 04B9BD, odd);
+# 014500 (05F12E and 05F144, in the data from 05F120); 020100 (005083 and 017BE3, odd; 020968, 020A84, 02186C, 022F5A,
+# 025A12, 025A2A, each the third word and two bytes of a record 013CDC reads, 013CF4 "move.w (A6)+, ($62,A4)")
+001238  func  unreached_001238
+00880C  func  unreached_00880c
+014500  func  unreached_014500
+020100  func  unreached_020100
+# code no path reaches (no call, jump or table names it; the words equal to its address, 0662BE, 06693E, 066E26 and
+# 06927D, are other data), after 020100's rts
+02010C  func  unreached_02010c
+
+# ---- code no path reaches and data no code reads, one line where each starts (build/round_analysis/gen_unreached.py:
+# from each place after a terminator, code when it decodes to an rts, jmp or bra, or into the code after it) ----
+
+# code no path reaches (no call, jump or table names 0011F0), after 0011EE "rts"
+0011F0  func  unreached_0011f0
+# data no code reads (no lea or table names 001612, and the reference read none of it), after 00158C "bra $1554": 108
+# bytes
+001612  data  unused_001612
+# code no path reaches (no call, jump or table names 001A54), after 001A52 "bra $1a36"
+001A54  func  unreached_001a54
+# code no path reaches (no call, jump or table names 001ED8), after 001ED6 "bra $1ed4"
+001ED8  func  unreached_001ed8
+# data no code reads (no lea or table names 0022F0, and the reference read none of it), after 0022EE "rts": 6 bytes
+0022F0  data  unused_0022f0
+# code no path reaches (no call, jump or table names 002690), after 00268E "bra $2684"
+002690  func  unreached_002690
+# code no path reaches (no call, jump or table names 003F38), after 003F36 "rts"
+003F38  func  unreached_003f38
+# code no path reaches (no call, jump or table names 003F72), after the routine at 003F38
+003F72  func  unreached_003f72
+# code no path reaches (no call, jump or table names 003F8C), after the routine at 003F72
+003F8C  func  unreached_003f8c
+# code no path reaches (no call, jump or table names 0049BA), after 0049B8 "rts"
+0049BA  func  unreached_0049ba
+# code no path reaches (no call, jump or table names 005818), after 005816 "rts"
+005818  func  unreached_005818
+# code no path reaches (no call, jump or table names 006326), after 006324 "rts"
+006326  func  unreached_006326
+# code no path reaches (no call, jump or table names 008796), after 008792 "bra $8864"
+008796  func  unreached_008796
+# code no path reaches (no call, jump or table names 0088B0), after 0088AC "bra $8922"
+0088B0  func  unreached_0088b0
+# code no path reaches (no call, jump or table names 008C5E), after 008C5C "rts"
+008C5E  func  unreached_008c5e
+# code no path reaches (no call, jump or table names 009512), after 009510 "rts"
+009512  func  unreached_009512
+# code no path reaches (no call, jump or table names 00951E), after the routine at 009512
+00951E  func  unreached_00951e
+# code no path reaches (no call, jump or table names 00952E), after 00952C "bra $955e"
+00952E  func  unreached_00952e
+# code no path reaches (no call, jump or table names 009592), after 009590 "rts"
+009592  func  unreached_009592
+# code no path reaches (no call, jump or table names 00972C), after 00972A "rts"
+00972C  func  unreached_00972c
+# code no path reaches (no call, jump or table names 00B680), after 00B67E "rts"
+00B680  func  unreached_00b680
+# code no path reaches (no call, jump or table names 00B6B0), after the routine at 00B680
+00B6B0  func  unreached_00b6b0
+# code no path reaches (no call, jump or table names 00B6D0), after the routine at 00B6B0
+00B6D0  func  unreached_00b6d0
+# code no path reaches (no call, jump or table names 00B720), after the data at 00B710
+00B720  func  unreached_00b720
+# code no path reaches (no call, jump or table names 00C862), after 00C860 "rts"
+00C862  func  unreached_00c862
+# code no path reaches (no call, jump or table names 00C872), after the routine at 00C862
+00C872  func  unreached_00c872
+# data no code reads (no lea or table names 00C9EE, and the reference read none of it), after 00C9EA "bra $ca72": 20
+# bytes
+00C9EE  data  unused_00c9ee
+# code no path reaches (no call, jump or table names 00D0C6), after 00D0C4 "rts"
+00D0C6  func  unreached_00d0c6
+# code no path reaches (no call, jump or table names 00D13C), after 00D13A "rts"
+00D13C  func  unreached_00d13c
+# code no path reaches (no call, jump or table names 014282), after 014280 "bra $14288"
+014282  func  unreached_014282
+# code no path reaches (no call, jump or table names 014560), after 01455E "rts"
+014560  func  unreached_014560
+# code no path reaches (no call, jump or table names 0145A2), after the routine at 014560
+0145A2  func  unreached_0145a2
+# code no path reaches (no call, jump or table names 01477C), after 01477A "rts"
+# code no path reaches (no call, jump or table names 014746), after 014744 "rts" (01472C's, which 045984 calls)
+014746  func  unreached_014746
+# code no path reaches (no call, jump or table names 014760), after the routine at 014746: goes on into 014762
+014760  func  unreached_014760
+01477C  func  unreached_01477c
+# code no path reaches (no call, jump or table names 014930), after 01492E "rts"
+014930  func  unreached_014930
+# data no code reads (no lea or table names 0150A8, and the reference read none of it), after 014DCE "rts": 76 bytes
+0150A8  data  unused_0150a8
+# code no path reaches (no call, jump or table names 017AB0), after 017AAE "rts"
+017AB0  func  unreached_017ab0
+# code no path reaches (no call, jump or table names 017E5A), after 017E58 "rts"
+017E5A  func  unreached_017e5a
+# code no path reaches (no call, jump or table names 017EA2), after 017EA0 "rts"
+017EA2  func  unreached_017ea2
+# code no path reaches (no call, jump or table names 0182E6), after 0182E4 "rts"
+0182E6  func  unreached_0182e6
+# code no path reaches (no call, jump or table names 018596), after 018592 "bra $187d8"
+018596  func  unreached_018596
+# code no path reaches (no call, jump or table names 019758), after 019756 "jmp (A5)"
+019758  func  unreached_019758
+# code no path reaches (no call, jump or table names 0199FE), after 0199FC "jmp (A4)"
+0199FE  func  unreached_0199fe
+# code no path reaches (no call, jump or table names 019A50), after the routine at 0199FE
+019A50  func  unreached_019a50
+# code no path reaches (no call, jump or table names 01D508), after 01D502 "jmp $1f342.l"
+01D508  func  unreached_01d508
+# code no path reaches (no call, jump or table names 01F4B8), after 01F4B2 "jmp $1ccd2.l"
+01F4B8  func  unreached_01f4b8
+# code no path reaches (no call, jump or table names 01FDD2), after 01FDD0 "rts"
+01FDD2  func  unreached_01fdd2
+# code no path reaches (no call, jump or table names 020494), after 02048E "jmp $2034e.l"
+020494  func  unreached_020494
+# code no path reaches (no call, jump or table names 020AA6), after 020AA4 "rts"
+020AA6  func  unreached_020aa6
+# code no path reaches (no call, jump or table names 020D98), after 020D96 "rts"
+020D98  func  unreached_020d98
+# code no path reaches (no call, jump or table names 0239F6), after 0239F4 "rts"
+0239F6  func  unreached_0239f6
+# code no path reaches (no call, jump or table names 024128), after 024126 "rts"
+024128  func  unreached_024128
+# code no path reaches (no call, jump or table names 02413C), after the data at 024134 (024128's two handlers)
+02413C  func  unreached_02413c
+# data no code reads (no lea or table names 026258, and the reference read none of it), after 026256 "rts": 8 bytes
+026258  data  unused_026258
+# code no path reaches (no call, jump or table names 026584), after 026582 "rts"
+026584  func  unreached_026584
+# code no path reaches (no call, jump or table names 026904), after 026902 "rts"
+026904  func  unreached_026904
+# code no path reaches (no call, jump or table names 027B2C), after 027B2A "rts"
+027B2C  func  unreached_027b2c
+# code no path reaches (no call, jump or table names 029FA6), after 029FA0 "jmp $1ccd2.l"
+029FA6  func  unreached_029fa6
+# code no path reaches (no call, jump or table names 02A0FC), after 02A0F6 "jmp $1ccd2.l"
+02A0FC  func  unreached_02a0fc
+# code no path reaches (no call, jump or table names 02A530), after 02A52C "bra $2a03a"
+02A530  func  unreached_02a530
+# code no path reaches (no call, jump or table names 0417C6), after 0417C4 "rts"
+0417C6  func  unreached_0417c6
+# code no path reaches (no call, jump or table names 0492FA), after 0492F8 "rts"
+0492FA  func  unreached_0492fa
+# code no path reaches (no call, jump or table names 04931A), after 049318 "rts"
+04931A  func  unreached_04931a
+# code no path reaches (no call, jump or table names 04932E), after the routine at 04931A
+04932E  func  unreached_04932e
+# code no path reaches (no call, jump or table names 04947A), after 049478 "bra $494ac"
+04947A  func  unreached_04947a
+# code no path reaches (no call, jump or table names 0495F2), after 0495F0 "rts"
+0495F2  func  unreached_0495f2
+# code no path reaches (no call, jump or table names 049612), after 049610 "rts"
+049612  func  unreached_049612
+# code no path reaches (no call, jump or table names 049626), after the routine at 049612
+049626  func  unreached_049626
+# code no path reaches (no call, jump or table names 04963E), after 04963C "bra $4966c"
+04963E  func  unreached_04963e
+# code no path reaches (no call, jump or table names 04B0D0), after 04B0CE "rts"
+04B0D0  func  unreached_04b0d0
+# code no path reaches (no call, jump or table names 04B432), after 04B42C "jmp $b18c.l"
+04B432  func  unreached_04b432
+# code no path reaches (no call, jump or table names 04B5B8), after 04B5B6 "rts"
+04B5B8  func  unreached_04b5b8
+# code no path reaches (no call, jump or table names 04C9FC), after 04C9BA "rts"
+04C9FC  func  unreached_04c9fc
+# code no path reaches (no call, jump or table names 04D412), after 04D410 "rts"
+04D412  func  unreached_04d412
+# code no path reaches (no call, jump or table names 04D824), after 04D822 "rts"
+04D824  func  unreached_04d824
+# code no path reaches (no call, jump or table names 04F270), after 04F26E "bra $4f292"
+04F270  func  unreached_04f270
+# code no path reaches (no call, jump or table names 04F49C), after 04F49A "bra $4f4b0"
+04F49C  func  unreached_04f49c
+# code no path reaches (no call, jump or table names 05106C), after 05106A "rts"
+05106C  func  unreached_05106c
+# code no path reaches (no call, jump or table names 053FE8), after 053FE6 "bra $5403e"
+053FE8  func  unreached_053fe8
+# data no code reads (no lea or table names 05491A, and the reference read none of it), after 054918 "rts": 60 bytes
+05491A  data  unused_05491a
+# code no path reaches (no call, jump or table names 054E80), after 054E7A "jmp $559e2.l"
+054E80  func  unreached_054e80
+# code no path reaches (no call, jump or table names 057458), after 057456 "rts"
+057458  func  unreached_057458
+# code no path reaches (no call, jump or table names 0574D6), after 0574D4 "rts"
+0574D6  func  unreached_0574d6
+# code no path reaches (no call, jump or table names 05965C), after 05965A "rts"
+05965C  func  unreached_05965c
+# code no path reaches (no call, jump or table names 05AC64), after 05AC62 "rts"
+05AC64  func  unreached_05ac64
+# code no path reaches (no call, jump or table names 05ACFA), after 05ACF8 "bra $5ace4"
+05ACFA  func  unreached_05acfa
+# code no path reaches (no call, jump or table names 05ADCE), after 05ADCC "rts"
+05ADCE  func  unreached_05adce
+# code no path reaches (no call, jump or table names 05AE1E), after 05AE1C "rts"
+05AE1E  func  unreached_05ae1e
+# code no path reaches (no call, jump or table names 05B332), after 05B330 "rts"
+05B332  func  unreached_05b332
+# code no path reaches (no call, jump or table names 05B6A4), after 05B6A2 "rts"
+05B6A4  func  unreached_05b6a4
+# code no path reaches (no call, jump or table names 05B78E), after 05B78C "rts"
+05B78E  func  unreached_05b78e
+# code no path reaches (no call, jump or table names 05B7A2), after the routine at 05B78E
+05B7A2  func  unreached_05b7a2
+# code no path reaches (no call, jump or table names 05D22C), after 05D22A "rts"
+05D22C  func  unreached_05d22c
+# code no path reaches (no call, jump or table names 05D2A0), after 05D29E "bra $5d2a2"
+05D2A0  func  unreached_05d2a0
