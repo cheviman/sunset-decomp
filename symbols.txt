@@ -30,9 +30,6 @@
 # --jumps: 05A636 -> 05A6BE, 05A6F2, ...); record 20 on is other data
 05A950  data  protection_records  record=24 count=19 code=20
 
-# 020A12 "lea $20a26.l, A6", 020A18 "movea.l (A6,D7.w), A6", 020A1C "jmp (A6)": kref --jumps: 020A1C -> 020A2E, 020AA2, 020AA4
-020A22  data  state_handlers_020a1c  record=4 count=3 code=0
-
 # 023580 "lea $2359c.l, A6", 023586 "movea.l (A6,D7.w), A6": eight handlers by signed
 # D7.w, four below the base (kref --jumps: 02358A -> 023754, 023856, 023874, 023876, 023926, 023942)
 02358C  data  state_handlers_02358a  record=4 count=8 code=0
@@ -126,7 +123,7 @@
 # 05C21C, 05C236, 05C248, 05C262; 00C82E calls the same handlers through $105906)
 05C18C  data  sequence_steps_05b928  record=6 count=5 code=2
 05C1AC  data  sequence_steps_05ba62  record=6 count=9 code=2
-05C1E4  data  sequence_steps_05ba94  record=6 count=9 code=2
+05C1E4  data  sequence_steps_05ba94  record=6 count=6 code=2
 
 # two records of 56 bytes (04F22A/04F250 "lea $4f352.l, A1", 04F23C/04F272 "lea $4f38a.l, A1") with handlers at
 # $10 (04F2C0, 04F2CA "jsr (A5)"), $14 (04F2D0, 04F2D4 "jmp (A5)"), $18 (04F31C, 04F324 "jsr (A2)") and $1C (04F332,
@@ -145,6 +142,223 @@
 # and took the data from 015F94 for code (kref never took 053EC2; it reached entries 0, 2, 5, 6 and 9, 054176 to 054468,
 # through 054B64 "jmp (A1)")
 053EC4  data  handlers_053ec2  record=4 count=19 code=0
+
+# ======== tables of handlers between a jmp and the code after it ========
+
+# "lea $BASE.l, An", "movea.l (An,Dn.w), An", "jmp (An)" with the table right after the jmp: Dn is signed, so the
+# entries run from the jmp to the next instruction, the first ones below the base (no code can lie in between).
+# The analysis reads a table from its base up; these lines give it the entries below
+
+# 007A68 "lea $7a7c.l, A6", 007A6E "movea.l (A6,D7.w), A6", 007A72 "jmp (A6)": 7 handlers, 2 below the base
+007A74  data  state_handlers_007a72  record=4 count=7 code=0
+
+# 020930 "lea $20944.l, A6", 020936 "movea.l (A6,D7.w), A6", 02093A "jmp (A6)": 4 handlers, 2 below the base
+02093C  data  state_handlers_02093a  record=4 count=4 code=0
+
+# 02097E "lea $20992.l, A6", 020984 "movea.l (A6,D7.w), A6", 020988 "jmp (A6)": 4 handlers, 2 below the base
+02098A  data  state_handlers_020988  record=4 count=4 code=0
+
+# 0209AE "lea $209c2.l, A6", 0209B4 "movea.l (A6,D7.w), A6", 0209B8 "jmp (A6)": 4 handlers, 2 below the base
+0209BA  data  state_handlers_0209b8  record=4 count=4 code=0
+
+# 0209E0 "lea $209f4.l, A6", 0209E6 "movea.l (A6,D7.w), A6", 0209EA "jmp (A6)": 4 handlers, 2 below the base
+0209EC  data  state_handlers_0209ea  record=4 count=4 code=0
+
+# 020A12 "lea $20a26.l, A6", 020A18 "movea.l (A6,D7.w), A6", 020A1C "jmp (A6)": 4 handlers, 2 below the base
+# (kref --jumps: 020A1C -> 020A2E, 020AA2, 020AA4)
+020A1E  data  state_handlers_020a1c  record=4 count=4 code=0
+
+# 020E76 "lea $20e8a.l, A6", 020E7C "movea.l (A6,D7.w), A6", 020E80 "jmp (A6)": 4 handlers, 2 below the base
+020E82  data  state_handlers_020e80  record=4 count=4 code=0
+
+# 02153E "lea $21556.l, A6", 021544 "movea.l (A6,D7.w), A6", 021548 "jmp (A6)": 5 handlers, 3 below the base
+02154A  data  state_handlers_021548  record=4 count=5 code=0
+
+# 02194A "lea $2195e.l, A6", 021950 "movea.l (A6,D7.w), A6", 021954 "jmp (A6)": 4 handlers, 2 below the base
+021956  data  state_handlers_021954  record=4 count=4 code=0
+
+# 0221C2 "lea $221d6.l, A6", 0221C8 "movea.l (A6,D7.w), A6", 0221CC "jmp (A6)": 4 handlers, 2 below the base
+0221CE  data  state_handlers_0221cc  record=4 count=4 code=0
+
+# 022F22 "lea $22f36.l, A6", 022F28 "movea.l (A6,D7.w), A6", 022F2C "jmp (A6)": 4 handlers, 2 below the base
+022F2E  data  state_handlers_022f2c  record=4 count=4 code=0
+
+# 022F78 "lea $22f8c.l, A6", 022F7E "movea.l (A6,D7.w), A6", 022F82 "jmp (A6)": 4 handlers, 2 below the base
+022F84  data  state_handlers_022f82  record=4 count=4 code=0
+
+# 022FA8 "lea $22fbc.l, A6", 022FAE "movea.l (A6,D7.w), A6", 022FB2 "jmp (A6)": 4 handlers, 2 below the base
+022FB4  data  state_handlers_022fb2  record=4 count=4 code=0
+
+# 0235AC "lea $235c8.l, A6", 0235B2 "movea.l (A6,D7.w), A6", 0235B6 "jmp (A6)": 8 handlers, 4 below the base
+0235B8  data  state_handlers_0235b6  record=4 count=8 code=0
+
+# 023678 "lea $23694.l, A6", 02367E "movea.l (A6,D7.w), A6", 023682 "jmp (A6)": 8 handlers, 4 below the base
+023684  data  state_handlers_023682  record=4 count=8 code=0
+
+# 0236D0 "lea $236ec.l, A6", 0236D6 "movea.l (A6,D7.w), A6", 0236DA "jmp (A6)": 8 handlers, 4 below the base
+0236DC  data  state_handlers_0236da  record=4 count=8 code=0
+
+# 0236FC "lea $23718.l, A6", 023702 "movea.l (A6,D7.w), A6", 023706 "jmp (A6)": 8 handlers, 4 below the base
+023708  data  state_handlers_023706  record=4 count=8 code=0
+
+# 023728 "lea $23744.l, A6", 02372E "movea.l (A6,D7.w), A6", 023732 "jmp (A6)": 8 handlers, 4 below the base
+023734  data  state_handlers_023732  record=4 count=8 code=0
+
+# 023DDE "lea $23df2.l, A6", 023DE4 "movea.l (A6,D7.w), A6", 023DE8 "jmp (A6)": 4 handlers, 2 below the base
+023DEA  data  state_handlers_023de8  record=4 count=4 code=0
+
+# 023DFA "lea $23e0e.l, A6", 023E00 "movea.l (A6,D7.w), A6", 023E04 "jmp (A6)": 4 handlers, 2 below the base
+023E06  data  state_handlers_023e04  record=4 count=4 code=0
+
+# 023E16 "lea $23e2a.l, A6", 023E1C "movea.l (A6,D7.w), A6", 023E20 "jmp (A6)": 4 handlers, 2 below the base
+023E22  data  state_handlers_023e20  record=4 count=4 code=0
+
+# 023E62 "lea $23e76.l, A6", 023E68 "movea.l (A6,D7.w), A6", 023E6C "jmp (A6)": 4 handlers, 2 below the base
+023E6E  data  state_handlers_023e6c  record=4 count=4 code=0
+
+# 023FEC "lea $24000.l, A6", 023FF2 "movea.l (A6,D7.w), A6", 023FF6 "jmp (A6)": 4 handlers, 2 below the base
+023FF8  data  state_handlers_023ff6  record=4 count=4 code=0
+
+# 024008 "lea $2401c.l, A6", 02400E "movea.l (A6,D7.w), A6", 024012 "jmp (A6)": 4 handlers, 2 below the base
+024014  data  state_handlers_024012  record=4 count=4 code=0
+
+# 0243E6 "lea $243fa.l, A6", 0243EC "movea.l (A6,D7.w), A6", 0243F0 "jmp (A6)": 4 handlers, 2 below the base
+0243F2  data  state_handlers_0243f0  record=4 count=4 code=0
+
+# 024406 "lea $2441a.l, A6", 02440C "movea.l (A6,D7.w), A6", 024410 "jmp (A6)": 4 handlers, 2 below the base
+024412  data  state_handlers_024410  record=4 count=4 code=0
+
+# 02459C "lea $245b0.l, A6", 0245A2 "movea.l (A6,D7.w), A6", 0245A6 "jmp (A6)": 4 handlers, 2 below the base
+0245A8  data  state_handlers_0245a6  record=4 count=4 code=0
+
+# 024818 "lea $24828.l, A6", 02481E "movea.l (A6,D7.w), A6", 024822 "jmp (A6)": 4 handlers, 1 below the base
+024824  data  state_handlers_024822  record=4 count=4 code=0
+
+# 02497E "lea $24992.l, A6", 024984 "movea.l (A6,D7.w), A6", 024988 "jmp (A6)": 4 handlers, 2 below the base
+02498A  data  state_handlers_024988  record=4 count=4 code=0
+
+# 024A0E "lea $24a26.l, A6", 024A14 "movea.l (A6,D7.w), A6", 024A18 "jmp (A6)": 5 handlers, 3 below the base
+024A1A  data  state_handlers_024a18  record=4 count=5 code=0
+
+# 024A2E "lea $24a46.l, A6", 024A34 "movea.l (A6,D7.w), A6", 024A38 "jmp (A6)": 5 handlers, 3 below the base
+024A3A  data  state_handlers_024a38  record=4 count=5 code=0
+
+# 024B84 "lea $24b94.l, A6", 024B8A "movea.l (A6,D7.w), A6", 024B8E "jmp (A6)": 3 handlers, 1 below the base
+024B90  data  state_handlers_024b8e  record=4 count=3 code=0
+
+# 024C44 "lea $24c58.l, A6", 024C4A "movea.l (A6,D7.w), A6", 024C4E "jmp (A6)": 4 handlers, 2 below the base
+024C50  data  state_handlers_024c4e  record=4 count=4 code=0
+
+# 024CA0 "lea $24cb0.l, A6", 024CA6 "movea.l (A6,D7.w), A6", 024CAA "jmp (A6)": 3 handlers, 1 below the base
+024CAC  data  state_handlers_024caa  record=4 count=3 code=0
+
+# 024CEA "lea $24d0e.l, A6", 024CF0 "movea.l (A6,D7.w), A6", 024CF4 "jmp (A6)": 8 handlers, 6 below the base
+024CF6  data  state_handlers_024cf4  record=4 count=8 code=0
+
+# 024D16 "lea $24d3a.l, A6", 024D1C "movea.l (A6,D7.w), A6", 024D20 "jmp (A6)": 8 handlers, 6 below the base
+024D22  data  state_handlers_024d20  record=4 count=8 code=0
+
+# 024D42 "lea $24d66.l, A6", 024D48 "movea.l (A6,D7.w), A6", 024D4C "jmp (A6)": 8 handlers, 6 below the base
+024D4E  data  state_handlers_024d4c  record=4 count=8 code=0
+
+# 024F80 "lea $24f94.l, A6", 024F86 "movea.l (A6,D7.w), A6", 024F8A "jmp (A6)": 4 handlers, 2 below the base
+024F8C  data  state_handlers_024f8a  record=4 count=4 code=0
+
+# 0250D6 "lea $250ee.l, A6", 0250DC "movea.l (A6,D7.w), A6", 0250E0 "jmp (A6)": 5 handlers, 3 below the base
+0250E2  data  state_handlers_0250e0  record=4 count=5 code=0
+
+# 025248 "lea $25258.l, A6", 02524E "movea.l (A6,D7.w), A6", 025252 "jmp (A6)": 3 handlers, 1 below the base
+025254  data  state_handlers_025252  record=4 count=3 code=0
+
+# 025260 "lea $25270.l, A6", 025266 "movea.l (A6,D7.w), A6", 02526A "jmp (A6)": 3 handlers, 1 below the base
+02526C  data  state_handlers_02526a  record=4 count=3 code=0
+
+# 02595C "lea $25970.l, A6", 025962 "movea.l (A6,D7.w), A6", 025966 "jmp (A6)": 4 handlers, 2 below the base
+025968  data  state_handlers_025966  record=4 count=4 code=0
+
+# 025BBC "lea $25bcc.l, A6", 025BC2 "movea.l (A6,D7.w), A6", 025BC6 "jmp (A6)": 3 handlers, 1 below the base
+025BC8  data  state_handlers_025bc6  record=4 count=3 code=0
+
+# 025BD4 "lea $25be4.l, A6", 025BDA "movea.l (A6,D7.w), A6", 025BDE "jmp (A6)": 3 handlers, 1 below the base
+025BE0  data  state_handlers_025bde  record=4 count=3 code=0
+
+# 025BEC "lea $25bfc.l, A6", 025BF2 "movea.l (A6,D7.w), A6", 025BF6 "jmp (A6)": 3 handlers, 1 below the base
+025BF8  data  state_handlers_025bf6  record=4 count=3 code=0
+
+# 025C04 "lea $25c14.l, A6", 025C0A "movea.l (A6,D7.w), A6", 025C0E "jmp (A6)": 3 handlers, 1 below the base
+025C10  data  state_handlers_025c0e  record=4 count=3 code=0
+
+# 025C1C "lea $25c2c.l, A6", 025C22 "movea.l (A6,D7.w), A6", 025C26 "jmp (A6)": 3 handlers, 1 below the base
+025C28  data  state_handlers_025c26  record=4 count=3 code=0
+
+# 025C34 "lea $25c44.l, A6", 025C3A "movea.l (A6,D7.w), A6", 025C3E "jmp (A6)": 3 handlers, 1 below the base
+025C40  data  state_handlers_025c3e  record=4 count=3 code=0
+
+# 025C4C "lea $25c5c.l, A6", 025C52 "movea.l (A6,D7.w), A6", 025C56 "jmp (A6)": 3 handlers, 1 below the base
+025C58  data  state_handlers_025c56  record=4 count=3 code=0
+
+# 025E48 "lea $25e58.l, A6", 025E4E "movea.l (A6,D7.w), A6", 025E52 "jmp (A6)": 6 handlers, 1 below the base
+025E54  data  state_handlers_025e52  record=4 count=6 code=0
+
+# 0267A2 "lea $267c2.l, A6", 0267A8 "movea.l (A6,D7.w), A6", 0267AC "jmp (A6)": 7 handlers, 5 below the base
+0267AE  data  state_handlers_0267ac  record=4 count=7 code=0
+
+# 027852 "lea $27866.l, A6", 027858 "movea.l (A6,D7.w), A6", 02785C "jmp (A6)": 4 handlers, 2 below the base
+02785E  data  state_handlers_02785c  record=4 count=4 code=0
+
+# 028624 "lea $28638.l, A6", 02862A "movea.l (A6,D7.w), A6", 02862E "jmp (A6)": 4 handlers, 2 below the base
+028630  data  state_handlers_02862e  record=4 count=4 code=0
+
+# 028676 "lea $2868a.l, A6", 02867C "movea.l (A6,D7.w), A6", 028680 "jmp (A6)": 4 handlers, 2 below the base
+028682  data  state_handlers_028680  record=4 count=4 code=0
+
+# 028692 "lea $286a6.l, A6", 028698 "movea.l (A6,D7.w), A6", 02869C "jmp (A6)": 4 handlers, 2 below the base
+02869E  data  state_handlers_02869c  record=4 count=4 code=0
+
+# 028EE4 "lea $28ef8.l, A6", 028EEA "movea.l (A6,D7.w), A6", 028EEE "jmp (A6)": 4 handlers, 2 below the base
+028EF0  data  state_handlers_028eee  record=4 count=4 code=0
+
+# 028F8C "lea $28fa0.l, A6", 028F92 "movea.l (A6,D7.w), A6", 028F96 "jmp (A6)": 4 handlers, 2 below the base
+028F98  data  state_handlers_028f96  record=4 count=4 code=0
+
+# 028FF8 "lea $2900c.l, A6", 028FFE "movea.l (A6,D7.w), A6", 029002 "jmp (A6)": 4 handlers, 2 below the base
+029004  data  state_handlers_029002  record=4 count=4 code=0
+
+# 029028 "lea $29038.l, A6", 02902E "movea.l (A6,D7.w), A6", 029032 "jmp (A6)": 3 handlers, 1 below the base
+029034  data  state_handlers_029032  record=4 count=3 code=0
+
+# 029040 "lea $29050.l, A6", 029046 "movea.l (A6,D7.w), A6", 02904A "jmp (A6)": 3 handlers, 1 below the base
+02904C  data  state_handlers_02904a  record=4 count=3 code=0
+
+# 0291B8 "lea $291cc.l, A6", 0291BE "movea.l (A6,D7.w), A6", 0291C2 "jmp (A6)": 4 handlers, 2 below the base
+0291C4  data  state_handlers_0291c2  record=4 count=4 code=0
+
+# 0299C2 "lea $299d6.l, A6", 0299C8 "movea.l (A6,D7.w), A6", 0299CC "jmp (A6)": 5 handlers, 2 below the base
+0299CE  data  state_handlers_0299cc  record=4 count=5 code=0
+
+# 0410DE "lea $410f2.l, A6", 0410E4 "movea.l (A6,D7.w), A6", 0410E8 "jmp (A6)": 4 handlers, 2 below the base
+0410EA  data  state_handlers_0410e8  record=4 count=4 code=0
+
+# 041144 "lea $41158.l, A6", 04114A "movea.l (A6,D7.w), A6", 04114E "jmp (A6)": 4 handlers, 2 below the base
+041150  data  state_handlers_04114e  record=4 count=4 code=0
+
+# 042968 "lea $42978.l, A6", 04296E "movea.l (A6,D7.w), A6", 042972 "jmp (A6)": 4 handlers, 1 below the base
+042974  data  state_handlers_042972  record=4 count=4 code=0
+
+# 0449EC "lea $44a00.l, A6", 0449F2 "movea.l (A6,D7.w), A6", 0449F6 "jmp (A6)": 4 handlers, 2 below the base
+0449F8  data  state_handlers_0449f6  record=4 count=4 code=0
+
+# 044AB4 "lea $44ac8.l, A6", 044ABA "movea.l (A6,D7.w), A6", 044ABE "jmp (A6)": 4 handlers, 2 below the base
+044AC0  data  state_handlers_044abe  record=4 count=4 code=0
+
+# 044AFC "lea $44b10.l, A6", 044B02 "movea.l (A6,D7.w), A6", 044B06 "jmp (A6)": 4 handlers, 2 below the base
+044B08  data  state_handlers_044b06  record=4 count=4 code=0
+
+# 044B6A "lea $44b7e.l, A6", 044B70 "movea.l (A6,D7.w), A6", 044B74 "jmp (A6)": 4 handlers, 2 below the base
+044B76  data  state_handlers_044b74  record=4 count=4 code=0
+
+# 044CD6 "lea $44cea.l, A6", 044CDC "movea.l (A6,D7.w), A6", 044CE0 "jmp (A6)": 4 handlers, 2 below the base
+044CE2  data  state_handlers_044ce0  record=4 count=4 code=0
 
 # ======== code labels ========
 
@@ -171,3 +385,9 @@
 025A44  code  stream_handler_025a44
 025A4C  code  stream_handler_025a4c
 025A5A  code  stream_handler_025a5a
+
+# ======== unused ========
+
+# unused: no code calls it (no jsr or bsr, and no word of the ROM holds 00B202) and no code writes $105D02, the state
+# it dispatches on (00B202 "lea $b218.l, A6", 00B216 "jmp (A6)"): six handlers from 00B218, 00B230 to 00B516
+00B202  func  unused_dispatch_105d02

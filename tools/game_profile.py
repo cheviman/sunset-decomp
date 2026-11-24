@@ -4,7 +4,7 @@ Description: what the shared core (tools/core, arcade-decomp) needs to know abou
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
 Version:     0.1.0
 Created:     21-11-2026
-Modified:    21-11-2026
+Modified:    23-11-2026
 Author:      Sebastian Toyos
 
 Starts with what the ROM check and the 68000 static analysis read. Every later stage (coverage, data walk,
@@ -16,6 +16,8 @@ import ssriders_rom as rom
 
 ROOT = Path(__file__).resolve().parent.parent
 BINARY = "ssriders"
+ANALYSIS = "m68000.analysis"                    # the static analysis and the disassembler of the 68000 (coverage.py
+DISASSEMBLER = "m68000.disassembler"            # reads them; without them it takes the V60's)
 
 # The 68000 exception vectors end at 0x400; the analysis takes nothing before this address as code
 CODE_START = 0x400
