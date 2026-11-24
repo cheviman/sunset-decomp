@@ -67,3 +67,107 @@
 # handlers by D7.w for the jump at 025982 (025978 "lea $2598c.l, A6", 02597E "movea.l (A6,D7.w), A6"):
 # kref --jumps: 025982 -> 0259E2, 025A3E, 025A40
 025984  data  state_handlers_025982  record=4 count=4 code=0
+
+# an object's steps, by two indexes (012FFE "lea $1b826.l, A6", 013004-01300A the word at ($22,A0) times four,
+# "movea.l (A6,D7.w), A6": a list, entries -36 to 34 from 01B826 and entry 0 empty; 01300E-013016 the word at
+# 4 + twice the signed byte at ($71,A0) of that list, FFFF none (01301C "bmi $13030"); 01301E "movea.l (A6), A2", 013020
+# "adda.w D7, A2", 013022 "movea.l (A2)+, A6", 013024 "jsr (A6)", A2 left at the step's arguments; kref --jumps:
+# 013024 -> 01BDBE, 01CAF8, 02394C, 0456F6, ...): the lists from 01AE5A (offsets from 01B224) and from 01B8B2 (offsets
+# from 01BA4E) reach these 189 records, each with its handler at +0 (a run of them the same distance apart, up to 16
+# bytes, goes in one line)
+01B22C  data  step_01b22c  record=8 count=2 code=0
+01B23E  data  step_01b23e  record=8 count=4 code=0
+01B260  data  step_01b260  record=8 count=10 code=0
+01B2B2  data  step_01b2b2  record=10 count=4 code=0
+01B2D8  data  step_01b2d8  record=8 count=2 code=0
+01B2EA  data  step_01b2ea  record=10 count=2 code=0
+01B2FC  data  step_01b2fc  record=8 count=2 code=0
+01B30E  data  step_01b30e  record=10 count=5 code=0
+01B33E  data  step_01b33e  record=8 count=2 code=0
+01B34A  data  step_01b34a  record=6 count=3 code=0
+01B35A  data  step_01b35a  record=6 count=3 code=0
+01B36A  data  step_01b36a  record=4 count=9 code=0
+01B396  data  step_01b396  record=12 count=2 code=0
+01B3A6  data  step_01b3a6  record=4 count=2 code=0
+01B3B6  data  step_01b3b6  record=8 count=2 code=0
+01B3CA  data  step_01b3ca  record=12 count=3 code=0
+01B3EA  data  step_01b3ea  record=8 count=4 code=0
+01B408  data  step_01b408  record=6 count=23 code=0
+01B494  data  step_01b494  record=8 count=4 code=0
+01B4B2  data  step_01b4b2  record=6 count=6 code=0
+01B4D4  data  step_01b4d4  record=4 count=2 code=0
+01B4E0  data  step_01b4e0  record=8 count=2 code=0
+01B4EC  data  step_01b4ec  record=4 count=13 code=0
+01B528  data  step_01b528  record=10 count=2 code=0
+01B53A  data  step_01b53a  record=4 count=1 code=0
+01B55A  data  step_01b55a  record=8 count=11 code=0
+01B5BA  data  step_01b5ba  record=8 count=8 code=0
+01B602  data  step_01b602  record=8 count=2 code=0
+01B60E  data  step_01b60e  record=4 count=1 code=0
+01B628  data  step_01b628  record=4 count=1 code=0
+01B664  data  step_01b664  record=12 count=2 code=0
+01B6A0  data  step_01b6a0  record=12 count=2 code=0
+01B6B2  data  step_01b6b2  record=4 count=1 code=0
+01B6E2  data  step_01b6e2  record=6 count=2 code=0
+01B6FA  data  step_01b6fa  record=4 count=1 code=0
+01B70C  data  step_01b70c  record=12 count=2 code=0
+01B71E  data  step_01b71e  record=12 count=2 code=0
+01BA62  data  step_01ba62  record=4 count=1 code=0
+01BA7A  data  step_01ba7a  record=8 count=2 code=0
+01BA8C  data  step_01ba8c  record=10 count=16 code=0
+01BB30  data  step_01bb30  record=14 count=2 code=0
+01BB48  data  step_01bb48  record=10 count=8 code=0
+01BC08  data  step_01bc08  record=12 count=2 code=0
+01BC1A  data  step_01bc1a  record=4 count=9 code=0
+
+# the sequencer at 05C152: a list of 6-byte records from A6 (05B928 "lea $5c18c.l, A6", 05BA62 "lea $5c1ac.l, A6",
+# 05BA94 "lea $5c1e4.l, A6"), the one at $10400D times 6 (05C166 "mulu.w #$6, D0"), each the ticks to the next step
+# (FFFF ends the list) and its handler, 05C17C "movea.l (A6)+, A6", 05C17E "jsr (A6)" (kref --jumps: 05C17E -> 05C20A,
+# 05C21C, 05C236, 05C248, 05C262; 00C82E calls the same handlers through $105906)
+05C18C  data  sequence_steps_05b928  record=6 count=5 code=2
+05C1AC  data  sequence_steps_05ba62  record=6 count=9 code=2
+05C1E4  data  sequence_steps_05ba94  record=6 count=9 code=2
+
+# two records of 56 bytes (04F22A/04F250 "lea $4f352.l, A1", 04F23C/04F272 "lea $4f38a.l, A1") with handlers at
+# $10 (04F2C0, 04F2CA "jsr (A5)"), $14 (04F2D0, 04F2D4 "jmp (A5)"), $18 (04F31C, 04F324 "jsr (A2)") and $1C (04F332,
+# 04F33A "jsr (A2)"); kref --jumps: 04F2D4 -> 04EC98, 04ECD0; 04F324 -> 04EDF4, 04EE32; 04F33A -> 04F078. The analysis
+# reads one code field a line: the $10 of both records, then the $14 to $1C of each
+04F352  data  handler_records_04f352  record=56 count=2 code=16
+04F366  data  handlers_04f352  record=4 count=3 code=0
+04F39E  data  handlers_04f38a  record=4 count=3 code=0
+
+# 018000 "lea $1800c.l, A0", 018006 "movea.l (A0,D0.w), A0", 01800A "jmp (A0)", D0 a byte times four (017FFA-017FFE):
+# twelve handlers, up to the first of them at 01803C (kref never took this jump: the attract does not get here)
+01800C  data  handlers_01800a  record=4 count=12 code=0
+
+# 053EAE "lea $53ec4.l, A1", 053EBE "movea.l (A1,D0.w), A1", 053EC2 "jmp (A1)", D0 the byte at ($75,A0) times four:
+# 19 handlers, up to the code at 053F10 (its entry 1); read on, the code's 7E01 6002 looked like a handler at 016002
+# and took the data from 015F94 for code (kref never took 053EC2; it reached entries 0, 2, 5, 6 and 9, 054176 to 054468,
+# through 054B64 "jmp (A1)")
+053EC4  data  handlers_053ec2  record=4 count=19 code=0
+
+# ======== code labels ========
+
+# handlers an object's animation stream names (0130B4 "movea.l ($1c,A4), A6", 0130B8-0130BA a frame's two bytes, bit 5
+# of the second at 013134: 01313A "lea ($4,A6), A6", 013142 "movea.l (-$4,A6), A5", 013146 "jsr (A5)"): the streams are
+# data the analysis does not walk, so these are the ones kref saw (kref --jumps: 013146 -> 013668, 013688, ...)
+013668  code  stream_handler_013668
+013688  code  stream_handler_013688
+013690  code  stream_handler_013690
+0136A2  code  stream_handler_0136a2
+0136AA  code  stream_handler_0136aa
+0136BA  code  stream_handler_0136ba
+0136C2  code  stream_handler_0136c2
+0136CA  code  stream_handler_0136ca
+0136DA  code  stream_handler_0136da
+0136E2  code  stream_handler_0136e2
+0136F4  code  stream_handler_0136f4
+013706  code  stream_handler_013706
+01373A  code  stream_handler_01373a
+013742  code  stream_handler_013742
+023DB0  code  stream_handler_023db0
+023DB4  code  stream_handler_023db4
+023DBA  code  stream_handler_023dba
+025A44  code  stream_handler_025a44
+025A4C  code  stream_handler_025a4c
+025A5A  code  stream_handler_025a5a
