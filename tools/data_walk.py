@@ -2,10 +2,12 @@
 Name:        data_walk.py
 Description: the program's data the code hands to its engines, walked from where it hands it over: the objects'
              animations (the tables of them, the streams of their parts, the poses and what a pose sets), the
-             records of an object's parts, and the pictures (tile maps, tile pictures and their tiles)
+             records of an object's parts, the pictures (tile maps, tile pictures and their tiles), the areas'
+             backgrounds (their maps, chunks and metatiles), the palettes and the colours' effects, and the
+             players' animations and the sprites' streams
 Version:     0.1.0
 Created:     24-11-2026
-Modified:    24-11-2026
+Modified:    25-11-2026
 Author:      Sebastian Toyos
 
 Usage: python tools/data_walk.py [rom folder or .zip] [--reads FOLDER]
@@ -62,6 +64,27 @@ measure the walk). From each start the walk reads the data as the engine does:
                     a byte picture at the script's base plus a word), and the maps the code passes in A6. The maps
                     no source reaches between the ones the walk does are walked too (unreached_maps), and the few
                     bytes between pictures' data that nothing names are unused picture data.
+  areas             the backgrounds of the 8 areas, a record each (AREA_TABLE, 114 bytes, copied by 04DB9A), two
+                    layers each (AREA_LAYERS): a map of bytes or words (the flags' bit 1), the entries naming
+                    metatiles of 32 bytes (16 tiles: 04EE94 copies a column of 4 words), in the program from the
+                    record's +98 to its +34 (the bound 04EE86 checks, +42, is the same), or built in RAM (04F3C2)
+                    of chunks of 8 by 8 entries there by a list of a byte a chunk, the layer's width of them a row
+                    and as many rows as 256 pixels of its length (+2, +4) take. The metatiles a layer's set holds
+                    are as many as its highest entry names (and up to the next layer's set, the ones after it no
+                    map names); a word entry's bits 9-15 name a record of 16 attribute bytes (ATTRIBUTES), each a
+                    word's number (ATTRIBUTE_WORDS). The lists +10, +14, +90 and +94 point at end with a position
+                    of FFFF: the steps of a layer's scroll, 14 bytes, and the objects the area places, 8.
+  palettes          16 colours, 32 bytes, by lists of their addresses: a palette record (00D04E, in A6) is a
+                    word of bits and a list for each of bits 0-3 (8, 8, 8 or 32 palettes); the areas' are loaded a
+                    step a frame (PALETTE_STEPS), and 05BED0 picks from records of 6 bytes (PALETTE_RECORDS).
+                    A fade (FADES) names palettes and the colours they fade to, a colour cycle (00CDE0) a colour
+                    and its steps (CYCLES); the areas' have tables of their own (AREA_FADES, AREA_CYCLES). The
+                    palette records no code passes between the ones it does are walked where one fits its gap
+                    (unreached_palettes), and the palettes no list names are unused palette data (every word a
+                    colour, UNUSED_PALETTES), as are the step lists' longs no step reads.
+  players           (05535C, the other engine of +4C) each player's record (PLAYERS) points at its animations,
+                    a word of parts less one and 6 bytes a part, and its scripts, steps of two words; a sprite's
+                    stream (058B2E) is steps of a byte, a delay and a part, passed in A1 or by a table of them.
 The walk is right when every byte the engines' instructions read in the scenarios is in what it walked: with
 --reads (the reference's rom_reads.txt, kref --rom-reads) the report lists the ones that are not.
 """
@@ -91,7 +114,15 @@ FIXED = ((DIRECTION_STEPS, 48 * 2, "direction steps"), (0x0134C0, 136 * 2, "scal
 DIRECTIONS_MOST = 32            # the most entries an array has (a count of 32: a shift of 3)
 LEFTOVER = 128                  # the most bytes between two things of a family's data the walk takes as unused data
 LEFTOVER_FAMILIES = {"pose": ("pose", "pose array", "pose table"),
-                     "picture": ("picture header", "picture indexes", "tiles", "tile map", "scroll list", "picture script")}
+                     "picture": ("picture header", "picture indexes", "tiles", "tile map", "scroll list", "picture script"),
+                     "palette": ("palette record", "palette list", "palettes", "palette steps", "palette table", "fade",
+                                 "colour cycles", "colour cycle"),
+                     "sprite": ("player records", "player animation table", "player animation", "player script table",
+                                "player script", "sprite stream table", "sprite stream")}
+# whole palettes between the palettes' data that no list names (06DD5C's 24, 06E3BC's 8), every word a colour (bit 15
+# clear), up to this many
+UNUSED_PALETTES = 32
+MASKS = ("andi", "ori", "eori", "and", "or", "eor")
 PART_RECORD = 8
 PART_RECORDS = 0x013CDC         # an object's part records from A6 (020A36 "lea $20a80.l, A6", 020A3C "jsr $13cdc.l")
 # the entries of the engine whose data usually follows the part records, a script of 8-byte steps from A6 (020A46
@@ -157,6 +188,10 @@ BYTE_PICTURE_HEADER = 14        # 00C370's: three longs, the columns and the row
 PICTURE_SCRIPT = 0x00C75C       # a picture script's first step (05A6F2 "lea $6fcb6.l, A6", 05A6F8 "jmp $c75c.l")
 RLE_MAP = 0x00C506              # an RLE map the code passes in A6 (05AD2A "lea $a56a4.l, A6", 05AD30 "jsr $c506.l")
 MAX_SCRIPT = 0x400              # a picture script longer than this is none
+# a picture script no code starts (no instruction names it and no long holds it): its base 069B4A, four steps of 6
+# frames through the byte pictures there, each of 16 cells by the word map at 0A6880 (symbols.txt), then a jump to
+# the first; it follows area 7's scroll steps
+UNSTARTED_SCRIPTS = (0x069B36,)
 # where 05C10A and 05C0F4 keep their place in a scroll list (05C10A "lea $106032.l, A2", 05C0F6 "lea $106036.l, A2",
 # 05C148 "move.l A1, (A2)")
 SCROLL_LISTS = (0x106032, 0x106036)
@@ -164,11 +199,113 @@ SCROLL_LISTS = (0x106032, 0x106036)
 MAP_RECORDS = ("protection_maps", "protection_map_records")
 NAMES = (PICTURE_RECORDS,) + MAP_RECORDS        # what the walk takes from symbols.txt
 SEARCH_BACK = 6                 # how many instructions before a call its arguments are looked for
+# ---- the areas' backgrounds ----
+# the areas' records by the area's number at $104300 (04DB9A "lea $6917a.l, A6", 04DBAA "movea.l (A6,D7.w), A6"),
+# 114 bytes each, which 04DB9A copies to $106008 on (04DBAE-04DCD4); the table ends where the first record starts
+AREA_TABLE = 0x06917A
+AREA_RECORD = 114
+# each record's two layers (the first's field, the second's): the flags' nibble (+0's low, high: the shift; bit 1 a map of words,
+# 04EF0A "btst #$1, D5", else of bytes), the width in chunks (+1, +6: 04EAF8, 04F3CE), the length in pixels (+2, +4:
+# its rows of chunks, 256 pixels each, 04F3D4), the metatiles (+18, +22 -> $10603A, $10603E: 04EF1C "movea.l A0, A5",
+# 32 bytes an entry, 04EF20), the map the engine reads (+26, +30 -> $106092, $106096: the map in the program, or in
+# RAM, where 04F3C2 builds it of chunks), where the map's data ends (+34, +38, which no code reads) and where the map
+# the engine reads ends (+42, +46 -> $106082, $106086: 04EE86 "cmpa.l A3, A2"), the map's data (+98, +102 -> $1060EE,
+# $1060F2: the map itself, or its chunks of 8 by 8 entries, 04F43A-04F454), and the chunks' list (+106, +110 ->
+# $1060E6, $1060EA: a byte a chunk, the width of them a row, 1 the first chunk and 0 none: 04F3E8-04F426)
+AREA_LAYERS = ((0, 1, 2, 18, 26, 34, 42, 98, 106), (4, 6, 4, 22, 30, 38, 46, 102, 110))
+CHUNK = 64                      # a chunk's entries (04F426 "subq.l #1, D7", 04F428 "lsl.l #6, D7")
+METATILE = 32                   # a map entry's 16 tiles (04EF20 "lsl.w #5, D6"): 4 words for each of 4 columns
+METATILE_MASK = 0x1FF           # of a word entry (04EF12 "and.w #$1ff, D6"); bits 9-15 its attributes' record
+UNUSED_METATILES = 16           # the most metatiles after a layer's highest that the walk takes as its unused ones
+# the attributes of a word entry's metatile, 16 bytes by bits 9-15 (04F0B4 "lea $5e1da.l, A0", 04F204-04F216;
+# 05A094 "lea $5e1da.l, A4", 05A0EC-05A0FE), and a word for each of their bytes (05A102 "lea $5e9da.l, A4",
+# 05A108-05A10E; 05A174-05A180)
+ATTRIBUTES = 0x05E1DA
+ATTRIBUTE_RECORD = 16
+ATTRIBUTE_WORDS = 0x05E9DA
+# the lists each record's +10 and +14 (-> $10608A, $10608E) and +90 and +94 (-> $10610C, $106110) point at, until a
+# position of FFFF: 14 bytes a step of the layer's scroll (04DF6C-04DFCA, 04E118-04E172, "cmpi.w #-$1, D3") and 8 an
+# object the area places (05CB9C-05CC04: a position, two words and a word offset into 068996's groups, not walked)
+AREA_LISTS = ((10, 14, "scroll steps"), (14, 14, "scroll steps"), (90, 8, "area objects"), (94, 8, "area objects"))
+END_OF_LIST = 0xFFFF
+# ---- palettes ----
+# a palette record (00D04E "move.w (A6)+, D4"): a word of bits, then for each of bits 0-3 it has, in their order, the
+# address of a list of the addresses of palettes of 16 colours (00D0AC "movea.l (A6)+, A5", 00D0AE "movea.l (A5)+, A3",
+# 00D0B0-00D0BE: 32 bytes), as many as the bit's part of the palette RAM takes (00D050-00D094: bit 0 $140000, 1
+# $140800 and 2 $140A00 8, bit 3 $140400 32); bit 4 reads nothing (00D120 fills $140C00 with one colour)
+PALETTE_COPIER = 0x00D04E
+PALETTES_BY_BIT = (8, 8, 8, 32)
+PALETTE = 32
+# the areas' palettes, loaded a step a frame by the area's number at $104300: 00CFC2 by 00D3C2's table, 00D008 by
+# 00D18A's, each entry the address of the steps' lists (00CFF0 "adda.w D7, A6": step k's at +4k), and the step's bit
+# from a table by the step (00CFD6 "lea $d000.l, A4": bits 0-3; 00D01C "lea $d046.l, A4": bits 1-4, the last none)
+PALETTE_STEPS = ((0x00D3C2, 0), (0x00D18A, 1))
+STEPS = 4
+# the bits of the steps (00CFEA, 00D030), and the palette RAM's banks the fades and the cycles name by 2 bits (00CD22
+# "lea $ce52.l, A5", 00CE32; 00CD30, 00CE42 "movea.l (A5,D7.w), A5"): 4 of 6, up to the code at 00CE6A
+STEP_BITS = ((0x00D000, 8, "palette step bits"), (0x00D046, 8, "palette step bits"), (0x00CE52, 6 * 4, "palette banks"),
+             (0x05C358, 6 * 4, "palette banks"))
+# 05BED0's records by an index (05BED0 "lea $6d6c0.l, A6", 05BED8): 4 palette records of 6 bytes, by the step
+# (05BEE4 "mulu.w #$6, D7"), each of one bit; the table ends where the first entry starts
+PALETTE_RECORDS = 0x06D6C0
+PALETTE_RECORD = 6
+# a fade (00CCA0, the record in A6): a word of palettes, 0 none (00CCA4), a word of the steps' shift, then for each
+# palette a word (bits 8-9 the bank in 00CE52's table, the low byte the palette: 00CD22-00CD3C) and the address of the
+# 16 colours it fades to (00CCC4 "movea.l (A3)+, A6", 00CCCC "move.w (A6)+, D4" 16 times)
+# 05C292 reads the same, with bits 8-10 its bank in 05C358's table (05C312 "lea $5c358.l, A5", 05C318-05C320): 6, up
+# to the code at 05C370
+FADES = (0x00CCA0, 0x05C292)
+FADE_ENTRY = 6
+# colour cycles (00CDE0, the record in A6): a word of scripts, 0 none (00CDE0), then their addresses (00CDEE); a
+# script is a word (bits 12-13 the bank, 0-11 the colour: 00CE32-00CE4E), then steps of 4 bytes: flags, a delay and
+# a colour (00CF02-00CF0C), or 6 for a jump (bit 6: the address after the flags' word, 00CEE8 "movea.l ($2,A6),
+# A6"; 00CE0E in the first step); bit 7 ends (00CEDC) and bit 5 holds (00CEF4), two bytes, bit 4 turns the script around
+# (00CEFC, 00CF0E-00CF1C: it steps back over its steps); 00CE6A stops a record's cycles, reading their words
+CYCLES = (0x00CDE0, 0x00CE6A)
+CYCLE_STEP = 4
+# the areas' fade and cycles, by the area's number at $104300 (004D78 "lea $d8e2.l, A6", 004D8C "jmp $cca0.l";
+# 00CDC4 "lea $d16a.l, A6", 00CDDC "bra $cde0")
+AREA_FADES = 0x00D8E2
+AREA_CYCLES = 0x00D16A
+# ---- the players ----
+# the players' records (04F5D2 "lea $6797e.l, A1"), 30 bytes, up to the first: 04F86C-04F880 copy five longs from +10,
+# +22 to +4C, the player's animations by their number (05535E "movea.l ($4c,A0), A6", 055364/05555A "movea.l
+# (A6,D0.w), A6"), and +26 to +A4, its scripts by a byte (05526E "movea.l ($a4,A0), A2", 055272)
+PLAYERS = 0x06797E
+PLAYER_RECORD = 30
+PLAYER_ANIMATIONS = 22
+PLAYER_SCRIPTS = 26
+# a player's animation: a word, its parts less one (055560 "move.w (A6)+, D2", 0555EA "dbra D6"), then 6 bytes a
+# part: flags, a byte, a sprite's word, and two offsets (05557E, 05565E, 055688, 055632, 055644)
+PLAYER_PART = 6
+# a player's script: steps of two words, the animation's number and a delay with flags (055328, 05532A); bit 6 of
+# the second's low byte: the address of the next step follows (055330 "btst #$6, D1", 055336 "movea.l (A6), A6").
+# A table of them ends at its lowest entry above it: the other players' tables name player 0's scripts too
+PLAYER_STEP = 4
+MAX_PLAYER_SCRIPT = 0x400
+# one sprite's stream (058B2E, from A1; 058B2A "movea.l ($1c,A0), A1" goes on): two bytes, FF its end (058B32) and
+# 80 a jump to the long after them (058B38, 058B3E "movea.l (A1), A1"), else the second the delay and a part as a
+# player's (058B5E, 05565E, 058B84, 058B8C): 8 bytes a step. The code passes its address, or an entry of a table
+SPRITE_STREAM = 0x058B2E
+SPRITE_STEP = 8
+MAX_SPRITE_STREAM = 0x400
+# the tables of them (first, records, a record's bytes, its stream's long at the end): 8 by ($cc,A0) at 067364 and
+# 067384 (059290 "lea $67364.l, A1", 0592E6 "lea $67384.l, A1", 05936E "andi.w #$1c, D2", 059372 "movea.l (A1,D2.w),
+# A1"), 16 by two indexes at
+# 0673A4 (059EDE-059EFC), and 16 records of a word and a stream by ($26,A0) at 058EDA and 058F3A (058CA0-058CC8)
+SPRITE_STREAM_TABLES = ((0x067364, 8, 4), (0x067384, 8, 4), (0x0673A4, 16, 4), (0x058EDA, 16, 6), (0x058F3A, 16, 6))
 ENGINE_READERS = (range(0x013032, 0x01345E), range(0x013652, 0x013792), range(0x013818, 0x013850),
                   range(0x013CDC, 0x013D4C), range(0x023D3C, 0x023D54),
                   range(0x00C506, 0x00C52C), range(0x00C52E, 0x00C616),     # (not 00C52C, its commands' table)
                   range(0x05A640, 0x05A6BE), range(0x00C370, 0x00C376), range(0x00C3DC, 0x00C506),
-                  range(0x00C75C, 0x00C862), range(0x05C11C, 0x05C14A))
+                  range(0x00C75C, 0x00C862), range(0x05C11C, 0x05C14A),
+                  range(0x04DBAA, 0x04DCD8), range(0x04DF64, 0x04DFD8), range(0x04E110, 0x04E180),
+                  range(0x04EE70, 0x04F220), range(0x04F3C2, 0x04F462), range(0x05A0E6, 0x05A112),
+                  range(0x05A174, 0x05A184), range(0x05CB96, 0x05CC06),
+                  range(0x00CFC2, 0x00D000), range(0x00D008, 0x00D046), range(0x00D04E, 0x00D0C2),
+                  range(0x05BED0, 0x05BEF0), range(0x00CCA0, 0x00CD3E), range(0x05C292, 0x05C328), range(0x00CDC4, 0x00CE52),
+                  range(0x00CE6A, 0x00CFC0), range(0x055326, 0x055338), range(0x05535C, 0x055368),
+                  range(0x055554, 0x0556A2), range(0x05526E, 0x055276), range(0x058B2E, 0x058B94))
 
 
 class Walk:
@@ -191,6 +328,7 @@ class Walk:
         self.pose_table_ends = []   # where the pose tables end (walk_object_links)
         self.leftovers = []         # (first, stop, family) of the unused bytes between a family's data (walk_leftovers)
         self.unreached = []         # the RLE maps no walked source reaches (unreached_maps)
+        self.unreached_palette_data = []    # (first, kind) of the palette records and fades no code passes
         self.pointed = set()        # the places the code names and the walk starts (walk_pose_arrays)
         # the places symbols.txt names that the walk starts from
         names = {symbol.name: address for address, symbol in analysis.symbols.items()}
@@ -261,9 +399,12 @@ class Walk:
                 operands = before.operands
                 if before.flow != m68000_analysis.dis.FLOW_NORMAL or back + before.length not in self.analysis.instructions:
                     break
-                if len(operands) == 2 and operands[1].mode in ("areg", "dreg") and operands[1].reg in registers                         and operands[1].reg not in values:
+                if len(operands) == 2 and operands[1].mode in ("areg", "dreg") and operands[1].reg in registers \
+                        and operands[1].reg not in values:
                     source = operands[0]
-                    if before.mnemonic in ("lea", "movea", "move", "moveq") and source.mode in                             ("immediate", "quick", "abs_long", "abs_short", "pc_disp") and                             (before.mnemonic == "lea" or source.mode in ("immediate", "quick")):
+                    if before.mnemonic in ("lea", "movea", "move", "moveq") and source.mode in \
+                            ("immediate", "quick", "abs_long", "abs_short", "pc_disp") and \
+                            (before.mnemonic == "lea" or source.mode in ("immediate", "quick")):
                         values[operands[1].reg] = source.value & 0xFFFFFF
                     else:
                         values[operands[1].reg] = None
@@ -535,7 +676,8 @@ class Walk:
         pointed, count = set(), 0
         while True:
             at, pose = table + 4 * count, self.mem.r32(table + 4 * count)
-            if (count and at in self.owner) or at in pointed or pose >> 24 or not self.in_program(pose)                     or self.code(pose, pose + 2) or (pose in self.owner and pose not in self.poses):
+            if (count and at in self.owner) or at in pointed or pose >> 24 or not self.in_program(pose) \
+                    or self.code(pose, pose + 2) or (pose in self.owner and pose not in self.poses):
                 break
             pointed.add(pose)
             count += 1
@@ -602,7 +744,8 @@ class Walk:
             self.claim(array, stop, "pose array")
             most = array + DIRECTIONS_MOST * element.get(array, 1)
             tail = stop
-            while tail < limit and tail not in self.owner and not self.code(tail, tail + 1)                     and (tail == stop or tail not in pointed):
+            while tail < limit and tail not in self.owner and not self.code(tail, tail + 1) \
+                    and (tail == stop or tail not in pointed):
                 tail += 1
                 if tail > most:
                     break
@@ -637,8 +780,10 @@ class Walk:
         and no code reads them; the tiles after the highest a picture uses; the cells of a map with a stride no
         picture draws), and the zeros after an RLE map up to data symbols.txt names (the end command a map that
         ends with its last cell never reads, and the padding)"""
+        # (not a mask's immediate: 0501A6 "andi.w #$dfff" names no 00DFFF)
         pointed = {operand.value & 0xFFFFFF for instruction in self.analysis.instructions.values()
-                   for operand in instruction.operands if operand.mode in ("abs_long", "abs_short", "pc_disp", "immediate")}
+                   for operand in instruction.operands if operand.mode in ("abs_long", "abs_short", "pc_disp", "immediate")
+                   and not (operand.mode == "immediate" and instruction.mnemonic in MASKS)}
         named = set(self.analysis.symbols)
         family = {kind: name for name, kinds in LEFTOVER_FAMILIES.items() for kind in kinds}
         starts = sorted(set(self.spans) | named)
@@ -646,7 +791,10 @@ class Walk:
             if before not in self.spans or self.spans[before][1] not in family:
                 continue
             stop, kind = self.spans[before]
-            if not 0 < after - stop <= LEFTOVER or self.code(stop, after) or any(at in pointed for at in range(stop, after)):
+            colours = family[kind] == "palette" and 0 < after - stop <= UNUSED_PALETTES * PALETTE and \
+                not (after - stop) % PALETTE and not any(self.mem.r16(at) & 0x8000 for at in range(stop, after, 2))
+            if not (0 < after - stop <= LEFTOVER or colours) or self.code(stop, after) or \
+                    any(at in pointed for at in range(stop, after)):
                 continue
             next_kind = self.spans[after][1] if after in self.spans else None
             zeros = kind == "tile map" and not any(self.mem.r8(at) for at in range(stop, after))
@@ -657,7 +805,8 @@ class Walk:
         listed = {first for first, _, _ in self.leftovers}
         for first, (stop, kind) in list(self.spans.items()):
             zeros = stop
-            while kind == "tile map" and zeros < (stop + 2) & ~1 and not self.mem.r8(zeros) and zeros not in self.owner                     and zeros not in named:
+            while kind == "tile map" and zeros < (stop + 2) & ~1 and not self.mem.r8(zeros) and zeros not in self.owner \
+                    and zeros not in named:
                 zeros += 1
             if zeros > stop and stop not in listed and (zeros in self.owner or zeros in named or self.mem.r8(zeros)):
                 self.leftovers.append((stop, zeros, "picture"))
@@ -848,7 +997,9 @@ class Walk:
         D1", 05C120 "cmpi.l #-$1, D1"), then a tile picture's header (05C136-05C146, 05C14A "jsr $5a666.l")"""
         for address, instruction in sorted(self.analysis.instructions.items()):
             operands = instruction.operands
-            if instruction.mnemonic != "move" or instruction.size != "l" or len(operands) != 2                     or operands[0].mode != "immediate" or operands[1].mode != "abs_long"                     or operands[1].value & 0xFFFFFF not in SCROLL_LISTS:
+            if instruction.mnemonic != "move" or instruction.size != "l" or len(operands) != 2 \
+                    or operands[0].mode != "immediate" or operands[1].mode != "abs_long" \
+                    or operands[1].value & 0xFFFFFF not in SCROLL_LISTS:
                 continue
             entry = operands[0].value & 0xFFFFFF
             if not self.in_program(entry):
@@ -890,6 +1041,281 @@ class Walk:
                 self.picture_script(values["A6"])
             else:
                 self.problems.append(f"{address:06X} starts a picture script from A6 the walk does not know")
+        for start in UNSTARTED_SCRIPTS:
+            self.picture_script(start)
+
+    def walk_areas(self):
+        """The areas' records and what they point at: each layer's map (or its chunks and their list), the
+        metatiles its entries name, the attributes of the word entries' metatiles, and the lists by position"""
+        records = []
+        at = AREA_TABLE
+        while not records or at < min(records):
+            records.append(self.long(at))
+            at += 4
+        self.claim(AREA_TABLE, at, "area table")
+        self.areas = len(records)
+        sets = {}                   # {metatiles: the most its maps name}
+        attributes = 0
+        for record in records:
+            self.claim(record, record + AREA_RECORD, "area record")
+            for shift, width, length, metatiles, read, data_end, read_end, data, chunk_list in AREA_LAYERS:
+                size = 2 if (self.mem.r8(record) >> shift) & 2 else 1
+                width = self.mem.r8(record + width)
+                rows = (self.mem.r16(record + length) + 0xFF) >> 8
+                metatiles, read, data_end = self.long(record + metatiles), self.long(record + read), self.long(record + data_end)
+                read_end, data, chunk_list = self.long(record + read_end), self.long(record + data), self.long(record + chunk_list)
+                if self.in_program(read):
+                    if (read, read_end) != (data, data_end):
+                        self.problems.append(f"area {record:06X}: its map {read:06X}-{read_end:06X} is not its data "
+                                             f"{data:06X}-{data_end:06X}")
+                    self.claim(data, data_end, "map")
+                else:
+                    names = [self.mem.r8(at) for at in range(chunk_list, chunk_list + rows * width)]
+                    self.claim(chunk_list, chunk_list + rows * width, "chunk list")
+                    if max(names) * CHUNK * size > data_end - data:
+                        self.problems.append(f"area {record:06X}: its list {chunk_list:06X} names chunk {max(names)}, "
+                                             f"past its data {data:06X}-{data_end:06X}")
+                    self.claim(data, data_end, "map chunks")
+                entries = [self.mem.r16(at) if size == 2 else self.mem.r8(at) for at in range(data, data_end, size)]
+                if size == 2:
+                    attributes = max([attributes] + [entry >> 9 for entry in entries])
+                    entries = [entry & METATILE_MASK for entry in entries]
+                sets[metatiles] = max(sets.get(metatiles, 0), max(entries) + 1)
+            for field, record_size, kind in AREA_LISTS:
+                first = at = self.long(record + field)
+                while self.mem.r16(at) != END_OF_LIST and self.in_program(at):
+                    at += record_size
+                self.claim(first, at + 2, kind)
+        # each layer's metatiles (some run into the next layer's: area 4's first names 265, in area 5's), and up to
+        # the next layer's the ones after its highest that no map names
+        for first, count in sets.items():
+            self.claim(first, first + count * METATILE, "metatiles")
+        starts = sorted(sets)
+        for first, after in zip(starts, starts[1:]):
+            stop = first + sets[first] * METATILE
+            if 0 < after - stop <= UNUSED_METATILES * METATILE and not (after - stop) % METATILE \
+                    and not self.code(stop, after) and not any(at in self.owner for at in range(stop, after)):
+                self.leftovers.append((stop, after, "metatile"))
+        self.claim(ATTRIBUTES, ATTRIBUTES + (attributes + 1) * ATTRIBUTE_RECORD, "metatile attributes")
+        words = max(self.mem.r8(at) for at in range(ATTRIBUTES, ATTRIBUTES + (attributes + 1) * ATTRIBUTE_RECORD))
+        self.claim(ATTRIBUTE_WORDS, ATTRIBUTE_WORDS + (words + 1) * 2, "attribute words")
+
+    def palette_record(self, record, size=None):
+        """A palette record (PALETTE_COPIER): its word of bits, a list's address for each of bits 0-3 (or the
+        record's fixed 'size'), each list as many palettes' addresses as the bit takes"""
+        bits = self.mem.r16(record)
+        at = record + 2
+        for bit, count in enumerate(PALETTES_BY_BIT):
+            if bits & 1 << bit:
+                self.palette_list(self.long(at), count)
+                at += 4
+        self.claim(record, record + (size or at - record), "palette record")
+
+    def palette_list(self, first, count):
+        if not self.claim(first, first + count * 4, "palette list"):
+            return
+        for at in range(first, first + count * 4, 4):
+            palette = self.long(at)
+            self.claim(palette, palette + PALETTE, "palettes")
+
+    def walk_palettes(self):
+        """The palette records the code passes in A6, 05BED0's, and the areas' steps (PALETTE_STEPS)"""
+        for address, values in self.arguments(PALETTE_COPIER, ("A6",)):
+            record = values.get("A6")
+            if record is None or not self.in_program(record):
+                held = self.held(address, "A6")
+                record = next(iter(held))[1] if held and len(held) == 1 else None
+            if record is not None and self.in_program(record):
+                self.palette_record(record)
+        entries = []
+        at = PALETTE_RECORDS
+        while not entries or at < min(entries):
+            entries.append(self.long(at))
+            at += 4
+        self.claim(PALETTE_RECORDS, at, "palette table")
+        for entry in entries:
+            for step in range(STEPS):
+                self.palette_record(entry + step * PALETTE_RECORD, PALETTE_RECORD)
+        for first, size, kind in STEP_BITS:
+            self.claim(first, first + size, kind)
+        for table, first_bit in PALETTE_STEPS:
+            self.claim(table, table + self.areas * 4, "palette table")
+            for area in range(self.areas):
+                steps = self.long(table + area * 4)
+                read = [step for step in range(STEPS) if step + first_bit < len(PALETTES_BY_BIT)]
+                self.claim(steps, steps + len(read) * 4, "palette steps")
+                for step in read:
+                    self.palette_list(self.long(steps + step * 4), PALETTES_BY_BIT[step + first_bit])
+
+    def fade(self, record):
+        count = self.mem.r16(record)
+        stop = record + (4 + count * FADE_ENTRY if count else 2)
+        if not self.claim(record, stop, "fade"):
+            return
+        for entry in range(record + 4, stop, FADE_ENTRY):
+            palette = self.long(entry + 2)
+            self.claim(palette, palette + PALETTE, "palettes")
+
+    def cycles(self, record):
+        count = self.mem.r16(record)
+        if not self.claim(record, record + 2 + count * 4, "colour cycles"):
+            return
+        for entry in range(record + 2, record + 2 + count * 4, 4):
+            script = self.long(entry)
+            self.claim(script, script + 2, "colour cycle")
+            self.cycle_steps(script + 2)
+
+    def cycle_steps(self, start):
+        """A colour cycle's steps from 'start', on to its end, a hold, a jump (and where it jumps) or a step that
+        turns it around"""
+        todo, seen = [start], set()
+        while todo:
+            at = todo.pop()
+            if at in seen:
+                continue
+            seen.add(at)
+            first = at
+            while True:
+                flags = self.mem.r8(at)
+                if flags & 0x40:
+                    todo.append(self.long(at + 2))
+                    at += 6
+                    break
+                if flags & 0xA0:               # (the flags and a byte: 011498 "80 00", then 01149C's record)
+                    at += 2
+                    break
+                at += CYCLE_STEP
+                if flags & 0x10:
+                    break
+            self.claim(first, at, "colour cycle")
+
+    def is_palette_list(self, first, count):
+        return all(self.in_program(self.long(at)) and not self.long(at) & 1 and not self.mem.r8(at)
+                   for at in range(first, first + count * 4, 4))
+
+    def unreached_palettes(self):
+        """The palette records and fades no code passes and no long holds, between the palettes' data walked:
+        walked where one starts a gap and fits in it, its lists' entries all addresses in the program"""
+        family = LEFTOVER_FAMILIES["palette"]
+        found = True
+        while found:
+            found = False
+            starts = sorted(self.spans)
+            for before, after in zip(starts, starts[1:]):
+                stop, kind = self.spans[before]
+                if kind not in family or self.spans[after][1] not in family or stop >= after or stop in self.owner \
+                        or self.code(stop, after):
+                    continue
+                bits, lists = self.mem.r16(stop), []
+                at = stop + 2
+                for bit, count in enumerate(PALETTES_BY_BIT):
+                    if bits & 1 << bit:
+                        lists.append((self.long(at), count))
+                        at += 4
+                if 0 < bits < 0x20 and lists and at <= after and \
+                        all(not self.mem.r8(stop + 2 + 4 * n) for n in range(len(lists))) and \
+                        all(self.is_palette_list(first, count) for first, count in lists):
+                    self.palette_record(stop)
+                    self.unreached_palette_data.append((stop, "palette record"))
+                    found = True
+                    continue
+                count = self.mem.r16(stop)
+                at = stop + 4 + count * FADE_ENTRY
+                if 0 < count <= 16 and self.mem.r16(stop + 2) <= 8 and at <= after and all(
+                        self.in_program(self.long(entry + 2)) and not self.mem.r8(entry + 2)
+                        and not self.long(entry + 2) & 1 for entry in range(stop + 4, at, FADE_ENTRY)):
+                    self.fade(stop)
+                    self.unreached_palette_data.append((stop, "fade"))
+                    found = True
+
+    def walk_colours(self):
+        """The fades and the colour cycles the code passes in A6, and the areas' (AREA_FADES, AREA_CYCLES)"""
+        for target, walk in tuple((fade, self.fade) for fade in FADES) + tuple((cycles, self.cycles) for cycles in CYCLES):
+            for address, values in self.arguments(target, ("A6",)):
+                if values.get("A6") is not None and self.in_program(values["A6"]):
+                    walk(values["A6"])
+        for table, walk in ((AREA_FADES, self.fade), (AREA_CYCLES, self.cycles)):
+            self.claim(table, table + self.areas * 4, "palette table")
+            for area in range(self.areas):
+                walk(self.long(table + area * 4))
+
+    def pointer_table(self, table):
+        """The longs of a table up to its lowest entry above it"""
+        entries, at = [], table
+        while not any(entry > table for entry in entries) or at < min(entry for entry in entries if entry > table):
+            entries.append(self.long(at))
+            at += 4
+        return entries, at
+
+    def player_script(self, start):
+        todo, seen = [start], set()
+        while todo:
+            at = todo.pop()
+            if at in seen:
+                continue
+            seen.add(at)
+            first = at
+            while at - first < MAX_PLAYER_SCRIPT:
+                flags = self.mem.r8(at + 3)
+                at += PLAYER_STEP
+                if flags & 0x40:
+                    todo.append(self.long(at))
+                    at += 4
+                    break
+                if not flags or flags & 0x80:   # (a 0 delay or bit 7 holds it: 05530E, 055310 "bmi", 055312 "beq")
+                    break
+            else:
+                self.problems.append(f"player script at {first:06X} runs on past {at:06X}")
+            self.claim(first, at, "player script")
+
+    def sprite_stream(self, start):
+        todo, seen = [start], set()
+        while todo:
+            at = todo.pop()
+            if at in seen:
+                continue
+            seen.add(at)
+            first = at
+            while at - first < MAX_SPRITE_STREAM:
+                command = self.mem.r8(at)
+                if command == 0xFF:
+                    at += 2
+                    break
+                if command == 0x80:
+                    todo.append(self.long(at + 2))
+                    at += 6
+                    break
+                at += SPRITE_STEP
+            else:
+                self.problems.append(f"sprite stream at {first:06X} runs on past {at:06X}")
+            self.claim(first, at, "sprite stream")
+
+    def walk_sprite_streams(self):
+        """The sprite streams the code passes in A1, and the ones in their tables (SPRITE_STREAM_TABLES)"""
+        for address, values in self.arguments(SPRITE_STREAM, ("A1",)):
+            for kind, value in self.held(address, "A1") or ():
+                if kind == "address" and self.in_program(value):
+                    self.sprite_stream(value)
+        for table, count, size in SPRITE_STREAM_TABLES:
+            self.claim(table, table + count * size, "sprite stream table")
+            for record in range(table, table + count * size, size):
+                self.sprite_stream(self.long(record + size - 4))
+
+    def walk_players(self):
+        """The players' records, their animations and their scripts"""
+        records, at = self.pointer_table(PLAYERS)
+        self.claim(PLAYERS, at, "player records")
+        for record in records:
+            self.claim(record, record + PLAYER_RECORD, "player records")
+            animations, stop = self.pointer_table(self.long(record + PLAYER_ANIMATIONS))
+            self.claim(self.long(record + PLAYER_ANIMATIONS), stop, "player animation table")
+            for animation in animations:
+                parts = (self.mem.r16(animation) & 0xFF) + 1
+                self.claim(animation, animation + 2 + parts * PLAYER_PART, "player animation")
+            scripts, stop = self.pointer_table(self.long(record + PLAYER_SCRIPTS))
+            self.claim(self.long(record + PLAYER_SCRIPTS), stop, "player script table")
+            for script in scripts:
+                self.player_script(script)
 
     def run(self):
         for first, size, kind in FIXED:
@@ -899,6 +1325,12 @@ class Walk:
         self.walk_part_records()
         self.walk_pictures()
         self.unreached_maps()
+        self.walk_areas()
+        self.walk_palettes()
+        self.walk_colours()
+        self.unreached_palettes()
+        self.walk_players()
+        self.walk_sprite_streams()
         self.walk_leftovers()
 
 
@@ -956,6 +1388,8 @@ def report(walk, reads=None):
               + " ".join(f"{table:06X}" for table in sorted(walk.choice_tables))]
     lines += ["", f"RLE maps no walked source reaches, between the ones it does: {len(walk.unreached)}  "
               + " ".join(f"{first:06X}" for first in walk.unreached)]
+    lines += ["", f"palette records and fades no code passes, between the ones it does: {len(walk.unreached_palette_data)}  "
+              + " ".join(f"{first:06X} {kind}" for first, kind in walk.unreached_palette_data)]
     lines += ["", f"unused bytes between a family's data, which nothing points at: {len(walk.leftovers)}"]
     lines += [f"  {first:06X}-{stop - 1:06X}  {stop - first:4d}  {name}" for first, stop, name in walk.leftovers]
     lines += ["", f"problems: {len(walk.problems)}"] + [f"  {problem}" for problem in walk.problems]
