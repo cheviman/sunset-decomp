@@ -20,8 +20,8 @@
 
 # an object's handlers by the signed byte at its +20 (012E86 "lea $14f98.l, A6", 012E8C-012E92 the byte at ($20,A0),
 # "ext.w", times four, 012EA4 "jsr (A6)"; kref --jumps: 012EA4 -> 020930, 0414E8, 023580, 025910, ...): 114 handlers
-# for -114 to -1 from 014DD0 (after the rts at 014DCE), entry 0 zero (no handler), 67 for 1 to 67 up to 0150A4, and
-# zeros from 0150A8
+# for -114 to -1 from 014DD0 (after the rts at 014DCE), entry 0 zero (no handler), 67 for 1 to 67 up to 0150A4; at
+# 0150A8, the slots each type takes (type_slots_0150a8)
 014DD0  data  object_handlers_below  record=4 count=114 code=0
 014F9C  data  object_handlers  record=4 count=67 code=0
 
@@ -35,6 +35,13 @@
 # (013870 "movea.l (-$4,A5), A6", 013874 "jsr (A6)"; kref --jumps: 013874 -> 013882), 013882 or the 0139B8 of the last
 # one, and the six longs after it are addresses of data (01397E "movea.l ($48,A4), A5", 013982 "movea.l ($0,A5), A6")
 015620  data  part_records_015620  record=28 count=25 code=0 data=4,8,12,16,20,24
+# 7 more of them from 0152A8, after the bytes by the type from 0151A8 (tools/data_walk.py), up to the FFFF words at
+# 01536C: an object's parts point 4 bytes into one (023E7E "move.l #$152ac, ($148,A0)",
+# 023E90 "move.l #$152ac, ($c8,A0)")
+0152A8  data  part_records_0152a8  record=28 count=7 code=0 data=4,8,12,16,20,24
+# 32 bytes no record names (no long anywhere holds 01538C), 16 words 3010, after the FFFF words at 01536C and up to
+# 0153AC, the first of the 32-byte blocks the records' fields name
+01538C  data  unused_part_data_01538c
 
 # 017D34 "lea $19070.l, A4" (9 records: 017D26 "moveq #$8, D0") and 01828A "lea $1905c.l, A4" (5: 01827C "moveq #$4,
 # D0"): lists of the addresses of 14 records of 10 bytes from 019094, each a place in the layer RAM, a word and the
@@ -256,6 +263,10 @@
 # unused, and these 21 records only they reach, with the code at 0458DA that only 01BBFC's holds
 01B9F2  data  unused_step_list_01b9f2
 01BA20  data  unused_step_list_01ba20
+# the records at the two bases the lists add their offsets to (01301E "movea.l (A6), A2", 013020 "adda.w D7, A2"): no
+# list's word is 0, so none reaches them; each holds the handler 0456F0 (unreached_0456f0), 01B224's a long more
+01B224  data  unused_step_01b224  record=8 count=1 code=0
+01BA4E  data  unused_step_01ba4e  record=4 count=1 code=0
 01BA52  data  unused_step_01ba52  record=8 count=2 code=0
 01BB98  data  unused_step_01bb98  record=12 count=3 code=0
 01BBB4  data  unused_step_01bbb4  record=12 count=2 code=0
@@ -677,10 +688,10 @@
 01361E  func  unreached_01361e
 013852  func  unreached_013852
 
-# the data the steps of 024320 take (024320 "movea.l (A2)+, A6", 024326 "jsr $13d4c.l"), held by records no list entry
-# starts at: 02433C at 01B536, 025D18 at 01B54E
-02433C  data  unused_animation_02433c
-025D18  data  unused_animation_025d18
+# the child scripts the steps of 024320 start (024320 "movea.l (A2)+, A6", 024326 "jsr $13d4c.l"; tools/data_walk.py
+# walks them), held by records no list entry starts at: 02433C at 01B536, 025D18 at 01B54E
+02433C  data  unused_child_script_02433c
+025D18  data  unused_child_script_025d18
 # what the step at 01B4D8 takes (01B4DC holds it): addresses of byte lists by the object's +43 (0241CC "movea.l (A2)+,
 # A6", 0241D0 "move.b ($43,A0), D6", 0241D6 "movea.l (A6,D6.w), A6")
 0241EE  data  step_lists_0241ee
@@ -781,8 +792,13 @@
 01477C  func  unreached_01477c
 # code no path reaches (no call, jump or table names 014930), after 01492E "rts"
 014930  func  unreached_014930
-# data no code reads (no lea or table names 0150A8, and the reference read none of it), after 014DCE "rts": 76 bytes
-0150A8  data  unused_0150a8
+# code no path reaches (no call, jump, table or long names 014D42), after the 256 directions from 014942 that 014912
+# reads (tools/data_walk.py): it takes five bytes of the object's +26 to +2D and calls into func_014D6E (a bsr to
+# 014D72)
+014D42  func  unreached_014d42
+# a byte by an object's signed type, the slots it takes (012B92 "lea $15128.l, A6", 012B98 "ext.w D1",
+# 012BA2 "move.b (A6), D2"): from 0150A8, the type -128 (tools/data_walk.py walks it, and 015228's after it)
+0150A8  data  type_slots_0150a8
 # code no path reaches (no call, jump or table names 017AB0), after 017AAE "rts"
 017AB0  func  unreached_017ab0
 # code no path reaches (no call, jump or table names 017E5A), after 017E58 "rts"

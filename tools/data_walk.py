@@ -4,7 +4,9 @@ Description: the program's data the code hands to its engines, walked from where
              animations (the tables of them, the streams of their parts, the poses and what a pose sets), the
              records of an object's parts, the pictures (tile maps, tile pictures and their tiles), the areas'
              backgrounds (their maps, chunks and metatiles), the palettes and the colours' effects, the
-             players' animations and the sprites' streams, the scenes' objects, and the texts and their fonts
+             players' animations and the sprites' streams, the scenes' objects, the texts and their fonts, the
+             objects the scroll and the objects spawn (their lists, scripts and tables), the demos' inputs, the
+             word maps and the scores at the start
 Version:     0.1.0
 Created:     24-11-2026
 Modified:    25-11-2026
@@ -98,7 +100,29 @@ measure the walk). From each start the walk reads the data as the engine does:
                     after the first attribute (0093A8), and one no address (0093AA). Their sources: the tables the
                     routines index (TEXT_TABLES), and what the code passes in A6 to the readers (TEXT_READERS), an
                     address or an entry of a table of them (as the analysis tells). The characters less $30 index a
-                    font (FONTS: 4 bytes a character, or 8), each as far as the next or the code.
+                    font (FONTS: 4 bytes a character, or 8), each as far as the next or the code. The boot's
+                    (BOOT_TEXTS) start every segment with a word, the place, and a word, the attribute.
+  spawns           the objects the scroll brings in (012908, a frame): by the area, a list for each of the two
+                    layers' scrolls and the shift of its positions (SPAWN_LISTS, SPAWN_SHIFTS), entries of a
+                    position and a type in the positions' order, up to one the scroll never reaches (SPAWN_END). The
+                    type picks a spawn script by its sign (SPAWN_SCRIPTS): flags, the steps' count and the first
+                    wait, then steps a wait apart, each a kind, a type and a position, or a handler's number; the
+                    types no list has point at a 0 word. A record of 10 bytes spawns one object when the screen has
+                    not scrolled for a time (TIMED_SPAWNS).
+  child scripts     the objects an object spawns (013D4C/013D4E, from A6, a table of them or the record of a pool
+                    step, SCRIPT_STEP): steps of 8 bytes, the end (2 bytes), a jump (6) or a kind, a type, a word and
+                    the child's offsets. Most have no end step (the object stops running them, or passes them one step
+                    at a time): a script ends at the first step that is code, names no slot record or no type, or is
+                    a place the code names that starts no script.
+  object tables     what the spawns read: the RAM slots of each kind of object (OBJECT_SLOTS), a byte by the signed
+                    type (TYPE_TABLES: the slots it takes, and 0145BA's) and 256 directions (VECTORS, 014912).
+  demos             by the demo, a record and each player's input stream, pairs of an input and its frames with no
+                    end: a stream runs to its last pair that is not 00 00, and the zero pairs after it up to the next
+                    are unused demo inputs (the demo's time never gets there).
+  word maps         pairs 008A06 writes to the layer (FE a row, FF the end), and the one after them no code passes.
+  scores            the 10 at the start (SCORES), a long each and its 8 bytes.
+  step lists        013024's (STEP_LISTS, by an object's number): a long, the base of the steps' records in the pool,
+                    and a word by the object's +71, a record's offset from it; the lists of a base lie right before it.
 The walk is right when every byte the engines' instructions read in the scenarios is in what it walked: with
 --reads (the reference's rom_reads.txt, kref --rom-reads) the report lists the ones that are not.
 """
@@ -141,8 +165,8 @@ UNUSED_PALETTES = 32
 MASKS = ("andi", "ori", "eori", "and", "or", "eor")
 PART_RECORD = 8
 PART_RECORDS = 0x013CDC         # an object's part records from A6 (020A36 "lea $20a80.l, A6", 020A3C "jsr $13cdc.l")
-# the entries of the engine whose data usually follows the part records, a script of 8-byte steps from A6 (020A46
-# "lea $20a98.l, A6", 020A4C "jsr $13d4c.l"; 013D4E "move.l A6, ($44,A4)"): where the records end, until it is walked
+# the entries of the engine whose data usually follows the part records, a child script of 8-byte steps from A6
+# (020A46 "lea $20a98.l, A6", 020A4C "jsr $13d4c.l"; 013D50 "move.l A6, ($44,A4)"): where the records end
 SCRIPTS = (0x013D4C, 0x013D4E)
 # a word by the difficulty, read from where 013CDC leaves A6, right after the records, when the code calls it next
 # (02197A "jsr $13d08.l"; 013D0A "move.b $1041a1.l, D7", 013D12 "subq.w #1, D7" above 0, 013D16 "move.w (A6,D7.w),
@@ -342,6 +366,84 @@ FONTS = 0x0090E4
 FONT_COUNT = 2
 TEXT_RAM = range(0x600000, 0x608000)    # where a text's segments are drawn (the K052109's layers)
 MAX_SEGMENT = 64                # a segment of more characters than this is none
+# ---- spawns ----
+# by the area ($104300), the lists of the two layers' scrolls, $106032's and $106036's (012780 "lea $16d9c.l, A6",
+# 01278E "lsl.w #3, D7", 012790 and 012798 a long each), and the shift of each list's positions (0127A0 "lea
+# $16ddc.l, A6", 0127B0 and 0127B8 a byte each)
+SPAWN_LISTS = 0x016D9C
+SPAWN_SHIFTS = 0x016DDC
+AREA_COUNT = 8
+# an entry is a word, the position in its bits 6-15 (012842-01284A), and a word, the type in its bits 6-15 (signed:
+# 0128DC-0128E2) and flags in the rest (bits 0-3 of +3 the difficulty or the players it needs: 012854-012898); the
+# entry whose position has all of SPAWN_END's bits ends the list (the scroll never gets there: 012850 "bcs $128fe")
+SPAWN_ENTRY = 4
+SPAWN_END = 0xFFC0
+# the spawn scripts by the type (01293A "lea $15fec.l, A5", 012942 "move.w ($16,A3), D7", 012946 "lsl.w #2, D7",
+# 012948 "movea.l (A5,D7.w), A5"): 128 longs below the base and 128 from it. A script is two bytes of flags, a word
+# whose low byte counts the steps, and the first wait (01294C-0129F6); then the steps, a wait between two (012AC4):
+# a kind, a type and three bytes of the place (012A92-012A9C; 012B68 reads the last two), or with a 0 type a kind, 0
+# and the number of a handler of 012AF0's (012ADC-012AEC); the types no list has point at a 0 word (016924, 016D9A)
+SPAWN_SCRIPTS = 0x015FEC
+SPAWN_TYPES = 128
+SPAWN_HEADER = 5
+# one spawn when the screen has not scrolled for a time (012F74 "lea $161ec.l, A5" ... 012FAA "lea $16214.l, A5"): a
+# record of two words of position, a byte and a step (012E42-012E6C)
+TIMED_SPAWNS = 0x012E42
+TIMED_SPAWN = 10
+# the RAM slots of each kind of object, two longs (012B70 "lea $13fb4.l, A6", 012B78 "andi.w #$f, D7", 012B7E,
+# 012B82), as far as the code
+OBJECT_SLOTS = 0x013FB4
+OBJECT_SLOT = 8
+# a byte by an object's signed type, from the base less 128: the slots it takes (012B92 "lea $15128.l, A6", 012B98
+# "ext.w D1", 012BA2 "move.b (A6), D2"; 0 for no type: TYPE_COUNTS), and 0145BC's (0145C8 "move.b (A6,D7.w), D7")
+TYPE_TABLES = (0x015128, 0x015228)
+TYPE_COUNTS = 0x015128
+# 256 directions, a word of x and one of y each (014912 "lea $14942.l, A6", 014918-01491E the direction times 4)
+VECTORS = 0x014942
+VECTOR_COUNT = 256
+VECTOR = 4
+# a step of 013024's pool that starts the child script its record holds after it (024320 "movea.l (A2)+, A6", 024326
+# "jsr $13d4c.l")
+SCRIPT_STEP = 0x024320
+# a child script's step (013D7A-013DA8): flags (bit 7 the end, which is 2 bytes; bit 6 a jump to the long at +2, 6
+# bytes; bit 4 which routine spawns, 013DB4 or 013EB6), the next step's wait (013DA8 "move.b ($1,A5), ($3a,A4)"), a
+# kind (OBJECT_SLOTS), a type, a word and the child's offsets from its parent (013E36-013E5E)
+CHILD_STEP = 8
+# ---- the demos, the word maps and the scores ----
+# a long by the demo's number, its record of 10 bytes (00316E "lea $324a.l, A6", 003176 "move.b $104195.l, D7",
+# 00317E "movea.l (A6,D7.w), A6", 003182-0031DA), and by the demo the input stream of each of the four players
+# (0031E8 "lea $3266.l, A6", 0031F0-003208): pairs of an input and the frames it lasts (0064C4 "move.b (A6)+, D0",
+# 0064C6 "move.b (A6)+, $104178.l"), with no end (the demo's time ends it): a stream runs to its last pair that is not
+# 00 00 before the next stream or the next thing, and the zero pairs after it (no input for 256 frames each) are unused
+DEMOS = 0x00324A
+DEMO = 10
+DEMO_INPUTS = 0x003266
+DEMO_PLAYERS = 4
+MAX_DEMO_INPUTS = 0x800
+# a map of pairs of bytes that 008A06 writes to the layer at A4 from A5 (008A08 "move.b (A5)+, D6", 008A0A "move.b
+# (A5)+, D7"): a second byte FE starts a row (008A0C-008A16), FF ends the map (008A1A)
+WORD_MAP = 0x008A06
+MAX_WORD_MAP = 0x400
+# the scores at the start, 10 longs (00AC22 "move.w #$9, D4", 00AC26 "lea $ac54.l, A6", 00AC30 "movea.l (A6,D7.w),
+# A6") and the 8 bytes each points at (00AC34-00AC42: three letters, $3F and the score)
+SCORES = 0x00AC54
+SCORE_COUNT = 10
+SCORE = 8
+# the boot's texts (the routines return by A6: no stack yet), a word, the place in the layers less $600000, and a word,
+# the attribute, before every segment (001870 "lea $600000.l, A4", 001876 "adda.w (A5)+, A4", 001878 "move.w (A5)+,
+# D5"): passed in A5 to 001870, or a table of them to 001864 (00186C "movea.l (A5,D4.w), A5")
+BOOT_TEXT = 3
+BOOT_TEXTS = 0x001870
+BOOT_TEXT_TABLES = 0x001864
+# ---- 013024's step lists ----
+# a long by the object's list number, signed (012FFE "lea $1b826.l, A6", 013004 "move.w ($22,A0), D7", 01300A
+# "movea.l (A6,D7.w), A6"): entries -36 to 34, entry 0 none. A list is a long, the base of its steps' records in the
+# pool (01301E "movea.l (A6), A2"), and words by the object's signed +71, each a record's offset from it or FFFF none
+# (013016 "move.w ($4,A6,D7.w), D7", 01301C "bmi $13030"). The lists of a base lie right before it, back to back, and
+# a list no entry names starts with the base's long among them (01B9F2, 01BA20)
+STEP_LISTS = 0x01B826
+STEP_LISTS_BELOW = 36
+STEP_LISTS_ABOVE = 35
 ENGINE_READERS = (range(0x013032, 0x01345E), range(0x013652, 0x013792), range(0x013818, 0x013850),
                   range(0x013CDC, 0x013D4C), range(0x023D3C, 0x023D54),
                   range(0x00C506, 0x00C52C), range(0x00C52E, 0x00C616),     # (not 00C52C, its commands' table)
@@ -356,7 +458,12 @@ ENGINE_READERS = (range(0x013032, 0x01345E), range(0x013652, 0x013792), range(0x
                   range(0x055554, 0x0556A2), range(0x05526E, 0x055276), range(0x058B2E, 0x058B94),
                   range(0x05BF08, 0x05BF1A), range(0x05BFBC, 0x05C028),
                   range(0x008CF4, 0x008D5A), range(0x00863A, 0x008682), range(0x008FF4, 0x0090E4),
-                  range(0x009340, 0x0093F6), range(0x00AE1A, 0x00AE2E))
+                  range(0x009340, 0x0093F6), range(0x00AE1A, 0x00AE2E),
+                  range(0x012780, 0x0127C0), range(0x01283E, 0x012908), range(0x012922, 0x012AE8),
+                  range(0x012B68, 0x012E70), range(0x013D4E, 0x013FB4), range(0x014912, 0x01492E),
+                  range(0x0145BA, 0x0145CC), range(0x00316E, 0x003210), range(0x0064B6, 0x006570),
+                  range(0x008A06, 0x008A26), range(0x00AC1C, 0x00AC46), range(0x001864, 0x001898),
+                  range(0x012FFE, 0x013022))
 
 
 class Walk:
@@ -395,6 +502,11 @@ class Walk:
         self.unreached_objects = []     # the lists of objects no code passes (unreached_object_lists)
         self.frame_tables = {}      # {a table of frames: the highest frame its lists show}
         self.no_texts = []          # (table, entry's number, address, why) of the entries of texts' tables no text
+        self.slots = 0              # the records of OBJECT_SLOTS (walk_spawns)
+        self.script_starts = set()  # where the code and the pool start child scripts (walk_spawns)
+        self.named = set()          # the places the code names (walk_spawns)
+        self.unreached_word_maps = []   # the word maps no code passes (walk_word_maps)
+        self.unreached_step_lists = []  # the step lists no entry of STEP_LISTS names (walk_step_lists)
 
     def in_program(self, address):
         return m68000_analysis.CODE_START <= address < m68000_analysis.CODE_END
@@ -1067,6 +1179,10 @@ class Walk:
         word = self.mem.r16(address)
         return word - 0x10000 if word & 0x8000 else word
 
+    def signed8(self, address):
+        byte = self.mem.r8(address)
+        return byte - 0x100 if byte & 0x80 else byte
+
     def walk_pictures(self):
         """The pictures the protection's records draw (PICTURE_RECORDS), the RLE maps of MAP_RECORDS, the scroll
         lists, and the RLE maps and picture scripts the code passes in A6 (RLE_MAP, PICTURE_SCRIPT)"""
@@ -1478,13 +1594,18 @@ class Walk:
         """The text at 'start' (its first segment of the 'form'), walked: (its stop, None), or (None, why it is none)"""
         at = start
         while True:
-            if form != 2:
-                address = self.mem.r32(at)
-                if address not in TEXT_RAM:
-                    return None, f"a segment at {at:06X} for {address:08X}, not in the layers"
+            if form == BOOT_TEXT:
+                if self.mem.r16(at) >= len(TEXT_RAM):
+                    return None, f"a segment at {at:06X} for {self.mem.r16(at):04X}, not in the layers"
                 at += 4
-            at += 2 if form else 1
-            form = 0
+            else:
+                if form != 2:
+                    address = self.mem.r32(at)
+                    if address not in TEXT_RAM:
+                        return None, f"a segment at {at:06X} for {address:08X}, not in the layers"
+                    at += 4
+                at += 2 if form else 1
+                form = 0
             for count in range(MAX_SEGMENT + 1):
                 character = self.mem.r8(at)
                 at += 1
@@ -1536,6 +1657,210 @@ class Walk:
                     elif kind == "entry" and value not in walked:
                         self.text_table(value, form)
                         walked.add(value)
+        for address, values in self.arguments(BOOT_TEXTS, ("A5",)):
+            if values.get("A5") is not None and self.in_program(values["A5"]):
+                stop, why = self.text(values["A5"], BOOT_TEXT)
+                if stop is None:
+                    self.problems.append(f"{address:06X} passes {BOOT_TEXTS:06X} the text at {values['A5']:06X}, "
+                                         f"which is none: {why}")
+        for address, values in self.arguments(BOOT_TEXT_TABLES, ("A5",)):
+            if values.get("A5") is not None and self.in_program(values["A5"]) and values["A5"] not in walked:
+                self.text_table(values["A5"], BOOT_TEXT)
+                walked.add(values["A5"])
+
+    # ---- spawns ----
+
+    def spawn_list(self, start):
+        """A list of SPAWN_ENTRY-byte entries from 'start', up to the one that ends it, which it includes"""
+        at = start
+        while at < start + 0x1000 and not self.code(at, at + SPAWN_ENTRY):
+            if self.mem.r16(at) & SPAWN_END == SPAWN_END:
+                self.claim(start, at + SPAWN_ENTRY, "spawn list")
+                return
+            at += SPAWN_ENTRY
+        self.problems.append(f"spawn list at {start:06X}: no end")
+
+    def spawn_script(self, start):
+        """The spawn script at 'start': a 0 word (a type no list has), or a header and its steps, a wait apart"""
+        if self.mem.r16(start) == 0:
+            self.claim(start, start + 2, "spawn script")
+            return
+        count = self.mem.r8(start + 3)
+        if count == 0:
+            self.problems.append(f"spawn script at {start:06X}: no steps")
+            return
+        at = start + SPAWN_HEADER
+        for number in range(count):
+            at += 3 if self.mem.r8(at + 1) == 0 else 5
+            if number < count - 1:
+                at += 1
+        self.claim(start, at, "spawn script")
+
+    def child_script(self, start):
+        """The steps of the child script at 'start' and of the ones its jumps go on from, each up to its end step, its
+        jump, the first step that is code or names no slot record or no type, or a place the code names that starts no
+        child script (0252EA passes 10 one-step scripts from 0253DA one by one, and 02542A after them to 00C388)"""
+        seen, pending = set(), [start]
+        while pending:
+            origin = pending.pop()
+            if origin in seen:
+                continue
+            seen.add(origin)
+            at = origin
+            while not self.code(at, at + 2) and (at == origin or at not in self.named or at in self.script_starts):
+                flags = self.mem.r8(at)
+                if flags & 0x80:
+                    at += 2
+                    break
+                if flags & 0x40:
+                    if self.in_program(self.long(at + 2)):
+                        pending.append(self.long(at + 2))
+                    at += 6
+                    break
+                if self.code(at, at + CHILD_STEP) or self.mem.r8(at + 2) & 0x0F >= self.slots \
+                        or self.mem.r8(TYPE_COUNTS + self.signed8(at + 3)) == 0:
+                    break
+                at += CHILD_STEP
+            if at > origin:
+                self.claim(origin, at, "child script")
+            else:
+                self.problems.append(f"child script at {origin:06X}: no step")
+
+    def walk_spawns(self):
+        """The tables the spawns read, the scroll's lists and the spawn scripts, the timed spawns, and the child scripts
+        the code passes in A6 (or a table of them) and the pool's SCRIPT_STEP records hold"""
+        while self.slots < 16 and not self.code(OBJECT_SLOTS + OBJECT_SLOT * self.slots,
+                                                OBJECT_SLOTS + OBJECT_SLOT * (self.slots + 1)):
+            self.slots += 1
+        self.claim(OBJECT_SLOTS, OBJECT_SLOTS + OBJECT_SLOT * self.slots, "object slots")
+        for base in TYPE_TABLES:
+            self.claim(base - 128, base + 128, "object type bytes")
+        self.claim(VECTORS, VECTORS + VECTOR * VECTOR_COUNT, "direction vectors")
+        self.claim(SPAWN_LISTS, SPAWN_LISTS + 8 * AREA_COUNT, "spawn list table")
+        self.claim(SPAWN_SHIFTS, SPAWN_SHIFTS + 2 * AREA_COUNT, "spawn list shifts")
+        for start in sorted({self.long(at) for at in range(SPAWN_LISTS, SPAWN_LISTS + 8 * AREA_COUNT, 4)}):
+            self.spawn_list(start)
+        table = range(SPAWN_SCRIPTS - 4 * SPAWN_TYPES, SPAWN_SCRIPTS + 4 * SPAWN_TYPES, 4)
+        self.claim(table.start, table.stop, "spawn script table")
+        for start in sorted({self.long(at) for at in table}):
+            self.spawn_script(start)
+        for address, values in self.arguments(TIMED_SPAWNS, ("A5",)):
+            if values.get("A5") is not None and self.in_program(values["A5"]):
+                self.claim(values["A5"], values["A5"] + TIMED_SPAWN, "timed spawn")
+            else:
+                self.problems.append(f"{address:06X} calls {TIMED_SPAWNS:06X} with A5 unknown")
+        # the child scripts' starts, all of them before any is walked (a script runs on across the starts of others)
+        starts, tables = [], {}
+        for target in SCRIPTS:
+            for address, values in self.arguments(target, ("A6",)):
+                if values.get("A6") is not None and self.in_program(values["A6"]):
+                    starts.append(values["A6"])
+                # and every value the analysis says A6 can hold there (01E956 picks one of five before 01E996's call);
+                # 024326, in SCRIPT_STEP, has none: the pool's records hold its scripts, below
+                for kind, value in self.held(address, "A6") or ():
+                    if kind == m68000_analysis.CONSTANT and self.in_program(value):
+                        starts.append(value)
+                    elif kind == m68000_analysis.ENTRY and value not in tables:
+                        tables[value] = self.pointer_table(value)
+                        starts += [entry for entry in tables[value][0] if self.in_program(entry)]
+        for at in range(m68000_analysis.CODE_START, m68000_analysis.CODE_END - 8, 2):
+            if self.mem.r32(at) == SCRIPT_STEP and not self.code(at, at + 8) and self.in_program(self.long(at + 4)):
+                starts.append(self.long(at + 4))
+        self.script_starts = set(starts)
+        self.named = {operand.value & 0xFFFFFF for instruction in self.analysis.instructions.values()
+                      for operand in instruction.operands if operand.mode in ("abs_long", "abs_short", "pc_disp",
+                                                                              "immediate")}
+        for table, (entries, stop) in sorted(tables.items()):
+            self.claim(table, stop, "child script table")
+        for start in starts:
+            self.child_script(start)
+
+    # ---- the demos, the word maps and the scores ----
+
+    def walk_demos(self):
+        """The demos' table and records, the table of their players' inputs, and the input streams, each up to its last
+        pair that is not 00 00, and the zero pairs after it up to the next one, unused"""
+        entries, stop = self.pointer_table(DEMOS)
+        self.claim(DEMOS, stop, "demo table")
+        for entry in entries:
+            self.claim(entry, entry + DEMO, "demo")
+        table = range(DEMO_INPUTS, DEMO_INPUTS + 4 * DEMO_PLAYERS * len(entries), 4)
+        self.claim(table.start, table.stop, "demo inputs table")
+        streams = sorted({self.long(at) for at in table})
+        for start, after in zip(streams, streams[1:] + [None]):
+            at = start
+            while at < start + MAX_DEMO_INPUTS and at != after and not self.code(at, at + 2) and at not in self.owner:
+                at += 2
+            if at == start + MAX_DEMO_INPUTS:
+                self.problems.append(f"demo inputs at {start:06X}: no end")
+                continue
+            last = max((pair for pair in range(start, at, 2) if self.mem.r16(pair)), default=None)
+            if last is None:
+                self.problems.append(f"demo inputs at {start:06X}: no input")
+                continue
+            self.claim(start, last + 2, "demo inputs")
+            if at > last + 2:
+                self.claim(last + 2, at, "unused demo inputs")
+
+    def word_map(self, start):
+        """Where the word map at 'start' ends (after its FF pair), or None if it is none"""
+        for at in range(start, start + MAX_WORD_MAP, 2):
+            if self.code(at, at + 2):
+                return None
+            if self.mem.r8(at + 1) == 0xFF:
+                return at + 2
+        return None
+
+    def walk_word_maps(self):
+        """The word maps the code passes WORD_MAP in A5, and after them the ones no code passes that end at the code or
+        at something walked (unreached_word_maps)"""
+        for address, values in self.arguments(WORD_MAP, ("A5",)):
+            start = values.get("A5")
+            if start is not None and self.in_program(start):
+                stop = self.word_map(start)
+                if stop is None:
+                    self.problems.append(f"{address:06X} passes {WORD_MAP:06X} the word map at {start:06X}, which is "
+                                         f"none")
+                else:
+                    self.claim(start, stop, "word map")
+        for stop in sorted({stop for stop, kind in self.spans.values() if kind == "word map"}):
+            while not self.code(stop, stop + 1) and stop not in self.owner:
+                after = self.word_map(stop)
+                if after is None or not (self.code(after, after + 1) or after in self.owner):
+                    break
+                self.claim(stop, after, "word map")
+                self.unreached_word_maps.append(stop)
+                stop = after
+
+    def walk_scores(self):
+        """The scores at the start: their table and the record each of its longs points at"""
+        self.claim(SCORES, SCORES + 4 * SCORE_COUNT, "score table")
+        for number in range(SCORE_COUNT):
+            self.claim(self.long(SCORES + 4 * number), self.long(SCORES + 4 * number) + SCORE, "default score")
+
+    # ---- 013024's step lists ----
+
+    def walk_step_lists(self):
+        """STEP_LISTS' table and its lists, grouped by their base: each runs to the next or to the base, and the ones
+        no entry names are found by the base's long among them (unreached_step_lists)"""
+        table = range(STEP_LISTS - 4 * STEP_LISTS_BELOW, STEP_LISTS + 4 * STEP_LISTS_ABOVE, 4)
+        self.claim(table.start, table.stop, "step list table")
+        by_base = defaultdict(set)
+        for entry in {self.long(at) for at in table}:
+            if entry and self.in_program(entry):
+                by_base[self.long(entry)].add(entry)
+        for base in sorted(by_base):
+            starts = sorted(by_base[base])
+            for at in range(starts[0] + 4, base - 3, 2):
+                if self.long(at) == base and at not in by_base[base] and at not in self.owner:
+                    starts.append(at)
+                    self.unreached_step_lists.append(at)
+            starts.sort()
+            if base <= starts[-1]:
+                self.problems.append(f"step lists of {base:06X}: the base is not after them")
+                continue
+            for start, stop in zip(starts, starts[1:] + [base]):
+                self.claim(start, stop, "step list")
 
     def run(self):
         for first, size, kind in FIXED:
@@ -1553,6 +1878,11 @@ class Walk:
         self.walk_objects()
         self.walk_texts()
         self.unreached_palettes()
+        self.walk_spawns()
+        self.walk_demos()
+        self.walk_word_maps()
+        self.walk_scores()
+        self.walk_step_lists()
         self.walk_leftovers()
 
 
@@ -1595,7 +1925,9 @@ def report(walk, reads=None):
         for pc, read in reads.items():
             if any(pc in readers for readers in ENGINE_READERS):
                 for address in read - walked:
-                    if address >= m68000_analysis.CODE_START:   # (not the vectors an interrupt reads meanwhile)
+                    # (not the vectors an interrupt reads meanwhile, nor the code 013DA8 reads as the wait of the step
+                    # after a child script's last)
+                    if address >= m68000_analysis.CODE_START and address not in walk.analysis.owner:
                         missed[pc].add(address)
         total = set().union(*missed.values()) if missed else set()
         lines += ["", f"bytes the engines read in the scenarios that the walk did not reach: {len(total)}"]
@@ -1616,6 +1948,10 @@ def report(walk, reads=None):
               + " ".join(f"{first:06X}" for first in walk.unreached_objects)]
     lines += ["", "the tables of frames and their frames: "
               + "  ".join(f"{table:06X} {highest + 1}" for table, highest in sorted(walk.frame_tables.items()))]
+    lines += ["", f"word maps no code passes, after the ones it does: {len(walk.unreached_word_maps)}  "
+              + " ".join(f"{first:06X}" for first in walk.unreached_word_maps)]
+    lines += ["", f"step lists no entry names, among the ones it does: {len(walk.unreached_step_lists)}  "
+              + " ".join(f"{first:06X}" for first in walk.unreached_step_lists)]
     lines += ["", f"entries of the texts' tables that are no text: {len(walk.no_texts)}"]
     lines += [f"  {table:06X} {number:3d}  {entry:06X}  {why}" for table, number, entry, why in walk.no_texts]
     lines += ["", f"unused bytes between a family's data, which nothing points at: {len(walk.leftovers)}"]
