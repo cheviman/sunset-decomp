@@ -3,8 +3,8 @@ Name:        data_walk.py
 Description: the program's data the code hands to its engines, walked from where it hands it over: the objects'
              animations (the tables of them, the streams of their parts, the poses and what a pose sets), the
              records of an object's parts, the pictures (tile maps, tile pictures and their tiles), the areas'
-             backgrounds (their maps, chunks and metatiles), the palettes and the colours' effects, and the
-             players' animations and the sprites' streams
+             backgrounds (their maps, chunks and metatiles), the palettes and the colours' effects, the
+             players' animations and the sprites' streams, the scenes' objects, and the texts and their fonts
 Version:     0.1.0
 Created:     24-11-2026
 Modified:    25-11-2026
@@ -85,6 +85,20 @@ measure the walk). From each start the walk reads the data as the engine does:
   players           (05535C, the other engine of +4C) each player's record (PLAYERS) points at its animations,
                     a word of parts less one and 6 bytes a part, and its scripts, steps of two words; a sprite's
                     stream (058B2E) is steps of a byte, a delay and a part, passed in A1 or by a table of them.
+  scene objects     (05BF00, 05BF08) a list in A3 of objects, a word less one and 8 bytes each: a position and a
+                    script, steps of flags and a delay, then the address it goes on from (bit 6), a sound's word
+                    (bit 5), nothing more (bit 7, its end) or a frame's number (05BFBC). The frame is a record of 8
+                    bytes in the table the scene keeps at $10615C (FRAMES): the code stores it where the scene
+                    starts and passes the lists from other routines (the protection's handlers among them), so a
+                    list goes with the table nearest it (each scene's data is together), and a table runs to the
+                    highest frame its lists' scripts show. A list no code passes that ends where one it does starts
+                    is walked too (unreached_object_lists: 070BDE, whose scripts show 07086E's last 12 frames).
+  texts             segments: the address in the layer RAM a segment starts at, an attribute, then characters up
+                    to $2F (another segment follows) or $3F (the end); some readers take a second byte, the font,
+                    after the first attribute (0093A8), and one no address (0093AA). Their sources: the tables the
+                    routines index (TEXT_TABLES), and what the code passes in A6 to the readers (TEXT_READERS), an
+                    address or an entry of a table of them (as the analysis tells). The characters less $30 index a
+                    font (FONTS: 4 bytes a character, or 8), each as far as the next or the code.
 The walk is right when every byte the engines' instructions read in the scenarios is in what it walked: with
 --reads (the reference's rom_reads.txt, kref --rom-reads) the report lists the ones that are not.
 """
@@ -118,7 +132,9 @@ LEFTOVER_FAMILIES = {"pose": ("pose", "pose array", "pose table"),
                      "palette": ("palette record", "palette list", "palettes", "palette steps", "palette table", "fade",
                                  "colour cycles", "colour cycle"),
                      "sprite": ("player records", "player animation table", "player animation", "player script table",
-                                "player script", "sprite stream table", "sprite stream")}
+                                "player script", "sprite stream table", "sprite stream"),
+                     "object": ("object list", "object script", "object frames"),
+                     "text": ("text table", "text", "font table", "font")}
 # whole palettes between the palettes' data that no list names (06DD5C's 24, 06E3BC's 8), every word a colour (bit 15
 # clear), up to this many
 UNUSED_PALETTES = 32
@@ -294,6 +310,38 @@ MAX_SPRITE_STREAM = 0x400
 # A1"), 16 by two indexes at
 # 0673A4 (059EDE-059EFC), and 16 records of a word and a stream by ($26,A0) at 058EDA and 058F3A (058CA0-058CC8)
 SPRITE_STREAM_TABLES = ((0x067364, 8, 4), (0x067384, 8, 4), (0x0673A4, 16, 4), (0x058EDA, 16, 6), (0x058F3A, 16, 6))
+
+# ---- the scenes' objects ----
+# a list of objects in A3 (05A808 "lea $69bc2.l, A3", 05A80E "jsr $5bf00.l"; 05BF08 after setting A4 and D6): a word,
+# the objects less one (05BF08 "move.w (A3)+, D7", 05BF36 "dbra D7"), then 8 bytes an object: a word each of its
+# position (05BF0A, 05BF0E) and its script's address (05BF18 "movea.l (A3)+, A6")
+OBJECT_LISTS = (0x05BF00, 0x05BF08)
+OBJECT = 8
+# an object's script (05BFBC): two bytes, flags and a delay (05BFBC, 05BFBE); bit 6 the address it goes on from
+# (05BFC6 "movea.l (A6), A6"), bit 5 a word for 00B18C (05BFD0, 05BFD6), bit 7 its end (05BFE8: the step stays), else
+# a word, the frame's number (05BFEE) in the table at $10615C (05BFF0 "movea.l $10615c.l, A5", 05BFF6 "lsl.w #3, D2"):
+# 8 bytes a frame (05BFFC-05C01C), the table stored where a scene starts (05B660 "move.l #$7086e, $10615c.l")
+FRAMES = 0x10615C
+FRAME = 8
+MAX_OBJECT_SCRIPT = 0x400
+MAX_UNREACHED_OBJECTS = 64      # the most objects of a list no code passes
+
+# ---- the texts ----
+# the tables of texts the routines index before they read one: 008CF4 "lea $9c0a.l, A6" (008D02 "movea.l (A6,D7.w),
+# A6", then 008D06; 008D38 the same for 008D40), 00863A "lea $999a.l, A6" (008648, then 008652) and 008FF4 "lea
+# $9d74.l, A6" (00901A, then 00901E; 009346 the same for 00934A); with the form of their texts' first segment
+TEXT_TABLES = ((0x009C0A, 0), (0x00999A, 0), (0x009D74, 0))
+# the routines that read a text from A6 and its form: 0 a long and a byte (008D06 "movea.l (A6)+, A4", 008D08 "move.b
+# (A6)+, D6"), 1 a long and two bytes (0093A8, 0093AA "move.b (A6)+, D4", 0093AC "move.b (A6)+, D5"), 2 the two bytes
+# alone (0093AA); after a $2F every segment is form 0 (009030 "beq $901e", 00935C "beq $934a")
+TEXT_READERS = ((0x008D06, 0), (0x008D40, 0), (0x008652, 0), (0x00901E, 0), (0x00934A, 0), (0x0093A8, 1),
+                (0x0093B0, 1), (0x0093AA, 2))
+# the fonts' table (008FFA "lea $90e4.l, A5", 009008 "movea.l (A5,D5.w), A5"; 0093B8, 0093D4): font 0 of 4 bytes a
+# character (009050 "lsl.w #2, D6"), font 1 of 8 (009082 "lsl.w #3, D6"), each as far as the next or the code
+FONTS = 0x0090E4
+FONT_COUNT = 2
+TEXT_RAM = range(0x600000, 0x608000)    # where a text's segments are drawn (the K052109's layers)
+MAX_SEGMENT = 64                # a segment of more characters than this is none
 ENGINE_READERS = (range(0x013032, 0x01345E), range(0x013652, 0x013792), range(0x013818, 0x013850),
                   range(0x013CDC, 0x013D4C), range(0x023D3C, 0x023D54),
                   range(0x00C506, 0x00C52C), range(0x00C52E, 0x00C616),     # (not 00C52C, its commands' table)
@@ -305,7 +353,10 @@ ENGINE_READERS = (range(0x013032, 0x01345E), range(0x013652, 0x013792), range(0x
                   range(0x00CFC2, 0x00D000), range(0x00D008, 0x00D046), range(0x00D04E, 0x00D0C2),
                   range(0x05BED0, 0x05BEF0), range(0x00CCA0, 0x00CD3E), range(0x05C292, 0x05C328), range(0x00CDC4, 0x00CE52),
                   range(0x00CE6A, 0x00CFC0), range(0x055326, 0x055338), range(0x05535C, 0x055368),
-                  range(0x055554, 0x0556A2), range(0x05526E, 0x055276), range(0x058B2E, 0x058B94))
+                  range(0x055554, 0x0556A2), range(0x05526E, 0x055276), range(0x058B2E, 0x058B94),
+                  range(0x05BF08, 0x05BF1A), range(0x05BFBC, 0x05C028),
+                  range(0x008CF4, 0x008D5A), range(0x00863A, 0x008682), range(0x008FF4, 0x0090E4),
+                  range(0x009340, 0x0093F6), range(0x00AE1A, 0x00AE2E))
 
 
 class Walk:
@@ -340,6 +391,10 @@ class Walk:
         self.stops = set()          # where a stream that holds its part ends (read_stream)
         self.unknown_handlers = defaultdict(set)    # {handler a stream names that HANDLERS lacks: the streams}
         self.choice_tables = set()  # the tables CHOICE_HANDLER goes on from (not walked: the index is the object's)
+        self.object_scripts = {}    # {an object's script: the highest frame it and the ones it goes on from show}
+        self.unreached_objects = []     # the lists of objects no code passes (unreached_object_lists)
+        self.frame_tables = {}      # {a table of frames: the highest frame its lists show}
+        self.no_texts = []          # (table, entry's number, address, why) of the entries of texts' tables no text
 
     def in_program(self, address):
         return m68000_analysis.CODE_START <= address < m68000_analysis.CODE_END
@@ -995,13 +1050,7 @@ class Walk:
         """The lists of tile pictures drawn as the screen scrolls (SCROLL_LISTS): the code stores where one starts
         (05B734 "move.l #$7039e, $106032.l"); an entry is a scroll position, FFFFFFFF its end (05C11E "move.l (A1)+,
         D1", 05C120 "cmpi.l #-$1, D1"), then a tile picture's header (05C136-05C146, 05C14A "jsr $5a666.l")"""
-        for address, instruction in sorted(self.analysis.instructions.items()):
-            operands = instruction.operands
-            if instruction.mnemonic != "move" or instruction.size != "l" or len(operands) != 2 \
-                    or operands[0].mode != "immediate" or operands[1].mode != "abs_long" \
-                    or operands[1].value & 0xFFFFFF not in SCROLL_LISTS:
-                continue
-            entry = operands[0].value & 0xFFFFFF
+        for address, entry in self.stores(SCROLL_LISTS):
             if not self.in_program(entry):
                 self.problems.append(f"{address:06X} starts a scroll list at {entry:06X}, not in the program")
                 continue
@@ -1195,7 +1244,9 @@ class Walk:
 
     def unreached_palettes(self):
         """The palette records and fades no code passes and no long holds, between the palettes' data walked:
-        walked where one starts a gap and fits in it, its lists' entries all addresses in the program"""
+        walked where one starts a gap and fits in it, its lists' entries all addresses in the program; and
+        between other data, a fade whose palettes follow it one after another up to the gap's end (06FC48, after
+        06FC08's frames)"""
         family = LEFTOVER_FAMILIES["palette"]
         found = True
         while found:
@@ -1203,8 +1254,16 @@ class Walk:
             starts = sorted(self.spans)
             for before, after in zip(starts, starts[1:]):
                 stop, kind = self.spans[before]
-                if kind not in family or self.spans[after][1] not in family or stop >= after or stop in self.owner \
-                        or self.code(stop, after):
+                if stop >= after or stop in self.owner or self.code(stop, after):
+                    continue
+                if kind not in family or self.spans[after][1] not in family:
+                    count = self.mem.r16(stop)
+                    at = stop + 4 + count * FADE_ENTRY
+                    if 0 < count <= 16 and self.mem.r16(stop + 2) <= 8 and at + count * PALETTE == after and all(
+                            self.long(stop + 4 + n * FADE_ENTRY + 2) == at + n * PALETTE for n in range(count)):
+                        self.fade(stop)
+                        self.unreached_palette_data.append((stop, "fade"))
+                        found = True
                     continue
                 bits, lists = self.mem.r16(stop), []
                 at = stop + 2
@@ -1317,6 +1376,167 @@ class Walk:
             for script in scripts:
                 self.player_script(script)
 
+    def stores(self, places):
+        """[(the instruction, the immediate)] of the code's "move.l #immediate, address" to the 'places'"""
+        found = []
+        for address, instruction in sorted(self.analysis.instructions.items()):
+            operands = instruction.operands
+            if instruction.mnemonic != "move" or instruction.size != "l" or len(operands) != 2 \
+                    or operands[0].mode != "immediate" or operands[1].mode != "abs_long" \
+                    or operands[1].value & 0xFFFFFF not in places:
+                continue
+            found.append((address, operands[0].value & 0xFFFFFF))
+        return found
+
+    def object_list(self, first):
+        """A list of objects (05BF08): its bytes walked, and its objects' scripts"""
+        count = self.mem.r16(first) + 1
+        stop = first + 2 + count * OBJECT
+        self.claim(first, stop, "object list")
+        return [self.long(at + 4) for at in range(first + 2, stop, OBJECT)]
+
+    def object_script(self, start):
+        """An object's script (05BFBC) and the ones it goes on from, walked: the highest frame they show, -1 none"""
+        if start in self.object_scripts:
+            return self.object_scripts[start]
+        todo, seen, highest = [start], set(), -1
+        while todo:
+            at = todo.pop()
+            if at in seen:
+                continue
+            seen.add(at)
+            first = at
+            while at - first < MAX_OBJECT_SCRIPT:
+                flags = self.mem.r8(at)
+                at += 2
+                if flags & 0x40:
+                    todo.append(self.long(at))
+                    at += 4
+                    break
+                if flags & 0x20:
+                    at += 2
+                if flags & 0x80:
+                    break
+                highest = max(highest, self.mem.r16(at))
+                at += 2
+            else:
+                self.problems.append(f"object script at {first:06X} runs on past {at:06X}")
+            self.claim(first, at, "object script")
+        self.object_scripts[start] = highest
+        return highest
+
+    def unreached_object_lists(self, lists):
+        """The lists of objects no code passes that end where a walked one starts: the word before their objects
+        their count less one, every script's address in the program and not code; walked, added to 'lists'"""
+        def fits(first, count):
+            return self.mem.r16(first) == count - 1 and all(
+                not script >> 24 and not script & 1 and self.in_program(script) and not self.code(script, script + 2)
+                for script in (self.mem.r32(at + 4) for at in range(first + 2, first + 2 + count * OBJECT, OBJECT)))
+
+        found = True
+        while found:
+            found = False
+            for start in sorted(lists):
+                for count in range(1, MAX_UNREACHED_OBJECTS + 1):
+                    first = start - 2 - count * OBJECT
+                    if self.code(first, start) or any(address in self.owner for address in range(first, start)):
+                        break
+                    if fits(first, count):
+                        lists.add(first)
+                        self.unreached_objects.append(first)
+                        self.object_list(first)
+                        found = True
+                        break
+
+    def walk_objects(self):
+        """The lists of objects the code passes in A3 (OBJECT_LISTS) and the ones no code passes next to them, their
+        scripts, and the tables of frames the code stores at FRAMES, each as far as its lists' highest frame"""
+        lists = set()
+        for target in OBJECT_LISTS:
+            for address, values in self.arguments(target, ("A3",)):
+                if values.get("A3") is not None and self.in_program(values["A3"]):
+                    lists.add(values["A3"])
+        for first in sorted(lists):
+            self.object_list(first)
+        self.unreached_object_lists(lists)
+        tables = sorted({table for address, table in self.stores((FRAMES,))})
+        if not tables:
+            self.problems.append(f"no code stores a table of frames at {FRAMES:06X}")
+            return
+        for first in sorted(lists):
+            highest = max((self.object_script(script) for script in self.object_list(first)), default=-1)
+            table = min(tables, key=lambda table: abs(table - first))
+            self.frame_tables[table] = max(self.frame_tables.get(table, -1), highest)
+        for table in tables:
+            highest = self.frame_tables.setdefault(table, -1)
+            if highest < 0:
+                self.problems.append(f"the frame table at {table:06X} has no list near it that shows a frame")
+                continue
+            self.claim(table, table + (highest + 1) * FRAME, "object frames")
+
+    def text(self, start, form):
+        """The text at 'start' (its first segment of the 'form'), walked: (its stop, None), or (None, why it is none)"""
+        at = start
+        while True:
+            if form != 2:
+                address = self.mem.r32(at)
+                if address not in TEXT_RAM:
+                    return None, f"a segment at {at:06X} for {address:08X}, not in the layers"
+                at += 4
+            at += 2 if form else 1
+            form = 0
+            for count in range(MAX_SEGMENT + 1):
+                character = self.mem.r8(at)
+                at += 1
+                if character == 0x3F:
+                    self.claim(start, at, "text")
+                    return at, None
+                if character == 0x2F:
+                    break
+            else:
+                return None, f"a segment of more than {MAX_SEGMENT} characters before {at:06X}"
+
+    def text_table(self, table, form):
+        """A table of texts, as far as its lowest entry above it, and its texts"""
+        entries, stop = self.pointer_table(table)
+        self.claim(table, stop, "text table")
+        for number, entry in enumerate(entries):
+            stop, why = self.text(entry, form)
+            if stop is None:
+                self.no_texts.append((table, number, entry, why))
+
+    def walk_fonts(self):
+        """The fonts' table (FONTS) and the fonts, each as far as the next one or the code"""
+        self.claim(FONTS, FONTS + 4 * FONT_COUNT, "font table")
+        fonts = sorted(self.long(FONTS + 4 * number) for number in range(FONT_COUNT))
+        for first, after in zip(fonts, fonts[1:] + [None]):
+            if after is None:
+                after = next((at for at in range(first, first + 0x400) if at in self.analysis.owner), None)
+                if after is None:
+                    self.problems.append(f"font at {first:06X} runs on past {first + 0x400:06X}")
+                    continue
+            self.claim(first, after, "font")
+
+    def walk_texts(self):
+        """The fonts, the tables of texts the routines index (TEXT_TABLES) and the texts or tables of them the code
+        passes the readers in A6 (TEXT_READERS)"""
+        self.walk_fonts()
+        walked = set()
+        for table, form in TEXT_TABLES:
+            self.text_table(table, form)
+            walked.add(table)
+        for reader, form in TEXT_READERS:
+            for address, values in self.arguments(reader, ("A6",)):
+                for kind, value in self.held(address, "A6") or ():
+                    if kind == "address" and self.in_program(value):
+                        stop, why = self.text(value, form)
+                        if stop is None:
+                            self.problems.append(f"{address:06X} passes {reader:06X} the text at {value:06X}, "
+                                                 f"which is none: {why}")
+                    elif kind == "entry" and value not in walked:
+                        self.text_table(value, form)
+                        walked.add(value)
+
     def run(self):
         for first, size, kind in FIXED:
             self.claim(first, first + size, kind)
@@ -1328,9 +1548,11 @@ class Walk:
         self.walk_areas()
         self.walk_palettes()
         self.walk_colours()
-        self.unreached_palettes()
         self.walk_players()
         self.walk_sprite_streams()
+        self.walk_objects()
+        self.walk_texts()
+        self.unreached_palettes()
         self.walk_leftovers()
 
 
@@ -1390,6 +1612,12 @@ def report(walk, reads=None):
               + " ".join(f"{first:06X}" for first in walk.unreached)]
     lines += ["", f"palette records and fades no code passes, between the ones it does: {len(walk.unreached_palette_data)}  "
               + " ".join(f"{first:06X} {kind}" for first, kind in walk.unreached_palette_data)]
+    lines += ["", f"lists of objects no code passes, next to the ones it does: {len(walk.unreached_objects)}  "
+              + " ".join(f"{first:06X}" for first in walk.unreached_objects)]
+    lines += ["", "the tables of frames and their frames: "
+              + "  ".join(f"{table:06X} {highest + 1}" for table, highest in sorted(walk.frame_tables.items()))]
+    lines += ["", f"entries of the texts' tables that are no text: {len(walk.no_texts)}"]
+    lines += [f"  {table:06X} {number:3d}  {entry:06X}  {why}" for table, number, entry, why in walk.no_texts]
     lines += ["", f"unused bytes between a family's data, which nothing points at: {len(walk.leftovers)}"]
     lines += [f"  {first:06X}-{stop - 1:06X}  {stop - first:4d}  {name}" for first, stop, name in walk.leftovers]
     lines += ["", f"problems: {len(walk.problems)}"] + [f"  {problem}" for problem in walk.problems]

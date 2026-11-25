@@ -752,6 +752,10 @@
 00B6D0  func  unreached_00b6d0
 # code no path reaches (no call, jump or table names 00B720), after the data at 00B710
 00B720  func  unreached_00b720
+# the places in the layers 00B720's screen draws at, after the four texts of its table at 00B876 (00B740 "lea
+# $b876.l, A6", 00B752 "jsr $8d06.l"): 00B774 "movea.l $b8b2.l, A4", 00B79C "movea.l $b8b6.l, A4", 00B7C4 "movea.l
+# $b8ba.l, A4", 00B7EC "movea.l $b8be.l, A4"; the first long, 00600CA0 as those texts, no code reads
+00B8AE  data  screen_places_00b8ae
 # code no path reaches (no call, jump or table names 00C862), after 00C860 "rts"
 00C862  func  unreached_00c862
 # code no path reaches (no call, jump or table names 00C872), after the routine at 00C862
