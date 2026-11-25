@@ -1,8 +1,8 @@
 """
 Name:        data_walk.py
 Description: the program's data the code hands to its engines, walked from where it hands it over: the objects'
-             animations (the tables of them, the streams of their parts, the poses and what a pose sets) and the
-             records of an object's parts
+             animations (the tables of them, the streams of their parts, the poses and what a pose sets), the
+             records of an object's parts, and the pictures (tile maps, tile pictures and their tiles)
 Version:     0.1.0
 Created:     24-11-2026
 Modified:    24-11-2026
@@ -53,6 +53,15 @@ measure the walk). From each start the walk reads the data as the engine does:
   part records      what 013CDC reads from A6, 8 bytes a part (013CE6-013CFC), as far as the next thing walked or
                     the script of steps 013D4C takes after them; then, where the code calls 013D08 next, its 4
                     words by the difficulty, which end the records.
+  pictures          the tiles of 32 bytes the code copies into the K052109's tile RAM by a picture's indexes:
+                    a tile picture (05A654: a 20-byte header, then rows of a byte a tile, a word apart more than its
+                    columns), a byte picture (00C370: a 14-byte header and its cells), and an RLE map (00C506: its
+                    own commands, rle_stop). Their sources: the protection's records (bit 7 of +8 and +9: a tile
+                    picture, else a map, at +12 and +16), 05A4A0's and 05AD9E's records (MAP_RECORDS), the lists
+                    05C10A draws as the screen scrolls (SCROLL_LISTS), the picture scripts 00C75C starts (each step
+                    a byte picture at the script's base plus a word), and the maps the code passes in A6. The maps
+                    no source reaches between the ones the walk does are walked too (unreached_maps), and the few
+                    bytes between pictures' data that nothing names are unused picture data.
 The walk is right when every byte the engines' instructions read in the scenarios is in what it walked: with
 --reads (the reference's rom_reads.txt, kref --rom-reads) the report lists the ones that are not.
 """
@@ -80,7 +89,9 @@ POSE_INLINE = (1, 1, 2, 1, 1, 2, 4)     # and inline
 DIRECTION_STEPS = 0x013460
 FIXED = ((DIRECTION_STEPS, 48 * 2, "direction steps"), (0x0134C0, 136 * 2, "scale table"))
 DIRECTIONS_MOST = 32            # the most entries an array has (a count of 32: a shift of 3)
-LEFTOVER = 128                  # the most bytes between two things of the poses' data the walk takes as unused data
+LEFTOVER = 128                  # the most bytes between two things of a family's data the walk takes as unused data
+LEFTOVER_FAMILIES = {"pose": ("pose", "pose array", "pose table"),
+                     "picture": ("picture header", "picture indexes", "tiles", "tile map", "scroll list", "picture script")}
 PART_RECORD = 8
 PART_RECORDS = 0x013CDC         # an object's part records from A6 (020A36 "lea $20a80.l, A6", 020A3C "jsr $13cdc.l")
 # the entries of the engine whose data usually follows the part records, a script of 8-byte steps from A6 (020A46
@@ -133,9 +144,31 @@ BASE_READS = (0x007DE0,)     # the (An)+ reads of BASE_RECORDS' bases
 # what another reads (05535E "movea.l ($4c,A0), A6"): 04F86C-04F880 copy five longs of the player's record at 06798E
 # and on (04F5D2 "lea $6797e.l, A1"), the fourth to +4C
 OTHER_BASES = (0x04F87C,)
+# ---- pictures ----
+# the protection's records (symbols.txt), 24 bytes: bit 7 of +8 and +9 say whether +12 and +16 are a tile picture's
+# header or an RLE map (05A5A8-05A5C2, 05A5D8 "movea.l (A6)+, A4", 05A5DA "movea.l (A6)+, A5", 05A622-05A62E: 05A640
+# draws +12 with +8's bit, then +16 with +9's; 05A648 "btst #$7, D1", 05A64E "jmp $c506.l"), FFFFFFFF none
+PICTURE_RECORDS = "protection_records"
+NO_PICTURE = 0xFFFFFFFF
+TILE_HEADER = 20                # a tile picture's header (05A654-05A664)
+TILE = 32                       # a tile's bytes (05A67C "lsl.w #5, D6")
+MAX_MAP = 0x4000                # an RLE map longer than this is none
+BYTE_PICTURE_HEADER = 14        # 00C370's: three longs, the columns and the rows
+PICTURE_SCRIPT = 0x00C75C       # a picture script's first step (05A6F2 "lea $6fcb6.l, A6", 05A6F8 "jmp $c75c.l")
+RLE_MAP = 0x00C506              # an RLE map the code passes in A6 (05AD2A "lea $a56a4.l, A6", 05AD30 "jsr $c506.l")
+MAX_SCRIPT = 0x400              # a picture script longer than this is none
+# where 05C10A and 05C0F4 keep their place in a scroll list (05C10A "lea $106032.l, A2", 05C0F6 "lea $106036.l, A2",
+# 05C148 "move.l A1, (A2)")
+SCROLL_LISTS = (0x106032, 0x106036)
+# the tables of records whose data fields (symbols.txt's data=) are RLE maps: 05A4A0's and 05AD9E's
+MAP_RECORDS = ("protection_maps", "protection_map_records")
+NAMES = (PICTURE_RECORDS,) + MAP_RECORDS        # what the walk takes from symbols.txt
 SEARCH_BACK = 6                 # how many instructions before a call its arguments are looked for
 ENGINE_READERS = (range(0x013032, 0x01345E), range(0x013652, 0x013792), range(0x013818, 0x013850),
-                  range(0x013CDC, 0x013D4C), range(0x023D3C, 0x023D54))
+                  range(0x013CDC, 0x013D4C), range(0x023D3C, 0x023D54),
+                  range(0x00C506, 0x00C52C), range(0x00C52E, 0x00C616),     # (not 00C52C, its commands' table)
+                  range(0x05A640, 0x05A6BE), range(0x00C370, 0x00C376), range(0x00C3DC, 0x00C506),
+                  range(0x00C75C, 0x00C862), range(0x05C11C, 0x05C14A))
 
 
 class Walk:
@@ -156,8 +189,15 @@ class Walk:
         self.poses = set()
         self.arrays = {}            # {pose array: the most bytes a pose's count lets it have}
         self.pose_table_ends = []   # where the pose tables end (walk_object_links)
-        self.leftovers = []         # (first, stop) of the unused bytes between the poses' data (walk_leftovers)
+        self.leftovers = []         # (first, stop, family) of the unused bytes between a family's data (walk_leftovers)
+        self.unreached = []         # the RLE maps no walked source reaches (unreached_maps)
         self.pointed = set()        # the places the code names and the walk starts (walk_pose_arrays)
+        # the places symbols.txt names that the walk starts from
+        names = {symbol.name: address for address, symbol in analysis.symbols.items()}
+        missing = [name for name in NAMES if name not in names]
+        if missing:
+            raise SystemExit("data_walk: symbols.txt names no " + ", ".join(missing))
+        self.places = {name: names[name] for name in NAMES}
         self.part_records = {}      # {address: records}
         self.stops = set()          # where a stream that holds its part ends (read_stream)
         self.unknown_handlers = defaultdict(set)    # {handler a stream names that HANDLERS lacks: the streams}
@@ -454,7 +494,6 @@ class Walk:
             self.walk_pose_table(table, poses)
         self.walk_pose_arrays()
         self.walk_object_links()
-        self.walk_leftovers()
 
     def walk_stream(self, start, base, poses):
         """Walk the stream at 'start' and the ones it goes on to; True if one of them asks for the second poses"""
@@ -571,17 +610,59 @@ class Walk:
                 self.claim(stop, tail, "pose array")
         self.pointed = pointed
 
+    def unreached_maps(self):
+        """The RLE maps no walked source reaches: after a map and the zeros that end it, an RLE map that ends exactly
+        where the next thing walked starts, or at the zeros before it (0A5F80, between the maps at 0A59F0 and
+        0A60DA)"""
+        found = True
+        while found:
+            found = False
+            starts = sorted(self.spans)
+            for before, after in zip(starts, starts[1:]):
+                stop, kind = self.spans[before]
+                if kind != "tile map":
+                    continue
+                for first in range(stop + (stop & 1), min(stop + 6, after), 2):
+                    if any(self.mem.r8(at) for at in range(stop, first)) or self.code(first, after):
+                        break
+                    end = self.rle_stop(first, quiet=True)
+                    if end is not None and end <= after and not any(self.mem.r8(at) for at in range(end, after)):
+                        self.unreached.append(first)
+                        found |= self.claim(first, end, "tile map")
+                        break
+
     def walk_leftovers(self):
-        """The bytes between two things of the poses' data walked that nothing walked or the code names, no more than
-        LEFTOVER of them (040C32's 80, after the bytes of 040C22 the poses read: no pose and no code reads them)"""
-        kinds = ("pose", "pose array", "pose table")
-        starts = sorted(self.spans)
+        """The bytes between two things of a family's data walked (LEFTOVER_FAMILIES) that nothing walked or the
+        code names, no more than LEFTOVER of them (040C32's 80, after the bytes of 040C22 the poses read: no pose
+        and no code reads them; the tiles after the highest a picture uses; the cells of a map with a stride no
+        picture draws), and the zeros after an RLE map up to data symbols.txt names (the end command a map that
+        ends with its last cell never reads, and the padding)"""
+        pointed = {operand.value & 0xFFFFFF for instruction in self.analysis.instructions.values()
+                   for operand in instruction.operands if operand.mode in ("abs_long", "abs_short", "pc_disp", "immediate")}
+        named = set(self.analysis.symbols)
+        family = {kind: name for name, kinds in LEFTOVER_FAMILIES.items() for kind in kinds}
+        starts = sorted(set(self.spans) | named)
         for before, after in zip(starts, starts[1:]):
+            if before not in self.spans or self.spans[before][1] not in family:
+                continue
             stop, kind = self.spans[before]
-            if kind in kinds and self.spans[after][1] in kinds and 0 < after - stop <= LEFTOVER                     and not self.code(stop, after) and not any(at in self.pointed for at in range(stop, after)):
-                self.leftovers.append((stop, after))
-        for first, stop in self.leftovers:
-            self.claim(first, stop, "unused pose data")
+            if not 0 < after - stop <= LEFTOVER or self.code(stop, after) or any(at in pointed for at in range(stop, after)):
+                continue
+            next_kind = self.spans[after][1] if after in self.spans else None
+            zeros = kind == "tile map" and not any(self.mem.r8(at) for at in range(stop, after))
+            if family.get(next_kind) == family[kind] or zeros:
+                self.leftovers.append((stop, after, family[kind]))
+        # and after a map that nothing walked follows, its 0 command and the padding to an even address (0A8CF4,
+        # after the last of the second chip; not 0A56A4's 00, where a map no walked source reaches starts)
+        listed = {first for first, _, _ in self.leftovers}
+        for first, (stop, kind) in list(self.spans.items()):
+            zeros = stop
+            while kind == "tile map" and zeros < (stop + 2) & ~1 and not self.mem.r8(zeros) and zeros not in self.owner                     and zeros not in named:
+                zeros += 1
+            if zeros > stop and stop not in listed and (zeros in self.owner or zeros in named or self.mem.r8(zeros)):
+                self.leftovers.append((stop, zeros, "picture"))
+        for first, stop, name in self.leftovers:
+            self.claim(first, stop, f"unused {name} data")
 
     def directions(self, count):
         """The entries a pose of 'count' reads: a direction byte shifted by its DIRECTION_STEPS record"""
@@ -627,12 +708,198 @@ class Walk:
                 continue
             self.claim(first, stop, "part records")
 
+    # ---- pictures ----
+
+    def picture(self, address, header):
+        """Walk the picture 05A640 draws from 'address': a tile picture (its 'header' flag, bit 7 of a record's
+        +8 or +9) or an RLE map"""
+        if address == NO_PICTURE:
+            return
+        if not self.in_program(address):
+            self.problems.append(f"picture at {address:06X}: not in the program")
+        elif header:
+            self.tile_picture(address)
+        else:
+            self.rle_map(address)
+
+    def tile_picture(self, header):
+        """05A654: the destination and its limit (two longs), the address of the tiles, the columns and rows (a byte
+        each), a word added to the indexes' address after each row and the address of the indexes, a byte a tile
+        (05A672), whose 32 bytes are at the tiles' address plus 32 times it (05A67C "lsl.w #5, D6", 05A682-05A690)"""
+        tiles, columns, rows = self.long(header + 8), self.mem.r8(header + 12) or 256, self.mem.r8(header + 13) or 256
+        stride, cells = self.mem.r16(header + 14), self.long(header + 16)
+        stride -= 0x10000 if stride & 0x8000 else 0
+        if not self.claim(header, header + TILE_HEADER, "picture header"):
+            return
+        self.walk_tiles(tiles, [cells + row * (columns + stride) for row in range(rows)], columns)
+
+    def walk_tiles(self, tiles, rows, columns):
+        """The rows of a picture's tile indexes, a byte each, and the tiles they name, from the first up to the
+        highest (the ones between are the set's)"""
+        used = set()
+        for row in rows:
+            if not self.in_program(row) or not self.claim(row, row + columns, "picture indexes"):
+                return
+            used.update(self.mem.r8(at) for at in range(row, row + columns))
+        if not used:
+            return
+        if not self.in_program(tiles):
+            self.problems.append(f"tiles at {tiles:06X}: not in the program")
+            return
+        self.claim(tiles, tiles + TILE * (max(used) + 1), "tiles")
+
+    def rle_map(self, start):
+        """Walk the RLE map at 'start' (rle_stop)"""
+        stop = self.rle_stop(start)
+        if stop is None:
+            return False
+        return self.claim(start, stop, "tile map")
+
+    def rle_stop(self, start, quiet=False):
+        """00C506: a tile map, packed: its destination (a long), its columns and rows (a byte each), then commands
+        by 00C532's table of a byte each: 0 the end; 1 a count and two bytes, the cells all of them; 2 a count and a
+        byte a cell (the attribute 4 set); 3 a count and two bytes a cell; 4 the attribute; 5 a first byte and a
+        count, the cells counting up from it. The map also ends with its last cell, even inside a run (00C566 "dbra
+        D1" falls to the rts), and a count of 0 is 256"""
+        columns, rows = (self.mem.r8(start + 4) - 1) & 0xFF, (self.mem.r8(start + 5) - 1) & 0xFF
+        at, cells = start + 6, -1          # D1 and D3: the rows and the cells of the row left, as dbra counts them
+        while at - start < MAX_MAP:
+            command = self.mem.r8(at)
+            at += 1
+            if command == 0 or command > 5:
+                break
+            if command == 4:
+                at += 1
+                continue
+            if command in (1, 5):
+                count, each = self.mem.r8(at if command == 1 else at + 1), 0
+                at += 3 if command == 1 else 2
+            else:
+                count, each = self.mem.r8(at), command - 1
+                at += 1
+            count, cells = count or 256, columns if cells < 0 else cells
+            while True:
+                at += each
+                count -= 1
+                cells -= 1
+                if cells < 0:
+                    if not rows:
+                        return at
+                    rows -= 1
+                    if count:
+                        cells = columns
+                if not count:
+                    break
+        if command:
+            if not quiet:
+                self.problems.append(f"tile map at {start:06X}: command {command:02X} at {at - 1:06X}")
+            return None
+        return at
+
+    def byte_picture(self, header):
+        """00C370: the destination and its limit (two longs), the address of the tiles (00C370-00C374), then the
+        columns and rows (a byte each: 00C3E0, 00C3E2) and a byte a cell (D3 0: 00C4C8), the tiles'
+        indexes, row after row"""
+        if not self.claim(header, header + BYTE_PICTURE_HEADER, "picture header"):
+            return
+        tiles, columns, rows = self.long(header + 8), self.mem.r8(header + 12) or 256, self.mem.r8(header + 13) or 256
+        cells = header + BYTE_PICTURE_HEADER
+        self.walk_tiles(tiles, [cells + row * columns for row in range(rows)], columns)
+
+    def picture_script(self, start):
+        """00C75C, then 00C7BC a step at a time: the address its pictures' offsets are from is the long before
+        it (00C762 "movea.l (-$4,A6), A5"); a step is a word, then a word for 00B18C if its bit 13 is set
+        (00C784, 00C810), a routine's address if bit 12 (00C826, 00C82E "jsr (A6)"), and the offset of the
+        picture 00C370 draws (00C7A4/00C83C "move.w (A6), D7", "lea (A5,D7.w), A6"). Bit 15 ends it (00C7F6;
+        in its first step, a jump), bit 14 jumps to the base plus the word after it (00C802-00C808)"""
+        base = self.long(start - 4)
+        if not self.in_program(base):
+            self.problems.append(f"picture script at {start:06X}: its base {base:06X} is not in the program")
+            return
+        self.claim(start - 4, start, "picture script")
+        todo, seen, first = [start], set(), True
+        while todo:
+            at = todo.pop()
+            if at in seen:
+                continue
+            seen.add(at)
+            begin = at
+            while at - begin < MAX_SCRIPT:
+                word = self.mem.r16(at)
+                at += 2
+                if word & 0x8000 and not first or word & 0x4000 and not first:
+                    if word & 0x4000 and not word & 0x8000:
+                        todo.append((base + self.signed16(at)) & 0xFFFFFF)
+                        at += 2
+                    break
+                if word & 0x8000:               # (the first step's jump)
+                    todo.append((base + self.signed16(at)) & 0xFFFFFF)
+                    at += 2
+                    break
+                at += (2 if word & 0x2000 else 0) + (4 if word & 0x1000 and not first else 0)
+                self.byte_picture((base + self.signed16(at)) & 0xFFFFFF)
+                at += 2
+                first = False
+            self.claim(begin, at, "picture script")
+
+    def scroll_lists(self):
+        """The lists of tile pictures drawn as the screen scrolls (SCROLL_LISTS): the code stores where one starts
+        (05B734 "move.l #$7039e, $106032.l"); an entry is a scroll position, FFFFFFFF its end (05C11E "move.l (A1)+,
+        D1", 05C120 "cmpi.l #-$1, D1"), then a tile picture's header (05C136-05C146, 05C14A "jsr $5a666.l")"""
+        for address, instruction in sorted(self.analysis.instructions.items()):
+            operands = instruction.operands
+            if instruction.mnemonic != "move" or instruction.size != "l" or len(operands) != 2                     or operands[0].mode != "immediate" or operands[1].mode != "abs_long"                     or operands[1].value & 0xFFFFFF not in SCROLL_LISTS:
+                continue
+            entry = operands[0].value & 0xFFFFFF
+            if not self.in_program(entry):
+                self.problems.append(f"{address:06X} starts a scroll list at {entry:06X}, not in the program")
+                continue
+            while self.mem.r32(entry) != NO_PICTURE and self.in_program(entry) and not self.code(entry, entry + 4):
+                if entry in self.owner:
+                    break       # (the rest of a list walked already)
+                self.claim(entry, entry + 4, "scroll list")
+                self.tile_picture(entry + 4)
+                entry += 4 + TILE_HEADER
+            if self.mem.r32(entry) == NO_PICTURE:
+                self.claim(entry, entry + 4, "scroll list")
+
+    def signed16(self, address):
+        word = self.mem.r16(address)
+        return word - 0x10000 if word & 0x8000 else word
+
+    def walk_pictures(self):
+        """The pictures the protection's records draw (PICTURE_RECORDS), the RLE maps of MAP_RECORDS, the scroll
+        lists, and the RLE maps and picture scripts the code passes in A6 (RLE_MAP, PICTURE_SCRIPT)"""
+        records = self.places[PICTURE_RECORDS]
+        layout = self.analysis.symbols[records].layout
+        for record in range(records, records + layout.record * layout.count, layout.record):
+            for flag, picture in ((8, 12), (9, 16)):
+                self.picture(self.mem.r32(record + picture), self.mem.r8(record + flag) & 0x80)
+        for name in MAP_RECORDS:
+            records = self.places[name]
+            layout = self.analysis.symbols[records].layout
+            for record in range(records, records + layout.record * layout.count, layout.record):
+                for offset in layout.data:
+                    self.picture(self.mem.r32(record + offset), False)
+        self.scroll_lists()
+        for address, values in self.arguments(RLE_MAP, ("A6",)):
+            if values.get("A6"):
+                self.rle_map(values["A6"])
+        for address, values in self.arguments(PICTURE_SCRIPT, ("A6",)):
+            if values.get("A6"):
+                self.picture_script(values["A6"])
+            else:
+                self.problems.append(f"{address:06X} starts a picture script from A6 the walk does not know")
+
     def run(self):
         for first, size, kind in FIXED:
             self.claim(first, first + size, kind)
         self.stream_poses = {}
         self.walk_animations()
         self.walk_part_records()
+        self.walk_pictures()
+        self.unreached_maps()
+        self.walk_leftovers()
 
 
 def spans(analysis):
@@ -674,7 +941,8 @@ def report(walk, reads=None):
         for pc, read in reads.items():
             if any(pc in readers for readers in ENGINE_READERS):
                 for address in read - walked:
-                    missed[pc].add(address)
+                    if address >= m68000_analysis.CODE_START:   # (not the vectors an interrupt reads meanwhile)
+                        missed[pc].add(address)
         total = set().union(*missed.values()) if missed else set()
         lines += ["", f"bytes the engines read in the scenarios that the walk did not reach: {len(total)}"]
         for pc, addresses in sorted(missed.items()):
@@ -686,8 +954,10 @@ def report(walk, reads=None):
               for handler, starts in unknown]
     lines += ["", f"the tables of steps a stream picks from (CHOICE_HANDLER), not walked: "
               + " ".join(f"{table:06X}" for table in sorted(walk.choice_tables))]
-    lines += ["", f"unused bytes between the poses' data, which nothing points at: {len(walk.leftovers)}"]
-    lines += [f"  {first:06X}-{stop - 1:06X}  {stop - first:4d}" for first, stop in walk.leftovers]
+    lines += ["", f"RLE maps no walked source reaches, between the ones it does: {len(walk.unreached)}  "
+              + " ".join(f"{first:06X}" for first in walk.unreached)]
+    lines += ["", f"unused bytes between a family's data, which nothing points at: {len(walk.leftovers)}"]
+    lines += [f"  {first:06X}-{stop - 1:06X}  {stop - first:4d}  {name}" for first, stop, name in walk.leftovers]
     lines += ["", f"problems: {len(walk.problems)}"] + [f"  {problem}" for problem in walk.problems]
     return lines
 

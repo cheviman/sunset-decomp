@@ -48,6 +48,20 @@
 # of the record's +8 or +9, a 20-byte record there (05A654-05A664), as the seven from 05AB18
 05A950  data  protection_records  record=24 count=19 code=20 data=12,16
 
+# the RLE maps 05A4A0 draws by the same answer, three a record (05A482 "move.w $1c0800.l, D7", 05A488 "lea $5a4d0.l,
+# A6", 05A48E "mulu.w #$c, D7", 05A4A0-05A4A4 three longs, then 05A4AA "jsr $c506.l" with each): 5 records, up to the
+# code at 05A50C
+05A4D0  data  protection_maps  record=12 count=5 data=0,4,8
+# and the one 05AD9E draws, after two bytes for $603B00 and $603E00 (05AD5A "lea $5adae.l, A1", 05AD74 "mulu.w #$6,
+# D7", 05AD7C "move.b (A1)+, $603b00.l", 05AD9E "movea.l (A1), A6", 05ADA0 "jsr $c506.l"): 2 records, up to the code
+# at 05ADBA
+05ADAE  data  protection_map_records  record=6 count=2 data=2
+
+# a map of words (a tile's code and its attribute: 86F0 86F1 ...) that four records 30 bytes apart hold the address of
+# (069B52, 069B70, 069B8E, 069BAC), whose engine the data walk does not follow yet; it starts after the four zeros
+# that end the RLE map at 0A6698 (tools/data_walk.py)
+0A6880  data  word_map_0a6880
+
 # 023580 "lea $2359c.l, A6", 023586 "movea.l (A6,D7.w), A6": eight handlers by signed
 # D7.w, four below the base (kref --jumps: 02358A -> 023754, 023856, 023874, 023876, 023926, 023942)
 02358C  data  state_handlers_02358a  record=4 count=8 code=0
