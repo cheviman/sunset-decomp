@@ -1,0 +1,718 @@
+"""
+Name:        data_walk.py
+Description: the program's data the code hands to its engines, walked from where it hands it over: the objects'
+             animations (the tables of them, the streams of their parts, the poses and what a pose sets) and the
+             records of an object's parts
+Version:     0.1.0
+Created:     24-11-2026
+Modified:    24-11-2026
+Author:      Sebastian Toyos
+
+Usage: python tools/data_walk.py [rom folder or .zip] [--reads FOLDER]
+Writes build/listing/data_walk.txt.
+
+As TMNT's (tmnt/tools/data_walk.py): the static analysis (tools/core/m68000/analysis.py) says what the address
+registers can hold where an instruction runs, and the engines take their data there (no traces: they only
+measure the walk). From each start the walk reads the data as the engine does:
+  animation base    the long an object keeps at +4C (013038 "move.l ($4c,A0), D7"), stored as a constant
+                    ("move.l #BASE, ($4c,A0)") or as an entry of a table of them: the long before it is the
+                    address of its pose table (01319E "movea.l (-$4,A5,D7.w), A5", D7 0), the one before that a
+                    second pose table for the parts whose +16 has bit 4 set (D7 -4: 013192-01319C); from the base
+                    on, the addresses of its animations by the animation's number at +13 (013042-013048).
+  animation         the address of a stream for each of the object's parts (+21 of them, 0x80 bytes apart:
+                    013056-013068), a long each with its top byte masked off (013088-01308A), or a negative word
+                    for a part with no stream (01307A "tst.w (A3)+", 01307C "bmi"). The code never says how many
+                    parts: an animation's entries end at the first stream it points at, a table or anything walked
+                    (not at the next animation: they share tails, one starting 4 bytes into another). One base
+                    serves objects of different parts (03820A's 038282 has one, 0383E0 two, most three).
+  animation stream  (01306E, from 0130B4) a step is two bytes: a delay and a pose (the pose's number in the pose
+                    table: 013168 "move.b D2, ($1a,A4)", then 013184), or 0 and a command whose bits say what
+                    follows: bit 3 a word, the animation the object starts over with (0130D2; the stream ends
+                    there); bit 4 a word, two bytes and a word (0130EA-0130F8), then two bytes if bit 7 of the
+                    word's low byte is set, two if bit 6, and a word if either (0130FC-013128); bit 5 a handler's
+                    address (013142, 013146 "jsr (A5)") and the arguments it reads (HANDLERS); bit 6 the address
+                    the stream goes on from (013152 "movea.l (A6), A6": it ends there); else a delay and a pose
+                    (013164), and a 0 delay ends the stream (0130A4: a part whose delay is 0 never steps on). Bit 7
+                    holds the part until the object lets it go (01315E; 013638 clears it, which only five objects
+                    call): the stream goes on after it unless what follows is an animation, a table of them or a
+                    stream an animation points at (most streams end with a hold, and their animation follows).
+  pose table        the addresses of the poses by their numbers (0131AA), on past the highest a stream shows
+                    as far as a pose it points at, anything walked or a long that is no pose's address. Some end
+                    with object links: the address of the next object's base less 4, which no code reads.
+  pose              (013184) a count and a byte (0131AE, 0131B8), then seven arrays: their addresses (the count
+                    positive), or the arrays themselves, the count's entries each (negative, its negation the
+                    count: 013322). An entry is, by the addresses' order, a byte, a byte, a word, a byte, two
+                    bytes, a byte and four bytes; inline the two bytes come after the byte that follows them
+                    (0133B6-0133C0). The entry read is the part's direction (+26, less the pose's byte) scaled by
+                    the count's record in DIRECTION_STEPS (0131C2-0131E6): 2, 4, 8, 16 or 32 entries for those
+                    counts, the first for any other (a shift of 8). With a 0 count it is the one the part's +25
+                    says from its pose before (0131BC "beq" skips setting it): the walk takes the first.
+                    The arrays are packed: each runs to the next thing walked, and the bytes up to it that no pose
+                    reads are its unused entries (no more than 32, nor past a place the code names). The few bytes
+                    between the poses' data that nothing names are unused pose data (the report lists them).
+  part records      what 013CDC reads from A6, 8 bytes a part (013CE6-013CFC), as far as the next thing walked or
+                    the script of steps 013D4C takes after them; then, where the code calls 013D08 next, its 4
+                    words by the difficulty, which end the records.
+The walk is right when every byte the engines' instructions read in the scenarios is in what it walked: with
+--reads (the reference's rom_reads.txt, kref --rom-reads) the report lists the ones that are not.
+"""
+import sys
+from bisect import bisect_right
+from collections import Counter, defaultdict
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+sys.path[:0] = [str(TOOLS / "core"), str(TOOLS)]
+import game_profile  # noqa: E402  (the game's: its root, its ROM set)
+from m68000 import analysis as m68000_analysis  # noqa: E402
+
+ROOT = game_profile.ROOT
+BASE_FIELD = 0x4C               # an object's animation base
+MAX_ANIMATIONS = 256            # a table of more animations than this is none
+MAX_PARTS = 16                  # an animation of more parts than this is none
+MAX_STREAM = 0x1000             # a stream longer than this is none
+POSE_ENTRY = (1, 1, 2, 1, 2, 1, 4)      # the bytes of an entry of a pose's arrays, by their addresses' order
+POSE_INLINE = (1, 1, 2, 1, 1, 2, 4)     # and inline
+# the tables the engine reads by an index, at the length their data has: an add and a shift for each pose count
+# (0131C2 "lea $13460.l, A6", 0131CC "lsl.w #1, D7", 0131E0 "add.b (A6)+, D7", 0131E4 "lsr.b D6, D7"), 48 of them up
+# to the next table; and a word for each scale byte, 2048 over it up to 1FF (0132D0 "lea $134c0.l, A6" by the part's
+# +F, 013668 by a stream's bytes), 136 of them up to the code at 0135D0
+DIRECTION_STEPS = 0x013460
+FIXED = ((DIRECTION_STEPS, 48 * 2, "direction steps"), (0x0134C0, 136 * 2, "scale table"))
+DIRECTIONS_MOST = 32            # the most entries an array has (a count of 32: a shift of 3)
+LEFTOVER = 128                  # the most bytes between two things of the poses' data the walk takes as unused data
+PART_RECORD = 8
+PART_RECORDS = 0x013CDC         # an object's part records from A6 (020A36 "lea $20a80.l, A6", 020A3C "jsr $13cdc.l")
+# the entries of the engine whose data usually follows the part records, a script of 8-byte steps from A6 (020A46
+# "lea $20a98.l, A6", 020A4C "jsr $13d4c.l"; 013D4E "move.l A6, ($44,A4)"): where the records end, until it is walked
+SCRIPTS = (0x013D4C, 0x013D4E)
+# a word by the difficulty, read from where 013CDC leaves A6, right after the records, when the code calls it next
+# (02197A "jsr $13d08.l"; 013D0A "move.b $1041a1.l, D7", 013D12 "subq.w #1, D7" above 0, 013D16 "move.w (A6,D7.w),
+# D7"): 4 words, which end the records
+DIFFICULTY_WORDS = 0x013D08
+DIFFICULTIES = 4
+# the handlers a stream calls (013146 "jsr (A5)") and the bytes of arguments each reads from A6 after its address;
+# the ones not here read none
+HANDLERS = {
+    0x013668: 2,    # 013670 "move.b (A6)+, D7", 01367C "move.b (A6)+, D7"
+    0x013688: 2,    # 013688 "move.w (A6)+, D7"
+    0x013690: 2,    # 013690 "move.w (A6)+, D7"
+    0x0136E2: 2,    # 0136E2 "move.b (A6)+, D7", 0136EA "move.b (A6)+, D7"
+    0x0136F4: 2,    # 0136F4 "move.b (A6)+, D7", 0136FC "move.b (A6)+, D7"
+    0x013706: 2,    # 013706 "move.w (A6)+, D7" (013708 "movea.l A6, A5" ... 013710 "movea.l A5, A6")
+    0x013714: 6,    # 013714 "move.w (A6)+, D7", 01371E "movea.l (A5)+, A6" (a long), 013726 "movea.l A5, A6"
+    0x01372A: 2,    # 01372A "move.w (A6)+, D7"
+    0x013732: 2,    # 013732 "move.w (A6)+, D7"
+    0x01374A: 2,    # 013750 "move.w (A6)+, D6"
+    0x0137C4: 2,    # 0137CA "move.w (A6)+, D6" (no stream kref saw calls it: the walk found it, as the ones below)
+    0x023D3C: 2,    # 023D42 "move.w (A6)+, D6"
+}
+HANDLERS_WITHOUT_ARGUMENTS = (0x013652, 0x01369A, 0x0136A2, 0x0136AA, 0x0136B2, 0x0136BA, 0x0136C2, 0x0136CA, 0x0136D2,
+                              0x0136DA, 0x01373A, 0x013742, 0x023DB0, 0x023DB4, 0x023DBA, 0x0247FA, 0x025A44, 0x025A4C,
+                              0x025A5A, 0x028506, 0x028580, 0x02B314,
+                              # no stream kref saw calls these: the walk found them in the streams that do
+                              # (data_walk.txt's handlers not in HANDLERS), and each decodes to a few
+                              # instructions on the part (A4) or its object (A0) and an rts
+                              0x013818, 0x0260DC, 0x026908, 0x02859A, 0x028BD0, 0x028BD6)
+# a handler that picks the part's next step from a table by its object's +9A less 8, a word each, and goes on from
+# there (01382E "movea.l (A6)+, A6", 01383C "adda.w D7, A6", 01383E "lea ($4,A7), A7" drops its return, 01384E
+# "bra $13168"): the stream ends after its table's address
+CHOICE_HANDLER = 0x01382E
+# the tables of records with a base the code reads with (An)+, which the analysis does not follow: (table, records,
+# record's bytes, the base's offset in it)
+BASE_RECORDS = (
+    # 007DBC "lea $7dea.l, A3", 007DC8 "movea.l (A3,D7.w), A3" by +22: two records of three words and the base
+    # (007DD2-007DDC, 007DE0 "move.l (A3)+, ($4c,A0)"), 007DF2 and 007DFC, right after the table
+    (0x007DEA, 2, 10, 6),
+)
+SECOND_POSES = 0x013688         # the handler that sets bits of a part's +16 from its word (01368A "or.b D7, ($16,A4)")
+SECOND_POSES_BIT = 0x10         # bit 4: the part takes its poses from the second pose table
+# the instructions of the engines whose reads the walk answers for
+BASE_READS = (0x007DE0,)     # the (An)+ reads of BASE_RECORDS' bases
+# the players' +4C, which is no base of this engine's (the long before it is no address: 05EA5C holds 0024007F) but
+# what another reads (05535E "movea.l ($4c,A0), A6"): 04F86C-04F880 copy five longs of the player's record at 06798E
+# and on (04F5D2 "lea $6797e.l, A1"), the fourth to +4C
+OTHER_BASES = (0x04F87C,)
+SEARCH_BACK = 6                 # how many instructions before a call its arguments are looked for
+ENGINE_READERS = (range(0x013032, 0x01345E), range(0x013652, 0x013792), range(0x013818, 0x013850),
+                  range(0x013CDC, 0x013D4C), range(0x023D3C, 0x023D54))
+
+
+class Walk:
+    """What the walk found: spans {first: (stop, kind)}, and the problems it ran into"""
+
+    def __init__(self, analysis):
+        self.analysis = analysis
+        self.mem = analysis.mem
+        self.spans = {}
+        self.owner = {}             # every byte walked -> where its span starts
+        self.problems = []
+        self._starts = None         # the analysis's block starts, sorted (state_at)
+        self.bases = {}             # {base: the instruction that stores it, or the table it is an entry of}
+        self.tables = {}            # {base: [animation addresses]}
+        self.parts = {}             # {base: the most parts an animation of it has}
+        self.streams = {}           # {start: (stop, poses, animations, jumps, handlers)}, None for none
+        self.pose_tables = defaultdict(set)     # {pose table: the poses the streams show}
+        self.poses = set()
+        self.arrays = {}            # {pose array: the most bytes a pose's count lets it have}
+        self.pose_table_ends = []   # where the pose tables end (walk_object_links)
+        self.leftovers = []         # (first, stop) of the unused bytes between the poses' data (walk_leftovers)
+        self.pointed = set()        # the places the code names and the walk starts (walk_pose_arrays)
+        self.part_records = {}      # {address: records}
+        self.stops = set()          # where a stream that holds its part ends (read_stream)
+        self.unknown_handlers = defaultdict(set)    # {handler a stream names that HANDLERS lacks: the streams}
+        self.choice_tables = set()  # the tables CHOICE_HANDLER goes on from (not walked: the index is the object's)
+
+    def in_program(self, address):
+        return m68000_analysis.CODE_START <= address < m68000_analysis.CODE_END
+
+    def long(self, address):
+        return self.mem.r32(address) & 0xFFFFFF
+
+    def code(self, first, stop):
+        return any(address in self.analysis.owner for address in range(first, stop))
+
+    def claim(self, first, stop, kind):
+        """The bytes first..stop are a 'kind'; False if they are code or something else already"""
+        for address in range(first, stop):
+            if address in self.analysis.owner:
+                self.problems.append(f"{kind} at {first:06X} runs into code at {address:06X}")
+                return False
+        here = self.spans.get(first)
+        if here == (stop, kind):
+            return True
+        taken = {self.owner[address] for address in range(first, stop) if address in self.owner}
+        if here is not None:
+            taken.add(first)
+        if taken and all(self.spans[start][1] == kind for start in taken):
+            # two of a kind that share bytes (an array a pose reads fewer entries of, a stream another jumps into): one span
+            first = min([first] + list(taken))
+            stop = max([stop] + [self.spans[start][0] for start in taken])
+            for start in taken:
+                del self.spans[start]
+            self.spans[first] = (stop, kind)
+            for address in range(first, stop):
+                self.owner[address] = first
+            return True
+        if taken:
+            other = here if here is not None else (self.spans[min(taken)][0], self.spans[min(taken)][1])
+            start = first if here is not None else min(taken)
+            self.problems.append(f"{kind} at {first:06X}-{stop - 1:06X} runs over a {other[1]} at "
+                                 f"{start:06X}-{other[0] - 1:06X}")
+            return False
+        self.spans[first] = (stop, kind)
+        for address in range(first, stop):
+            self.owner[address] = first
+        return True
+
+    def arguments(self, target, registers):
+        """For every call or jump to 'target': {register: the immediate it was set to} from the instructions
+        just before it (lea, movea.l #, moveq, move #), within the same run of code (TMNT's)"""
+        found = []
+        ordered = sorted(self.analysis.instructions)
+        for number, address in enumerate(ordered):
+            instruction = self.analysis.instructions[address]
+            if instruction.target != target or instruction.flow not in (m68000_analysis.dis.FLOW_CALL,
+                                                                        m68000_analysis.dis.FLOW_JUMP):
+                continue
+            values = {}
+            for back in ordered[max(0, number - SEARCH_BACK):number][::-1]:
+                before = self.analysis.instructions[back]
+                operands = before.operands
+                if before.flow != m68000_analysis.dis.FLOW_NORMAL or back + before.length not in self.analysis.instructions:
+                    break
+                if len(operands) == 2 and operands[1].mode in ("areg", "dreg") and operands[1].reg in registers                         and operands[1].reg not in values:
+                    source = operands[0]
+                    if before.mnemonic in ("lea", "movea", "move", "moveq") and source.mode in                             ("immediate", "quick", "abs_long", "abs_short", "pc_disp") and                             (before.mnemonic == "lea" or source.mode in ("immediate", "quick")):
+                        values[operands[1].reg] = source.value & 0xFFFFFF
+                    else:
+                        values[operands[1].reg] = None
+            found.append((address, values))
+        return found
+
+    def state_at(self, address):
+        """What the analysis says the address registers hold just before the instruction at 'address'"""
+        if self._starts is None:
+            self._starts = sorted(self.analysis.entry_states)
+        start = self._starts[bisect_right(self._starts, address) - 1]
+        state = dict(self.analysis.entry_states[start])
+        while start < address:
+            instruction = self.analysis.instructions[start]
+            if instruction.flow == m68000_analysis.dis.FLOW_CALL:
+                kept = self.analysis.preserved.get(instruction.target, ())
+                state = {register: values for register, values in state.items() if register in kept}
+            elif instruction.flow == m68000_analysis.dis.FLOW_NORMAL:
+                self.analysis.step(instruction, state)
+            start += instruction.length
+        return state
+
+    def held(self, address, register):
+        """The values the analysis says 'register' holds just before the instruction at 'address'"""
+        return m68000_analysis.known(self.state_at(address).get(register))
+
+    # ---- reading without walking: is it one? ----
+
+    def is_base(self, base):
+        """The long before 'base' holds a pose table's address, and its first animation is in the program"""
+        return base % 2 == 0 and self.in_program(base - 4) and self.in_program(self.long(base - 4)) \
+            and not self.code(base - 4, base + 4) and self.in_program(self.long(base))
+
+    def stream(self, start):
+        """Read the stream at 'start': (stop, poses, animations, jumps, handlers), or None if it is none"""
+        if start in self.streams:
+            return self.streams[start]
+        self.streams[start] = None      # (a stream that jumps back to itself)
+        found = None
+        if start % 2 == 0 and self.in_program(start):
+            found = self.read_stream(start)
+        self.streams[start] = found
+        return found
+
+    def read_stream(self, start):
+        at, poses, animations, jumps, handlers = start, set(), set(), [], set()
+        while at - start < MAX_STREAM:
+            if self.code(at, at + 2):
+                return None
+            delay, command = self.mem.r8(at), self.mem.r8(at + 1)
+            at += 2
+            if delay:
+                poses.add(command)
+                continue
+            if command & 0x08:
+                animations.add(self.mem.r16(at) & 0xFF)
+                return at + 2, poses, animations, jumps, handlers
+            if command & 0x10:
+                low = self.mem.r8(at + 1)
+                at += 6 + (2 if low & 0x80 else 0) + (2 if low & 0x40 else 0) + (2 if low & 0xC0 else 0)
+            if command & 0x20:
+                handler = self.long(at)
+                if handler == CHOICE_HANDLER:
+                    self.choice_tables.add(self.long(at + 4))
+                    return at + 8, poses, animations, jumps, handlers
+                if handler not in HANDLERS and handler not in HANDLERS_WITHOUT_ARGUMENTS:
+                    self.unknown_handlers[handler].add(start)
+                    return None
+                handlers.add((handler, self.mem.r16(at + 4) if handler in HANDLERS else None))
+                at += 4 + HANDLERS.get(handler, 0)
+            if command & 0x40:
+                target = self.long(at)
+                if target % 2 or not self.in_program(target):
+                    return None
+                jumps.append(target)
+                return at + 4, poses, animations, jumps, handlers
+            delay, pose = self.mem.r8(at), self.mem.r8(at + 1)
+            at += 2
+            poses.add(pose)
+            if not delay or (command & 0x80 and at in self.stops):
+                return at, poses, animations, jumps, handlers
+        return None
+
+    def animation(self, address, stops):
+        """The entries of the animation at 'address' before the first of 'stops', the first stream it points
+        at, anything walked or code: [(entry, stream or None)], or None if the first is no stream"""
+        entries, at, first_stream = [], address, None
+        while len(entries) < MAX_PARTS:
+            if at in stops or at in self.owner or self.code(at, at + 2) or (first_stream is not None and at >= first_stream):
+                break
+            if self.mem.r16(at) & 0x8000:
+                entries.append((at, None))
+                at += 2
+                continue
+            stream = self.long(at)
+            if self.code(at, at + 4) or self.stream(stream) is None:
+                if not entries:
+                    return None
+                break
+            entries.append((at, stream))
+            if stream > address:
+                first_stream = stream if first_stream is None else min(first_stream, stream)
+            at += 4
+        return entries
+
+    # ---- walking ----
+
+    def find_bases(self):
+        """The bases the code stores at an object's +4C: constants, and the entries of the tables it reads them from"""
+        for address in sorted(self.analysis.instructions):
+            instruction = self.analysis.instructions[address]
+            operands = instruction.operands
+            if instruction.mnemonic != "move" or instruction.size != "l" or len(operands) != 2 \
+                    or operands[1].mode != "disp" or operands[1].disp != BASE_FIELD:
+                continue
+            source = operands[0]
+            if source.mode == "immediate":
+                if self.is_base(source.value & 0xFFFFFF):
+                    self.bases.setdefault(source.value & 0xFFFFFF, f"{address:06X}")
+                elif source.value:
+                    self.problems.append(f"{address:06X} stores {source.value & 0xFFFFFF:06X} at +4C, which is no animation base")
+            elif source.mode == "disp" and source.disp == BASE_FIELD:
+                continue        # (one object's base copied to another)
+            elif source.mode == "postinc" and address in BASE_READS + OTHER_BASES:
+                continue        # (BASE_RECORDS, OTHER_BASES)
+            elif source.mode in ("index", "postinc"):
+                held = self.held(address, source.reg)
+                tables = sorted(value for kind, value in held if kind == m68000_analysis.CONSTANT)
+                if not tables:
+                    self.problems.append(f"{address:06X} stores a base from {source.text}, which holds {sorted(held)}")
+                for table in tables:
+                    entry = table
+                    while entry - table < 4 * MAX_ANIMATIONS and self.is_base(self.long(entry)):
+                        self.bases.setdefault(self.long(entry), f"{address:06X} from {table:06X}")
+                        entry += 4
+                    if entry == table:
+                        self.problems.append(f"{address:06X} stores a base from {table:06X}, which holds none")
+                    elif source.mode == "index":
+                        self.claim(table, entry, "animation bases")
+            else:
+                self.problems.append(f"{address:06X} stores a base from {source.text}")
+        for table, count, size, offset in BASE_RECORDS:
+            self.claim(table, table + 4 * count, "base records")
+            for index in range(count):
+                record = self.long(table + 4 * index)
+                self.claim(record, record + size, "base records")
+                if self.is_base(self.long(record + offset)):
+                    self.bases.setdefault(self.long(record + offset), f"record {record:06X}")
+                else:
+                    self.problems.append(f"base record {record:06X} holds no base at +{offset}")
+
+    def walk_animations(self):
+        self.find_bases()
+        pose_tables = {self.long(base - 4) for base in self.bases}
+        stops = {base - 4 for base in self.bases} | pose_tables
+        candidates = {}
+        for base in sorted(self.bases):
+            entries, at = [], base
+            while len(entries) < MAX_ANIMATIONS and (at == base or at not in stops) and not self.code(at, at + 4):
+                address = self.long(at)
+                if not self.in_program(address) or address % 2 or (entries and at >= min(e for e in entries if e > base)
+                                                                   if any(e > base for e in entries) else False):
+                    break
+                entries.append(address)
+                at += 4
+            candidates[base] = entries
+        starts = stops | {address for entries in candidates.values() for address in entries} \
+            | {base + 4 * index for base, entries in candidates.items() for index in range(len(entries))}
+        # where a held stream stops: those, the pose tables, and every long the animations may hold (the streams
+        # they point at)
+        self.stops = set(starts)
+        for address in {address for entries in candidates.values() for address in entries}:
+            at, first_stream = address, None
+            while at - address < 4 * MAX_PARTS and self.in_program(at) and (first_stream is None or at < first_stream):
+                if self.mem.r16(at) & 0x8000:
+                    at += 2
+                    continue
+                stream = self.long(at)
+                if stream % 2 or not self.in_program(stream):
+                    break
+                self.stops.add(stream)
+                if stream > address:
+                    first_stream = stream if first_stream is None else min(first_stream, stream)
+                at += 4
+        # an animation's entries stop at the first stream it points at, a table or code, not at another animation:
+        # they share tails (one starts 4 bytes into another)
+        tables = stops | {base + 4 * index for base, entries in candidates.items() for index in range(len(entries))}
+        reads = {}
+        for base, entries in candidates.items():
+            counts, table = [], []
+            for address in entries:
+                if address in pose_tables:
+                    table.append(address)       # (a placeholder: 0312D2's 5, 6 and 8 hold its pose table)
+                    continue
+                read = self.animation(address, tables)
+                if read is None:
+                    break
+                table.append(address)
+                counts.append(len(read))
+                reads[address] = read
+            if not table:
+                self.problems.append(f"base {base:06X} ({self.bases[base]}): its first animation {entries[0]:06X} is none"
+                                     if entries else f"base {base:06X} ({self.bases[base]}): no animations")
+                continue
+            while table and table[-1] in pose_tables:
+                table.pop()
+            if not counts:
+                self.problems.append(f"base {base:06X} ({self.bases[base]}): its table holds only its pose table")
+                continue
+            self.tables[base] = table
+            self.parts[base] = max(counts)
+        for base, table in self.tables.items():
+            self.claim(base - 4, base + 4 * len(table), "animation table")
+            poses, second = self.long(base - 4), False
+            for address in table:
+                if address in pose_tables:
+                    continue
+                read = reads[address]
+                stop = read[-1][0] + (2 if read[-1][1] is None else 4)
+                self.claim(address, stop, "animation")
+                for _, stream in read:
+                    if stream is not None:
+                        second |= self.walk_stream(stream, base, poses)
+            if second:
+                self.claim(base - 8, base - 4, "animation table")
+                self.walk_stream_poses(base, self.long(base - 8))
+        for table, poses in sorted(self.pose_tables.items()):
+            self.walk_pose_table(table, poses)
+        self.walk_pose_arrays()
+        self.walk_object_links()
+        self.walk_leftovers()
+
+    def walk_stream(self, start, base, poses):
+        """Walk the stream at 'start' and the ones it goes on to; True if one of them asks for the second poses"""
+        second, todo, seen = False, [start], set()
+        while todo:
+            at = todo.pop()
+            if at in seen:
+                continue
+            seen.add(at)
+            read = self.stream(at)
+            if read is None:
+                self.problems.append(f"base {base:06X}: the stream at {at:06X} is none")
+                continue
+            stop, shown, animations, jumps, handlers = read
+            self.claim(at, stop, "animation stream")
+            self.pose_tables[poses] |= shown
+            self.stream_poses.setdefault(base, set()).update(shown)
+            for animation in animations:
+                if animation >= len(self.tables.get(base, ())):
+                    self.problems.append(f"base {base:06X}: the stream at {at:06X} starts animation {animation}, "
+                                         f"past its table's {len(self.tables.get(base, ()))}")
+            second |= any(handler == SECOND_POSES and word & SECOND_POSES_BIT for handler, word in handlers)
+            todo.extend(jumps)
+        return second
+
+    def walk_stream_poses(self, base, table):
+        if not self.in_program(table):
+            self.problems.append(f"base {base:06X}: its second pose table {table:06X} is not in the program")
+            return
+        self.pose_tables[table] |= self.stream_poses.get(base, set())
+
+    def walk_pose_table(self, table, poses):
+        if not poses:
+            return
+        # as far as the highest pose a stream shows, but no further than the poses it points at, anything walked,
+        # or a long that is no pose's address (03E2C4's 140 addresses, then the poses at 03E4F4, which stream
+        # 03E174 of an animation no scenario plays would read as its 157th); then on over the poses no stream
+        # shows, as far as the same things (035802's last 8, the inline poses at 036874)
+        pointed, count = set(), 0
+        while True:
+            at, pose = table + 4 * count, self.mem.r32(table + 4 * count)
+            if (count and at in self.owner) or at in pointed or pose >> 24 or not self.in_program(pose)                     or self.code(pose, pose + 2) or (pose in self.owner and pose not in self.poses):
+                break
+            pointed.add(pose)
+            count += 1
+        if count <= max(poses):
+            self.problems.append(f"pose table {table:06X} has {count} poses, its streams show up to {max(poses)}: "
+                                 + " ".join(str(pose) for pose in sorted(poses) if pose >= count))
+        if not count or not self.claim(table, table + 4 * count, "pose table"):
+            return
+        self.pose_table_ends.append(table + 4 * count)
+        for number in range(count):
+            self.walk_pose(self.long(table + 4 * number), table, number)
+
+    def walk_object_links(self):
+        """The long some pose tables end with, the address of the next object's base less 4 (0306A6: 0309C8, the
+        base at 0309CC; 0380C0: 038206, 03820A's), which no code reads"""
+        for end in self.pose_table_ends:
+            while end not in self.owner and self.mem.r32(end) + 4 in self.bases:     # (04314E's: three, to 043428)
+                self.claim(end, end + 4, "object link")
+                end += 4
+
+    def walk_pose(self, pose, table, number):
+        if pose in self.poses:
+            return
+        self.poses.add(pose)
+        if not self.in_program(pose):
+            self.problems.append(f"pose table {table:06X}: pose {number} at {pose:06X} is not in the program")
+            return
+        count = self.mem.r8(pose)
+        if count & 0x80:
+            count = -count & 0xFF
+            self.claim(pose, pose + 2 + count * sum(POSE_INLINE), "pose")
+            return
+        if not self.claim(pose, pose + 2 + 4 * len(POSE_ENTRY), "pose"):
+            return
+        entries = self.directions(count)
+        for index, size in enumerate(POSE_ENTRY):
+            array = self.long(pose + 2 + 4 * index)
+            if not self.in_program(array):
+                self.problems.append(f"pose {pose:06X}: its array {index} at {array:06X} is not in the program")
+                continue
+            self.arrays[array] = max(self.arrays.get(array, 0), size * entries)
+
+    def walk_pose_arrays(self):
+        """The poses' arrays, as far as the next one or anything else walked: a part turns through fewer
+        directions than its pose's count allows (02FDFC's count is 16, its arrays of bytes 7 apart), and the
+        data is packed. Where the next thing walked is further than what the poses read, the bytes up to it
+        are the array's entries no pose reads (040FA2's poses read 2 of its quads, and 14 more like them follow),
+        as far as the most an array has (DIRECTIONS_MOST entries) and no further than a place the code names"""
+        starts = sorted(set(self.arrays) | set(self.spans))
+        # the places the code names (an absolute, PC-relative or immediate operand), and the starts of what is walked
+        pointed = {operand.value & 0xFFFFFF for instruction in self.analysis.instructions.values()
+                   for operand in instruction.operands if operand.mode in ("abs_long", "abs_short", "pc_disp", "immediate")}
+        pointed |= set(starts) | self.poses
+        element = {}
+        for pose in self.poses:
+            if self.in_program(pose) and not self.mem.r8(pose) & 0x80:
+                for index, size in enumerate(POSE_ENTRY):
+                    array = self.long(pose + 2 + 4 * index)
+                    element[array] = max(element.get(array, 1), size)
+        for array, size in sorted(self.arrays.items()):
+            following = starts[bisect_right(starts, array):]
+            limit = following[0] if following else array + size
+            stop = min(array + size, limit)
+            self.claim(array, stop, "pose array")
+            most = array + DIRECTIONS_MOST * element.get(array, 1)
+            tail = stop
+            while tail < limit and tail not in self.owner and not self.code(tail, tail + 1)                     and (tail == stop or tail not in pointed):
+                tail += 1
+                if tail > most:
+                    break
+            if stop < tail <= most:
+                self.claim(stop, tail, "pose array")
+        self.pointed = pointed
+
+    def walk_leftovers(self):
+        """The bytes between two things of the poses' data walked that nothing walked or the code names, no more than
+        LEFTOVER of them (040C32's 80, after the bytes of 040C22 the poses read: no pose and no code reads them)"""
+        kinds = ("pose", "pose array", "pose table")
+        starts = sorted(self.spans)
+        for before, after in zip(starts, starts[1:]):
+            stop, kind = self.spans[before]
+            if kind in kinds and self.spans[after][1] in kinds and 0 < after - stop <= LEFTOVER                     and not self.code(stop, after) and not any(at in self.pointed for at in range(stop, after)):
+                self.leftovers.append((stop, after))
+        for first, stop in self.leftovers:
+            self.claim(first, stop, "unused pose data")
+
+    def directions(self, count):
+        """The entries a pose of 'count' reads: a direction byte shifted by its DIRECTION_STEPS record"""
+        if not count or count >= FIXED[0][1] // 2:
+            return 1
+        shift = self.mem.r8(DIRECTION_STEPS + 2 * count + 1)
+        return (0xFF >> shift) + 1 if shift < 8 else 1
+
+    def walk_part_records(self):
+        """What 013CDC reads from A6 where the code calls it, as far as the next thing walked or code"""
+        for address in sorted(self.analysis.instructions):
+            instruction = self.analysis.instructions[address]
+            if instruction.target != PART_RECORDS or instruction.flow not in (m68000_analysis.dis.FLOW_CALL,
+                                                                              m68000_analysis.dis.FLOW_JUMP):
+                continue
+            held = self.held(address, "A6")
+            records = sorted(value for kind, value in held if kind == m68000_analysis.CONSTANT)
+            if not records:
+                self.problems.append(f"{address:06X} calls 013CDC with A6 {sorted(held)}")
+            for first in records:
+                self.part_records.setdefault(first, address)
+        # and what the code sets A6 to just before a call, where the analysis does not see it in (020AF8 "lea $20b20.l,
+        # A6" falls into func_020AFE's "jsr $13cdc.l", whose entry the analysis has from its one caller, 020DDE)
+        for address, values in self.arguments(PART_RECORDS, ("A6",)):
+            if values.get("A6"):
+                self.part_records.setdefault(values["A6"], address)
+        scripts = {values["A6"] for target in SCRIPTS for _, values in self.arguments(target, ("A6",)) if values.get("A6")}
+        starts = sorted(set(self.spans) | set(self.part_records) | scripts)
+        for first in sorted(self.part_records):
+            following = starts[bisect_right(starts, first):]
+            limit = min(following[0] if following else m68000_analysis.CODE_END, first + PART_RECORD * MAX_PARTS)
+            stop = first
+            while stop + PART_RECORD <= limit and not self.code(stop, stop + PART_RECORD):
+                stop += PART_RECORD
+            call = self.part_records[first]
+            after = self.analysis.instructions.get(call + self.analysis.instructions[call].length)
+            words = after is not None and after.flow == m68000_analysis.dis.FLOW_CALL and after.target == DIFFICULTY_WORDS
+            if words and stop - first > 2 * DIFFICULTIES:
+                stop -= 2 * DIFFICULTIES
+                self.claim(stop, stop + 2 * DIFFICULTIES, "difficulty words")
+            if stop == first:
+                self.problems.append(f"part records at {first:06X} ({call:06X}): none fit")
+                continue
+            self.claim(first, stop, "part records")
+
+    def run(self):
+        for first, size, kind in FIXED:
+            self.claim(first, first + size, kind)
+        self.stream_poses = {}
+        self.walk_animations()
+        self.walk_part_records()
+
+
+def spans(analysis):
+    """For the coverage (the profile's DATA_WALK): {first: (stop, kind)} of what the walk reads"""
+    walk = Walk(analysis)
+    walk.run()
+    return walk.spans
+
+
+def load_reads(folder):
+    """{pc: bytes it read} from every rom_reads.txt under 'folder'"""
+    reads = defaultdict(set)
+    for path in sorted(Path(folder).rglob("rom_reads.txt")):
+        for line in path.read_text(encoding="ascii").splitlines():
+            if not line.strip() or line.startswith("#"):
+                continue
+            pc, span = line.split()
+            first, last = (int(value, 16) for value in span.split("-"))
+            reads[int(pc, 16)].update(range(first, last + 1))
+    return reads
+
+
+def report(walk, reads=None):
+    kinds = Counter()
+    for first, (stop, kind) in walk.spans.items():
+        kinds[kind] += stop - first
+    parts = Counter(walk.parts.values())
+    lines = ["Data walk", "=========", "",
+             f"animation bases: {len(walk.bases)} (with a table: {len(walk.tables)}, "
+             f"{sum(len(table) for table in walk.tables.values())} animations; parts: "
+             + ", ".join(f"{count} x{number}" for count, number in sorted(parts.items())) + "), streams: "
+             f"{sum(1 for read in walk.streams.values() if read)}, pose tables: {len(walk.pose_tables)}, poses: "
+             f"{len(walk.poses)}, part records: {len(walk.part_records)}"]
+    lines += [f"  {kind:<18} {count:7d} bytes" for kind, count in sorted(kinds.items())]
+    lines.append(f"  {'total':<18} {sum(kinds.values()):7d} bytes")
+    if reads is not None:
+        walked = set(walk.owner)
+        missed = defaultdict(set)
+        for pc, read in reads.items():
+            if any(pc in readers for readers in ENGINE_READERS):
+                for address in read - walked:
+                    missed[pc].add(address)
+        total = set().union(*missed.values()) if missed else set()
+        lines += ["", f"bytes the engines read in the scenarios that the walk did not reach: {len(total)}"]
+        for pc, addresses in sorted(missed.items()):
+            ordered = sorted(addresses)
+            lines.append(f"  {pc:06X}  {len(ordered):6d}  {ordered[0]:06X}-{ordered[-1]:06X}")
+    unknown = sorted(walk.unknown_handlers.items())
+    lines += ["", f"handlers streams name that HANDLERS lacks (the stream is none if it is not one): {len(unknown)}"]
+    lines += [f"  {handler:06X}  by the streams at " + " ".join(f"{start:06X}" for start in sorted(starts))
+              for handler, starts in unknown]
+    lines += ["", f"the tables of steps a stream picks from (CHOICE_HANDLER), not walked: "
+              + " ".join(f"{table:06X}" for table in sorted(walk.choice_tables))]
+    lines += ["", f"unused bytes between the poses' data, which nothing points at: {len(walk.leftovers)}"]
+    lines += [f"  {first:06X}-{stop - 1:06X}  {stop - first:4d}" for first, stop in walk.leftovers]
+    lines += ["", f"problems: {len(walk.problems)}"] + [f"  {problem}" for problem in walk.problems]
+    return lines
+
+
+def main():
+    arguments = sys.argv[1:]
+    reads_folder = None
+    if "--reads" in arguments:
+        position = arguments.index("--reads")
+        if position + 1 >= len(arguments):
+            raise SystemExit("Usage: python tools/data_walk.py [rom folder or .zip] [--reads FOLDER]")
+        reads_folder = arguments[position + 1]
+        del arguments[position:position + 2]
+    source = Path(arguments[0]) if arguments else ROOT / "rom"
+    image = game_profile.rom.build_program(game_profile.rom.load_set(source))
+    analysis = m68000_analysis.Analysis(image, m68000_analysis.load_symbols(ROOT / "symbols.txt"))
+    analysis.run()
+    walk = Walk(analysis)
+    walk.run()
+    lines = report(walk, load_reads(reads_folder) if reads_folder else None)
+    out = ROOT / "build" / "listing"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "data_walk.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
+    print("\n".join(lines[:60]))
+
+
+if __name__ == "__main__":
+    main()

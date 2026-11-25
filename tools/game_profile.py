@@ -4,7 +4,7 @@ Description: what the shared core (tools/core, arcade-decomp) needs to know abou
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
 Version:     0.1.0
 Created:     21-11-2026
-Modified:    23-11-2026
+Modified:    24-11-2026
 Author:      Sebastian Toyos
 
 Starts with what the ROM check and the 68000 static analysis read. Every later stage (coverage, data walk,
@@ -21,3 +21,7 @@ DISASSEMBLER = "m68000.disassembler"            # reads them; without them it ta
 
 # The 68000 exception vectors end at 0x400; the analysis takes nothing before this address as code
 CODE_START = 0x400
+
+# the data the engines read, walked from where the code hands it over (tools/data_walk.py; coverage.py counts it as
+# described)
+DATA_WALK = "data_walk"

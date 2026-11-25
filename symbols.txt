@@ -599,6 +599,20 @@
 02B314  code  stream_handler_02b314
 # and 013732 at 044496, 0444A0 and 8 more (A0, and one 60)
 013732  code  stream_handler_013732
+# and the ones the data walk found (tools/data_walk.py, in the streams of the animations the objects' tables name), with
+# the word that holds each after a frame's command with bit 5 (20 or A0): 013818 at 0323B6, 0324C2, 032524; 0137C4 at
+# 03228E and 7 more; 0260DC at 03AF10, 03AF62 and 4 more; 026908 at 039486, 0394A0, 0394B0; 02859A at 03BEDE (a second
+# entry into 028580); 028BD0 at 03D6BE, and 028BD6 at 03D776 (a second entry into it); and 01382E at 031542, which goes
+# on from the table whose address follows it, by its object's +9A (01383E "lea ($4,A7), A7" drops its return, 01384E
+# "bra $13168")
+013818  code  stream_handler_013818
+01382E  code  stream_handler_01382e
+0137C4  code  stream_handler_0137c4
+0260DC  code  stream_handler_0260dc
+026908  code  stream_handler_026908
+02859A  code  stream_handler_02859a
+028BD0  code  stream_handler_028bd0
+028BD6  code  stream_handler_028bd6
 
 # ======== unused ========
 
@@ -624,11 +638,6 @@
 00BD52  data  colour_editor_keys_00bd52  record=4 count=5 code=0
 00BDBA  data  colour_editor_keys_00bdba  record=4 count=5 code=0
 
-# data no code reads (no lea or table names 007E54, and the reference read none of it), after 007E52's rts: the
-# addresses of animation streams in four groups of five (007F56, 007EA4, 007ED0, one of 007EFC/007F20/007F32/007F44,
-# 007F18), and the streams from 007EA4 up to the code at 008000, whose frames name stream_handler_013688
-007E54  data  unused_animation_streams_007e54
-
 # code no path reaches (no call, jump or table names 05CE9E), after 05CE9C's rts: three steps by the state at $10400B
 # (05CE9E "lea $5ceb4.l, A6", 05CEA4 "move.b $10400b.l, D7", 05CEB2 "jmp (A6)"), 05CEC0, 05CF76 and 05D23C
 05CE9E  func  unreached_05ce9e
@@ -641,6 +650,18 @@
 # 01B612 (unused_steps_01b612); no call, jump or other table names them
 045984  func  unreached_045984
 025E00  func  unreached_025e00
+# and 0456F0 at 01B224, the record the lists from 01AE5A add their offsets to, which no entry of the 70 lists that
+# start with its address is 0 for
+0456F0  func  unreached_0456f0
+
+# code no path reaches (no call, jump, table or long names them) among the routines of an object's parts, after the
+# scale table at 0134C0 (tools/data_walk.py): 0135D0 sets each part's +25 to D0, 0135E8 works out a part's direction
+# as 0131C2-0131E6 do (0135F0 "lea $13460.l, A6"), 01361E sets bit 0 of each part's +16; and after 01382E's "bra
+# $13168", 013852 clears +36
+0135D0  func  unreached_0135d0
+0135E8  func  unreached_0135e8
+01361E  func  unreached_01361e
+013852  func  unreached_013852
 
 # the data the steps of 024320 take (024320 "movea.l (A2)+, A6", 024326 "jsr $13d4c.l"), held by records no list entry
 # starts at: 02433C at 01B536, 025D18 at 01B54E
