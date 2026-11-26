@@ -63,7 +63,15 @@ field   fm_voice 18 c2_release u8       # F8 (into +0B)
 
 # ======== the PCM samples ========
 4FD3  data   pcm_sample_pointers u16[9] pcm_sample   # PCM (4709-4713): "ld hl,$4FD3" + 2 x the argument
-struct  pcm_sample A rom                 # read by 4720-47F0 (its fields not read yet)
+struct  pcm_sample A rom                 # 4716-47F0 (HL, then DE from 476E/47B3), what the note's code (4270-4293) and its pan (46CF) write to the K053260
+field   pcm_sample 0 flags u8           # bit 3 reverse (F687 -> FA28 bits 4-7), bit 4 KADPCM (F688 -> FA2A bits 4-7), bit 0 loop (FA2A bits 0-3), into +2F; bits 0-1 = 2 is a form of 12 bytes with a loop point (4784-47B0), which no sample takes
+field   pcm_sample 1 length u16         # into +30/+31, the voice's +2/+3
+field   pcm_sample 3 start u16          # bits 0-15 of the sample's place in the K053260's ROM (with the length added when it plays reversed, 4772-477A), +32/+33 -> +4/+5
+field   pcm_sample 5 bank u8            # its bits 16-20 (+34 -> +6)
+field   pcm_sample 6 volume u8          # into +27 (the voice's +7); bit 7: a volume shape instead, pcm_shapes_5e by bits 0-6 (47B5-47C7)
+field   pcm_sample 7 hold u8            # the ticks before the release (+58), 0 when the release's high nibble is 0 (47D9-47DD)
+field   pcm_sample 8 release u8         # high nibble the ticks between its steps (+5C), low nibble the attenuation each step adds (+5D)
+field   pcm_sample 9 pan u8             # 0-7 (+2E, unless the track's DA set +69; 46CF writes it to FA2C/FA2D); bit 7: a pan shape, pcm_shapes_62
 
 # ======== the effects' FM voices ========
 6531  data   effect_fm_voice_pointers u16[80] fm_voice   # 2523-2534: "ld hl,$6531" + 2 x the voice, 80 voices of 25 bytes from 65D1
@@ -75,7 +83,17 @@ struct  pcm_sample A rom                 # read by 4720-47F0 (its fields not rea
 503F  data   pcm_drum_kits u16[3]        # 4CA1-4CAD: by +18
 5045  data   pcm_drums_0 u16[13] pcm_sound   # entry 0 unused (a high nibble 0 goes to 4CB7)
 505F  data   pcm_drums_1 u16[6] pcm_sound
-struct  pcm_sound E rom                  # 4D42-4E18 read 14 bytes (its fields not read yet); 97 of them, 506B-55B8
+struct  pcm_sound E rom                  # 4D42-4E18 read 14 bytes (DE from 4DCA); 97 of them at 506B-55B8 and effect 71's at 5D9B; a sample's fields (pcm_sample), with a pitch and a 16-bit hold
+field   pcm_sound 0 pitch u16           # into +1D/+1E; with the pitch shape's offset added, the voice's +0/+1 (4D57-4D5C)
+field   pcm_sound 2 pitch_shape u8      # into +22; not 0: 4F62 picks pcm_shapes_60's (bits 0-6)
+field   pcm_sound 3 flags u8            # bit 3 reverse (FA28 bits 4-7), bit 4 KADPCM (FA2A bits 4-7), into +2F; bits 0-1 of 2 or 3 are a form of 16 bytes with a loop point (4D9A-4DB9), which no record takes (all are 0, one 1)
+field   pcm_sound 4 length u16          # the voice's +2/+3 (4DCB)
+field   pcm_sound 6 start u16           # bits 0-15 of the sample's place in the K053260's ROM, the voice's +4/+5
+field   pcm_sound 8 bank u8             # its bits 16-20, the voice's +6
+field   pcm_sound 9 volume u8           # into +27 and the voice's +7 (4DEF); bit 7: a volume shape, pcm_shapes_5e (4F99)
+field   pcm_sound A hold u16            # the ticks before the release (+59/+5A, counted down at 4E6E)
+field   pcm_sound C release u8          # high nibble the ticks between its steps (+5C), low nibble the attenuation each step adds to +2D (4E93-4EA6)
+field   pcm_sound D pan u8              # as pcm_sample's (+2E, 4E18; 46CF at 4E21)
 
 # ======== the shapes ========
 # a byte at a time up to FF, from a pointer a channel keeps (+4D for an FM channel; +5E, +60 and +62 for a PCM one):
@@ -86,3 +104,49 @@ struct  pcm_sound E rom                  # 4D42-4E18 read 14 bytes (its fields n
 5603  data   pcm_shapes_62 u16[5] shape  # 4FB3-4FBA: into +62/+63
 elements shape u8
 569C  fill   1                           # a second FF after the shape at 569B, which nothing points at
+
+# ======== what no table names ========
+# The record of effect table entry 0 (command 00 never reaches the table: 0B5E sends it to 02B5, which stops
+# everything) is the walk's (tools/sound_data_walk.py), and so is its track, 5C02, a lone FF. The FM effect tracks
+# below sit between those the records name, each read up to its FF in the FM effect format (the walk reads them from
+# here); no record names them and nothing in the scenarios reads them
+elements fm_effect_track u8             # an FM effect track (1C91 reads it a byte at a time)
+5C03  data   unused_effect_track_5c03         fm_effect_track[1]   # 94 bytes, after effect 00's (5C02, the FF)
+5CAE  data   unused_effect_track_5cae         fm_effect_track[1]   # 13 bytes, after effect 6E channel 1's track (5C86)
+5CBB  data   unused_effect_track_5cbb         fm_effect_track[1]   # 13 bytes, after effect 6E channel 1's track (5C86)
+5CC8  data   unused_effect_track_5cc8         fm_effect_track[1]   # 13 bytes, after effect 6E channel 1's track (5C86)
+5CD5  data   unused_effect_track_5cd5         fm_effect_track[1]   # 37 bytes, after effect 6E channel 1's track (5C86)
+5D25  data   unused_effect_track_5d25         fm_effect_track[1]   # 29 bytes, after effect 0D channel 0's track (5D15)
+5D42  data   unused_effect_track_5d42         fm_effect_track[1]   # 17 bytes, after effect 0D channel 0's track (5D15)
+5D53  data   unused_effect_track_5d53         fm_effect_track[1]   # 29 bytes, after effect 0D channel 0's track (5D15)
+5D70  data   unused_effect_track_5d70         fm_effect_track[1]   # 43 bytes, after effect 0D channel 0's track (5D15)
+5DA9  data   unused_effect_track_5da9         fm_effect_track[1]   # 04 00 FF: what effect 71 names at 5D9B (kind 0, a PCM channel, which plays its 14 bytes as a pcm_sound) reads as an FM effect track up to this FF
+5DAC  data   unused_effect_track_5dac         fm_effect_track[1]   # 36 bytes, after effect 71 channel 0's track (5D9B)
+5EBB  data   unused_effect_track_5ebb         fm_effect_track[1]   # 20 bytes, after effect 0C channel 1's track (5EA3)
+5ECF  data   unused_effect_track_5ecf         fm_effect_track[1]   # 91 bytes, after effect 0C channel 1's track (5EA3); 615D's but for 1 byte
+615D  data   unused_effect_track_615d         fm_effect_track[1]   # 91 bytes, after effect 3C channel 0's track (6107); 5ECF's but for 1 byte
+6209  data   unused_effect_track_6209         fm_effect_track[1]   # 20 bytes, after effect 5D channel 0's track (61EA)
+622C  data   unused_effect_track_622c         fm_effect_track[1]   # 37 bytes, after effect 50 channel 0's track (621D)
+634E  data   unused_effect_track_634e         fm_effect_track[1]   # 31 bytes, after effect 18 channel 1's track (6326)
+6440  data   unused_effect_track_6440         fm_effect_track[1]   # 17 bytes, after effect 4F channel 0's track (642F); 6451's but for 3 bytes
+6451  data   unused_effect_track_6451         fm_effect_track[1]   # 17 bytes, after effect 4F channel 0's track (642F); 6440's but for 3 bytes
+6462  data   unused_effect_track_6462         fm_effect_track[1]   # 26 bytes, after effect 4F channel 0's track (642F)
+647C  data   unused_effect_track_647c         fm_effect_track[1]   # 27 bytes, after effect 4F channel 0's track (642F)
+6497  data   unused_effect_track_6497         fm_effect_track[1]   # 32 bytes, after effect 4F channel 0's track (642F)
+64E6  data   unused_effect_track_64e6         fm_effect_track[1]   # 47 bytes, effect 70's track (64B7, right before it) but for 4 bytes
+6515  data   unused_effect_track_6515         fm_effect_track[1]   # 27 bytes, after effect 70 channel 0's track (64B7)
+
+# The songs' tracks end at their FF, or at a loop of 255 passes (FB FF) with the next channel's track right after;
+# these bytes come after a song's last track (or between two of its tracks), and nothing reads them
+elements pcm_track u8                   # a PCM track (40EC reads it a byte at a time)
+765C  data   song_00_pcm_1_unreached_end   pcm_track[1]   # FF: song 00 PCM 1's end mark, after the jump that loops it (F9 7456 at 7659)
+854B  data   song_02_pcm_1_unreached_end   pcm_track[1]   # FF: song 02 PCM 1's end mark, after the jump to its start (F9 8390 at 8548)
+ACB2  data   song_04_pcm_0_unreached_notes pcm_track[1]   # A3 A7 FF: two notes and an end after song 04 PCM 0's FF (ACB1), before its PCM 1
+A83A  fill   3                           # FF FF FF after song 11 PCM 1's end (FF at A839), before song 12's first track
+AB53  fill   3                           # the same after song 12 PCM 1's (AB52)
+ACE6  fill   1                           # an FF after song 04 PCM 2's end (ACE5)
+B103  fill   1                           # after song 06 PCM 2's (B102)
+B2DD  fill   1                           # after song 0D PCM 1's (B2DC)
+B8D9  fill   1                           # after song 0E PCM 2's (B8D8)
+C5F2  fill   2                           # after song 13 PCM 2's (C5F1)
+CEA5  fill   4                           # after song 15 PCM 1's (CEA4)
