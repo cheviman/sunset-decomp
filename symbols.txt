@@ -99,6 +99,11 @@
 # state_handlers_02591a: 025910 "lea $25924.l, A6", 025916 "movea.l (A6,D7.w), A6", 02591A "jmp (A6)"
 # kref --jumps: 02591A -> 025994, 025A3E, 025A40
 02591C  data  state_handlers_02591a  record=4 count=4 code=0
+# and two more by the same D7, each from below its base: 02592C "lea $25954.l, A6", 025932 "movea.l (A6,D7.w), A6",
+# entries -2 to 1 as 02591A's (025A42, 025A40, 02599C, 025A3E); 025E14 "lea $25e38.l, A6", 025E1A "movea.l (A6,D7.w),
+# A6", entries -1 to 3 up to the code at 025E48
+02594C  data  state_handlers_025932  record=4 count=4 code=0
+025E34  data  state_handlers_025e1a  record=4 count=5 code=0
 
 # handlers by D7.w for the jump at 025982 (025978 "lea $2598c.l, A6", 02597E "movea.l (A6,D7.w), A6"):
 # kref --jumps: 025982 -> 0259E2, 025A3E, 025A40
@@ -695,9 +700,10 @@
 # what the step at 01B4D8 takes (01B4DC holds it): addresses of byte lists by the object's +43 (0241CC "movea.l (A2)+,
 # A6", 0241D0 "move.b ($43,A0), D6", 0241D6 "movea.l (A6,D6.w), A6")
 0241EE  data  step_lists_0241ee
-# what 045958's steps take (01B3B2 and 01BBD8 hold it, both in records no list in use reaches): bytes picked at random
-# (04595E "movea.l (A2)+, A6", 045962 "move.b $104310.l, D7", 04596A "move.b (A6,D7.w), ($72,A0)")
-0158FC  data  unused_random_waits_0158fc
+# what 045958's steps take (01B3B2 and 01BBD8 hold it, both in records no list in use reaches): 16 pairs of bytes by
+# the rank, 0 to 15 (011D84 "move.b D0, $104310.l"), the first of each a wait (04595E "movea.l (A2)+, A6", 045962
+# "move.b $104310.l, D7", 04596A "move.b (A6,D7.w), ($72,A0)"); tools/data_walk.py walks it from the step at 01BBD4
+0158FC  data  unused_rank_waits_0158fc
 
 # code no path reaches (no call, jump or table names it; the 32-bit words equal to its address are other data): 001238
 # (00E8B5 and 010B27, odd) clears D1 and D2 and goes on into 00123C; 00880C (00450F, 0045A1, 01E235, 04B9BD, odd);

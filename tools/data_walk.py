@@ -6,7 +6,8 @@ Description: the program's data the code hands to its engines, walked from where
              backgrounds (their maps, chunks and metatiles), the palettes and the colours' effects, the
              players' animations and the sprites' streams, the scenes' objects, the texts and their fonts, the
              objects the scroll and the objects spawn (their lists, scripts and tables), the demos' inputs, the
-             word maps and the scores at the start
+             word maps, the scores at the start, the step records, what the rank picks, the sprite lists and
+             the small tables the code indexes
 Version:     0.1.0
 Created:     24-11-2026
 Modified:    25-11-2026
@@ -25,7 +26,7 @@ measure the walk). From each start the walk reads the data as the engine does:
                     on, the addresses of its animations by the animation's number at +13 (013042-013048).
   animation         the address of a stream for each of the object's parts (+21 of them, 0x80 bytes apart:
                     013056-013068), a long each with its top byte masked off (013088-01308A), or a negative word
-                    for a part with no stream (01307A "tst.w (A3)+", 01307C "bmi"). The code never says how many
+                    for a part with no stream (01307A "tst.w (A3)+", 01307C "bmi $1309a"). The code never says how many
                     parts: an animation's entries end at the first stream it points at, a table or anything walked
                     (not at the next animation: they share tails, one starting 4 bytes into another). One base
                     serves objects of different parts (03820A's 038282 has one, 0383E0 two, most three).
@@ -50,7 +51,7 @@ measure the walk). From each start the walk reads the data as the engine does:
                     (0133B6-0133C0). The entry read is the part's direction (+26, less the pose's byte) scaled by
                     the count's record in DIRECTION_STEPS (0131C2-0131E6): 2, 4, 8, 16 or 32 entries for those
                     counts, the first for any other (a shift of 8). With a 0 count it is the one the part's +25
-                    says from its pose before (0131BC "beq" skips setting it): the walk takes the first.
+                    says from its pose before (0131C0 "beq $131ea" skips setting it): the walk takes the first.
                     The arrays are packed: each runs to the next thing walked, and the bytes up to it that no pose
                     reads are its unused entries (no more than 32, nor past a place the code names). The few bytes
                     between the poses' data that nothing names are unused pose data (the report lists them).
@@ -119,10 +120,24 @@ measure the walk). From each start the walk reads the data as the engine does:
   demos             by the demo, a record and each player's input stream, pairs of an input and its frames with no
                     end: a stream runs to its last pair that is not 00 00, and the zero pairs after it up to the next
                     are unused demo inputs (the demo's time never gets there).
-  word maps         pairs 008A06 writes to the layer (FE a row, FF the end), and the one after them no code passes.
+  word maps         pairs 008A06 and 004854 write to the layer (FE a row, FF the end), and the ones after them no code
+                    passes (unreached_word_maps).
   scores            the 10 at the start (SCORES), a long each and its 8 bytes.
   step lists        013024's (STEP_LISTS, by an object's number): a long, the base of the steps' records in the pool,
                     and a word by the object's +71, a record's offset from it; the lists of a base lie right before it.
+                    A record is a handler and what it reads from A2: as far as the handler's records are apart at the
+                    least (STEP_ARGUMENTS where that is not it), the next named record, or a long that is a handler
+                    (a record no list names starts there); the records no list names that follow are unused steps.
+  rank              $104310, 0 to 15 (011D3A makes it from RANK_BASES and RANK_STEP_TABLE), picks a pair of bytes, a
+                    byte or a word: the part records' blocks (RANK_FIELDS; at +24 013A76's lists, a count and 6 bytes
+                    each), the pairs RANK_READERS and RANK_STEP's steps read; the blocks between them no record
+                    names are unused rank data.
+  sprite lists      0034A6's, a word of records of 14 bytes it copies to the sprites; the words 002684 queues up
+                    to FFFF (and the lists of both no code passes after the ones it does); the checksum test's 4
+                    areas and their sums (CHECKSUMS); 05C152's sequences, a word of frames and a handler a step up to
+                    FFFF; the players' offsets (PLAYER_OFFSETS: 4 longs, a player's records of 6 bytes each); 4-word
+                    boxes (BOXES).
+  small tables      the ones the code indexes by a value it bounds, each whole (SMALL_TABLES).
 The walk is right when every byte the engines' instructions read in the scenarios is in what it walked: with
 --reads (the reference's rom_reads.txt, kref --rom-reads) the report lists the ones that are not.
 """
@@ -158,7 +173,8 @@ LEFTOVER_FAMILIES = {"pose": ("pose", "pose array", "pose table"),
                      "sprite": ("player records", "player animation table", "player animation", "player script table",
                                 "player script", "sprite stream table", "sprite stream"),
                      "object": ("object list", "object script", "object frames"),
-                     "text": ("text table", "text", "font table", "font")}
+                     "text": ("text table", "text", "font table", "font"),
+                     "rank": ("rank pairs", "rank bytes", "rank words", "direction offsets", "part sprites")}
 # whole palettes between the palettes' data that no list names (06DD5C's 24, 06E3BC's 8), every word a colour (bit 15
 # clear), up to this many
 UNUSED_PALETTES = 32
@@ -197,7 +213,7 @@ HANDLERS_WITHOUT_ARGUMENTS = (0x013652, 0x01369A, 0x0136A2, 0x0136AA, 0x0136B2, 
                               # instructions on the part (A4) or its object (A0) and an rts
                               0x013818, 0x0260DC, 0x026908, 0x02859A, 0x028BD0, 0x028BD6)
 # a handler that picks the part's next step from a table by its object's +9A less 8, a word each, and goes on from
-# there (01382E "movea.l (A6)+, A6", 01383C "adda.w D7, A6", 01383E "lea ($4,A7), A7" drops its return, 01384E
+# there (013838 "movea.l (A6)+, A6", 01383C "adda.w D7, A6", 01383E "lea ($4,A7), A7" drops its return, 01384E
 # "bra $13168"): the stream ends after its table's address
 CHOICE_HANDLER = 0x01382E
 # the tables of records with a base the code reads with (An)+, which the analysis does not follow: (table, records,
@@ -315,7 +331,7 @@ PLAYERS = 0x06797E
 PLAYER_RECORD = 30
 PLAYER_ANIMATIONS = 22
 PLAYER_SCRIPTS = 26
-# a player's animation: a word, its parts less one (055560 "move.w (A6)+, D2", 0555EA "dbra D6"), then 6 bytes a
+# a player's animation: a word, its parts less one (055560 "move.w (A6)+, D2", 0555EA "dbra D6, $5556a"), then 6 bytes a
 # part: flags, a byte, a sprite's word, and two offsets (05557E, 05565E, 055688, 055632, 055644)
 PLAYER_PART = 6
 # a player's script: steps of two words, the animation's number and a delay with flags (055328, 05532A); bit 6 of
@@ -337,7 +353,7 @@ SPRITE_STREAM_TABLES = ((0x067364, 8, 4), (0x067384, 8, 4), (0x0673A4, 16, 4), (
 
 # ---- the scenes' objects ----
 # a list of objects in A3 (05A808 "lea $69bc2.l, A3", 05A80E "jsr $5bf00.l"; 05BF08 after setting A4 and D6): a word,
-# the objects less one (05BF08 "move.w (A3)+, D7", 05BF36 "dbra D7"), then 8 bytes an object: a word each of its
+# the objects less one (05BF08 "move.w (A3)+, D7", 05BF36 "dbra D7, $5bf0a"), then 8 bytes an object: a word each of its
 # position (05BF0A, 05BF0E) and its script's address (05BF18 "movea.l (A3)+, A6")
 OBJECT_LISTS = (0x05BF00, 0x05BF08)
 OBJECT = 8
@@ -421,8 +437,10 @@ DEMO_INPUTS = 0x003266
 DEMO_PLAYERS = 4
 MAX_DEMO_INPUTS = 0x800
 # a map of pairs of bytes that 008A06 writes to the layer at A4 from A5 (008A08 "move.b (A5)+, D6", 008A0A "move.b
-# (A5)+, D7"): a second byte FE starts a row (008A0C-008A16), FF ends the map (008A1A)
+# (A5)+, D7"): a second byte FE starts a row (008A0C-008A16), FF ends the map (008A1A); 004854 writes the same from A6
+# (004858 "move.b (A6)+, D7", 00485A "move.b (A6)+, D6", 00485C "cmpi.b #-$1, D6", 004862 "cmpi.b #-$2, D6")
 WORD_MAP = 0x008A06
+WORD_MAPS = ((WORD_MAP, "A5"), (0x004854, "A6"))
 MAX_WORD_MAP = 0x400
 # the scores at the start, 10 longs (00AC22 "move.w #$9, D4", 00AC26 "lea $ac54.l, A6", 00AC30 "movea.l (A6,D7.w),
 # A6") and the 8 bytes each points at (00AC34-00AC42: three letters, $3F and the score)
@@ -444,6 +462,124 @@ BOOT_TEXT_TABLES = 0x001864
 STEP_LISTS = 0x01B826
 STEP_LISTS_BELOW = 36
 STEP_LISTS_ABOVE = 35
+# a record the lists name: a handler (013022 "movea.l (A2)+, A6", 013024 "jsr (A6)") and what it reads from A2 after
+# it, as far as the shortest the handler's records are apart (no other handler reads past it in the scenarios) or
+# STEP_ARGUMENTS, and never past the next record a list names: 029166 reads 6 bytes (029174-029184), the last 2 the
+# next record's at 01B24E; 02306C (023074 "move.b ($2a,A0), D7") and 025DE6 read none, and their one record each
+# is followed by records no list names
+STEP = 4
+STEP_ARGUMENTS = {0x029166: 6, 0x02306C: 0, 0x025DE6: 0}
+# ---- small tables (the last of the read data) ----
+# tables the code indexes by a value it bounds, each whole: (first, bytes, kind)
+SMALL_TABLES = (
+    # 002F86 "lea $3012.l, A6", 002F8C "lea $3042.l, A5", a word each by $104006, below 24 (003000 "cmpi.b #$18,
+    # $104006.l"): the title's scale, an index of 0134C0's table (002FD4 "lea $134c0.l, A6")
+    (0x003012, 48, "scale steps"), (0x003042, 48, "scale steps"),
+    # 04153E "lea $41348.l, A6" by ($35,A0) (04156A "andi.b #$1f, ($35,A0)"), an index of 0134C0's table, and the
+    # same from one of three by ($30,A0) (0412F2 "lea $4133c.l, A6", 041300 "movea.l (A6,D6.w), A6", 04130C "move.b
+    # (A6,D6.w), D7")
+    (0x04133C, 12, "scale step table"), (0x041348, 96, "scale steps"),
+    # 0238BE "lea $238d2.l, A1" by ($2a,A0) (0238BA "andi.w #$f, D0"): an object's scale at +F, $20 its whole size
+    # (0132B0 "move.b ($f,A4), D6", 0132B4 "muls.w D6, D7", 0132B6 "lsr.l #5, D7")
+    (0x0238D2, 16, "scale steps"),
+    # the two after them, 22 21, which the mask never reaches (the code at 0238E4 follows)
+    (0x0238E2, 2, "unused scale steps"),
+    # a long, two animations, the second taken by bit 1 of +27 (05553C "swap D0", 05554C "move.w D0, (A3)"): 8 by
+    # ($25,A0) (054482 "lea $55b30.l, A1") and 5 by it less 2 (054808 "lea $55b50.l, A1")
+    (0x055B30, 32, "animation pairs"), (0x055B50, 20, "animation pairs"),
+    # RAM addresses: 4 by the player (004726 "lea $4834.l, A6", 004732 "movea.l (A6,D7.w), A6"), 5 by ($12,A4)
+    # (014696 "lea $146ac.l, A6", 0146A4 "movea.l (A6,D7.w), A6"), 4 by a bit (01E8EC "lea $1e910.l, A1", 01E8F4
+    # "movea.l (A1,D7.w), A1")
+    (0x004834, 16, "RAM addresses"), (0x0146AC, 20, "RAM addresses"), (0x01E910, 16, "RAM addresses"),
+    # a vector's angle, 16 x 16 bytes by its sides over 16 (0147D0 "lea $147fa.l, A6", 0147E8 "lsl.w #4, D6", 0147F0
+    # "move.b (A6,D7.w), D7")
+    (0x0147FA, 256, "angle table"),
+    # bytes by the area, $104300 (005BBA "cmpi.b #$8, $104300.l"): 004CCC "lea $4cf4.l, A6", FF none (004CDE "bmi
+    # $4cf2"), else an entry of SPRITE_LISTS' table at 004CFC; 012F16 "lea $12fbc.l, A6", 012F24 "tst.b (A6,D7.w)"
+    (0x004CF4, 8, "area bytes"), (0x012FBC, 8, "area bytes"),
+    # an object's first values (044A1A "lea $44a2e.l, A6", 044A20 "move.w (A6)+, ($2,A0)", 044A24 "move.w (A6)+,
+    # ($60,A0)", 044A28 "move.b (A6)+, ($6e,A0)")
+    (0x044A2E, 5, "start values"),
+    # a word each to add to an object's x and y: 4 and 4 by ($ff,A1) (059F8C "lea $59fb2.l, A3", 059F9A "lea $59fc2.l,
+    # A3", 059FA0 "add.w (A3,D2.w), D0"), 4 by ($ec,A0) less $15 (055ED2 "lea $55f14.l, A1", 055EDC "move.w (A1)+,
+    # D2"), 6 (05059A "lea $505ca.l, A2") and 11 (050592 "lea $505e2.l, A2"; 050574 "lea $505ee.l, A2", the last 8 of
+    # them) by ($ec,A0) (0505A6 "move.w (A2)+, D0")
+    (0x059FB2, 32, "offset pairs"), (0x055F14, 16, "offset pairs"), (0x0505CA, 68, "offset pairs"),
+    # 16 bits by ($74,A0) over 16, a bit by the rest (01E51C "lea $1e57a.l, A6", 01E52C "move.w (A6,D6.w), D6", 01E534
+    # "btst D7, D6"; 048964 "lea $489b2.l, A6")
+    (0x01E57A, 8, "bit masks"), (0x0489B2, 8, "bit masks"),
+    # the boot's test compares a byte with each of six (0195F0 "lea $1dc6.l, A6", 0195F6 "move.b (A6), D3", 019690
+    # "lea $1dcb.l, A6")
+    (0x001DC6, 6, "test values"),
+    # the RAM test's bits, 4 bytes for each of 4 areas, one a byte that fails (00189C "lea $1cc4.l, A2", 0018B6 "lea
+    # $1cc8.l, A2", 001916 "lea $1ccc.l, A2", 001930 "lea $1cd0.l, A2"; 001A8E "or.b (A2,D5.w), D7"), and the 8 bytes
+    # before them, after the checksums, that nothing reads (00 A0 63 80, then 80s)
+    (0x001CC4, 16, "RAM test bits"), (0x001CBC, 8, "unused test data"),
+    # 8 pairs of words like the offsets of 0593CE's records, which no code names, between 0681DE's records and the
+    # child script at 0682CE (056E7A "lea $682ce.l, A6")
+    (0x0682AE, 32, "unused offset pairs"),
+    # a sound by the player, which 00B18C queues for 00B1D0 to write to the sound CPU (054ABA "lea $54aca.l, A6",
+    # 054AC0 "move.w (A6,D7.w), D7", 054AC4 "jmp $b18c.l"; 00B1F4 "move.b D7, $5c0601.l")
+    (0x054ACA, 8, "player sounds"),
+    # a word by the area, its bit 3 a flag (04F5F8 "lea $6796e.l, A3", 04F5FE "move.w (A3,D5.w), D5", 04F624 "andi.w
+    # #$8, D5")
+    (0x06796E, 16, "area words"),
+)
+# the players' offsets 0593CE reads (05929E "lea $67aa6.l, A2", 0592AC "lea $67d36.l, A2", 0592B4 "lea $67fc6.l,
+# A2", 0592EC "lea $68096.l, A2"; PLAYER_HALF further by bit 3 of +23, 0593CA "adda.w #$148, A2"): a long by the
+# player (0593D6 "movea.l (A2,D3.w), A2"), the address of 6-byte records by ($cc,A0) (0593BE "mulu.w #$6, D2"): a word,
+# a word and a byte (0593DA-0593E2) and a pad byte. 067FC6 + PLAYER_HALF falls in 068096's records: no table there
+PLAYER_OFFSETS = 0x0593D6
+PLAYER_HALF = 0x148
+PLAYER_OFFSET = 6
+OFFSET_PLAYERS = 4
+# the sprite lists 0034A6 copies to the sprites from A4 (0034A0 "lea $180000.l, A4"): a word of records (0034A6
+# "move.w (A6)+, D6"), 14 bytes each: a byte, one skipped (0034AE "lea ($1,A6), A6") and 6 words (0034B2-0034C6); A6 a
+# list, or an entry of 004CFC's table by an area byte (004CE0 "lea $4cfc.l, A6")
+SPRITE_LISTS = 0x0034A6
+SPRITE_LIST_RECORD = 14
+MAX_SPRITE_LIST = 64
+# the words 002684 queues (00266C "move.w D7, (A6)+") from A5, up to FFFF (002686 "cmpi.w #-$1, D7"), included
+QUEUED_WORDS = 0x002684
+MAX_QUEUED_WORDS = 0x100
+# the checksum test from A4 (00195E "lea $1c8c.l, A4"), four times (00196A "bra $1c30" ... 00198E): a long, the first
+# byte, a word of 4 KB blocks of every other byte (001C3A "move.w #$fff, D4"), a long, the checksum's address
+# (001C54 "movea.l (A4)+, A5", 001C5A "cmp.w (A5), D6")
+CHECKSUMS = 0x001C8C
+CHECKSUM_COUNT = 4
+CHECKSUM_AREA = 10
+# boxes of 4 words the code reads from a register: (reader, register). 014452's two corners (014456 "cmp.w (A6), D7"
+# ... 01446A "cmp.w ($6,A6), D7"), 01E9DC's and 01CB14's offsets and size (01E9DC "move.w (A6)+, D0" ... 01E9E2), and
+# 0459B0's, 0471E8's and 0490EC's
+BOXES = ((0x014452, "A6"), (0x01E9DC, "A6"), (0x01CB14, "A6"), (0x0459B0, "A6"), (0x0471E8, "A6"), (0x0490EC, "A6"))
+BOX = 8
+# the rank, 0 to 15 (011D84 "move.b D0, $104310.l"), and what it picks: the part records' (PART_RECORD_TABLES) fields
+# at +4 to +24 are addresses of RANK_FIELDS (013858-0139AC from ($48,A4), 4 bytes into the record: 0138A6 "movea.l
+# ($0,A5), A6", 0138B4 "move.b (A6,D7.w), ($37,A4)" by the rank times 2, 0138C0 by the rank, 0138F2 and 0138FA words,
+# 013920 "move.b (A6,D6.w), D2" pairs by 16 directions), and at +24 a list for 013A76: a count (013A80 "move.b (A6)+,
+# D4") and 6 bytes each (013A90-013ABA)
+PART_RECORD_TABLES = ("part_records_015620", "part_records_0152a8")
+RANK = 16
+RANK_FIELDS = ((4, 2 * RANK, "rank pairs"), (8, RANK, "rank bytes"), (12, 2 * RANK, "rank words"),
+               (16, 2 * RANK, "rank words"), (20, 2 * RANK, "direction offsets"))
+RANK_SPRITES = 24
+PART_SPRITE = 6
+# rank pairs the code reads from A6 (0475DA "lea $1595c.l, A6", 0475EA "move.b (A6,D7.w), ($74,A0)"; 047922, 047BE8),
+# and the ones a step of the handler RANK_STEP points at (04595E "movea.l (A2)+, A6", 04596A)
+RANK_READERS = (0x0475EA, 0x047932, 0x047BF8)
+RANK_STEP = 0x045958
+# 011D1A-011D84: a base by the setting (011D1A "lea $11d8c.l, A6", 011D28 "move.b (A6,D7.w), D0"), and 9 longs by the
+# players (011D2C "lea $11d94.l, A6", 011D50 "cmpi.b #$8, D7", 011D5C "movea.l (A6,D7.w), A6"), each 16 bytes to add
+RANK_BASES = 0x011D8C
+RANK_BASE_COUNT = 8
+RANK_STEP_TABLE = 0x011D94
+RANK_STEP_COUNT = 9
+RANK_STEPS = 16
+# 05C152's sequences from A6 (05C16A "lea (A6,D0.w), A6"): a word, the frames (05C16E "move.w (A6)+, D0"), and a long, a
+# handler (05C17C "movea.l (A6)+, A6"), up to a word FFFF (05C170 "cmpi.w #-$1, D0"), included
+SEQUENCES = 0x05C16A
+SEQUENCE_STEP = 6
+MAX_SEQUENCE = 0x100
 ENGINE_READERS = (range(0x013032, 0x01345E), range(0x013652, 0x013792), range(0x013818, 0x013850),
                   range(0x013CDC, 0x013D4C), range(0x023D3C, 0x023D54),
                   range(0x00C506, 0x00C52C), range(0x00C52E, 0x00C616),     # (not 00C52C, its commands' table)
@@ -507,6 +643,8 @@ class Walk:
         self.named = set()          # the places the code names (walk_spawns)
         self.unreached_word_maps = []   # the word maps no code passes (walk_word_maps)
         self.unreached_step_lists = []  # the step lists no entry of STEP_LISTS names (walk_step_lists)
+        self.unreached_sprite_lists = []    # the sprite lists no code passes (walk_sprite_lists)
+        self.unreached_queued_words = []    # the lists of queued words no code passes (walk_queued_words)
 
     def in_program(self, address):
         return m68000_analysis.CODE_START <= address < m68000_analysis.CODE_END
@@ -947,7 +1085,7 @@ class Walk:
         and no code reads them; the tiles after the highest a picture uses; the cells of a map with a stride no
         picture draws), and the zeros after an RLE map up to data symbols.txt names (the end command a map that
         ends with its last cell never reads, and the padding)"""
-        # (not a mask's immediate: 0501A6 "andi.w #$dfff" names no 00DFFF)
+        # (not a mask's immediate: 0501A6 "andi.w #$dfff, ($36,A0)" names no 00DFFF)
         pointed = {operand.value & 0xFFFFFF for instruction in self.analysis.instructions.values()
                    for operand in instruction.operands if operand.mode in ("abs_long", "abs_short", "pc_disp", "immediate")
                    and not (operand.mode == "immediate" and instruction.mnemonic in MASKS)}
@@ -1346,7 +1484,7 @@ class Walk:
                     todo.append(self.long(at + 2))
                     at += 6
                     break
-                if flags & 0xA0:               # (the flags and a byte: 011498 "80 00", then 01149C's record)
+                if flags & 0xA0:               # (the flags and a byte: 80 00 at 011498, then 01149C's record)
                     at += 2
                     break
                 at += CYCLE_STEP
@@ -1437,7 +1575,7 @@ class Walk:
                     todo.append(self.long(at))
                     at += 4
                     break
-                if not flags or flags & 0x80:   # (a 0 delay or bit 7 holds it: 05530E, 055310 "bmi", 055312 "beq")
+                if not flags or flags & 0x80:   # (a 0 delay or bit 7 holds it: 05530E, 055310 "bmi $55354", 055312 "beq $5535a")
                     break
             else:
                 self.problems.append(f"player script at {first:06X} runs on past {at:06X}")
@@ -1812,17 +1950,18 @@ class Walk:
         return None
 
     def walk_word_maps(self):
-        """The word maps the code passes WORD_MAP in A5, and after them the ones no code passes that end at the code or
-        at something walked (unreached_word_maps)"""
-        for address, values in self.arguments(WORD_MAP, ("A5",)):
-            start = values.get("A5")
-            if start is not None and self.in_program(start):
-                stop = self.word_map(start)
-                if stop is None:
-                    self.problems.append(f"{address:06X} passes {WORD_MAP:06X} the word map at {start:06X}, which is "
-                                         f"none")
-                else:
-                    self.claim(start, stop, "word map")
+        """The word maps the code passes the routines of WORD_MAPS, and after them the ones no code passes that end at
+        the code or at something walked (unreached_word_maps)"""
+        for routine, register in WORD_MAPS:
+            for address, values in self.arguments(routine, (register,)):
+                start = values.get(register)
+                if start is not None and self.in_program(start):
+                    stop = self.word_map(start)
+                    if stop is None:
+                        self.problems.append(f"{address:06X} passes {routine:06X} the word map at {start:06X}, which "
+                                             f"is none")
+                    else:
+                        self.claim(start, stop, "word map")
         for stop in sorted({stop for stop, kind in self.spans.values() if kind == "word map"}):
             while not self.code(stop, stop + 1) and stop not in self.owner:
                 after = self.word_map(stop)
@@ -1862,6 +2001,236 @@ class Walk:
             for start, stop in zip(starts, starts[1:] + [base]):
                 self.claim(start, stop, "step list")
 
+    # ---- the small tables, the lists and records of the last read data ----
+
+    def walk_player_offsets(self):
+        """The player offset tables and their records, each entry's bytes a multiple of PLAYER_OFFSET"""
+        tables = sorted({value[1] for value in self.held(PLAYER_OFFSETS, "A2")
+                         if value[0] == m68000_analysis.CONSTANT} |
+                        {value[1] + PLAYER_HALF for value in self.held(PLAYER_OFFSETS, "A2")
+                         if value[0] == m68000_analysis.CONSTANT})
+        for table in tables:
+            if not self.in_program(table) or self.long(table) != table + 4 * OFFSET_PLAYERS:
+                continue
+            entries = [self.long(table + 4 * i) for i in range(OFFSET_PLAYERS)]
+            if any(b <= a for a, b in zip(entries, entries[1:])):
+                continue
+            self.claim(table, table + 4 * OFFSET_PLAYERS, "player offset table")
+            for i in range(OFFSET_PLAYERS):
+                start = entries[i]
+                stop = entries[i + 1] if i + 1 < OFFSET_PLAYERS else start + (entries[i] - entries[i - 1])
+                n = stop - start
+                if n % PLAYER_OFFSET:
+                    self.problems.append(f"player offsets at {table:06X}: entry {i} is {n} bytes")
+                    continue
+                self.claim(start, stop, "player offsets")
+
+
+    def walk_sprite_lists(self):
+        """The sprite lists and their tables, each a word count of SPRITE_LIST_RECORD-byte records, and after them the
+        ones no code passes that end at the code or at something walked (unreached_sprite_lists)"""
+        lists = set()
+        for value in self.held(SPRITE_LISTS, "A6"):
+            if value[0] == m68000_analysis.CONSTANT and self.in_program(value[1]):
+                lists.add(value[1])
+            elif value[0] == m68000_analysis.ENTRY:
+                entries, stop = self.pointer_table(value[1])
+                self.claim(value[1], stop, "sprite list table")
+                lists.update(entry for entry in entries if self.in_program(entry))
+        for start in sorted(lists):
+            count = self.mem.r16(start)
+            if count == 0 or count > MAX_SPRITE_LIST:
+                self.problems.append(f"sprite list at {start:06X}: {count} records")
+                continue
+            self.claim(start, start + 2 + SPRITE_LIST_RECORD * count, "sprite list")
+        for stop in sorted({stop for stop, kind in self.spans.values()
+                            if kind in ("sprite list", "sprite list table")}):
+            at = stop
+            while not self.code(at, at + 1) and at not in self.owner:
+                count = self.mem.r16(at)
+                if count == 0 or count > MAX_SPRITE_LIST:
+                    break
+                end = at + 2 + SPRITE_LIST_RECORD * count
+                if any(self.code(b, b + 1) or b in self.owner for b in range(at, end, 2)):
+                    break
+                if self.code(end, end + 1) or end in self.owner:
+                    self.claim(at, end, "sprite list")
+                    self.unreached_sprite_lists.append(at)
+                    at = end
+                else:
+                    break
+
+    def walk_queued_words(self):
+        """The queued words from each start up to the first FFFF, included, and after them the lists no code passes
+        that end at the code or at something walked (unreached_queued_words)"""
+        for start in sorted({value[1] for value in self.held(QUEUED_WORDS, "A5")
+                             if value[0] == m68000_analysis.CONSTANT and self.in_program(value[1])}):
+            at = start
+            while at < start + MAX_QUEUED_WORDS and self.mem.r16(at) != 0xFFFF:
+                if self.code(at, at + 2) or at in self.owner:
+                    break
+                at += 2
+            if at >= start + MAX_QUEUED_WORDS or self.mem.r16(at) != 0xFFFF or self.code(at, at + 2):
+                self.problems.append(f"queued words at {start:06X}: no end")
+                continue
+            self.claim(start, at + 2, "queued words")
+        for stop in sorted({stop for stop, kind in self.spans.values() if kind == "queued words"}):
+            at = stop
+            while not self.code(at, at + 1) and at not in self.owner:
+                start = at
+                found = False
+                while at < start + MAX_QUEUED_WORDS:
+                    if self.code(at, at + 2) or at in self.owner:
+                        break
+                    if self.mem.r16(at) == 0xFFFF:
+                        found = True
+                        break
+                    at += 2
+                if not found:
+                    break
+                end = at + 2
+                if self.code(end, end + 1) or end in self.owner:
+                    self.claim(start, end, "queued words")
+                    self.unreached_queued_words.append(start)
+                    at = end
+                else:
+                    break
+
+    def walk_checksums(self):
+        """The checksum areas and the checksum words they name"""
+        self.claim(CHECKSUMS, CHECKSUMS + CHECKSUM_COUNT * CHECKSUM_AREA, "checksum areas")
+        for i in range(CHECKSUM_COUNT):
+            at = CHECKSUMS + i * CHECKSUM_AREA
+            address = self.long(at + 6)
+            self.claim(address, address + 2, "checksum")
+
+
+    def walk_boxes(self):
+        """The boxes the code reads from a register at each reader"""
+        boxes = set()
+        for reader, register in BOXES:
+            boxes.update(value[1] for value in self.held(reader, register)
+                         if value[0] == m68000_analysis.CONSTANT and self.in_program(value[1]))
+        for box in sorted(boxes):
+            self.claim(box, box + BOX, "box")
+
+
+    def walk_rank_data(self):
+        """The part records' rank fields and sprite lists, the rank pairs, and the rank bases and steps"""
+        claimed = set()
+        for name in PART_RECORD_TABLES:
+            address = next((addr for addr, sym in self.analysis.symbols.items() if sym.name == name), None)
+            if address is None:
+                self.problems.append(f"no symbol {name}")
+                continue
+            symbol = self.analysis.symbols[address]
+            for i in range(symbol.layout.count):
+                record = address + i * symbol.layout.record
+                for offset, size, kind in RANK_FIELDS:
+                    block = self.long(record + offset)
+                    if block not in claimed:
+                        claimed.add(block)
+                        self.claim(block, block + size, kind)
+                sprites = self.long(record + RANK_SPRITES)
+                if sprites not in claimed:
+                    claimed.add(sprites)
+                    count = self.mem.r8(sprites)
+                    self.claim(sprites, sprites + 1 + PART_SPRITE * count, "part sprites")
+        pairs = set()
+        for reader in RANK_READERS:
+            pairs.update(value[1] for value in self.held(reader, "A6")
+                         if value[0] == m68000_analysis.CONSTANT and self.in_program(value[1]))
+        for record in self.step_records():
+            if self.long(record) == RANK_STEP:
+                pairs.add(self.long(record + STEP))
+        for pair in sorted(pairs):
+            self.claim(pair, pair + 2 * RANK, "rank pairs")
+        self.claim(RANK_BASES, RANK_BASES + RANK_BASE_COUNT, "rank bases")
+        self.claim(RANK_STEP_TABLE, RANK_STEP_TABLE + 4 * RANK_STEP_COUNT, "rank step table")
+        for i in range(RANK_STEP_COUNT):
+            at = RANK_STEP_TABLE + 4 * i
+            self.claim(self.long(at), self.long(at) + RANK_STEPS, "rank steps")
+
+
+    def step_records(self):
+        """The records 013024's step lists name, sorted and each once"""
+        records = set()
+        for first, (stop, kind) in self.spans.items():
+            if kind != "step list":
+                continue
+            base = self.long(first)
+            for at in range(first + 4, stop, 2):
+                word = self.mem.r16(at)
+                if word != 0xFFFF:
+                    records.add(base + word)
+        return sorted(records)
+
+
+    def walk_step_records(self):
+        """The records the step lists name, each to its handler's gap or STEP_ARGUMENTS, the next record or a long
+        that is a handler; then the records no list names that follow them, the same way (unused step)"""
+        records = self.step_records()
+        handlers = {self.mem.r32(record) for record in records}
+        gaps = {}
+        for handler in handlers:
+            distances = [records[i + 1] - records[i] for i, record in enumerate(records[:-1])
+                         if self.mem.r32(record) == handler]
+            if distances:
+                gaps[handler] = min(distances)
+
+        def record_size(handler):
+            if handler in STEP_ARGUMENTS:
+                return STEP + STEP_ARGUMENTS[handler]
+            if handler in gaps:
+                return gaps[handler]
+            return STEP
+
+        stops = []
+        for i, record in enumerate(records):
+            handler = self.long(record)
+            stop = record + record_size(handler)
+            if i + 1 < len(records):
+                stop = min(stop, records[i + 1])
+            at = record + STEP
+            while at < stop:
+                if self.mem.r32(at) in handlers:
+                    stop = at
+                    break
+                at += 2
+            self.claim(record, stop, "step")
+            stops.append(stop)
+        for i, record in enumerate(records):
+            p = stops[i]
+            while p not in self.owner and not self.code(p, p + 4) and self.mem.r32(p) in handlers:
+                stop2 = p + record_size(self.long(p))
+                cut = None
+                for q in range(p + 1, stop2):
+                    if q in self.owner or self.code(q, q + 1):
+                        cut = q
+                        break
+                for q in range(p + STEP, stop2, 2):
+                    if self.mem.r32(q) in handlers:
+                        if cut is None or q < cut:
+                            cut = q
+                if cut is not None:
+                    stop2 = cut
+                self.claim(p, stop2, "unused step")
+                p = stop2
+
+    def walk_sequences(self):
+        """The sequences from each start up to the first FFFF word, included"""
+        for start in sorted({value[1] for value in self.held(SEQUENCES, "A6")
+                             if value[0] == m68000_analysis.CONSTANT and self.in_program(value[1])}):
+            at = start
+            while at < start + MAX_SEQUENCE and self.mem.r16(at) != 0xFFFF:
+                if self.code(at, at + SEQUENCE_STEP) or at in self.owner:
+                    break
+                at += SEQUENCE_STEP
+            if at >= start + MAX_SEQUENCE or self.mem.r16(at) != 0xFFFF or self.code(at, at + 2):
+                self.problems.append(f"sequence at {start:06X}: no end")
+                continue
+            self.claim(start, at + 2, "sequence")
+
     def run(self):
         for first, size, kind in FIXED:
             self.claim(first, first + size, kind)
@@ -1883,6 +2252,16 @@ class Walk:
         self.walk_word_maps()
         self.walk_scores()
         self.walk_step_lists()
+        for first, size, kind in SMALL_TABLES:
+            self.claim(first, first + size, kind)
+        self.walk_player_offsets()
+        self.walk_queued_words()        # (before the sprite lists: one no code passes ends at 002C88's words)
+        self.walk_sprite_lists()
+        self.walk_checksums()
+        self.walk_boxes()
+        self.walk_rank_data()
+        self.walk_step_records()
+        self.walk_sequences()
         self.walk_leftovers()
 
 
@@ -1952,6 +2331,10 @@ def report(walk, reads=None):
               + " ".join(f"{first:06X}" for first in walk.unreached_word_maps)]
     lines += ["", f"step lists no entry names, among the ones it does: {len(walk.unreached_step_lists)}  "
               + " ".join(f"{first:06X}" for first in walk.unreached_step_lists)]
+    lines += ["", f"sprite lists no code passes, after the ones it does: {len(walk.unreached_sprite_lists)}  "
+              + " ".join(f"{first:06X}" for first in walk.unreached_sprite_lists)]
+    lines += ["", f"lists of queued words no code passes, after the ones it does: {len(walk.unreached_queued_words)}  "
+              + " ".join(f"{first:06X}" for first in walk.unreached_queued_words)]
     lines += ["", f"entries of the texts' tables that are no text: {len(walk.no_texts)}"]
     lines += [f"  {table:06X} {number:3d}  {entry:06X}  {why}" for table, number, entry, why in walk.no_texts]
     lines += ["", f"unused bytes between a family's data, which nothing points at: {len(walk.leftovers)}"]
