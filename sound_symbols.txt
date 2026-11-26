@@ -1,0 +1,88 @@
+# Sunset Riders (MAME set 'ssriders') - Z80 sound program symbols
+#
+# Addresses and names only: no game data lives in this file. Format: ADDRESS KIND NAME [...] (see
+# tools/core/z80/analysis.py and tools/core/sound_coverage.py). Addresses are the Z80's, 0000-EFFF.
+
+# ======== tables of code ========
+111B  jumps  command_kinds  16       # 0E42 jp (hl): the low nibble of the record's first byte, times 2
+2417  jumps  track_commands  48       # 1FC8 jp (hl): bytes D0-FF of a track (1CA1 jp nc after cp $D0), sub $D0, times 2
+1C05  jumps  track_commands_2  48     # 1C75 jp (hl): bytes D0-FF (sub $D0, times 2), the table ends where the code at 1C65 starts
+4C33  jumps  track_commands_3  48     # 4C32 jp (hl): bytes D0-FF (sub $D0, times 2), up to the code at 4C93
+
+# ======== the random bytes ========
+# what the effects' random modulation reads (1EA7 "ld hl,($F68B)", 1EB6/1EBD a byte and the next): the main loop moves
+# the pointer a byte each pass (0923-0939): from 0000 (the RAM cleared) through the program, then from 093C to 0B3B over
+# and over
+0000  codedata random_bytes_first u8[2364]
+093C  data   random_bytes u8[512]
+0B3C  codedata random_bytes_last u8[1]     # the byte after the table, which 1EBD reads with the pointer at 0B3B
+
+# ======== code nothing reaches ========
+113B  func   unreached_113b      # "add a,$0F" between command_kinds and 113D, running into it
+11C8  func   unreached_11c8      # "inc bc" running into 11C9, as 11B7 and 11E7 run into 11B8 and 11E8
+144B  func   unreached_144b      # after 1441-144A's RET: the release rates of +08..+0B into E0-F8 again, as F8's handler (1975-1993) writes them
+43C2  func   unreached_43c2      # after 43C1's RET: a voice's pitch and end from (hl+1..4), and the voice keyed on (FA28)
+
+# ======== the tables the driver reads ========
+161E  data   key_codes u8[96]            # a note's YM2151 key code (register 28): 1D53-1D5C and 1E65-1E6E "ld c,(hl)" after HL + note
+1697  data   volume_steps u8[8]          # music D0-D7 (167E-1685) and the effects' (1FC9-1FD1): the low nibble's step, added (+2D)+1 times
+195D  data   octave_steps u8[8]          # 0, 12 ... 84: music DC (1856-1863, bits 4-5 of the argument) and F0-F7 (194F-1956, the low nibble) into +16
+1B5F  data   carrier_masks u8[8]         # by the voice's algorithm (1AF0-1AFA, "and $07"): which operators the volume reaches
+251B  data   effect_carrier_masks u8[8]  # the same, for the effects' volume (24AC-24B6)
+460F  data   pcm_pitches u16[96]         # a PCM note's pitch (41F0 "ld hl,$460D" + 2 x the note, from 1: entry 1 at 460F), 41F4/41F6
+482C  data   pcm_volume_steps u8[8]      # PCM D0-D7 (480E-4816), as volume_steps
+
+# ======== the FM voices ========
+25BB  data   fm_voice_pointers u16[256] fm_voice   # music E0 x and E3 (1B67: "ld hl,$25BB" + 2 x the voice, 1B7C/1B7E), 256 voices of 25 bytes from 27BB
+struct  fm_voice 19 rom                 # a YM2151 voice: 1B67-1C04 writes it a byte at a time (11C9, 11E7, 11B7: "inc bc; ld a,(bc)"), operators M1, C1, M2, C2
+field   fm_voice 0  connection u8       # register 20: both outputs, feedback, algorithm (into +28)
+field   fm_voice 1  m1_detune_multiple u8   # 40
+field   fm_voice 2  m1_total_level u8   # into +2C
+field   fm_voice 3  m1_attack u8        # 80: key scaling, attack rate
+field   fm_voice 4  m1_decay_1 u8       # A0: AMS enable, first decay rate
+field   fm_voice 5  m1_decay_2 u8       # C0: detune 2, second decay rate
+field   fm_voice 6  m1_release u8       # E0: first decay level, release rate (into +08)
+field   fm_voice 7  c1_detune_multiple u8   # 50
+field   fm_voice 8  c1_total_level u8   # into +2A
+field   fm_voice 9  c1_attack u8        # 90
+field   fm_voice A  c1_decay_1 u8       # B0
+field   fm_voice B  c1_decay_2 u8       # D0
+field   fm_voice C  c1_release u8       # F0 (into +09)
+field   fm_voice D  m2_detune_multiple u8   # 48
+field   fm_voice E  m2_total_level u8   # into +2B
+field   fm_voice F  m2_attack u8        # 88
+field   fm_voice 10 m2_decay_1 u8       # A8
+field   fm_voice 11 m2_decay_2 u8       # C8
+field   fm_voice 12 m2_release u8       # E8 (into +0A)
+field   fm_voice 13 c2_detune_multiple u8   # 58
+field   fm_voice 14 c2_total_level u8   # into +29
+field   fm_voice 15 c2_attack u8        # 98
+field   fm_voice 16 c2_decay_1 u8       # B8
+field   fm_voice 17 c2_decay_2 u8       # D8
+field   fm_voice 18 c2_release u8       # F8 (into +0B)
+
+# ======== the PCM samples ========
+4FD3  data   pcm_sample_pointers u16[9] pcm_sample   # PCM (4709-4713): "ld hl,$4FD3" + 2 x the argument
+struct  pcm_sample A rom                 # read by 4720-47F0 (its fields not read yet)
+
+# ======== the effects' FM voices ========
+6531  data   effect_fm_voice_pointers u16[80] fm_voice   # 2523-2534: "ld hl,$6531" + 2 x the voice, 80 voices of 25 bytes from 65D1
+
+# ======== the PCM sounds ========
+# A PCM channel in its effect mode (+1 bit 0: 40BF "jp nz,$4D22"), and the record at F600 (4D1E), play a sound
+# record of 14 bytes (4D42-4E18) instead of a track: the effects' PCM channels (10CF), and a PCM track's drums
+# through these tables (4C94-4CB4: by +18, then by the high nibble of the track's byte)
+503F  data   pcm_drum_kits u16[3]        # 4CA1-4CAD: by +18
+5045  data   pcm_drums_0 u16[13] pcm_sound   # entry 0 unused (a high nibble 0 goes to 4CB7)
+505F  data   pcm_drums_1 u16[6] pcm_sound
+struct  pcm_sound E rom                  # 4D42-4E18 read 14 bytes (its fields not read yet); 97 of them, 506B-55B8
+
+# ======== the shapes ========
+# a byte at a time up to FF, from a pointer a channel keeps (+4D for an FM channel; +5E, +60 and +62 for a PCM one):
+# the modulations a track picks (music E5 x 17B2-17C7, PCM 4F62/4F99/4FB3 "and $7F; rlca")
+55B9  data   fm_shapes u16[16] shape     # music E5 x (17BD "ld hl,$55B9" + 2 x), into +4D/+4E
+55D9  data   pcm_shapes_60 u16[16] shape # 4F62-4F69: into +60/+61
+55F9  data   pcm_shapes_5e u16[5] shape  # 4F99-4FA0: into +5E/+5F
+5603  data   pcm_shapes_62 u16[5] shape  # 4FB3-4FBA: into +62/+63
+elements shape u8
+569C  fill   1                           # a second FF after the shape at 569B, which nothing points at

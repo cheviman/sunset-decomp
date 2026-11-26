@@ -25,3 +25,11 @@ CODE_START = 0x400
 # the data the engines read, walked from where the code hands it over (tools/data_walk.py; coverage.py counts it as
 # described)
 DATA_WALK = "data_walk"
+
+# The Z80 sound program (064e01.e4, 64 KB: 0000-EFFF the program and its data, its RAM at F000): the reset (IM 1),
+# the interrupt (0038, NOPs into 003F) and the NMI (0066, NOPs into 006D), and the jumps through registers followed by
+# what the registers hold
+SOUND_ENTRIES = {0x0000: "func", 0x0038: "func", 0x0066: "func"}
+SOUND_CODE_END = 0xF000
+SOUND_FOLLOW_VALUES = True
+SOUND_DATA_WALK = "sound_data_walk"             # the music and effects the driver reads, walked (tools/sound_data_walk.py)
