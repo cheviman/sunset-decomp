@@ -536,6 +536,22 @@ def tile_map_bytes(data, lines, where):
     return pack_tile_map(int.from_bytes(data[:4], "big"), columns, rows, cells, overrun)
 
 
+def step(data, follows):
+    """(step, unused step) a step a list names: its handler (013022 "movea.l (A2)+, A6", 013024 "jsr (A6)") and the
+    bytes the handler reads from A2 after it, as many as it takes (each handler its own)"""
+    if len(data) < 4:
+        raise NotThis(0, f"{len(data)} bytes, no handler")
+    return [("handler", ["ref"])] + ([("arguments", ["u8"] * (len(data) - 4))] if len(data) > 4 else [])
+
+
+def step_list(data, follows):
+    """(step list) the base of its steps' records, then a word a step: its record's offset from the base (013016
+    "move.w ($4,A6,D7.w), D7" by the object's +71)"""
+    if len(data) < 4 or len(data) % 2:
+        raise NotThis(0, f"{len(data)} bytes, not a base and words")
+    return [("base", ["ref"])] + ([("offsets", ["u16"] * ((len(data) - 4) // 2))] if len(data) > 4 else [])
+
+
 def metatiles(data, follows):
     """(metatiles) 32 bytes a metatile, an area map's entry: 16 words, 4 for each of its 4 columns (04EF20)"""
     if not data or len(data) % 32:
@@ -623,6 +639,6 @@ SHAPES = {"animation": animation, "animation stream": animation_stream, "pose": 
           "sprite stream": sprite_stream, "spawn script": spawn_script, "child script": child_script,
           "picture script": picture_script, "colour cycle": colour_cycle, "colour cycles": colour_cycles,
           "palette record": palette_record, "fade": fade, "word map": word_map, "metatiles": metatiles,
-          "tiles": tiles}
+          "tiles": tiles, "step": step, "unused step": step, "step list": step_list}
 # the kinds whose lines are not their bytes in order: data_text's read packs them
 PACKERS = {"tile map": tile_map_bytes, "map": map_bytes, "map chunks": map_bytes}

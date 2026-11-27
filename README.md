@@ -45,13 +45,14 @@ As of 22-11-2026:
       PNG sheets (`py tools/graphics_assets.py`, then `--check`: 32 sheets in `assets/tiles`, 64 in `assets/sprites`,
       grey and in the ROM's order until the video reference gives their palettes and subjects); the 68000 program's
       data as text (`py tools/data_assets.py`, then `--check`: its 11781 pieces by name in 15 files by theme in
-      `assets/data`, every byte that is not code, addresses as refs, 10 kinds of records a field a line, 14 kinds of
-      streams and lists a command a line (`tools/data_shapes.py`: the animations' streams, the poses, the objects',
-      players', spawns' and children's scripts, the sprite and picture scripts, the colour cycles, the fades...), the
+      `assets/data`, every byte that is not code, addresses as refs, 23 kinds of records a field a line (their fields by
+      the code that reads them: byte_N, word_N, long_N, ref_N by offset until they have names), 17 kinds of streams
+      and lists a command a line (`tools/data_shapes.py`: the animations' streams, the poses, the objects', players',
+      spawns' and children's scripts, the sprite and picture scripts, the colour cycles, the fades, the steps...), the
       texts as text and the palettes as rgb colours, the 35 tile maps uncompressed, their cells a row a line (`--check`
       packs them again by the game's packer's rule), the areas' maps and map chunks as rows along the scroll (stored
       in chunks of 8 by 8), the metatiles and the pictures' tiles 16 words a line, the fonts a character a line, the
-      poses' arrays by their slot's size; the rest of the kinds' own formats to come);
+      poses' arrays by their slot's size; the pictures' indexes and the chunk lists by rows to come);
       the music to come
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 
