@@ -23,7 +23,10 @@ A piece is written in its kind's format: the streams and lists tools/data_shapes
 line ("call_frame u8 0x00 0x20 ref stream_handler_013688 u16 0x0040 u8 0x03 0x02"), the texts a segment a line, its
 characters as text "..." (CHARACTERS), the palettes as rgb colours (the K053251's xBGR_555 words, 0xRRGGBB), the
 kinds LAYOUTS gives as words, longs, pointers or records a field a line, the tile maps as their cells a row a line
-(packed again by the game's packer's rule on reading: data_shapes.PACKERS), and the rest as bytes, a ref wherever the
+(packed again by the game's packer's rule on reading: data_shapes.PACKERS), the areas' maps and map chunks as rows
+along the scroll (put back in their chunks on reading), the metatiles and the pictures' tiles 16 words a line, the
+fonts a character a line, the poses' arrays as bytes, words or longs by their slot (piece_forms), and the rest as
+bytes, a ref wherever the
 analysis says an address is. A piece of a kind with a grammar whose bytes do not follow it is written as bytes, and
 extracting says how many.
 """
@@ -39,6 +42,7 @@ sys.path[:0] = [str(TOOLS / "core"), str(TOOLS)]
 import game_profile  # noqa: E402  (the game's: its root, its ROM set)
 import data_text  # noqa: E402  (the core's: the pieces as text and back)
 import data_shapes  # noqa: E402  (the game's: the streams' commands, a line each)
+from data_walk import AREA_LAYERS, AREA_TABLE, FONT_COUNT, FONTS, POSE_ENTRY  # noqa: E402
 
 ROOT = game_profile.ROOT
 OUT = ROOT / "assets" / "data"
@@ -79,9 +83,10 @@ FAMILY_KINDS = {
 # the analysis's tables and the rest, by theme
 TABLE_FAMILIES = {"vectors": "handlers", "records": "handlers", "code table": "handlers", "bounded table": "tables",
                   "data": "tables", "fill": "fill"}
-# how a kind's bytes are laid out (tools/data_walk.py's comments): words, longs (numbers), pointers (addresses), or
-# records of 'size' bytes, a field a line ((offset, name, type): u8, s8, u16, s16, u32 or ref), after a 'head' of
-# fields and before an 'end' mark of that many bytes; a kind not here is bytes
+# how a kind's bytes are laid out (tools/data_walk.py's comments and the code they cite): words, longs (numbers),
+# pointers (addresses), or records of 'size' bytes, a field a line ((offset, name, type): u8, s8, u16, s16, u32 or
+# ref), after a 'head' of fields and before an 'end' mark of that many bytes; a kind of pieces of more than one
+# structure has 'variants', each piece in the first it fits; a kind not here is bytes
 LAYOUTS = {
     "animation bases": {"unit": "pointers"},
     "animation table": {"unit": "pointers"},
@@ -286,11 +291,70 @@ def pieces(found, size):
     return sorted(out)
 
 
-def piece_lines(first, stop, kind, image, sorted_pointers, names, follows=None, forms=()):
+def piece_forms(image, all_pieces):
+    """{first: form} of the pieces whose format needs more than their bytes: an area's map and map chunks (its entries'
+    size, 2 when its layer's flag says words (04EF0A), and the entries across: its width in chunks times 8, or 8),
+    a font (a character's bytes: 4 for font 0, 8 for font 1) and a pose array (the most bytes an entry has of the
+    slots the poses that name it put it in: POSE_ENTRY)"""
+    kinds = {first: kind for first, _, kind, _, _ in all_pieces}
+
+    def long(at):
+        return int.from_bytes(image[at:at + 4], "big")
+
+    forms = {}
+    records, at = [], AREA_TABLE
+    while not records or at < min(records):
+        records.append(long(at))
+        at += 4
+    for record in records:
+        for shift, width, _, _, _, _, _, data, _ in AREA_LAYERS:
+            size = 2 if (image[record] >> shift) & 2 else 1
+            kind = kinds.get(long(record + data))
+            if kind in ("map", "map chunks"):
+                forms[long(record + data)] = (size, 8 * image[record + width] if kind == "map" else 8)
+    for number in range(FONT_COUNT):
+        forms[long(FONTS + 4 * number)] = 4 << number
+    for first, stop, kind, _, _ in all_pieces:
+        if kind != "pose":
+            continue
+        try:
+            commands = data_shapes.SHAPES["pose"](image[first:stop], None)
+        except data_shapes.NotThis:
+            continue
+        at, slot = first, 0
+        for label, types in commands:
+            if label == "count":
+                slot = 0
+            elif label == "array":
+                if kinds.get(long(at)) == "pose array":
+                    forms[long(at)] = max(forms.get(long(at), 1), POSE_ENTRY[slot])
+                slot += 1
+            at += sum(data_shapes.size_of(type_name) for type_name in types)
+    return forms
+
+
+def piece_lines(first, stop, kind, image, sorted_pointers, names, follows=None, forms=(), form=None):
     """A piece's lines, by its kind (and its layout), and whether they are its format's (False: a kind with a format
     whose bytes do not follow it, written as plain_lines); sorted_pointers: the places a 32-bit address starts,
-    follows: (kind, length) of the piece that ends where it starts, forms: a text's first segment's forms"""
+    follows: (kind, length) of the piece that ends where it starts, forms: a text's first segment's forms, form: what
+    piece_forms says of it"""
     data = image[first:stop]
+    if kind in ("map", "map chunks", "font"):
+        try:
+            if form is None:
+                raise data_shapes.NotThis(0, "no form")
+            if kind == "font":
+                lines = data_shapes.lines(M68000, data, data_shapes.font(data, form), names)
+            else:
+                lines = data_shapes.map_lines(M68000, data, *form)
+            if lines is not None:
+                return lines, True
+        except data_shapes.NotThis:
+            pass
+        return plain_lines(first, stop, kind, image, sorted_pointers, names), False
+    if kind == "pose array":
+        unit = {1: "bytes", 2: "words", 4: "longs"}[form or 1]
+        return plain_lines(first, stop, kind, image, sorted_pointers, names, unit), True
     if kind == "tile map":
         try:
             return data_shapes.tile_map_lines(M68000, data), True
@@ -315,35 +379,58 @@ def piece_lines(first, stop, kind, image, sorted_pointers, names, follows=None, 
     return plain_lines(first, stop, kind, image, sorted_pointers, names), True
 
 
-def plain_lines(first, stop, kind, image, sorted_pointers, names):
-    """A piece's lines by its layout (words, longs, pointers or records) or as bytes, a ref where an address starts"""
+def record_lines(data, layout, names):
+    """A piece's lines as the records 'layout' says, or None if its length is not theirs"""
+    rec_size = layout["size"]
+    fields = layout["fields"]
+    head_fields = layout.get("head", [])
+    end = layout.get("end", 0)
+    head_stop = 0
+    for offset, _, field_kind in head_fields:
+        field_size = M68000.ref_bytes if field_kind == "ref" else data_text.TYPES[field_kind][0]
+        head_stop = max(head_stop, offset + field_size)
+    if head_stop + end > len(data) or (len(data) - head_stop - end) % rec_size:
+        return None
+    lines = M68000.record_lines(data[:head_stop], head_fields, names) if head_fields else []
+    count = (len(data) - head_stop - end) // rec_size
+    for index in range(count):
+        lines.append(f"# {index}")
+        lines += M68000.record_lines(
+            data[head_stop + index * rec_size:head_stop + (index + 1) * rec_size], fields, names)
+    tail = data[head_stop + count * rec_size:]
+    if end:
+        lines += M68000.word_lines(tail) if len(tail) % 2 == 0 else M68000.byte_lines(tail)
+    return lines
+
+
+def plain_lines(first, stop, kind, image, sorted_pointers, names, unit=None):
+    """A piece's lines by its layout (words, longs, pointers or records; of a kind with variants, the first its bytes
+    fit: pointers whose every long that is not 0 is an address, records of its length) or as bytes, a ref where an
+    address starts; 'unit': the piece's own (words, longs or bytes) over its kind's"""
     data = image[first:stop]
     layout = LAYOUTS.get(kind, {})
-    unit = layout.get("unit")
     if kind == "fill":
         return M68000.run_lines(data)
+    if "variants" in layout:
+        for variant in layout["variants"]:
+            if variant["unit"] == "pointers" and len(data) % 4 == 0 and all(
+                    not value or names.name(value) for value in
+                    (int.from_bytes(data[at:at + 4], "big") for at in range(0, len(data), 4))):
+                return M68000.long_lines(data, names)
+            if variant["unit"] == "records":
+                lines = record_lines(data, variant, names)
+                if lines is not None:
+                    return lines
+            if variant["unit"] in ("words", "longs") and len(data) % (2 if variant["unit"] == "words" else 4) == 0:
+                unit = unit or variant["unit"]
+                break
+    unit = unit or layout.get("unit")
     if unit == "pointers" or kind in ("vectors", "code table"):
         if len(data) % 4 == 0:
             return M68000.long_lines(data, names)
     if unit == "records":
-        rec_size = layout["size"]
-        fields = layout["fields"]
-        head_fields = layout.get("head", [])
-        end = layout.get("end", 0)
-        head_stop = 0
-        for offset, _, field_kind in head_fields:
-            field_size = M68000.ref_bytes if field_kind == "ref" else data_text.TYPES[field_kind][0]
-            head_stop = max(head_stop, offset + field_size)
-        if head_stop + end <= len(data) and (len(data) - head_stop - end) % rec_size == 0:
-            lines = M68000.record_lines(data[:head_stop], head_fields, names) if head_fields else []
-            count = (len(data) - head_stop - end) // rec_size
-            for index in range(count):
-                lines.append(f"# {index}")
-                lines += M68000.record_lines(
-                    data[head_stop + index * rec_size:head_stop + (index + 1) * rec_size], fields, names)
-            tail = data[head_stop + count * rec_size:]
-            if end:
-                lines += M68000.word_lines(tail) if len(tail) % 2 == 0 else M68000.byte_lines(tail)
+        lines = record_lines(data, layout, names)
+        if lines is not None:
             return lines
     lines = []
     at = 0
@@ -378,6 +465,7 @@ def extract(image, out):
         {first: (stop, name) for first, stop, _, name, _ in all_pieces if not name.startswith("fill_")},
         found["code_names"])
     sorted_pointers = sorted(set(found["pointers"]))
+    forms = piece_forms(image, all_pieces)
     ends = {stop: (kind, stop - first) for first, stop, kind, _, _ in all_pieces}
     sections = []
     families = set()
@@ -385,7 +473,7 @@ def extract(image, out):
     for first, stop, kind, name, family in all_pieces:
         families.add(family)
         lines, formatted = piece_lines(first, stop, kind, image, sorted_pointers, names, ends.get(first),
-                                       found["texts"].get(first, ()))
+                                       found["texts"].get(first, ()), forms.get(first))
         if not formatted:
             counts = plain.setdefault(kind, [0, 0])
             counts[0] += 1

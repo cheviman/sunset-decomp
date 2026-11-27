@@ -17,7 +17,10 @@ streams one after another (a stream another jumps into is one span), so the spli
 piece's last byte.
 
 The tile maps (00C506 unpacks them) are written as what they give, their cells a row a line: tile_map_lines, and
-tile_map_bytes (PACKERS, for data_text's read) packs them back by the game's packer's rule (pack_tile_map).
+tile_map_bytes (PACKERS, for data_text's read) packs them back by the game's packer's rule (pack_tile_map). The
+areas' maps and map chunks, stored in chunks of 8 by 8 entries, are written as rows along the scroll, each the
+entries across it (map_lines, and map_bytes puts them back); the metatiles and the pictures' tiles a 16 words a
+line, the fonts a character a line (font: its size by the font table).
 """
 import data_text
 from data_walk import (BOOT_TEXT, CHILD_STEP, CHOICE_HANDLER, CYCLE_STEP, FADE_ENTRY, HANDLERS,
@@ -522,13 +525,79 @@ def tile_map_lines(fmt, data):
 
 def tile_map_bytes(data, lines, where):
     """(data_text's packer of the tile maps) the bytes of a tile map from what its lines give, the destination,
-    columns, rows and cells, and whether one says overrun"""
+    columns, rows and cells, and whether one says overrun (a map with no rows: what its lines give)"""
+    if not any(line.split("#", 1)[0].split()[:1] == ["row"] for line in lines):
+        return data                 # written as bytes
     columns, rows = (data[4] or 256, data[5] or 256) if len(data) >= TILE_MAP_HEAD else (0, 0)
     if len(data) != TILE_MAP_HEAD + 2 * columns * rows:
         raise SystemExit(f"{where}: {(len(data) - TILE_MAP_HEAD) // 2} cells, want {columns} x {rows}")
     cells = [data[at] << 8 | data[at + 1] for at in range(TILE_MAP_HEAD, len(data), 2)]
     overrun = any(line.split("#", 1)[0].split() == ["overrun"] for line in lines)
     return pack_tile_map(int.from_bytes(data[:4], "big"), columns, rows, cells, overrun)
+
+
+def metatiles(data, follows):
+    """(metatiles) 32 bytes a metatile, an area map's entry: 16 words, 4 for each of its 4 columns (04EF20)"""
+    if not data or len(data) % 32:
+        raise NotThis(0, f"{len(data)} bytes, not whole metatiles of 32")
+    return [("metatile", ["u16"] * 16)] * (len(data) // 32)
+
+
+def tiles(data, follows):
+    """(tiles) 32 bytes a picture's tile: 4 rows of 4 cells' words, which 05A682 copies a row of 8 bytes at a time"""
+    if not data or len(data) % 32:
+        raise NotThis(0, f"{len(data)} bytes, not whole tiles of 32")
+    return [("tile", ["u16"] * 16)] * (len(data) // 32)
+
+
+def font(data, size):
+    """(font) 'size' bytes a character, a word a cell: 4, the cell and the one under it (009046); 8, two such
+    columns (009072)"""
+    if not data or len(data) % size:
+        raise NotThis(0, f"{len(data)} bytes, not whole characters of {size}")
+    return [("char", ["u16"] * (size // 2))] * (len(data) // size)
+
+
+def map_index(row, place, across):
+    """Where an area map stores its entry at 'row' along the scroll and 'place' across it: in chunks of 8 by 8
+    entries, 'across' // 8 of them a row of chunks, a chunk's 8 entries along the scroll one after another
+    (04F3C2 builds the map in RAM so: 04F43A-04F454)"""
+    return (row // 8 * (across // 8) + place // 8) * 64 + place % 8 * 8 + row % 8
+
+
+def map_lines(fmt, data, size, across):
+    """An area's map (or its chunks, 8 across) of entries of 'size' bytes as rows, a line a row: the 'across' entries
+    at one place along the scroll (what the engine draws as it passes it), "row u8 ..." or "row u16 ..." """
+    if size not in (1, 2) or not across or across % 8 or len(data) % size \
+            or not data or len(data) // size % (8 * across):
+        raise NotThis(0, f"{len(data)} bytes, not whole rows of chunks of {across} entries of {size} bytes")
+    entries = [int.from_bytes(data[at:at + size], "big") for at in range(0, len(data), size)]
+    kind = "u8" if size == 1 else "u16"
+    return [f"row {kind} " + " ".join(fmt.value_text(kind, entries[map_index(row, place, across)])
+                                      for place in range(across))
+            for row in range(len(entries) // across)]
+
+
+def map_bytes(data, lines, where):
+    """(data_text's packer of the areas' maps) the stored bytes of a map from what its rows give, row by row; its
+    entries' size the rows' type and 'across' the first row's values (a map with no rows: what its lines give)"""
+    rows = [line.split("#", 1)[0].split() for line in lines]
+    rows = [tokens for tokens in rows if tokens[:1] == ["row"]]
+    if not rows:
+        return data                 # written as bytes
+    if len(rows[0]) < 3 or rows[0][1] not in ("u8", "u16"):
+        raise SystemExit(f"{where}: no 'row u8' or 'row u16' line")
+    kind, across = rows[0][1], len(rows[0]) - 2
+    size = 1 if kind == "u8" else 2
+    if any(tokens[1] != kind or len(tokens) != len(rows[0]) for tokens in rows):
+        raise SystemExit(f"{where}: every row is {kind} with {across} values, as the first")
+    if across % 8 or len(rows) % 8 or len(data) != len(rows) * across * size:
+        raise SystemExit(f"{where}: {len(rows)} rows of {across} entries, want rows of chunks of 8 by 8")
+    out = bytearray(len(data))
+    for number in range(len(data) // size):
+        at = map_index(number // across, number % across, across) * size
+        out[at:at + size] = data[number * size:number * size + size]
+    return bytes(out)
 
 
 def text(data, form):
@@ -553,5 +622,7 @@ def text(data, form):
 SHAPES = {"animation": animation, "animation stream": animation_stream, "pose": pose, "object script": object_script, "player script": player_script,
           "sprite stream": sprite_stream, "spawn script": spawn_script, "child script": child_script,
           "picture script": picture_script, "colour cycle": colour_cycle, "colour cycles": colour_cycles,
-          "palette record": palette_record, "fade": fade, "word map": word_map}
-PACKERS = {"tile map": tile_map_bytes}   # data_text's read: the kinds whose lines are not their bytes
+          "palette record": palette_record, "fade": fade, "word map": word_map, "metatiles": metatiles,
+          "tiles": tiles}
+# the kinds whose lines are not their bytes in order: data_text's read packs them
+PACKERS = {"tile map": tile_map_bytes, "map": map_bytes, "map chunks": map_bytes}
