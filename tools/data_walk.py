@@ -8,9 +8,9 @@ Description: the program's data the code hands to its engines, walked from where
              objects the scroll and the objects spawn (their lists, scripts and tables), the demos' inputs, the
              word maps, the scores at the start, the step records, what the rank picks, the sprite lists and
              the small tables the code indexes
-Version:     0.1.0
+Version:     0.2.0
 Created:     24-11-2026
-Modified:    25-11-2026
+Modified:    27-11-2026
 Author:      Sebastian Toyos
 
 Usage: python tools/data_walk.py [rom folder or .zip] [--reads FOLDER]
@@ -638,6 +638,7 @@ class Walk:
         self.unreached_objects = []     # the lists of objects no code passes (unreached_object_lists)
         self.frame_tables = {}      # {a table of frames: the highest frame its lists show}
         self.no_texts = []          # (table, entry's number, address, why) of the entries of texts' tables no text
+        self.text_forms = defaultdict(set)  # {a text's start: the forms of its first segment it is read with}
         self.slots = 0              # the records of OBJECT_SLOTS (walk_spawns)
         self.script_starts = set()  # where the code and the pool start child scripts (walk_spawns)
         self.named = set()          # the places the code names (walk_spawns)
@@ -1730,7 +1731,7 @@ class Walk:
 
     def text(self, start, form):
         """The text at 'start' (its first segment of the 'form'), walked: (its stop, None), or (None, why it is none)"""
-        at = start
+        at, first_form = start, form
         while True:
             if form == BOOT_TEXT:
                 if self.mem.r16(at) >= len(TEXT_RAM):
@@ -1748,7 +1749,8 @@ class Walk:
                 character = self.mem.r8(at)
                 at += 1
                 if character == 0x3F:
-                    self.claim(start, at, "text")
+                    if self.claim(start, at, "text"):
+                        self.text_forms[start].add(first_form)
                     return at, None
                 if character == 0x2F:
                     break

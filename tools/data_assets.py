@@ -1,7 +1,7 @@
 """
 Name:        data_assets.py
 Description: Sunset Riders' 68000 program's data as text by name, a file a theme, and back byte for byte
-Version:     0.1.0
+Version:     0.2.0
 Created:     27-11-2026
 Modified:    27-11-2026
 Author:      Sebastian Toyos
@@ -18,6 +18,13 @@ kind), the tables the analysis describes (the vectors, the tables of code addres
 tables whose length the code bounds), the data the code points at, and the fill. The analysis takes minutes, so
 what the pieces are cut from is kept in build/cache/data_assets_program.json, and made again when the ROM set,
 symbols.txt or a source the analysis and the walk run on changes.
+
+A piece is written in its kind's format: the streams and lists tools/data_shapes.py has a grammar for a command a
+line ("call_frame u8 0x00 0x20 ref stream_handler_013688 u16 0x0040 u8 0x03 0x02"), the texts a segment a line, its
+characters as text "..." (CHARACTERS), the palettes as rgb colours (the K053251's xBGR_555 words, 0xRRGGBB), the
+kinds LAYOUTS gives as words, longs, pointers or records a field a line, and the rest as bytes, a ref wherever the
+analysis says an address is. A piece of a kind with a grammar whose bytes do not follow it is written as bytes, and
+extracting says how many.
 """
 import hashlib
 import json
@@ -30,6 +37,7 @@ TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS / "core"), str(TOOLS)]
 import game_profile  # noqa: E402  (the game's: its root, its ROM set)
 import data_text  # noqa: E402  (the core's: the pieces as text and back)
+import data_shapes  # noqa: E402  (the game's: the streams' commands, a line each)
 
 ROOT = game_profile.ROOT
 OUT = ROOT / "assets" / "data"
@@ -38,7 +46,7 @@ CACHE = ROOT / "build" / "cache" / "data_assets_program.json"
 SOURCES = sorted((TOOLS / "core" / "m68000").glob("*.py")) + [
     TOOLS / "core" / "coverage.py", TOOLS / "core" / "disassemble.py", TOOLS / "data_walk.py",
     TOOLS / "ssriders_rom.py", TOOLS / "game_profile.py", ROOT / "symbols.txt"]
-CACHE_VERSION = 1           # what analyse() gives: one more when it changes
+CACHE_VERSION = 2           # what analyse() gives: one more when it changes
 # the walk's kinds by theme: a file a family
 FAMILY_KINDS = {
     "areas": ("metatiles", "tile map", "map", "map chunks", "metatile attributes", "chunk list", "unused metatile data",
@@ -125,7 +133,13 @@ LAYOUTS = {
     "unused offset pairs": {"unit": "words"},
     "unused palette data": {"unit": "words"},
 }
-M68000 = data_text.Format("big", 4, 6, "the program", "tools/core/data_text.py")
+# the texts' characters: ASCII, @ the blank (and none for ", \ and #: \xNN in a text)
+CHARACTERS = {byte: chr(byte) for byte in range(0x21, 0x7F) if chr(byte) not in '"\\#@'}
+CHARACTERS[0x40] = " "
+# the colours: the K053251's palette RAM words (MAME's xBGR_555)
+M68000 = data_text.Format("big", 4, 6, "the program", "tools/core/data_text.py", colour="xBGR_555",
+                          characters=CHARACTERS)
+PALETTE = 32                # a palette's bytes: 16 colours
 VECTORS = 0x400
 
 
@@ -178,6 +192,7 @@ def analyse(image):
         "pointers": sorted(set(analysis.data_words) | set(analysis.data_fields)),
         "code_names": sorted(code_names.items()),
         "data_names": sorted((address, symbol.name) for address, symbol in symbols.items() if symbol.kind == "data"),
+        "texts": sorted((start, sorted(forms)) for start, forms in walk.text_forms.items()),
     }
 
 
@@ -186,8 +201,8 @@ def program(image):
     [(first, stop, kind)]; tables: the analysis's [(first, stop, kind, name or None)] (vectors, records, code table,
     bounded table); starts: the places the code or symbols.txt points at; pointers: the places of the 32-bit code
     and data addresses the tables hold; code_names: {address: name} of every instruction (symbols.txt's, func_XXXXXX
-    for a function, loc_XXXXXX); data_names: {address: name} of symbols.txt's data}; from the cache when it is the
-    same program and sources"""
+    for a function, loc_XXXXXX); data_names: {address: name} of symbols.txt's data; texts: {start: [the forms its
+    first segment is read with]}}; from the cache when it is the same program and sources"""
     digest = hashlib.sha1(bytes(image) + bytes([CACHE_VERSION]))
     for source in SOURCES:
         digest.update(source.read_bytes())
@@ -206,6 +221,7 @@ def program(image):
         CACHE.write_text(json.dumps(found), encoding="ascii")
     found["code_names"] = {address: name for address, name in found["code_names"]}
     found["data_names"] = {address: name for address, name in found["data_names"]}
+    found["texts"] = {start: forms for start, forms in found["texts"]}
     for key in ("code", "referenced", "fill"):
         found[key] = [tuple(run) for run in found[key]]
     found["spans"] = [tuple(span) for span in found["spans"]]
@@ -269,8 +285,32 @@ def pieces(found, size):
     return sorted(out)
 
 
-def piece_lines(first, stop, kind, image, sorted_pointers, names):
-    """A piece's lines, by its kind (and its layout); sorted_pointers: the places a 32-bit address starts"""
+def piece_lines(first, stop, kind, image, sorted_pointers, names, follows=None, forms=()):
+    """A piece's lines, by its kind (and its layout), and whether they are its format's (False: a kind with a format
+    whose bytes do not follow it, written as plain_lines); sorted_pointers: the places a 32-bit address starts,
+    follows: (kind, length) of the piece that ends where it starts, forms: a text's first segment's forms"""
+    data = image[first:stop]
+    if kind in data_shapes.SHAPES or kind == "text":
+        try:
+            if kind == "text":
+                if len(forms) != 1:
+                    raise data_shapes.NotThis(0, f"read with {len(forms)} forms")
+                commands = data_shapes.text(data, forms[0])
+            else:
+                commands = data_shapes.SHAPES[kind](data, follows)
+            lines = data_shapes.lines(M68000, data, commands, names)
+        except data_shapes.NotThis:
+            lines = None
+        if lines is not None:
+            return lines, True
+        return plain_lines(first, stop, kind, image, sorted_pointers, names), False
+    if kind == "palettes" or kind == "unused palette data" and len(data) % PALETTE == 0:
+        return M68000.colour_lines(data), True
+    return plain_lines(first, stop, kind, image, sorted_pointers, names), True
+
+
+def plain_lines(first, stop, kind, image, sorted_pointers, names):
+    """A piece's lines by its layout (words, longs, pointers or records) or as bytes, a ref where an address starts"""
     data = image[first:stop]
     layout = LAYOUTS.get(kind, {})
     unit = layout.get("unit")
@@ -324,21 +364,29 @@ def unit_lines(chunk, offset, unit):
 
 
 def extract(image, out):
-    """The folder's files; (the pieces, the families)"""
+    """The folder's files; (the pieces, the families, {kind: [pieces, bytes]} of the pieces of a kind with a format
+    written as bytes)"""
     found = program(image)
     all_pieces = pieces(found, len(image))
     names = data_text.Names(
         {first: (stop, name) for first, stop, _, name, _ in all_pieces if not name.startswith("fill_")},
         found["code_names"])
     sorted_pointers = sorted(set(found["pointers"]))
+    ends = {stop: (kind, stop - first) for first, stop, kind, _, _ in all_pieces}
     sections = []
     families = set()
+    plain = {}
     for first, stop, kind, name, family in all_pieces:
         families.add(family)
-        sections.append((family, name, kind, first, stop - first,
-                         piece_lines(first, stop, kind, image, sorted_pointers, names)))
+        lines, formatted = piece_lines(first, stop, kind, image, sorted_pointers, names, ends.get(first),
+                                       found["texts"].get(first, ()))
+        if not formatted:
+            counts = plain.setdefault(kind, [0, 0])
+            counts[0] += 1
+            counts[1] += stop - first
+        sections.append((family, name, kind, first, stop - first, lines))
     M68000.write(out, sections)
-    return len(all_pieces), len(families)
+    return len(all_pieces), len(families), plain
 
 
 def check(image, out):
@@ -375,8 +423,10 @@ def main():
             return 1
         print(f"the program's data ({out}): the same as the ROM set's, byte for byte")
         return 0
-    pieces, families = extract(image, out)
+    pieces, families, plain = extract(image, out)
     print(f"{out}: {pieces} pieces in {families} files")
+    for kind, (count, size) in sorted(plain.items()):
+        print(f"  {count} {kind} pieces ({size} bytes) do not follow their format: written as bytes")
     return 0
 
 

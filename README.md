@@ -45,8 +45,11 @@ As of 22-11-2026:
       PNG sheets (`py tools/graphics_assets.py`, then `--check`: 32 sheets in `assets/tiles`, 64 in `assets/sprites`,
       grey and in the ROM's order until the video reference gives their palettes and subjects); the 68000 program's
       data as text (`py tools/data_assets.py`, then `--check`: its 11781 pieces by name in 15 files by theme in
-      `assets/data`, every byte that is not code, addresses as refs, 10 kinds of records a field a line; each kind's
-      own format, the scripts a command a line and the maps uncompressed to come); the music to come
+      `assets/data`, every byte that is not code, addresses as refs, 10 kinds of records a field a line, 14 kinds of
+      streams and lists a command a line (`tools/data_shapes.py`: the animations' streams, the poses, the objects',
+      players', spawns' and children's scripts, the sprite and picture scripts, the colour cycles, the fades...), the
+      texts as text and the palettes as rgb colours; the maps uncompressed and the other kinds' own formats to come);
+      the music to come
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 
 ## Building

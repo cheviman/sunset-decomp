@@ -1,0 +1,434 @@
+"""
+Name:        data_shapes.py
+Description: Sunset Riders' 68000 data kinds' formats: a stream a command a line, as tools/data_walk.py reads them
+Version:     0.1.0
+Created:     27-11-2026
+Modified:    27-11-2026
+Author:      Sebastian Toyos
+
+tools/data_assets.py writes a piece of these kinds a command a line: SHAPES[kind](data, follows) splits the piece's
+bytes into commands, [(label, [type, ...])], the types u8, s8, u16, s16, u32, ref (a long that is the address of a
+piece or a function) and ("text", N) (N bytes as a text), each command's bytes its types' sizes, all of them the
+piece's, in order ('follows': (kind, length) of the piece that ends where this one starts, or None); and lines()
+says them in tools/core/data_text.py's items: "call_frame u8 0x00 0x20 ref func_013668 u16 0x0102 u8 0x04 0x12". A
+piece's bytes that do not follow its kind's grammar stop the split with NotThis(offset, why): the piece is written
+as bytes, and data_assets counts it. The grammars are the readers' in tools/data_walk.py; a piece may hold several
+streams one after another (a stream another jumps into is one span), so the split goes on after an end to the
+piece's last byte.
+"""
+import data_text
+from data_walk import (BOOT_TEXT, CHILD_STEP, CHOICE_HANDLER, CYCLE_STEP, FADE_ENTRY, HANDLERS,
+                       HANDLERS_WITHOUT_ARGUMENTS, PALETTES_BY_BIT, POSE_ENTRY, SPAWN_HEADER, SPRITE_STEP)
+
+SIZES = {"u8": 1, "s8": 1, "u16": 2, "s16": 2, "u32": 4, "ref": 4}
+POSE_INLINE_TYPES = ["u8", "u8", "u16", "u8", "u8", "u8", "u8", "u32"]  # POSE_INLINE's 1, 1, 2, 1, 1, 2 (two bytes), 4
+
+
+class NotThis(Exception):
+    """The bytes at 'offset' do not follow the kind's grammar"""
+
+    def __init__(self, offset, why):
+        super().__init__(f"+{offset:X}: {why}")
+        self.offset = offset
+
+
+def need(data, at, count, what):
+    """NotThis unless 'count' bytes from 'at' are in the piece"""
+    if at + count > len(data):
+        raise NotThis(at, f"{what}: {count} bytes, {len(data) - at} left")
+
+
+def r8(data, at):
+    need(data, at, 1, "a byte")
+    return data[at]
+
+
+def r16(data, at):
+    need(data, at, 2, "a word")
+    return data[at] << 8 | data[at + 1]
+
+
+def r32(data, at):
+    need(data, at, 4, "a long")
+    return int.from_bytes(data[at:at + 4], "big")
+
+
+def size_of(type_name):
+    return type_name[1] if isinstance(type_name, tuple) else SIZES[type_name]
+
+
+def lines(fmt, data, commands, names):
+    """The lines of 'commands' ([(label, [type, ...])]) over 'data', or None if their bytes are not data's"""
+    out, at = [], 0
+    for label, types in commands:
+        items, kind = [label], None
+        for type_name in types:
+            size = size_of(type_name)
+            if at + size > len(data):
+                return None
+            if isinstance(type_name, tuple):
+                items += ["text", fmt.text_item(data[at:at + size])]
+                at += size
+                kind = None
+                continue
+            value = int.from_bytes(data[at:at + size], fmt.order, signed=data_text.TYPES.get(type_name, (0, False))[1])
+            at += size
+            if type_name == "ref":
+                target = names.name(value)
+                if target is not None:
+                    items += ["ref", target]
+                    kind = None
+                    continue
+                type_name = "u32"
+            if type_name != kind:
+                items.append(type_name)
+                kind = type_name
+            items.append(fmt.value_text(type_name, value))
+        out.append(" ".join(items))
+    return out if at == len(data) else None
+
+
+def animation(data, follows):
+    """(animation) a stream's address a part, or a negative word for a part with none"""
+    commands, at = [], 0
+    while at < len(data):
+        if r16(data, at) & 0x8000:
+            commands.append(("none", ["u16"]))
+            at += 2
+        else:
+            need(data, at, 4, "a stream's address")
+            commands.append(("stream", ["ref"]))
+            at += 4
+    return commands
+
+
+def animation_stream(data, follows):
+    """(read_stream) a delay and a pose; or 0 and a command whose bits say its parts: restart (bit 3: a word, the
+    animation the object starts over with, and nothing more), set (bit 4: a word, two bytes and a word, then two
+    bytes for each of bits 7 and 6 of the word's low byte and a word if either), call (bit 5: a handler and its
+    arguments, HANDLERS) or choose (CHOICE_HANDLER and its table: nothing more), goto (bit 6: the address the
+    stream goes on from), else frame (a delay and a pose); hold (bit 7) as the label's first word"""
+    commands, at = [], 0
+    while at < len(data):
+        delay, bits = r8(data, at), r8(data, at + 1)
+        if delay:
+            commands.append(("pose", ["u8", "u8"]))
+            at += 2
+            continue
+        parts, types, where = [], ["u8", "u8"], at + 2
+        if bits & 0x08:
+            parts.append("restart")
+            types.append("u16")
+        else:
+            if bits & 0x10:
+                low = r8(data, where + 1)
+                more = ["u8", "u8"] * (bool(low & 0x80) + bool(low & 0x40)) + ["u16"] * bool(low & 0xC0)
+                parts.append("set")
+                types += ["u16", "u8", "u8", "u16"] + more
+                where += 6 + sum(SIZES[type_name] for type_name in more)
+            if bits & 0x20:
+                handler = r32(data, where) & 0xFFFFFF
+                if handler == CHOICE_HANDLER:
+                    parts.append("choose")
+                    types += ["ref", "ref"]
+                elif handler in HANDLERS or handler in HANDLERS_WITHOUT_ARGUMENTS:
+                    arguments = {0: [], 2: ["u16"], 6: ["u16", "ref"]}.get(HANDLERS.get(handler, 0))
+                    if arguments is None:
+                        raise NotThis(where, f"handler {handler:06X}: {HANDLERS[handler]} bytes of arguments")
+                    parts.append("call")
+                    types += ["ref"] + arguments
+                else:
+                    raise NotThis(where, f"no handler {handler:06X}")
+            if "choose" not in parts:
+                parts.append("goto" if bits & 0x40 else "frame")
+                types += ["ref"] if bits & 0x40 else ["u8", "u8"]
+        size = sum(SIZES[type_name] for type_name in types)
+        need(data, at, size, "a command")
+        commands.append((("hold_" if bits & 0x80 else "") + "_".join(parts), types))
+        at += size
+    return commands
+
+
+def pose(data, follows):
+    """(walk_pose) a count and a byte, then its arrays' addresses, or the count's negation of entries inline"""
+    commands, at = [], 0
+    while at < len(data):
+        count = r8(data, at)
+        need(data, at, 2, "a pose's count")
+        commands.append(("count", ["u8", "u8"]))
+        at += 2
+        if count & 0x80:
+            for _ in range(-count & 0xFF):
+                need(data, at, 12, "an entry")
+                commands.append(("entry", POSE_INLINE_TYPES))
+                at += 12
+        else:
+            for _ in POSE_ENTRY:
+                need(data, at, 4, "an array's address")
+                commands.append(("array", ["ref"]))
+                at += 4
+    return commands
+
+
+def object_script(data, follows):
+    """(object_script) flags and a delay, then the address it goes on from (bit 6), a sound's word (bit 5), and the
+    frame's number unless it ends (bit 7)"""
+    commands, at = [], 0
+    while at < len(data):
+        flags = r8(data, at)
+        need(data, at, 2, "flags and a delay")
+        at += 2
+        if flags & 0x40:
+            need(data, at, 4, "an address")
+            commands.append(("goto", ["u8", "u8", "ref"]))
+            at += 4
+            continue
+        types = ["u8", "u8"]
+        if flags & 0x20:
+            need(data, at, 2, "a sound's word")
+            types.append("u16")
+            at += 2
+        sound = "sound_" if flags & 0x20 else ""
+        if flags & 0x80:
+            commands.append((sound + "end", types))
+        else:
+            need(data, at, 2, "a frame's number")
+            commands.append((sound + "frame", types + ["u16"]))
+            at += 2
+    return commands
+
+
+def player_script(data, follows):
+    """(player_script) two words, the animation and a delay with flags: the address of the next step follows when
+    bit 6 of the second's low byte is set, a 0 delay or bit 7 holds"""
+    commands, at = [], 0
+    while at < len(data):
+        flags = r8(data, at + 3)
+        if flags & 0x40:
+            need(data, at, 8, "a step and an address")
+            commands.append(("goto", ["u16", "u16", "ref"]))
+            at += 8
+        else:
+            commands.append(("hold" if not flags or flags & 0x80 else "step", ["u16", "u16"]))
+            at += 4
+    return commands
+
+
+def sprite_stream(data, follows):
+    """(sprite_stream) FF the end, 80 a jump to the long after the two bytes, else a step of 8 bytes"""
+    commands, at = [], 0
+    while at < len(data):
+        command = r8(data, at)
+        if command == 0xFF:
+            need(data, at, 2, "the end")
+            commands.append(("end", ["u8", "u8"]))
+            at += 2
+        elif command == 0x80:
+            need(data, at, 6, "a jump")
+            commands.append(("goto", ["u8", "u8", "ref"]))
+            at += 6
+        else:
+            need(data, at, SPRITE_STEP, "a step")
+            commands.append(("step", ["u8", "u8", "u16", "u16", "u16"]))
+            at += SPRITE_STEP
+    return commands
+
+
+def spawn_script(data, follows):
+    """(spawn_script) a 0 word, or a header (flags, the steps' count, the first wait) and its steps a wait apart, a
+    kind, a type and a place each, or a kind, 0 and a handler's number"""
+    commands, at = [], 0
+    while at < len(data):
+        if r16(data, at) == 0:
+            commands.append(("none", ["u16"]))
+            at += 2
+            continue
+        count = r8(data, at + 3)
+        need(data, at, SPAWN_HEADER, "a header")
+        if count == 0:
+            raise NotThis(at, "a header with no steps")
+        commands.append(("header", ["u8", "u8", "u16", "u8"]))
+        at += SPAWN_HEADER
+        for number in range(count):
+            if r8(data, at + 1) == 0:
+                need(data, at, 3, "a handler's step")
+                commands.append(("handler", ["u8", "u8", "u8"]))
+                at += 3
+            else:
+                need(data, at, 5, "a spawn")
+                commands.append(("spawn", ["u8", "u8", "u8", "u8", "u8"]))
+                at += 5
+            if number < count - 1:
+                need(data, at, 1, "a wait")
+                commands.append(("wait", ["u8"]))
+                at += 1
+    return commands
+
+
+def child_script(data, follows):
+    """(child_script) the end (bit 7, 2 bytes), a jump (bit 6, 6), or a step: flags, a wait, a kind, a type, a word
+    and the child's offsets"""
+    commands, at = [], 0
+    while at < len(data):
+        flags = r8(data, at)
+        if flags & 0x80:
+            need(data, at, 2, "the end")
+            commands.append(("end", ["u8", "u8"]))
+            at += 2
+        elif flags & 0x40:
+            need(data, at, 6, "a jump")
+            commands.append(("goto", ["u8", "u8", "ref"]))
+            at += 6
+        else:
+            need(data, at, CHILD_STEP, "a step")
+            commands.append(("step", ["u8", "u8", "u8", "s8", "u16", "s8", "s8"]))
+            at += CHILD_STEP
+    return commands
+
+
+def picture_script(data, follows):
+    """(picture_script) the base, the long before the steps; a step a word, its sound's word (bit 13), a routine
+    (bit 12, not in the first step) and the picture's offset from the base, or the end (bit 15; the first step's
+    a jump) or a jump (bit 14) by an offset. The walk claims a base, 4 bytes, right before its first steps; a piece
+    of steps of 4 bytes that follows no base would be taken for one (the ROM's 11 pieces of 4 bytes are all bases)"""
+    if len(data) == 4 and follows != ("picture script", 4):
+        return [("base", ["ref"])]
+    commands, at, first = [], 0, follows == ("picture script", 4)
+    while at < len(data):
+        word = r16(data, at)
+        if not first and word & 0x8000:
+            commands.append(("end", ["u16"]))
+            at += 2
+        elif word & 0x8000 or not first and word & 0x4000:
+            need(data, at, 4, "a jump")
+            commands.append(("goto", ["u16", "s16"]))
+            at += 4
+        else:
+            parts, types = [], ["u16"]
+            if word & 0x2000:
+                parts.append("sound")
+                types.append("u16")
+            if word & 0x1000 and not first:
+                parts.append("call")
+                types.append("ref")
+            types.append("s16")
+            size = sum(SIZES[type_name] for type_name in types)
+            need(data, at, size, "a picture's step")
+            commands.append(("_".join(parts + ["picture"]), types))
+            at += size
+        first = False
+    return commands
+
+
+def colour_cycle(data, follows):
+    """(cycles, cycle_steps) a cycle's first word, a piece of its own; or its steps: a jump (bit 6), the end or a
+    hold (bits 7, 5), else flags, a delay and a colour, the last one turning it around (bit 4)"""
+    if len(data) == 2 and not data[0] & 0xA0:
+        return [("colour", ["u16"])]
+    commands, at = [], 0
+    while at < len(data):
+        flags = r8(data, at)
+        if flags & 0x40:
+            need(data, at, 6, "a jump")
+            commands.append(("goto", ["u8", "u8", "ref"]))
+            at += 6
+        elif flags & 0xA0:
+            need(data, at, 2, "the end")
+            commands.append(("end", ["u8", "u8"]))
+            at += 2
+        else:
+            need(data, at, CYCLE_STEP, "a step")
+            commands.append(("turn" if flags & 0x10 else "step", ["u8", "u8", "u16"]))
+            at += CYCLE_STEP
+    return commands
+
+
+def colour_cycles(data, follows):
+    """(cycles) a count and the cycles' addresses"""
+    commands, at = [], 0
+    while at < len(data):
+        count = r16(data, at)
+        commands.append(("count", ["u16"]))
+        at += 2
+        for _ in range(count):
+            need(data, at, 4, "a cycle's address")
+            commands.append(("cycle", ["ref"]))
+            at += 4
+    return commands
+
+
+def palette_record(data, follows):
+    """(palette_record) a word of bits and a list's address for each of bits 0-3; a record of the table's fixed
+    size may end before its addresses do (the rest)"""
+    commands, at = [], 0
+    while at < len(data):
+        bits = r16(data, at)
+        commands.append(("bits", ["u16"]))
+        at += 2
+        for bit in range(len(PALETTES_BY_BIT)):
+            if bits & 1 << bit:
+                if at + 4 > len(data):
+                    if at < len(data):
+                        commands.append(("rest", ["u8"] * (len(data) - at)))
+                    return commands
+                commands.append(("palettes", ["ref"]))
+                at += 4
+    return commands
+
+
+def fade(data, follows):
+    """(fade) a count, then if any a word and the count's entries, a word and a palette's address each"""
+    commands, at = [], 0
+    while at < len(data):
+        count = r16(data, at)
+        commands.append(("count", ["u16"]))
+        at += 2
+        if count:
+            need(data, at, 2, "a word")
+            commands.append(("word", ["u16"]))
+            at += 2
+            for _ in range(count):
+                need(data, at, FADE_ENTRY, "an entry")
+                commands.append(("entry", ["u16", "ref"]))
+                at += FADE_ENTRY
+    return commands
+
+
+def word_map(data, follows):
+    """(word_map) pairs of bytes a row, a value and 00-FD a cell, FE ends a row, FF the map"""
+    commands, at, row = [], 0, []
+    while at < len(data):
+        mark = r8(data, at + 1)
+        row.append("u16")
+        at += 2
+        if mark >= 0xFE:
+            commands.append(("row" if mark == 0xFE else "last", row))
+            row = []
+    if row:
+        raise NotThis(at, "the last row has no FE or FF")
+    return commands
+
+
+def text(data, form):
+    """(text) segments of the first's 'form' (data_walk's: 0 an address in the layers and a byte, 1 an address and
+    two bytes, 2 the two bytes, BOOT_TEXT a word of place and one of attribute; every segment after the first is
+    form 0, or BOOT_TEXT's), then the characters to a 2F (another segment follows) or a 3F (the end), with it"""
+    commands, at = [], 0
+    while at < len(data):
+        head = {0: ["u32", "u8"], 1: ["u32", "u8", "u8"], 2: ["u8", "u8"], BOOT_TEXT: ["u16", "u16"]}[form]
+        at += sum(SIZES[type_name] for type_name in head)
+        stop = at
+        while r8(data, stop) not in (0x2F, 0x3F):
+            stop += 1
+        commands.append(("segment", head + [("text", stop + 1 - at)]))
+        at = stop + 1
+        if data[stop] == 0x3F and at < len(data):
+            raise NotThis(at, "bytes after the end")
+        form = BOOT_TEXT if form == BOOT_TEXT else 0
+    return commands
+
+
+SHAPES = {"animation": animation, "animation stream": animation_stream, "pose": pose, "object script": object_script, "player script": player_script,
+          "sprite stream": sprite_stream, "spawn script": spawn_script, "child script": child_script,
+          "picture script": picture_script, "colour cycle": colour_cycle, "colour cycles": colour_cycles,
+          "palette record": palette_record, "fade": fade, "word map": word_map}
