@@ -2,7 +2,7 @@
 Name:        sound_data_walk.py
 Description: the music and effects the Z80's driver plays, walked from its song and effect tables as the driver
              reads them
-Version:     0.2.0
+Version:     0.3.0
 Created:     26-11-2026
 Modified:    26-11-2026
 Author:      Sebastian Toyos
@@ -169,6 +169,9 @@ class Walk:
         self.command_at = set()    # where each command the walk read begins
         self.reached_starts = []   # (a part, the start of another track it reads up to without an end)
         self.shared_starts = []    # (a part, the start of another track its last command's bytes run into)
+        self.names = {}            # a track's, a header's or a record's start -> its name, by who names it first
+        self.reached = {}          # a part's start (a jump's or a call's target) -> the track whose walk reached it
+        self.delta_at = set()      # the commands an FM effect track has in its delta mode (each a byte, 1CCB)
 
     def claim(self, first, stop, kind):
         if first >= stop:
@@ -234,12 +237,16 @@ class Walk:
             if not self.claim(header, header_stop, "song header"):
                 continue
             self.songs += 1
+            self.names.setdefault(header, f"song_{index:02X}_header")
             for track in range(track_count):
                 address = self.word(header + 1 + 2 * track)
                 if address >= LIMIT:
                     self.problems.append(f"song {index:02X} track {track}: address {address:04X} out of range")
                     continue
-                tracks.append((address, "fm music" if track < fm_count else "pcm"))
+                fm = track < fm_count
+                self.names.setdefault(address, f"song_{index:02X}_{'fm' if fm else 'pcm'}_"
+                                               f"{track if fm else track - fm_count}")
+                tracks.append((address, "fm music" if fm else "pcm"))
         return tracks
 
     def effect_tracks(self):
@@ -261,11 +268,13 @@ class Walk:
             if not self.claim(record, record_stop, "effect record"):
                 continue
             self.effects += 1
+            self.names.setdefault(record, f"effect_{index:02X}_record")
             for channel, kind in enumerate(channels):
                 address = self.word(record + 2 + 2 * channel)
                 if address >= LIMIT:
                     self.problems.append(f"effect {index:02X} channel {channel}: address {address:04X} out of range")
                     continue
+                self.names.setdefault(address, f"effect_{index:02X}_{channel}")
                 if kind == "fm":
                     tracks.append((address, "fm effect"))
                 else:
@@ -312,6 +321,7 @@ class Walk:
                 self.commands[command] += 1
                 if kind == "fm effect" and delta:
                     # delta mode (DF toggles it): every byte but DF is one (1CCB)
+                    self.delta_at.add(at)
                     if command == 0xDF:
                         delta = 0
                     at += 1
@@ -345,12 +355,14 @@ class Walk:
                     target = self.word(at + 1)
                     at += 3
                     if target < LIMIT:
+                        self.reached.setdefault(target, start)
                         work.append((target, ee_active, fa_open, fb_open, fc_active or command == 0xFC,
                                      fd_active or command == 0xFD, delta))
                 elif command == 0xF9:
                     target = self.word(at + 1)
                     at += 3
                     if target < LIMIT:
+                        self.reached.setdefault(target, start)
                         work.append((target, ee_active, fa_open, fb_open, fc_active, fd_active, delta))
                     break
                 elif command == 0xFF:
@@ -375,7 +387,14 @@ def spans(program, starts):
     problems it met. 'starts' ({elements name: {address: where from}}, sound_symbols.txt's tables and lines) gives
     the tracks no table names (TRACK_ELEMENTS) and the shapes, each read a byte at a time up to its FF (the
     modulation's end)"""
-    image = game_profile.rom.build_sound(game_profile.rom.load_set(game_profile.ROOT / "rom"))
+    walk = walk_of(program, starts)
+    return walk.spans, walk.problems
+
+
+def walk_of(program, starts, image=None):
+    """The Walk spans() reads its spans from (tools/sound_data_assets.py takes its names and commands too)"""
+    if image is None:
+        image = game_profile.rom.build_sound(game_profile.rom.load_set(game_profile.ROOT / "rom"))
     code = {byte for address, instruction in program.analysis.instructions.items()
             for byte in range(address, address + instruction.length)}
     walk = Walk(image, code)
@@ -388,7 +407,7 @@ def spans(program, starts):
             walk.problems.append(f"shape at {address:04X}: no FF before {end:04X}")
             continue
         walk.claim(address, end + 1, "shape")
-    return walk.spans, walk.problems
+    return walk
 
 
 def extra_tracks(starts):

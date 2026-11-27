@@ -40,7 +40,9 @@ As of 22-11-2026:
 - [ ] The video reference (K053245, K053251)
 - [ ] The assets, each extractor with its `--check` (extract, rebuild, the ROM's bytes again): the K053260's samples
       as WAV files (`py tools/sound_assets.py`, then `--check`: 92 WAVs and `samples.txt` in `assets/sounds`); the
-      sound program's data, the graphics, the 68000 program's data and the music to come
+      sound program's data as text (`py tools/sound_data_assets.py`, then `--check`: its 967 pieces by name in
+      `assets/sound_data`, the 322 tracks a command a line, the records a field a line); the graphics, the 68000
+      program's data and the music to come
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 
 ## Building
