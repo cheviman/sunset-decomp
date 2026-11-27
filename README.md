@@ -48,7 +48,8 @@ As of 22-11-2026:
       `assets/data`, every byte that is not code, addresses as refs, 10 kinds of records a field a line, 14 kinds of
       streams and lists a command a line (`tools/data_shapes.py`: the animations' streams, the poses, the objects',
       players', spawns' and children's scripts, the sprite and picture scripts, the colour cycles, the fades...), the
-      texts as text and the palettes as rgb colours; the maps uncompressed and the other kinds' own formats to come);
+      texts as text and the palettes as rgb colours, the 35 tile maps uncompressed, their cells a row a line (`--check`
+      packs them again by the game's packer's rule); the areas' maps and the other kinds' own formats to come);
       the music to come
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 

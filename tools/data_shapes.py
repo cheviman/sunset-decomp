@@ -1,7 +1,7 @@
 """
 Name:        data_shapes.py
 Description: Sunset Riders' 68000 data kinds' formats: a stream a command a line, as tools/data_walk.py reads them
-Version:     0.1.0
+Version:     0.2.0
 Created:     27-11-2026
 Modified:    27-11-2026
 Author:      Sebastian Toyos
@@ -15,6 +15,9 @@ piece's bytes that do not follow its kind's grammar stop the split with NotThis(
 as bytes, and data_assets counts it. The grammars are the readers' in tools/data_walk.py; a piece may hold several
 streams one after another (a stream another jumps into is one span), so the split goes on after an end to the
 piece's last byte.
+
+The tile maps (00C506 unpacks them) are written as what they give, their cells a row a line: tile_map_lines, and
+tile_map_bytes (PACKERS, for data_text's read) packs them back by the game's packer's rule (pack_tile_map).
 """
 import data_text
 from data_walk import (BOOT_TEXT, CHILD_STEP, CHOICE_HANDLER, CYCLE_STEP, FADE_ENTRY, HANDLERS,
@@ -409,6 +412,125 @@ def word_map(data, follows):
     return commands
 
 
+TILE_MAP_HEAD = 6                       # the destination long, the columns and rows bytes (0: 256)
+
+
+def tile_map_cells(data):
+    """(00C506) a tile map's (destination, columns, rows, cells: columns * rows words, overrun: its last words
+    command counts one cell more than the map holds, the packer having read past its end) from its commands: 1 COUNT
+    WORD a fill, 4 BYTE the high byte of what follows, 5 FIRST COUNT the low bytes counting up from FIRST, 2 COUNT
+    BYTES the low bytes, 3 COUNT WORDS (a count 0 is 256); NotThis where the bytes are not those commands to the
+    map's last cell and no further"""
+    columns, rows = r8(data, 4) or 256, r8(data, 5) or 256
+    total, at, high, cells, overrun = columns * rows, TILE_MAP_HEAD, None, [], False
+    while len(cells) < total:
+        command = r8(data, at)
+        if command == 4:
+            high = r8(data, at + 1)
+            at += 2
+            continue
+        if command not in (1, 2, 3, 5) or command in (2, 5) and high is None:
+            raise NotThis(at, f"command {command:02X}")
+        count = r8(data, at + (2 if command == 5 else 1)) or 256
+        if command == 1:
+            words = [r16(data, at + 2)] * count
+            at += 4
+        elif command == 5:
+            words = [high << 8 | (data[at + 1] + step) & 0xFF for step in range(count)]
+            at += 3
+        else:
+            size = 1 if command == 2 else 2
+            given = min(count, total - len(cells))
+            if count != given and not (command == 3 and count == given + 1):
+                raise NotThis(at, f"{count} cells, {total - len(cells)} left")
+            overrun = count != given
+            need(data, at + 2, size * given, "the cells")
+            words = [high << 8 | data[at + 2 + step] if size == 1 else r16(data, at + 2 + 2 * step)
+                     for step in range(given)]
+            at += 2 + size * given
+        if len(cells) + len(words) > total:
+            raise NotThis(at, "past the map's last cell")
+        cells += words
+    if at != len(data):
+        raise NotThis(at, "bytes after the map's last cell")
+    return r32(data, 0), columns, rows, cells, overrun
+
+
+def tile_map_runs(cells, at):
+    """What starts at cells[at]: equal cells, cells counting up under its high byte, cells under its high byte, and
+    cells whose low bytes count up whatever their high bytes; a count does not go from FF to 00"""
+    word, end = cells[at], len(cells)
+    runs = []
+    for same in (lambda step, other: other == word,
+                 lambda step, other: other >> 8 == word >> 8 and other & 0xFF == (word & 0xFF) + step,
+                 lambda step, other: other >> 8 == word >> 8,
+                 lambda step, other: other & 0xFF == (word & 0xFF) + step):
+        step = 1
+        while at + step < end and same(step, cells[at + step]):
+            step += 1
+        runs.append(step)
+    return runs
+
+
+def pack_tile_map(destination, columns, rows, cells, overrun=False):
+    """The bytes of a tile map as the game's packer made them (35 maps of 35): at each cell, by what starts there
+    (tile_map_runs), 2 equal cells or more a fill (255 at most), 2 counting a count, 2 under one high byte bytes, and
+    what goes on while no run of 3 starts (equal, or low bytes counting even under another high byte), else words,
+    to the next cell that would not start words; 'overrun': the last words command counts a cell more"""
+    out = bytearray(destination.to_bytes(4, "big") + bytes([columns & 0xFF, rows & 0xFF]))
+    at, total = 0, len(cells)
+    while at < total:
+        equal, counting, under, _ = tile_map_runs(cells, at)
+        high, low = cells[at] >> 8, cells[at] & 0xFF
+        if equal >= 2:
+            count = min(equal, 255)
+            out += bytes([1, count, high, low])
+        elif counting >= 2:
+            count = min(counting, 255)
+            out += bytes([4, high, 5, low, count])
+        elif under >= 2:
+            count = 1
+            while at + count < total and cells[at + count] >> 8 == high:
+                equal, _, _, lows = tile_map_runs(cells, at + count)
+                if equal >= 3 or lows >= 3:
+                    break
+                count += 1
+            out += bytes([4, high, 2, count]) + bytes(word & 0xFF for word in cells[at:at + count])
+        else:
+            count = 1
+            while at + count < total and tile_map_runs(cells, at + count)[:3] == [1, 1, 1]:
+                count += 1
+            out += bytes([3, (count + (overrun and at + count == total)) & 0xFF])
+            out += b"".join(word.to_bytes(2, "big") for word in cells[at:at + count])
+        at += count
+    return bytes(out)
+
+
+def tile_map_lines(fmt, data):
+    """A tile map's lines: its destination, columns and rows, its cells a row a line, and overrun if it has one;
+    NotThis if the packer would not give its bytes back"""
+    destination, columns, rows, cells, overrun = tile_map_cells(data)
+    if pack_tile_map(destination, columns, rows, cells, overrun) != data:
+        raise NotThis(0, "the packer gives other bytes")
+    out = [f"destination u32 0x{destination:08X}", f"columns u8 0x{data[4]:02X}", f"rows u8 0x{data[5]:02X}"]
+    for first in range(0, len(cells), columns):
+        out.append("row u16 " + " ".join(fmt.value_text("u16", word) for word in cells[first:first + columns]))
+    if overrun:
+        out.append("overrun  # the last words command counts a cell more than the map has: the packer read past it")
+    return out
+
+
+def tile_map_bytes(data, lines, where):
+    """(data_text's packer of the tile maps) the bytes of a tile map from what its lines give, the destination,
+    columns, rows and cells, and whether one says overrun"""
+    columns, rows = (data[4] or 256, data[5] or 256) if len(data) >= TILE_MAP_HEAD else (0, 0)
+    if len(data) != TILE_MAP_HEAD + 2 * columns * rows:
+        raise SystemExit(f"{where}: {(len(data) - TILE_MAP_HEAD) // 2} cells, want {columns} x {rows}")
+    cells = [data[at] << 8 | data[at + 1] for at in range(TILE_MAP_HEAD, len(data), 2)]
+    overrun = any(line.split("#", 1)[0].split() == ["overrun"] for line in lines)
+    return pack_tile_map(int.from_bytes(data[:4], "big"), columns, rows, cells, overrun)
+
+
 def text(data, form):
     """(text) segments of the first's 'form' (data_walk's: 0 an address in the layers and a byte, 1 an address and
     two bytes, 2 the two bytes, BOOT_TEXT a word of place and one of attribute; every segment after the first is
@@ -432,3 +554,4 @@ SHAPES = {"animation": animation, "animation stream": animation_stream, "pose": 
           "sprite stream": sprite_stream, "spawn script": spawn_script, "child script": child_script,
           "picture script": picture_script, "colour cycle": colour_cycle, "colour cycles": colour_cycles,
           "palette record": palette_record, "fade": fade, "word map": word_map}
+PACKERS = {"tile map": tile_map_bytes}   # data_text's read: the kinds whose lines are not their bytes

@@ -1,7 +1,7 @@
 """
 Name:        data_assets.py
 Description: Sunset Riders' 68000 program's data as text by name, a file a theme, and back byte for byte
-Version:     0.2.0
+Version:     0.3.0
 Created:     27-11-2026
 Modified:    27-11-2026
 Author:      Sebastian Toyos
@@ -22,7 +22,8 @@ symbols.txt or a source the analysis and the walk run on changes.
 A piece is written in its kind's format: the streams and lists tools/data_shapes.py has a grammar for a command a
 line ("call_frame u8 0x00 0x20 ref stream_handler_013688 u16 0x0040 u8 0x03 0x02"), the texts a segment a line, its
 characters as text "..." (CHARACTERS), the palettes as rgb colours (the K053251's xBGR_555 words, 0xRRGGBB), the
-kinds LAYOUTS gives as words, longs, pointers or records a field a line, and the rest as bytes, a ref wherever the
+kinds LAYOUTS gives as words, longs, pointers or records a field a line, the tile maps as their cells a row a line
+(packed again by the game's packer's rule on reading: data_shapes.PACKERS), and the rest as bytes, a ref wherever the
 analysis says an address is. A piece of a kind with a grammar whose bytes do not follow it is written as bytes, and
 extracting says how many.
 """
@@ -290,6 +291,11 @@ def piece_lines(first, stop, kind, image, sorted_pointers, names, follows=None, 
     whose bytes do not follow it, written as plain_lines); sorted_pointers: the places a 32-bit address starts,
     follows: (kind, length) of the piece that ends where it starts, forms: a text's first segment's forms"""
     data = image[first:stop]
+    if kind == "tile map":
+        try:
+            return data_shapes.tile_map_lines(M68000, data), True
+        except data_shapes.NotThis:
+            return plain_lines(first, stop, kind, image, sorted_pointers, names), False
     if kind in data_shapes.SHAPES or kind == "text":
         try:
             if kind == "text":
@@ -392,7 +398,7 @@ def extract(image, out):
 def check(image, out):
     """What does not come back the same as the ROM set's program from the folder: [problem]"""
     found = program(image)
-    pieces = M68000.read(out, found["code_names"])
+    pieces = M68000.read(out, found["code_names"], data_shapes.PACKERS)
     wanted, at = [], 0              # the runs between the code's
     for first, stop in found["code"]:
         if first > at:
