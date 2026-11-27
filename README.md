@@ -44,7 +44,9 @@ As of 22-11-2026:
       `assets/sound_data`, the 322 tracks a command a line, the records a field a line); the tiles and sprite cells as
       PNG sheets (`py tools/graphics_assets.py`, then `--check`: 32 sheets in `assets/tiles`, 64 in `assets/sprites`,
       grey and in the ROM's order until the video reference gives their palettes and subjects); the 68000 program's
-      data and the music to come
+      data as text (`py tools/data_assets.py`, then `--check`: its 11781 pieces by name in 15 files by theme in
+      `assets/data`, every byte that is not code, addresses as refs, 10 kinds of records a field a line; each kind's
+      own format, the scripts a command a line and the maps uncompressed to come); the music to come
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 
 ## Building

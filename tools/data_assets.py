@@ -1,0 +1,384 @@
+"""
+Name:        data_assets.py
+Description: Sunset Riders' 68000 program's data as text by name, a file a theme, and back byte for byte
+Version:     0.1.0
+Created:     27-11-2026
+Modified:    27-11-2026
+Author:      Sebastian Toyos
+
+Usage: python tools/data_assets.py [rom folder or .zip] [--out FOLDER] [--check]
+Writes assets/data (tools/core/data_text.py says the format: the 68000's, big endian, 32-bit refs): a FAMILY.txt a
+theme (areas, pictures, poses, animations, players, palettes, objects, spawns, texts, rank, demos, system, tables,
+handlers, fill) and layout.txt (where each piece is). --check gives the pieces back from them and compares them with
+the ROM set's program (064eac02.8e and 064eac03.8g, 064eab04.10e and 064eab05.10g: tools/ssriders_rom.py):
+every byte that is not code.
+
+Every byte of the program that is not code is in a piece: what tools/data_walk.py walks (a span a piece, of its
+kind), the tables the analysis describes (the vectors, the tables of code addresses, symbols.txt's records, the
+tables whose length the code bounds), the data the code points at, and the fill. The analysis takes minutes, so
+what the pieces are cut from is kept in build/cache/data_assets_program.json, and made again when the ROM set,
+symbols.txt or a source the analysis and the walk run on changes.
+"""
+import hashlib
+import json
+import re
+import sys
+from bisect import bisect_left, bisect_right
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+sys.path[:0] = [str(TOOLS / "core"), str(TOOLS)]
+import game_profile  # noqa: E402  (the game's: its root, its ROM set)
+import data_text  # noqa: E402  (the core's: the pieces as text and back)
+
+ROOT = game_profile.ROOT
+OUT = ROOT / "assets" / "data"
+CACHE = ROOT / "build" / "cache" / "data_assets_program.json"
+# what the cache is made from, besides the program's bytes
+SOURCES = sorted((TOOLS / "core" / "m68000").glob("*.py")) + [
+    TOOLS / "core" / "coverage.py", TOOLS / "core" / "disassemble.py", TOOLS / "data_walk.py",
+    TOOLS / "ssriders_rom.py", TOOLS / "game_profile.py", ROOT / "symbols.txt"]
+CACHE_VERSION = 1           # what analyse() gives: one more when it changes
+# the walk's kinds by theme: a file a family
+FAMILY_KINDS = {
+    "areas": ("metatiles", "tile map", "map", "map chunks", "metatile attributes", "chunk list", "unused metatile data",
+              "area record", "area table", "area objects", "area bytes", "area words", "scroll steps", "scroll list"),
+    "pictures": ("tiles", "picture indexes", "picture header", "picture script", "unused picture data", "font",
+                 "font table", "word map", "attribute words"),
+    "poses": ("pose", "pose array", "pose table", "unused pose data", "part records", "part sprites", "sprite list",
+              "sprite list table", "sprite stream", "sprite stream table", "unused sprite data", "object frames",
+              "object link", "base records"),
+    "animations": ("animation stream", "animation", "animation table", "animation pairs", "animation bases",
+                   "sequence"),
+    "players": ("player animation", "player animation table", "player script", "player script table",
+                "player offsets", "player offset table", "player records", "player sounds"),
+    "palettes": ("palettes", "palette list", "palette record", "palette table", "palette steps", "palette step bits",
+                 "palette banks", "colour cycle", "colour cycles", "fade", "unused palette data"),
+    "objects": ("object script", "object list", "object slots", "object type bytes", "child script",
+                "child script table", "step", "step list", "step list table", "unused step", "box", "offset pairs",
+                "unused offset pairs", "direction vectors", "direction offsets", "direction steps", "angle table",
+                "scale table", "scale steps", "scale step table", "unused scale steps"),
+    "spawns": ("spawn list", "spawn script", "spawn script table", "spawn list table", "spawn list shifts",
+               "timed spawn"),
+    "texts": ("text", "text table", "unused text data", "default score", "score table"),
+    "rank": ("rank pairs", "rank words", "rank bytes", "rank steps", "rank step table", "rank bases",
+             "unused rank data", "difficulty words"),
+    "demos": ("demo", "demo inputs", "demo inputs table", "unused demo inputs", "demo table"),
+    "system": ("checksum", "checksum areas", "RAM test bits", "test values", "unused test data", "start values",
+               "RAM addresses", "bit masks", "queued words"),
+}
+# the analysis's tables and the rest, by theme
+TABLE_FAMILIES = {"vectors": "handlers", "records": "handlers", "code table": "handlers", "bounded table": "tables",
+                  "data": "tables", "fill": "fill"}
+# how a kind's bytes are laid out (tools/data_walk.py's comments): words, longs (numbers), pointers (addresses), or
+# records of 'size' bytes, a field a line ((offset, name, type): u8, s8, u16, s16, u32 or ref), after a 'head' of
+# fields and before an 'end' mark of that many bytes; a kind not here is bytes
+LAYOUTS = {
+    "animation bases": {"unit": "pointers"},
+    "animation table": {"unit": "pointers"},
+    "area record": {"unit": "records", "size": 114, "fields": [(0, 'flags', 'u8'), (1, 'width_0', 'u8'), (2, 'length_0', 'u16'), (4, 'length_1', 'u16'), (6, 'width_1', 'u8'), (10, 'scroll_steps_0', 'ref'), (14, 'scroll_steps_1', 'ref'), (18, 'metatiles_0', 'ref'), (22, 'metatiles_1', 'ref'), (26, 'map_0', 'ref'), (30, 'map_1', 'ref'), (34, 'data_end_0', 'u32'), (38, 'data_end_1', 'u32'), (42, 'read_end_0', 'u32'), (46, 'read_end_1', 'u32'), (90, 'objects_0', 'ref'), (94, 'objects_1', 'ref'), (98, 'data_0', 'ref'), (102, 'data_1', 'ref'), (106, 'chunks_0', 'ref'), (110, 'chunks_1', 'ref')]},
+    "area table": {"unit": "pointers"},
+    "attribute words": {"unit": "words"},
+    "box": {"unit": "words"},
+    "checksum": {"unit": "words"},
+    "checksum areas": {"unit": "records", "size": 10, "fields": [(0, 'first_byte', 'u32'), (4, 'blocks', 'u16'), (6, 'checksum_address', 'ref')]},
+    "child script table": {"unit": "pointers"},
+    "demo inputs": {"unit": "records", "size": 2, "fields": [(0, 'input', 'u8'), (1, 'frames', 'u8')]},
+    "demo inputs table": {"unit": "pointers"},
+    "demo table": {"unit": "pointers"},
+    "difficulty words": {"unit": "words"},
+    "direction offsets": {"unit": "words"},
+    "direction steps": {"unit": "words"},
+    "direction vectors": {"unit": "records", "size": 4, "fields": [(0, 'x', 's16'), (2, 'y', 's16')]},
+    "font table": {"unit": "pointers"},
+    "object link": {"unit": "pointers"},
+    "object slots": {"unit": "longs"},
+    "offset pairs": {"unit": "words"},
+    "palette list": {"unit": "pointers"},
+    "palette steps": {"unit": "pointers"},
+    "palette table": {"unit": "pointers"},
+    "palettes": {"unit": "words"},
+    "player animation table": {"unit": "pointers"},
+    "player offset table": {"unit": "pointers"},
+    "player offsets": {"unit": "records", "size": 6, "fields": [(0, 'word_0', 'u16'), (2, 'word_1', 'u16'), (4, 'byte_0', 'u8')]},
+    "player script table": {"unit": "pointers"},
+    "player sounds": {"unit": "words"},
+    "pose table": {"unit": "pointers"},
+    "queued words": {"unit": "words"},
+    "RAM addresses": {"unit": "longs"},
+    "rank step table": {"unit": "pointers"},
+    "rank words": {"unit": "words"},
+    "scale step table": {"unit": "pointers"},
+    "scale steps": {"unit": "words"},
+    "scale table": {"unit": "words"},
+    "score table": {"unit": "pointers"},
+    "sequence": {"unit": "records", "size": 6, "end": 2, "fields": [(0, 'frames', 'u16'), (2, 'handler', 'ref')]},
+    "spawn list": {"unit": "records", "size": 4, "end": 4, "fields": [(0, 'position', 'u16'), (2, 'type', 'u16')]},
+    "spawn list table": {"unit": "pointers"},
+    "spawn script table": {"unit": "pointers"},
+    "sprite list": {"unit": "records", "size": 14, "head": [(0, 'count', 'u16')], "fields": [(0, 'flags', 'u8'), (2, 'word_0', 'u16'), (4, 'word_1', 'u16'), (6, 'word_2', 'u16'), (8, 'word_3', 'u16'), (10, 'word_4', 'u16'), (12, 'word_5', 'u16')]},
+    "sprite list table": {"unit": "pointers"},
+    "step list table": {"unit": "pointers"},
+    "text table": {"unit": "pointers"},
+    "timed spawn": {"unit": "records", "size": 10, "fields": [(0, 'x', 'u16'), (2, 'y', 'u16'), (4, 'byte_0', 'u8'), (5, 'step', 'u8')]},
+    "unused demo inputs": {"unit": "records", "size": 2, "fields": [(0, 'input', 'u8'), (1, 'frames', 'u8')]},
+    "unused offset pairs": {"unit": "words"},
+    "unused palette data": {"unit": "words"},
+}
+M68000 = data_text.Format("big", 4, 6, "the program", "tools/core/data_text.py")
+VECTORS = 0x400
+
+
+def runs(classes, wanted):
+    """The runs [(first, stop)] of the bytes of class 'wanted', in order"""
+    found = []
+    for address in sorted(address for address, kind in classes.items() if kind == wanted):
+        if found and found[-1][1] == address:
+            found[-1][1] = address + 1
+        else:
+            found.append([address, address + 1])
+    return [tuple(run) for run in found]
+
+
+def analyse(image):
+    """What the pieces are cut from, from the analysis and the walk (see program())"""
+    import coverage           # (the core's: the analysis by the profile, and the classes of the bytes)
+    import data_walk          # (the game's: the data the engines read)
+    analysis = coverage.disassemble.Analysis(image, coverage.disassemble.load_symbols(ROOT / "symbols.txt"), set())
+    analysis.run()
+    walk = data_walk.Walk(analysis)
+    walk.run()
+    analysis.described.extend((first, stop) for first, (stop, _) in walk.spans.items())
+    references = coverage.data_references(analysis)
+    classes = coverage.classify(analysis, references)
+    symbols = analysis.symbols
+    tables = [(0, VECTORS, "vectors", "vectors")]
+    for address, symbol in sorted(symbols.items()):
+        if symbol.kind == "data" and symbol.layout is not None:
+            tables.append((address, address + symbol.layout.record * symbol.layout.count, "records", symbol.name))
+    tables += [(table, stop, "code table", None) for table, stop in sorted(analysis.table_ends.items())]
+    tables += [(table, table + stride * (entries - 1) + size, "bounded table", None)
+               for table, (entries, stride, size, _, _, _) in sorted(analysis.bounded_tables.items())]
+    code_names = {}
+    for address in analysis.instructions:
+        symbol = symbols.get(address)
+        if symbol is not None and symbol.kind in ("func", "code"):
+            code_names[address] = symbol.name
+        elif address in analysis.functions:
+            code_names[address] = f"func_{address:06X}"
+        else:
+            code_names[address] = f"loc_{address:06X}"
+    return {
+        "code": runs(classes, coverage.CODE),
+        "spans": sorted((first, stop, kind) for first, (stop, kind) in walk.spans.items()),
+        "tables": tables,
+        "referenced": runs(classes, coverage.DATA),
+        "fill": runs(classes, coverage.FILL),
+        "starts": sorted(references),
+        "pointers": sorted(set(analysis.data_words) | set(analysis.data_fields)),
+        "code_names": sorted(code_names.items()),
+        "data_names": sorted((address, symbol.name) for address, symbol in symbols.items() if symbol.kind == "data"),
+    }
+
+
+def program(image):
+    """What the pieces are cut from: {code, referenced, fill: [(first, stop)] runs of those classes; spans: the walk's
+    [(first, stop, kind)]; tables: the analysis's [(first, stop, kind, name or None)] (vectors, records, code table,
+    bounded table); starts: the places the code or symbols.txt points at; pointers: the places of the 32-bit code
+    and data addresses the tables hold; code_names: {address: name} of every instruction (symbols.txt's, func_XXXXXX
+    for a function, loc_XXXXXX); data_names: {address: name} of symbols.txt's data}; from the cache when it is the
+    same program and sources"""
+    digest = hashlib.sha1(bytes(image) + bytes([CACHE_VERSION]))
+    for source in SOURCES:
+        digest.update(source.read_bytes())
+    key = digest.hexdigest()
+    found = None
+    if CACHE.exists():
+        try:
+            found = json.loads(CACHE.read_text(encoding="ascii"))
+        except (OSError, ValueError):
+            found = None
+    if found is None or found.get("key") != key:
+        print("analysing the program (its code, the walk's data): a few minutes; kept in", CACHE)
+        found = analyse(image)
+        found["key"] = key
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        CACHE.write_text(json.dumps(found), encoding="ascii")
+    found["code_names"] = {address: name for address, name in found["code_names"]}
+    found["data_names"] = {address: name for address, name in found["data_names"]}
+    for key in ("code", "referenced", "fill"):
+        found[key] = [tuple(run) for run in found[key]]
+    found["spans"] = [tuple(span) for span in found["spans"]]
+    found["tables"] = [tuple(table) for table in found["tables"]]
+    return found
+
+
+FAMILY_OF = {kind: family for family, kinds in FAMILY_KINDS.items() for kind in kinds}
+
+
+def slug(kind):
+    """'RAM addresses' -> 'ram_addresses'"""
+    return re.sub(r"[^0-9a-z]+", "_", kind.lower()).strip("_")
+
+
+def pieces(found, size):
+    """[(first, stop, kind, name, family)] of every byte of 0..size that is not code, in order: the walk's spans, then
+    the analysis's tables, the data the code points at and the fill, each cut to the bytes nothing before holds"""
+    taken = bytearray(size)
+    for first, stop in found["code"]:
+        taken[first:stop] = bytes([1]) * (stop - first)
+    out = []
+    names = set()
+
+    def take(first, stop, kind, name, family):
+        if name in names:
+            raise SystemExit(f"{name}: two pieces")
+        names.add(name)
+        taken[first:stop] = bytes([1]) * (stop - first)
+        out.append((first, stop, kind, name, family))
+
+    def free(first, stop, cuts=()):
+        """The runs of first..stop no piece and no code holds, cut at 'cuts' too"""
+        found_runs = []
+        for address in range(first, stop):
+            if taken[address]:
+                continue
+            if found_runs and found_runs[-1][1] == address and address not in cuts:
+                found_runs[-1][1] = address + 1
+            else:
+                found_runs.append([address, address + 1])
+        return found_runs
+
+    data_names = found["data_names"]
+    for first, stop, kind in found["spans"]:
+        take(first, stop, kind, data_names.get(first) or f"{slug(kind)}_{first:06x}", FAMILY_OF[kind])
+    for first, stop, kind, name in found["tables"]:
+        base = name or data_names.get(first) or f"{slug(kind)}_{first:06x}"
+        for run_first, run_stop in free(first, stop):
+            take(run_first, run_stop, kind, base if run_first == first else f"{base}_{run_first:06x}",
+                 TABLE_FAMILIES[kind])
+    cuts = set(found["starts"]) | set(data_names)
+    for first, stop in found["referenced"]:
+        for run_first, run_stop in free(first, stop, cuts):
+            take(run_first, run_stop, "data", data_names.get(run_first) or f"data_{run_first:06x}", "tables")
+    for first, stop in found["fill"]:
+        for run_first, run_stop in free(first, stop):
+            take(run_first, run_stop, "fill", f"fill_{run_first:06x}", "fill")
+    for first, stop in free(0, size):
+        raise SystemExit(f"{first:06X}-{stop - 1:06X}: not code, and no piece holds it")
+    return sorted(out)
+
+
+def piece_lines(first, stop, kind, image, sorted_pointers, names):
+    """A piece's lines, by its kind (and its layout); sorted_pointers: the places a 32-bit address starts"""
+    data = image[first:stop]
+    layout = LAYOUTS.get(kind, {})
+    unit = layout.get("unit")
+    if kind == "fill":
+        return M68000.run_lines(data)
+    if unit == "pointers" or kind in ("vectors", "code table"):
+        if len(data) % 4 == 0:
+            return M68000.long_lines(data, names)
+    if unit == "records":
+        rec_size = layout["size"]
+        fields = layout["fields"]
+        head_fields = layout.get("head", [])
+        end = layout.get("end", 0)
+        head_stop = 0
+        for offset, _, field_kind in head_fields:
+            field_size = M68000.ref_bytes if field_kind == "ref" else data_text.TYPES[field_kind][0]
+            head_stop = max(head_stop, offset + field_size)
+        if head_stop + end <= len(data) and (len(data) - head_stop - end) % rec_size == 0:
+            lines = M68000.record_lines(data[:head_stop], head_fields, names) if head_fields else []
+            count = (len(data) - head_stop - end) // rec_size
+            for index in range(count):
+                lines.append(f"# {index}")
+                lines += M68000.record_lines(
+                    data[head_stop + index * rec_size:head_stop + (index + 1) * rec_size], fields, names)
+            tail = data[head_stop + count * rec_size:]
+            if end:
+                lines += M68000.word_lines(tail) if len(tail) % 2 == 0 else M68000.byte_lines(tail)
+            return lines
+    lines = []
+    at = 0
+    for pointer in sorted_pointers[bisect_left(sorted_pointers, first):bisect_right(sorted_pointers, stop - 4)]:
+        offset = pointer - first
+        if offset < at:
+            continue
+        lines += unit_lines(data[at:offset], at, unit)
+        value = int.from_bytes(data[offset:offset + 4], M68000.order)
+        target = names.name(value)
+        lines.append(f"ref {target}" if target else f"u32 0x{value:08X}")
+        at = offset + 4
+    return lines + unit_lines(data[at:], at, unit)
+
+
+def unit_lines(chunk, offset, unit):
+    """A run of a piece between its addresses, 'offset' bytes into it: words or longs when the kind is and the run
+    lies on them, else bytes"""
+    if unit == "words" and len(chunk) % 2 == 0 and offset % 2 == 0:
+        return M68000.word_lines(chunk)
+    if unit == "longs" and len(chunk) % 4 == 0 and offset % 4 == 0:
+        return M68000.long_lines(chunk)
+    return M68000.byte_lines(chunk)
+
+
+def extract(image, out):
+    """The folder's files; (the pieces, the families)"""
+    found = program(image)
+    all_pieces = pieces(found, len(image))
+    names = data_text.Names(
+        {first: (stop, name) for first, stop, _, name, _ in all_pieces if not name.startswith("fill_")},
+        found["code_names"])
+    sorted_pointers = sorted(set(found["pointers"]))
+    sections = []
+    families = set()
+    for first, stop, kind, name, family in all_pieces:
+        families.add(family)
+        sections.append((family, name, kind, first, stop - first,
+                         piece_lines(first, stop, kind, image, sorted_pointers, names)))
+    M68000.write(out, sections)
+    return len(all_pieces), len(families)
+
+
+def check(image, out):
+    """What does not come back the same as the ROM set's program from the folder: [problem]"""
+    found = program(image)
+    pieces = M68000.read(out, found["code_names"])
+    wanted, at = [], 0              # the runs between the code's
+    for first, stop in found["code"]:
+        if first > at:
+            wanted.append((at, first))
+        at = max(at, stop)
+    if at < len(image):
+        wanted.append((at, len(image)))
+    return M68000.compare(image, pieces, wanted)
+
+
+def main():
+    arguments = sys.argv[1:]
+    checking = "--check" in arguments
+    if checking:
+        arguments.remove("--check")
+    out = OUT
+    if "--out" in arguments:
+        position = arguments.index("--out")
+        out = Path(arguments[position + 1])
+        del arguments[position:position + 2]
+    source = Path(arguments[0]) if arguments else ROOT / "rom"
+    image = game_profile.rom.build_program(game_profile.rom.load_set(source))
+    if checking:
+        problems = check(image, out)
+        for problem in problems:
+            print(problem)
+        if problems:
+            return 1
+        print(f"the program's data ({out}): the same as the ROM set's, byte for byte")
+        return 0
+    pieces, families = extract(image, out)
+    print(f"{out}: {pieces} pieces in {families} files")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
