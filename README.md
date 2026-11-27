@@ -38,6 +38,9 @@ As of 22-11-2026:
       YM2151 (`runtime/src/k053260.c`, `ym2151.c`, from The Simpsons) for `kref --sound-check`. The boot's sound
       check is the Z80's own answer; `kref --sound-wav` writes the stereo mix
 - [ ] The video reference (K053245, K053251)
+- [ ] The assets, each extractor with its `--check` (extract, rebuild, the ROM's bytes again): the K053260's samples
+      as WAV files (`py tools/sound_assets.py`, then `--check`: 92 WAVs and `samples.txt` in `assets/sounds`); the
+      sound program's data, the graphics, the 68000 program's data and the music to come
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 
 ## Building
