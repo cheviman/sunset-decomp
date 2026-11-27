@@ -1,18 +1,20 @@
 """
 Name:        sound_data_assets.py
-Description: Sunset Riders' Z80 sound program's data as text by name, a track a command a line, and back byte for
-             byte
-Version:     0.1.0
+Description: Sunset Riders' Z80 sound program's data as text by name, a track a command a line, the music as
+             MIDI files, and back byte for byte
+Version:     0.2.0
 Created:     26-11-2026
-Modified:    26-11-2026
+Modified:    27-11-2026
 Author:      Sebastian Toyos
 
 Usage: python tools/sound_data_assets.py [rom folder or .zip] [--out FOLDER] [--check]
-Writes assets/sound_data (tools/core/sound_data_text.py says the format): music.txt (the song table, the songs'
-headers and tracks), effects.txt (the effect table, the effects' records, their FM tracks and their PCM sounds),
-instruments.txt (the FM voices, the PCM samples and drums, the shapes, and the tables that point at them),
-tables.txt (the rest) and layout.txt (where each piece is). --check gives the pieces back from them and compares
-them with the ROM set's 064e01.2f: every byte that is not code.
+Writes assets/sound_data (tools/core/sound_data_text.py says the format): effects.txt (the effect table, the
+effects' records, their FM tracks and their PCM sounds), instruments.txt (the FM voices, the PCM samples and drums,
+the shapes, and the tables that point at them), tables.txt (the rest), layout.txt (where each piece is, the music's
+too) and music/: the music (the song table, the songs' headers and tracks, and the bytes of their tracks no song
+plays) as the songs' Standard MIDI Files, a file a song header, and music.txt, the files and their songs
+(tools/sound_music.py). --check gives the pieces back from them, the music from the MIDI files, and compares them
+with the ROM set's 064e01.2f: every byte that is not code.
 
 Every byte of the ROM that is not code is in a piece: what sound_symbols.txt describes and what tools/sound_data_walk.py
 walks (tools/core/sound_coverage.py's description), the fill, and the ROM above the program (F000-FFFF, where the Z80
@@ -35,6 +37,8 @@ import game_profile  # noqa: E402  (the game's: its root, its ROM set)
 import sound_coverage  # noqa: E402  (the core's: the program, sound_symbols.txt, the description)
 import sound_data_text  # noqa: E402  (the core's: the pieces as text and back)
 import sound_data_walk  # noqa: E402  (the songs, the effects and their tracks, named, a command at a time)
+import sound_music  # noqa: E402  (the music as MIDI files, and back)
+from midi import MusicError, Names as PlaceNames  # noqa: E402  (the core's)
 
 ROOT = game_profile.ROOT
 OUT = ROOT / "assets" / "sound_data"
@@ -54,6 +58,8 @@ POINTED = {"fm_voice", "pcm_sample", "pcm_sound", "shape"}  # a u16 table with o
 RECORDS = {"fm_voice record": "fm_voice", "pcm_sample record": "pcm_sample", "pcm_sound record": "pcm_sound",
            "pcm sound": "pcm_sound"}       # a piece's kind -> its struct (sound_symbols.txt's fields)
 WALKED = set(TABLES) | set(TRACKS) | {"song header", "effect record", "pcm sound", "shape"}  # the walk's kinds
+MUSIC = "music"                 # the family the MIDI files give back (MUSIC/ in the folder)
+OCTAVE_STEPS = "octave_steps"   # the table the music's way back needs (tables.txt)
 
 
 def comment(kind, command, length, delta):
@@ -259,15 +265,18 @@ def extract(image, out):
     sections = []
     for name, kind, first, stop in pieces:
         target = described.tables.get(first, (None, None, None, None))[3]
-        sections.append((family_of(kind, name, target), name, kind, first, stop - first,
-                         lines_of(image, kind, first, stop, target, context)))
-    sound_data_text.write(out, sections)
-    return len(pieces), sum(1 for _, kind, _, _ in pieces if kind in TRACKS)
+        family = family_of(kind, name, target)
+        lines = [] if family == MUSIC else lines_of(image, kind, first, stop, target, context)
+        sections.append((family, name, kind, first, stop - first, lines))
+    sound_data_text.write(out, sections, {MUSIC: f"{MUSIC}/, the songs' MIDI files (tools/sound_music.py)"})
+    files = sound_music.write(image, pieces, Path(out) / MUSIC)
+    return len(pieces), sum(1 for _, kind, _, _ in pieces if kind in TRACKS), files
 
 
 def check(image, out):
     """What does not come back the same as the ROM set's sound program from the folder: [problem]"""
-    pieces = sound_data_text.read(out, {})
+    pieces = sound_data_text.read(out, {}, elsewhere={MUSIC})
+    problems = music_pieces(Path(out), pieces)
     code = code_bytes(sound_coverage.analysis.load_program(image, sound_coverage.SYMBOLS))
     wanted, first = [], None
     for address in range(len(image) + 1):
@@ -277,7 +286,34 @@ def check(image, out):
         elif not free and first is not None:
             wanted.append((first, address))
             first = None
-    return sound_data_text.compare(image, pieces, wanted)
+    return problems + sound_data_text.compare(image, pieces, wanted)
+
+
+def music_pieces(out, pieces):
+    """The music's pieces from the MIDI files of 'out'/MUSIC into 'pieces' ({name: (place, bytes)}, the text's),
+    with the table they need from the text's (octave_steps): [problem]"""
+    layout = sound_data_text.layout(out)
+    music = {name: (place, length) for name, (place, length, family) in layout.items() if family == MUSIC}
+    names = PlaceNames({place: (place + length, name) for name, (place, length, _) in layout.items()})
+    if OCTAVE_STEPS not in pieces:
+        return [f"the music: no {OCTAVE_STEPS} in the text's pieces"]
+    try:
+        rebuilt = sound_music.read(out / MUSIC, names, pieces[OCTAVE_STEPS][1])
+    except MusicError as error:
+        return [f"the music ({out / MUSIC}): {error}"]
+    problems = []
+    for name, (place, length) in music.items():
+        missing = [at for at in range(place, place + length) if at not in rebuilt.bytes]
+        if missing:
+            problems.append(f"the music: no MIDI file gives {names.name(missing[0])} ({len(missing)} bytes of {name})")
+            continue
+        pieces[name] = (place, bytes(rebuilt.bytes[at][0] for at in range(place, place + length)))
+    inside = {at for place, length in music.values() for at in range(place, place + length)}
+    outside = sorted(set(rebuilt.bytes) - inside)
+    if outside:
+        problems.append(f"the music: the MIDI files give {len(outside)} bytes outside it, the first at "
+                        f"{outside[0]:04X} ({rebuilt.bytes[outside[0]][1]})")
+    return problems
 
 
 def main():
@@ -300,8 +336,8 @@ def main():
             return 1
         print(f"the sound program's data ({out}): the same as the ROM set's, byte for byte")
         return 0
-    pieces, tracks = extract(image, out)
-    print(f"{out}: {pieces} pieces, {tracks} of them tracks")
+    pieces, tracks, files = extract(image, out)
+    print(f"{out}: {pieces} pieces, {tracks} of them tracks; the music in {files} MIDI files")
     return 0
 
 

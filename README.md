@@ -41,7 +41,10 @@ As of 22-11-2026:
 - [ ] The assets, each extractor with its `--check` (extract, rebuild, the ROM's bytes again): the K053260's samples
       as WAV files (`py tools/sound_assets.py`, then `--check`: 92 WAVs and `samples.txt` in `assets/sounds`); the
       sound program's data as text (`py tools/sound_data_assets.py`, then `--check`: its 967 pieces by name in
-      `assets/sound_data`, the 322 tracks a command a line, the records a field a line); the tiles and sprite cells as
+      `assets/sound_data`, the effects' tracks a command a line, the records a field a line, and the music, the songs'
+      headers and tracks, as 25 Standard MIDI Files in `assets/sound_data/music` (`tools/sound_music.py`: the driver's
+      model plays each song to where it comes back, its notes as Note On/Off at the driver's ticks and its commands as
+      FF 7F events; `--check` plays them back into every byte of the music)); the tiles and sprite cells as
       PNG sheets (`py tools/graphics_assets.py`, then `--check`: 32 sheets in `assets/tiles`, 64 in `assets/sprites`,
       grey and in the ROM's order until the video reference gives their palettes and subjects); the 68000 program's
       data as text (`py tools/data_assets.py`, then `--check`: its 11781 pieces by name in 15 files by theme in
@@ -52,8 +55,7 @@ As of 22-11-2026:
       texts as text and the palettes as rgb colours, the 35 tile maps uncompressed, their cells a row a line (`--check`
       packs them again by the game's packer's rule), the areas' maps and map chunks as rows along the scroll (stored
       in chunks of 8 by 8), the metatiles and the pictures' tiles 16 words a line, the fonts a character a line, the
-      poses' arrays by their slot's size, the chunk lists a row of chunks a line);
-      the music to come
+      poses' arrays by their slot's size, the chunk lists a row of chunks a line)
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 
 ## Building
