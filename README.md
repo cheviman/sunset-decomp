@@ -52,7 +52,7 @@ As of 22-11-2026:
       texts as text and the palettes as rgb colours, the 35 tile maps uncompressed, their cells a row a line (`--check`
       packs them again by the game's packer's rule), the areas' maps and map chunks as rows along the scroll (stored
       in chunks of 8 by 8), the metatiles and the pictures' tiles 16 words a line, the fonts a character a line, the
-      poses' arrays by their slot's size; the pictures' indexes and the chunk lists by rows to come);
+      poses' arrays by their slot's size, the chunk lists a row of chunks a line);
       the music to come
 - [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
 

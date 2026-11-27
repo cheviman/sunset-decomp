@@ -24,7 +24,7 @@ line ("call_frame u8 0x00 0x20 ref stream_handler_013688 u16 0x0040 u8 0x03 0x02
 characters as text "..." (CHARACTERS), the palettes as rgb colours (the K053251's xBGR_555 words, 0xRRGGBB), the
 kinds LAYOUTS gives as words, longs, pointers or records a field a line, the tile maps as their cells a row a line
 (packed again by the game's packer's rule on reading: data_shapes.PACKERS), the areas' maps and map chunks as rows
-along the scroll (put back in their chunks on reading), the metatiles and the pictures' tiles 16 words a line, the
+along the scroll (put back in their chunks on reading), their chunk lists a row of chunks a line, the metatiles and the pictures' tiles 16 words a line, the
 fonts a character a line, the poses' arrays as bytes, words or longs by their slot (piece_forms), and the rest as
 bytes, a ref wherever the
 analysis says an address is. A piece of a kind with a grammar whose bytes do not follow it is written as bytes, and
@@ -315,6 +315,7 @@ def pieces(found, size):
 def piece_forms(image, all_pieces):
     """{first: form} of the pieces whose format needs more than their bytes: an area's map and map chunks (its entries'
     size, 2 when its layer's flag says words (04EF0A), and the entries across: its width in chunks times 8, or 8),
+    a chunk list (its width: a row of chunks a line, 04F3E8),
     a font (a character's bytes: 4 for font 0, 8 for font 1) and a pose array (the most bytes an entry has of the
     slots the poses that name it put it in: POSE_ENTRY)"""
     kinds = {first: kind for first, _, kind, _, _ in all_pieces}
@@ -328,11 +329,13 @@ def piece_forms(image, all_pieces):
         records.append(long(at))
         at += 4
     for record in records:
-        for shift, width, _, _, _, _, _, data, _ in AREA_LAYERS:
+        for shift, width, _, _, _, _, _, data, chunk_list in AREA_LAYERS:
             size = 2 if (image[record] >> shift) & 2 else 1
             kind = kinds.get(long(record + data))
             if kind in ("map", "map chunks"):
                 forms[long(record + data)] = (size, 8 * image[record + width] if kind == "map" else 8)
+            if kinds.get(long(record + chunk_list)) == "chunk list":
+                forms[long(record + chunk_list)] = image[record + width]
     for number in range(FONT_COUNT):
         forms[long(FONTS + 4 * number)] = 4 << number
     for first, stop, kind, _, _ in all_pieces:
@@ -373,6 +376,9 @@ def piece_lines(first, stop, kind, image, sorted_pointers, names, follows=None, 
         except data_shapes.NotThis:
             pass
         return plain_lines(first, stop, kind, image, sorted_pointers, names), False
+    if kind == "chunk list" and form and len(data) % form == 0:
+        return [f"row u8 " + " ".join(f"0x{byte:02X}" for byte in data[at:at + form])
+                for at in range(0, len(data), form)], True
     if kind == "pose array":
         unit = {1: "bytes", 2: "words", 4: "longs"}[form or 1]
         return plain_lines(first, stop, kind, image, sorted_pointers, names, unit), True
