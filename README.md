@@ -92,12 +92,9 @@ As of 29-11-2026:
 - [ ] The data with names, then the decompiler's rounds
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library;
-      the board it runs on, as The Simpsons' `sound_cpu.c` and `sound_board.c`, comes next). It needs two changes
-      in tools/core first: `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address
-      it pushed itself, a channel's record in the RAM (0EFF-0F0B, 0F85-0F8F: "push hl ... ret c"), which the stack
-      pass refuses; and the structurer's liveness of its control variables takes exponential time on the deeply nested
-      loops of the FM channels' routine (1730 instructions at 127D). The C in `src/sound/` was written with both
-      made outside the repository, so `py tools/decompile_sound.py` does not run as it is until tools/core has them
+      the board it runs on, as The Simpsons' `sound_cpu.c` and `sound_board.c`, comes next). `sound_command`
+      returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a channel's record
+      in the RAM (0EFF-0F0B, 0F85-0F8F: "push hl ... ret c"): the C says it as `sound_invalid_jump()` of that address
 
 ## Building
 
