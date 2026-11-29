@@ -1,9 +1,9 @@
 """
 Name:        data_assets.py
 Description: Sunset Riders' 68000 program's data as text by name, a file a theme, and back byte for byte
-Version:     0.3.0
+Version:     0.4.0
 Created:     27-11-2026
-Modified:    27-11-2026
+Modified:    29-11-2026
 Author:      Sebastian Toyos
 
 Usage: python tools/data_assets.py [rom folder or .zip] [--out FOLDER] [--check]
@@ -18,6 +18,10 @@ kind), the tables the analysis describes (the vectors, the tables of code addres
 tables whose length the code bounds), the data the code points at, and the fill. The analysis takes minutes, so
 what the pieces are cut from is kept in build/cache/data_assets_program.json, and made again when the ROM set,
 symbols.txt or a source the analysis and the walk run on changes.
+
+A piece's name is symbols.txt's for its address, or the one the named piece that holds its address gives it
+(derive_names: a table's entry NAME_N, a record's field NAME_FIELD, a stream's command NAME_COMMAND_N, a step list's
+steps NAME_step_N), or else its kind and where it is (KIND_XXXXXX); extracting counts the pieces with a name.
 
 A piece is written in its kind's format: the streams and lists tools/data_shapes.py has a grammar for a command a
 line ("call_frame u8 0x00 0x20 ref stream_handler_013688 u16 0x0040 u8 0x03 0x02"), the texts a segment a line, its
@@ -91,19 +95,24 @@ LAYOUTS = {
     "animation bases": {"unit": "pointers"},
     "animation pairs": {"unit": "words"},
     "animation table": {"unit": "pointers"},
-    "area objects": {"unit": "records", "size": 8, "end": 2, "fields": [(0, 'word_0', 'u16'), (2, 'word_2', 'u16'), (4, 'word_4', 'u16'), (6, 'word_6', 'u16')]},
+    # the scroll position it comes at (05CB9C against $106032 or $106036), two words 05CBDC moves by the scroll, and
+    # its offset into 068996's groups
+    "area objects": {"unit": "records", "size": 8, "end": 2, "fields": [(0, 'position', 'u16'), (2, 'word_2', 'u16'), (4, 'word_4', 'u16'), (6, 'group_offset', 'u16')]},
     "area record": {"unit": "records", "size": 114, "fields": [(0, 'flags', 'u8'), (1, 'width_0', 'u8'), (2, 'length_0', 'u16'), (4, 'length_1', 'u16'), (6, 'width_1', 'u8'), (10, 'scroll_steps_0', 'ref'), (14, 'scroll_steps_1', 'ref'), (18, 'metatiles_0', 'ref'), (22, 'metatiles_1', 'ref'), (26, 'map_0', 'ref'), (30, 'map_1', 'ref'), (34, 'data_end_0', 'u32'), (38, 'data_end_1', 'u32'), (42, 'read_end_0', 'u32'), (46, 'read_end_1', 'u32'), (90, 'objects_0', 'ref'), (94, 'objects_1', 'ref'), (98, 'data_0', 'ref'), (102, 'data_1', 'ref'), (106, 'chunks_0', 'ref'), (110, 'chunks_1', 'ref')]},
     "area table": {"unit": "pointers"},
     "area words": {"unit": "words"},
     "attribute words": {"unit": "words"},
-    "base records": {"variants": [{"unit": "pointers"}, {"unit": "records", "size": 10, "fields": [(0, 'word_0', 'u16'), (2, 'word_2', 'u16'), (4, 'word_4', 'u16'), (6, 'ref_6', 'ref')]}]},
+    "base records": {"variants": [{"unit": "pointers"}, {"unit": "records", "size": 10, "fields": [(0, 'word_0', 'u16'), (2, 'word_2', 'u16'), (4, 'word_4', 'u16'), (6, 'animations', 'ref')]}]},  # +6 to the object's +4C (007DE0)
     "bit masks": {"unit": "words"},
     "box": {"unit": "words"},
     "checksum": {"unit": "words"},
     "checksum areas": {"unit": "records", "size": 10, "fields": [(0, 'first_byte', 'u32'), (4, 'blocks', 'u16'), (6, 'checksum_address', 'ref')]},
     "child script table": {"unit": "pointers"},
-    "default score": {"unit": "records", "size": 8, "fields": [(0, 'byte_0', 'u8'), (1, 'byte_1', 'u8'), (2, 'byte_2', 'u8'), (3, 'byte_3', 'u8'), (4, 'byte_4', 'u8'), (5, 'byte_5', 'u8'), (6, 'byte_6', 'u8'), (7, 'byte_7', 'u8')]},
-    "demo": {"unit": "records", "size": 10, "fields": [(0, 'byte_0', 'u8'), (1, 'byte_1', 'u8'), (2, 'byte_2', 'u8'), (3, 'byte_3', 'u8'), (4, 'byte_4', 'u8'), (5, 'byte_5', 'u8'), (6, 'byte_6', 'u8'), (7, 'byte_7', 'u8'), (8, 'byte_8', 'u8'), (9, 'byte_9', 'u8')]},
+    # an entry of the high scores at $104400 (00AC1C copies them): three initials and the text's end mark (00AC0A-00AC16
+    # write a player's so), and the score (00A4CE "cmp.l ($4,A6), D7")
+    "default score": {"unit": "records", "size": 8, "fields": [(0, 'initial_0', 'u8'), (1, 'initial_1', 'u8'), (2, 'initial_2', 'u8'), (3, 'initials_end', 'u8'), (4, 'score', 'u32')]},
+    # the stage ($104300) and each player's lives ($104200 + 0x40 a player), 00316E-0031DA
+    "demo": {"unit": "records", "size": 10, "fields": [(0, 'stage', 'u8'), (1, 'byte_1', 'u8'), (2, 'player_1_lives', 'u8'), (3, 'player_2_lives', 'u8'), (4, 'player_3_lives', 'u8'), (5, 'player_4_lives', 'u8'), (6, 'byte_6', 'u8'), (7, 'byte_7', 'u8'), (8, 'byte_8', 'u8'), (9, 'byte_9', 'u8')]},
     "demo inputs": {"unit": "records", "size": 2, "fields": [(0, 'input', 'u8'), (1, 'frames', 'u8')]},
     "demo inputs table": {"unit": "pointers"},
     "demo table": {"unit": "pointers"},
@@ -114,7 +123,8 @@ LAYOUTS = {
     "font table": {"unit": "pointers"},
     "object frames": {"unit": "records", "size": 8, "fields": [(0, 'byte_0', 'u8'), (1, 'byte_1', 'u8'), (2, 'word_2', 'u16'), (4, 'word_4', 'u16'), (6, 'byte_6', 's8'), (7, 'byte_7', 's8')]},
     "object link": {"unit": "pointers"},
-    "object list": {"unit": "records", "size": 8, "head": [(0, 'head_word_0', 'u16')], "fields": [(0, 'word_0', 'u16'), (2, 'word_2', 'u16'), (4, 'ref_4', 'ref')]},
+    # the objects less one (05BF08's dbra), then each object's two words to its +50 and +54 and its script (05BF18)
+    "object list": {"unit": "records", "size": 8, "head": [(0, 'count_less_one', 'u16')], "fields": [(0, 'word_0', 'u16'), (2, 'word_2', 'u16'), (4, 'script', 'ref')]},
     "object slots": {"unit": "longs"},
     "offset pairs": {"unit": "words"},
     "palette list": {"unit": "pointers"},
@@ -122,14 +132,19 @@ LAYOUTS = {
     "palette steps": {"unit": "pointers"},
     "palette table": {"unit": "pointers"},
     "palettes": {"unit": "words"},
-    "part records": {"unit": "records", "size": 8, "fields": [(0, 'word_0', 'u16'), (2, 'word_2', 'u16'), (4, 'word_4', 'u16'), (6, 'word_6', 'u16')]},
+    # 013CE6 ORs the first word into the part's flags at +2
+    "part records": {"unit": "records", "size": 8, "fields": [(0, 'flags', 'u16'), (2, 'word_2', 'u16'), (4, 'word_4', 'u16'), (6, 'word_6', 'u16')]},
     "part sprites": {"unit": "records", "size": 6, "head": [(0, 'head_byte_0', 'u8')], "fields": [(0, 'byte_0', 'u8'), (1, 'byte_1', 's8'), (2, 'byte_2', 's8'), (3, 'byte_3', 'u8'), (4, 'byte_4', 'u8'), (5, 'byte_5', 'u8')]},
-    "picture header": {"variants": [{"unit": "records", "size": 14, "fields": [(0, 'long_0', 'u32'), (4, 'long_4', 'u32'), (8, 'ref_8', 'ref'), (12, 'byte_12', 'u8'), (13, 'byte_13', 'u8')]}, {"unit": "records", "size": 20, "fields": [(0, 'long_0', 'u32'), (4, 'long_4', 'u32'), (8, 'ref_8', 'ref'), (12, 'byte_12', 'u8'), (13, 'byte_13', 'u8'), (14, 'word_14', 's16'), (16, 'ref_16', 'ref')]}]},
-    "player animation": {"unit": "records", "size": 6, "head": [(0, 'head_word_0', 'u16')], "fields": [(0, 'byte_0', 'u8'), (1, 'byte_1', 'u8'), (2, 'word_2', 'u16'), (4, 'byte_4', 's8'), (5, 'byte_5', 's8')]},
+    # where the tiles go (05A654 -> A4), the tiles (05A658 -> A5, 32 bytes each by an index byte), the columns (the
+    # inner count, 05A65E) and the rows (05A660), the stride between rows (05A662) and the index bytes (05A664)
+    "picture header": {"variants": [{"unit": "records", "size": 14, "fields": [(0, 'destination', 'u32'), (4, 'long_4', 'u32'), (8, 'tiles', 'ref'), (12, 'columns', 'u8'), (13, 'rows', 'u8')]}, {"unit": "records", "size": 20, "fields": [(0, 'destination', 'u32'), (4, 'long_4', 'u32'), (8, 'tiles', 'ref'), (12, 'columns', 'u8'), (13, 'rows', 'u8'), (14, 'stride', 's16'), (16, 'indexes', 'ref')]}]},
+    "player animation": {"unit": "records", "size": 6, "head": [(0, 'head_word_0', 'u16')], "fields": [(0, 'byte_0', 'u8'), (1, 'byte_1', 'u8'), (2, 'word_2', 'u16'), (4, 'offset_x', 's8'), (5, 'offset_y', 's8')]},  # 055632, 055644: negated by the flips (+B bits 4, 5)
     "player animation table": {"unit": "pointers"},
     "player offset table": {"unit": "pointers"},
     "player offsets": {"unit": "records", "size": 6, "fields": [(0, 'word_0', 'u16'), (2, 'word_1', 'u16'), (4, 'byte_0', 'u8')]},
-    "player records": {"variants": [{"unit": "pointers"}, {"unit": "records", "size": 30, "fields": [(0, 'long_0', 'u32'), (4, 'word_4', 'u16'), (6, 'word_6', 'u16'), (8, 'byte_8', 'u8'), (9, 'byte_9', 'u8'), (10, 'long_10', 'u32'), (14, 'long_14', 'u32'), (18, 'long_18', 'u32'), (22, 'ref_22', 'ref'), (26, 'ref_26', 'ref')]}]},
+    # the player's block at $104200 + 0x40 a player (04F5DC), the type byte to the object's +20 (04F5E6), the
+    # animations to its +4C and the scripts to its +A4 (04F87C, 04F880)
+    "player records": {"variants": [{"unit": "pointers"}, {"unit": "records", "size": 30, "fields": [(0, 'player_ram', 'u32'), (4, 'word_4', 'u16'), (6, 'word_6', 'u16'), (8, 'object_type', 'u8'), (9, 'byte_9', 'u8'), (10, 'long_10', 'u32'), (14, 'long_14', 'u32'), (18, 'long_18', 'u32'), (22, 'animations', 'ref'), (26, 'scripts', 'ref')]}]},
     "player script table": {"unit": "pointers"},
     "player sounds": {"unit": "words"},
     "pose table": {"unit": "pointers"},
@@ -483,31 +498,147 @@ def unit_lines(chunk, offset, unit):
     return M68000.byte_lines(chunk)
 
 
+def by_place(name):
+    """Whether a piece's name only says where it is (KIND_XXXXXX, or a table's NAME_XXXXXX past its start)"""
+    return re.search(r"_[0-9a-f]{6}$", name) is not None
+
+
+def held(lines, kind=None):
+    """[(role, target)] of the pieces a piece's lines name at their start ('ref NAME', not NAME+0xN), in order; the
+    role is the line's label (a record's field, a command), after the record's number when the piece has more than
+    one and with its count among the piece's refs when the label comes back, or the 4-byte entry the ref is at; a
+    step list's steps are its base's NAME+0xN, role step_N; an animation table's entries are its pose table, poses,
+    then its animations from 0"""
+    records = sum(1 for line in lines if re.fullmatch(r"# \d+", line))
+    found, at, record, base = [], 0, None, None
+    for line in lines:
+        tokens = line.split()
+        if tokens[:2] == ["base", "ref"] and len(tokens) == 3:
+            base = tokens[2]
+        if tokens[:2] == ["offsets", "u16"] and base and "+" not in base:
+            # a step list: the steps are at its base plus each offset, up to FFFF (013016)
+            for value in tokens[2:]:
+                if value != "0xFFFF":
+                    found.append(["step", None, None, f"{base}+{value}"])
+            continue
+        if line.startswith("#"):
+            number = re.fullmatch(r"# (\d+)", line)
+            if number:
+                record = number.group(1)
+            continue
+        label = tokens.pop(0) if tokens and tokens[0] not in data_shapes.SIZES else None
+        type_name = None
+        for token in tokens:
+            if token in data_shapes.SIZES:
+                type_name = token
+                continue
+            if type_name is None:           # not typed values (a text, colours, a row): no more places
+                at = None
+                break
+            if type_name == "ref" and "+" not in token:
+                found.append([label, record if records > 1 else None, at, token])
+            if at is not None:
+                at += data_shapes.SIZES[type_name]
+    labels = {}
+    for ref in found:
+        labels[ref[0]] = labels.get(ref[0], 0) + 1
+    counts, out = {}, []
+    for ordinal, (label, record, at, target) in enumerate(found):
+        if label is None and kind == "animation table" and at is not None and at % 4 == 0:
+            # the pose table, then the animations from 0 (the object's +4C points past the pose table: 013038)
+            role = "poses" if at == 0 else str(at // 4 - 1)
+        elif label is None:
+            role = str(at // 4) if at is not None and at % 4 == 0 else str(ordinal)
+        elif labels[label] > 1 and record is None:
+            role = f"{label}_{counts.get(label, 0)}"
+            counts[label] = counts.get(label, 0) + 1
+        else:
+            role = label
+        out.append((role if record is None else f"{record}_{role}", target))
+    return out
+
+
+def derive_names(all_pieces, lines_of, taken, fixed):
+    """The pieces' names, the ones that only say where a piece is given by the named piece that holds its address:
+    an entry of a table, 'player_records_2', a record's field, 'area_records_3_map_0', a stream's command,
+    'billy_animations_4_stream_1'. A generation at a time (a piece takes its name from the pieces named before), the
+    first holder in the program's order; 'taken' are the names in use besides the pieces' (the functions'), 'fixed'
+    the pieces symbols.txt names, which keep theirs"""
+    names = {first: name for first, _, _, name, _ in all_pieces}
+    first_of = {name: first for first, name in names.items()}
+
+    def place(target):
+        """The address 'NAME' or 'NAME+0xN' names, when a piece starts there"""
+        base, _, offset = target.partition("+")
+        if base not in first_of:
+            return None
+        address = first_of[base] + (int(offset, 16) if offset else 0)
+        return address if address in names else None
+
+    kinds = {first: kind for first, _, kind, _, _ in all_pieces}
+    holds = {first: [(role, place(target)) for role, target in held(lines_of[first], kinds[first])]
+             for first in names}
+    used = set(taken) | set(names.values())
+    changed = True
+    while changed:
+        changed = False
+        known = dict(names)
+        for first, name in sorted(known.items()):
+            if by_place(name):
+                continue
+            for role, child in holds[first]:
+                if (child is None or child == first or child in fixed or not by_place(names[child])
+                        or names[child] != known[child]):
+                    continue
+                candidate, count = f"{name}_{role}", 1
+                while candidate in used:
+                    count += 1
+                    candidate = f"{name}_{role}_{count}"
+                used.add(candidate)
+                names[child] = candidate
+                changed = True
+    return names
+
+
 def extract(image, out):
     """The folder's files; (the pieces, the families, {kind: [pieces, bytes]} of the pieces of a kind with a format
-    written as bytes)"""
+    written as bytes, (pieces by name, by place))"""
     found = program(image)
     all_pieces = pieces(found, len(image))
-    names = data_text.Names(
-        {first: (stop, name) for first, stop, _, name, _ in all_pieces if not name.startswith("fill_")},
-        found["code_names"])
     sorted_pointers = sorted(set(found["pointers"]))
     forms = piece_forms(image, all_pieces)
     ends = {stop: (kind, stop - first) for first, stop, kind, _, _ in all_pieces}
+
+    def every_lines(all_pieces):
+        names = data_text.Names(
+            {first: (stop, name) for first, stop, _, name, _ in all_pieces if not name.startswith("fill_")},
+            found["code_names"])
+        return {first: piece_lines(first, stop, kind, image, sorted_pointers, names, ends.get(first),
+                                   found["texts"].get(first, ()), forms.get(first))
+                for first, stop, kind, name, _ in all_pieces}
+
+    lines_of = every_lines(all_pieces)
+    names = derive_names(all_pieces, {first: lines for first, (lines, _) in lines_of.items()},
+                         found["code_names"].values(),
+                         set(found["data_names"]) | {first for first, _, _, name in found["tables"] if name})
+    all_pieces = [(first, stop, kind, names[first], family) for first, stop, kind, _, family in all_pieces]
+    lines_of = every_lines(all_pieces)
     sections = []
     families = set()
     plain = {}
+    named = [0, 0]
     for first, stop, kind, name, family in all_pieces:
         families.add(family)
-        lines, formatted = piece_lines(first, stop, kind, image, sorted_pointers, names, ends.get(first),
-                                       found["texts"].get(first, ()), forms.get(first))
+        lines, formatted = lines_of[first]
         if not formatted:
             counts = plain.setdefault(kind, [0, 0])
             counts[0] += 1
             counts[1] += stop - first
+        if family != "fill":
+            named[by_place(name)] += 1
         sections.append((family, name, kind, first, stop - first, lines))
     M68000.write(out, sections)
-    return len(all_pieces), len(families), plain
+    return len(all_pieces), len(families), plain, named
 
 
 def check(image, out):
@@ -544,8 +675,9 @@ def main():
             return 1
         print(f"the program's data ({out}): the same as the ROM set's, byte for byte")
         return 0
-    pieces, families, plain = extract(image, out)
-    print(f"{out}: {pieces} pieces in {families} files")
+    pieces, families, plain, (named, by_place_only) = extract(image, out)
+    print(f"{out}: {pieces} pieces in {families} files; of the {named + by_place_only} that are not fill, {named} "
+          f"with a name, {by_place_only} by their place")
     for kind, (count, size) in sorted(plain.items()):
         print(f"  {count} {kind} pieces ({size} bytes) do not follow their format: written as bytes")
     return 0

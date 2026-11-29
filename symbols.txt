@@ -921,3 +921,251 @@
 05D22C  func  unreached_05d22c
 # code no path reaches (no call, jump or table names 05D2A0), after 05D29E "bra $5d2a2"
 05D2A0  func  unreached_05d2a0
+
+# ======== the data's names ========
+# The pieces of the program's data by what they are in the game. tools/data_assets.py gives the pieces these hold
+# their names from these: a table's entries NAME_0, NAME_1..., a record's refs NAME_FIELD, a stream's commands
+# NAME_COMMAND_N (assets/data/layout.txt); the rest keep KIND_XXXXXX, where they are.
+
+# the players' records, a long a player (04F5C0: the player's number times four, 04F5D2 "lea $6797e.l, A1",
+# 04F5D8 "movea.l (A1,D0.w), A1"); each record's first long is the player's block at 104200 + 0x40 a player, and its
+# +9, the weapon, is 1 for the first two and 2 for the last two: Steve's and Billy's revolvers, Bob's and Cormano's
+# shotguns (MAME's ssridr4p: Steve on the first coin slot, then Billy, Bob and Cormano)
+06797E  data  player_records
+06798E  data  steve
+0679AC  data  billy
+0679CA  data  bob
+0679E8  data  cormano
+
+# the animation tables the object types' code puts at an object's +4C ("move.l #TABLE+4, ($4c,A0)"), by the type
+# whose handler (014DD0 and 014F9C by the byte at +20) holds the instruction: a table one type loads is that type's
+# (type_N, type_minus_N for the types below 0), one a few load theirs, and the ones many types load common, by the
+# first; a load counts for a type when its handler runs in every scenario the load runs in. The bosses' by their
+# names: the handler that loads it is the one that ends the stage (sets 104308 and 104317: 020F1A, 0278D2, 021A44,
+# 028764, 02227E, 029250, 023042, 029A6C) and it runs only in its stage's scenario (stage 8's in none: its fight is
+# skipped by pokes), and the Smith Bros' type (-43) loads a table types of stage 3 load too: common
+02B3C4  data  type_6_animations  # only type 6's code loads it
+02DDDA  data  type_10_animations  # only type 10's code loads it
+02F564  data  type_11_animations  # only type 11's code loads it
+02F98A  data  simon_greedwell_animations  # the boss's own type [7] loads it (020E92)
+0302DA  data  type_8_animations  # only type 8's code loads it
+0303B2  data  type_13_animations  # only type 13's code loads it
+0304E2  data  type_12_animations  # only type 12's code loads it
+03056C  data  type_67_animations  # only type 67's code loads it
+0305F6  data  type_minus_71_animations  # only type -71's code loads it
+0309C8  data  types_11_40_minus_97_animations  # types [11, 40, -97] load it
+030CCA  data  types_19_minus_74_animations  # types [19, -74] load it
+030FCC  data  type_20_animations  # only type 20's code loads it
+0312CE  data  type_16_animations  # only type 16's code loads it
+0321F6  data  dark_horse_animations  # the boss's own type [29] loads it (021966)
+033ED4  data  type_62_animations  # only type 62's code loads it
+033F0E  data  el_greco_animations  # the boss's own type [44, 45, 46, 47] loads it (0221DE, 022D56, 022DF8, 022E9C)
+035280  data  type_48_animations  # only type 48's code loads it
+036944  data  paco_loco_animations  # the boss's own type [58] loads it (022FC4)
+037412  data  common_animations_type_minus_98  # types [-98, -99, -107] load it, and code shared by types at 0237E0, 023978, 023C1A
+038010  data  type_minus_44_animations  # only type -44's code loads it
+038206  data  common_animations_type_minus_8  # types [-8, -27, -33, -70] load it, and code shared by types at 023ED4, 023F12, 024056, 024104, 02442A
+038F60  data  common_animations_type_minus_3  # types [-3, -16, -28, -30, -46, -47, -48, -62, -67, -72, -73, -74, -76, -80, -81, -82, -83, -86, -87, -88, -89, -90, -93, -113, -114] load it, and code shared by types at 024A88, 02527E, 025680, 025CC8, 025F98, 026158, 0263D6
+03AB86  data  common_animations_type_minus_26  # types [-26, -45, -49, -94] load it, and code shared by types at 025AC8, 025EAE
+03BD48  data  hawkeye_hank_hatfield_animations  # the boss's own type [-17, -22] loads it (02786E, 028640)
+03D4A6  data  common_animations_type_minus_18  # types [-18, -43, -44, -71] load it, and code shared by types at none
+03DCAC  data  types_minus_58_minus_63_animations  # types [-58, -63] load it
+03E9D2  data  chief_scalpem_animations  # the boss's own type [-65, -66] loads it (0269DE, 0291DA, 029968)
+03F806  data  sir_richard_rose_animations  # the boss's own type [-75, -77, -109] loads it (0299EC, 02B198, 02B34A)
+042BFE  data  type_2_animations  # only type 2's code loads it
+042D62  data  type_9_animations  # only type 9's code loads it
+042E38  data  type_31_animations  # only type 31's code loads it
+042EB2  data  type_35_animations  # only type 35's code loads it
+042F26  data  type_38_animations  # only type 38's code loads it
+042F96  data  type_43_animations  # only type 43's code loads it
+043028  data  type_1_animations  # only type 1's code loads it
+04304A  data  type_66_animations  # only type 66's code loads it
+04306C  data  type_17_animations  # only type 17's code loads it
+043428  data  type_18_animations  # only type 18's code loads it
+04347A  data  type_21_animations  # only type 21's code loads it
+0434E0  data  types_22_23_animations  # types [22, 23] load it
+04353A  data  type_24_animations  # only type 24's code loads it
+043594  data  type_25_animations  # only type 25's code loads it
+0435A4  data  type_26_animations  # only type 26's code loads it
+04365C  data  type_27_animations  # only type 27's code loads it
+043684  data  type_28_animations  # only type 28's code loads it
+0436C4  data  type_30_animations  # only type 30's code loads it
+043FA8  data  type_39_animations  # only type 39's code loads it
+0440D2  data  type_40_animations  # only type 40's code loads it
+044126  data  type_41_animations  # only type 41's code loads it
+0441CE  data  type_50_animations  # only type 50's code loads it
+04423A  data  type_51_animations  # only type 51's code loads it
+044344  data  type_54_animations  # only type 54's code loads it
+044390  data  type_55_animations  # only type 55's code loads it
+04446C  data  types_56_57_animations  # types [56, 57] load it
+0445CA  data  type_59_animations  # only type 59's code loads it
+04480E  data  type_63_animations  # only type 63's code loads it
+04483A  data  type_61_animations  # only type 61's code loads it
+0454E6  data  type_60_animations  # only type 60's code loads it
+
+# the texts, by what they say and the scenarios whose play draws them
+00175C  data  checking_eeprom_text          # "CHECKING EEPROM", eeprom_reset
+001770  data  eeprom_initialized_text       # "EEPROM INITIALIZE COMPLETE", eeprom_reset
+001790  data  test_switch_on_text           # "TEST SWITCH IS STILL ON / PLEASE RELEASE IT OR REPAIR"
+0017D0  data  eeprom_bad_text               # "EEPROM BIT CHECK BAD"
+001CD4  data  rom_ram_check_text            # "ROM RAM CHECK", the boot
+001CE6  data  rom_ram_check_ok_text         # "ROM RAM CHECK", then each ROM's "OK"
+001DCC  data  rom_ram_check_bad_texts       # a "BAD" a ROM or RAM
+# the tally after a boss (00535A-0054A0, every stage's scenario): each player's line, name and the boss's reward
+0054F4  data  tally_player_texts            # "1UP" to "4UP"
+00553C  data  tally_name_texts              # "STEVE", "BILLY", "BOB", "CORMANO"
+00558C  data  tally_reward_texts            # "REWARD: $10,000" ..., a stage each
+00565E  data  tally_ratio_text              # "BOSS DAMAGING RATIO"
+005678  data  tally_ratio_1up_text
+005682  data  tally_ratio_2up_text
+00568C  data  tally_ratio_3up_text
+005696  data  tally_ratio_4up_text
+# the bonus stage's tally (006BA8-006F46, only the scenarios of stages 2 and 5 run it): "TOTAL:50", each
+# player's hits, PERFECT and the reward
+006BFC  data  bonus_total_text
+006C0C  data  bonus_1up_text
+006C16  data  bonus_2up_text
+006C20  data  bonus_3up_text
+006C2A  data  bonus_4up_text
+006DDC  data  bonus_hits_1up_text
+006DEA  data  bonus_hits_2up_text
+006DF8  data  bonus_hits_3up_text
+006E06  data  bonus_hits_4up_text
+006E14  data  bonus_perfect_1up_text
+006E22  data  bonus_perfect_2up_text
+006E30  data  bonus_perfect_3up_text
+006E3E  data  bonus_perfect_4up_text
+006F9E  data  bonus_reward_text
+00999A  data  game_texts                    # "PLAYER ONE", "TO BE CONTINUED", "GAME OVER", "PRESS START" ...
+009C0A  data  rom_test_texts                # the test mode's MASK ROM CHECK, test_rom
+009D74  data  stage_texts                   # "THE END", "GAME OVER", "STAGE", "STAGE CLEARED", "BONUS 10000PTS" ...
+00A726  data  enter_initials_text           # "ENTER YOUR INITIALS"
+00A740  data  initials_1up_text
+00A74A  data  initials_2up_text
+00A754  data  initials_3up_text
+00A75E  data  initials_4up_text
+00A778  data  ranking_texts                 # "1ST", "2ND" ...
+00AF0A  data  high_score_texts              # "TOP 10 BOUNTY HUNTERS", "1ST" ...
+02691E  data  rose_secret_text              # "I WILL TELL YOU A SECRET ... FOR RICHARD ROSE", stage4
+071072  data  steve_name_text
+07107E  data  billy_name_text
+07108A  data  bob_name_text
+071094  data  cormano_name_text
+
+# the starting scores' table (00AC54, the walk's score table: 8-byte records)
+00AC54  data  default_scores
+
+# the areas' records, a long an area (the walk's area table)
+06917A  data  area_records
+
+# the demos of the attract mode (00316E: by $104195, the stage at +0 into $104300, the players' bytes; 0031E8: four
+# input streams a demo, one a player)
+00324A  data  demos
+003266  data  demo_inputs
+
+# the spawns: the scripts by type, the lists the scroll brings in by area (01277C) and their positions' shifts
+015DEC  data  spawn_scripts
+016D9C  data  spawn_lists
+016DDC  data  spawn_list_shifts
+
+# the boot's checks (0018xx-0019xx): the ROMs' areas and their sums, the bits the RAM test writes
+001C8C  data  checksum_areas
+001CC4  data  ram_test_bits
+
+# the engine's tables of the objects (tools/data_walk.py says what reads each)
+013460  data  direction_steps               # the add and the shift for each pose count (0131C2)
+0134C0  data  scale_table                   # a word for each scale byte (0132D0)
+013FB4  data  object_slots                  # the RAM slots for each kind of object
+0147FA  data  angle_table                   # the angle for each vector's sides
+014942  data  direction_vectors             # the x and y for each direction
+01B796  data  step_lists                    # the step lists' table (read from 01B826, entries below it too)
+011D8C  data  rank_bases
+011D94  data  rank_steps
+054ACA  data  player_sounds
+
+# the part records the object types' code points 013CDC at (020A36 "lea $20a80.l, A6", 020A3C "jsr $13cdc.l"), by
+# the type whose handler holds the lea (the rule of the animation tables above; type -43, whose handler ends stage 4
+# at 028764, is the Smith Bros), and the four words after a boss's, one for each difficulty (DIFFICULTY_WORDS)
+020A80  data  type_10_parts  # 020A36
+020EBA  data  simon_greedwell_parts  # 020E9A
+020ED2  data  simon_greedwell_parts_difficulty  # the four words after them, a difficulty each
+021584  data  type_8_parts  # 021566
+02158C  data  type_8_parts_difficulty  # the four words after them, a difficulty each
+02168E  data  type_13_parts  # 02166A
+021868  data  type_16_parts  # 021856
+02198E  data  dark_horse_parts  # 02196E
+0219E6  data  dark_horse_parts_difficulty  # the four words after them, a difficulty each
+022196  data  type_62_parts  # 022178
+022206  data  el_greco_parts  # 0221E6
+02225E  data  el_greco_parts_difficulty  # the four words after them, a difficulty each
+022D8E  data  type_45_parts  # 022D6A
+022E24  data  type_46_parts  # 022E06
+022ECE  data  type_47_parts  # 022EAA
+022FEC  data  paco_loco_parts  # 022FCC
+02302C  data  paco_loco_parts_difficulty  # the four words after them, a difficulty each
+0241B0  data  type_minus_33_parts  # 02419E
+0244A0  data  type_minus_27_parts  # 024476
+024554  data  type_minus_8_parts  # 024542
+0245D8  data  type_minus_70_parts  # 0245C6
+024868  data  type_minus_71_parts  # 02483C
+0249B4  data  type_minus_3_parts  # 0249A2
+024BC2  data  type_minus_62_parts  # 024BB0
+024C22  data  type_minus_46_parts  # 024BEE
+024C86  data  type_minus_67_parts  # 024C6E
+024CD8  data  type_minus_73_parts  # 024CC6
+024DC0  data  type_minus_80_parts  # 024DA8
+024FCE  data  type_minus_81_parts  # 024FBC
+025144  data  type_minus_82_parts  # 025132
+0254B0  data  type_minus_86_parts  # 025486
+025528  data  type_minus_87_parts  # 0254FE
+025588  data  type_minus_88_parts  # 02555E
+0255E8  data  type_minus_89_parts  # 0255BE
+025648  data  type_minus_90_parts  # 02561E
+0258E2  data  type_minus_97_parts  # 02588C
+025A0E  data  type_minus_26_parts  # 0259F6
+025A26  data  type_minus_26_parts_2  # 0259B6
+025B38  data  type_minus_94_parts  # 025AF2
+025E92  data  type_minus_49_parts  # 025E6C
+0260D4  data  type_minus_93_parts  # 02608A
+026378  data  type_minus_30_parts  # 02634E
+026820  data  type_minus_48_parts  # 0267D2
+026A3A  data  type_minus_66_parts  # 0269EC
+026B9C  data  type_minus_72_parts  # 026B64
+026CB6  data  type_minus_74_parts  # 026C84
+026D90  data  type_minus_76_parts  # 026D64
+026E46  data  type_minus_83_parts  # 026E0E
+026FDA  data  type_minus_98_parts  # 026EB8
+0278A0  data  hawkeye_hank_hatfield_parts  # 027876
+0278C0  data  hawkeye_hank_hatfield_parts_difficulty  # the four words after them, a difficulty each
+028666  data  type_minus_22_parts  # 028648
+02872E  data  smith_bros_parts  # 02870C
+02874E  data  smith_bros_parts_difficulty  # the four words after them, a difficulty each
+028DD4  data  type_minus_45_parts  # 028DAE
+028F2C  data  type_minus_18_parts  # 028F08
+029214  data  chief_scalpem_parts  # 0291F0
+029244  data  chief_scalpem_parts_difficulty  # the four words after them, a difficulty each
+029A18  data  sir_richard_rose_parts  # 0299FC
+029A58  data  sir_richard_rose_parts_difficulty  # the four words after them, a difficulty each
+02B1D0  data  type_minus_77_parts  # 02B1C2
+02B376  data  type_minus_109_parts  # 02B352
+041024  data  type_2_parts  # 041012
+04111C  data  type_9_parts  # 041102
+0411A4  data  type_31_parts  # 04118C
+041244  data  type_35_parts  # 041226
+0412BE  data  type_38_parts  # 041272
+04144E  data  type_43_parts  # 041410
+04165A  data  type_17_parts  # 041648
+041A38  data  type_18_parts  # 041A14
+041A9E  data  type_21_parts  # 041A7A
+041C48  data  type_22_parts  # 041C1E
+041CAE  data  type_23_parts  # 041C8A
+041D4C  data  type_24_parts  # 041CEC
+041DB4  data  type_25_parts  # 041D82
+041E6A  data  type_26_parts  # 041E36
+041EE8  data  type_30_parts  # 041EA6
+04207A  data  type_39_parts  # 04201E
+042180  data  type_40_parts  # 042154
+04227A  data  type_41_parts  # 04224A
+0422F2  data  type_50_parts  # 0422D4
+04237C  data  type_51_parts  # 04236A
+0429AC  data  type_60_parts  # 04299A
