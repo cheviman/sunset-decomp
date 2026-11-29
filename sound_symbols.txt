@@ -2,6 +2,29 @@
 #
 # Addresses and names only: no game data lives in this file. Format: ADDRESS KIND NAME [...] (see
 # tools/core/z80/analysis.py and tools/core/sound_coverage.py). Addresses are the Z80's, 0000-EFFF.
+#   func     a function entry (one nothing calls is decompiled too: code the entry points never reach)
+#   loop     the main loop's top, a function entry: where the program waits for the board
+#   comment FUNCTION TEXT: what the C says above the function
+
+# ======== the entry points and the main loop ========
+0000  func  sound_reset
+comment sound_reset The reset: answers 0 on both ports to the 68000, keeps the board's first command, keeps the self test's failures in A' (83: bits 0 and 1 set), adds up the program's 60 KB (a sum of EA4E clears bit 1) and tests the RAM with four patterns (all read back clears bit 0); bits 0, 1 and 7 of it go to the 68000's port FA02, then sound_main.
+0038  func  sound_interrupt
+comment sound_interrupt The 68000's command (IRQ, taken only in the main loop's two windows with interrupts on): points the YM2151's registers in HL' and DE', keeps the command (FA00) in command and handles it (sound_command).
+0066  func  sound_nmi
+comment sound_nmi The K053260's NMI, armed by a write to FC00: the voices' keys (F687) to the chip's register FA28.
+026D  func  sound_main
+comment sound_main Sets the stack, clears the RAM, sets the YM2151's timers up, stops every channel (stop_everything), clears the K053260's voices and starts it; then the main loop.
+07C1  loop  sound_main_loop
+comment sound_main_loop A pass of the main loop: an NMI armed if a write to FC00 is due, two windows with interrupts on for the 68000's command, waits for the YM2151's timer B and starts it again; the counter at F694 (every 32 or 16 passes F696 and F697 one more, and 045E from 2F on), the tempo divider (F681, which sets F699 on its last pass) and the counter at F68D (up to 3A); runs the 8 YM2151 records (F000, F080 ... F380), the 4 K053260 ones (F400 ... F580) and the PCM sound record at F600; and moves the random bytes' pointer.
+02B5  func  stop_everything
+0B5E  func  sound_command
+
+# ======== the channel records ========
+# 13 records of 80h bytes from F000 (sound_main_loop 0860-0920): F000, F080 ... F380 the YM2151's channels 0-7 (127D),
+# F400 ... F580 the K053260's voices 0-3 (40BB, IY at the voice's registers FA08-FA20), F600 the PCM sound record (4D1E)
+struct  channel 80
+array   channel F000 13
 
 # ======== tables of code ========
 111B  jumps  command_kinds  16       # 0E42 jp (hl): the low nibble of the record's first byte, times 2

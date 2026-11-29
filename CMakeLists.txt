@@ -40,6 +40,19 @@ add_library(ssriders_rom_set STATIC runtime/src/rom_set.c)
 target_link_libraries(ssriders_rom_set PUBLIC ssriders_runtime)
 target_include_directories(ssriders_rom_set PRIVATE runtime/src)
 
+# The Z80 sound program decompiled to C (src/sound/, tools/decompile_sound.py), compiled on its own: the board it runs
+# on (its timing model and the chips, as The Simpsons' runtime/src/sound_cpu.c and sound_board.c) is the next round's,
+# so this is an object library, nothing links it yet
+file(GLOB SSRIDERS_SOUND_PROGRAM CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/sound/*.c)
+if(SSRIDERS_SOUND_PROGRAM)
+	add_library(ssriders_sound_program OBJECT ${SSRIDERS_SOUND_PROGRAM})
+	target_include_directories(ssriders_sound_program PRIVATE runtime/include ${CMAKE_SOURCE_DIR}/src/sound)
+	if(MSVC)
+		# (labels the structurer leaves unused, and the Z80's 8-bit values in narrower variables, as The Simpsons')
+		target_compile_options(ssriders_sound_program PRIVATE /wd4102 /wd4244)
+	endif()
+endif()
+
 find_package(Python3 COMPONENTS Interpreter)
 
 # The reference tools: the original program on MAME's cores (tools/core/konami/reference). The sound board is

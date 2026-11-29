@@ -73,7 +73,7 @@ As of 29-11-2026:
       of data the code points at that no table describes yet (2.4 %), 156,462 of fill (19.9 %); of the 108,431 bytes
       the reference read as data in the 22 scenarios, none outside a described table. The sound program's 61,440 the
       same (`py tools/sound_coverage.py --trace build/scenarios --reads build/scenarios`): 20.0 % code, 68.0 %
-      described data, 12.0 % fill, none unknown, and the 3,356 Z80 addresses the scenarios run all found without
+      described data, 12.0 % fill, none unknown, and the Z80 addresses the scenarios run all found without
       traces. Of the 48,960 instructions of the 68000 program, the scenarios run 37,178 (75.9 %); the 11,782 they do
       not, in 1,110 stretches, each in a group with its reason (`py tools/code_coverage.py`,
       `build/listing/code_coverage.txt`): stage 8's boss, Sir Richard Rose, whose fight the scenario skips by pokes
@@ -81,7 +81,14 @@ As of 29-11-2026:
       of the main loop's queue no scenario queues (522); the 053990's answers the scenarios never get (209); the
       boot's error pages for a bad board and its flipped screen (84); code nothing that runs reaches (1,654); the test
       mode's keys the scripts do not press (297); and the branches (2,587), the table entries (1,798) and the code of
-      a single stage (716) or of every scenario (77) that the play never takes
+      a single stage (716) or of every scenario (77) that the play never takes. Of the Z80 program's 6,213
+      instructions, the scenarios run with the sound board (`py tools/check_scenarios.py --reference-only --sound`,
+      which writes each one's `sound_executed.txt`) run 4,666 (75.1 %); the 1,547 they do not, in 103 stretches, each
+      in a group with its reason (`py tools/sound_code_coverage.py`, `build/listing/sound_code_coverage.txt`): the
+      track bytes D0-FF no song or effect has (622); the kinds of command no effect has (146); the NMI, which nothing
+      arms (18: the main loop writes FC00 only when F69C is not 0, and nothing sets it); the samples' forms with a
+      loop point no sample has (56); code nothing reaches (45); and the branches of the driver the scenarios' songs and
+      effects never take (604 in the routines every scenario runs, 53 more, 3 in a single stage's)
 - [x] The data with names (`py tools/data_assets.py` counts them): of the 11,772 pieces of the 68000 program's data
       that are not fill, 7,944 have a name (6 before) and 3,828 keep their kind and place (`KIND_XXXXXX`). symbols.txt
       names the roots, each with the code that says what it is: the players' records (Steve, Billy, Bob and Cormano,
@@ -98,6 +105,11 @@ As of 29-11-2026:
       high scores' initials and score, the players' animations and scripts, the pictures' tiles, columns and rows...);
       the rest keep their offset
 - [ ] The decompiler's rounds
+- [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
+      round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library;
+      the board it runs on, as The Simpsons' `sound_cpu.c` and `sound_board.c`, comes next). `sound_command`
+      returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a channel's record
+      in the RAM (0EFF-0F0B, 0F85-0F8F: "push hl ... ret c"): the C says it as `sound_invalid_jump()` of that address
 
 ## Building
 
@@ -125,7 +137,13 @@ The coverage, after the scenarios: `py tools/coverage.py --reads build/scenarios
 `py tools/sound_coverage.py --trace build/scenarios --reads build/scenarios` the Z80's, and `py
 tools/code_coverage.py` cuts the instructions no scenario runs in stretches, each with its ways in (the branch not
 taken, the table entry never picked) and its group's reason (`build/listing/coverage.txt`, `sound_coverage.txt`,
-`code_coverage.txt`; the analysis it reads is kept in `build/cache/`).
+`code_coverage.txt`; the analysis it reads is kept in `build/cache/`); `py tools/sound_code_coverage.py` does the
+same for the Z80 program after `py tools/check_scenarios.py --reference-only --sound`
+(`build/listing/sound_code_coverage.txt`).
+
+The sound program's C: `py tools/decompile_sound.py` writes `src/sound/` (and `build/sound/timing.txt`), and the
+object library `ssriders_sound_program` compiles it (`cmake --build build/msvc --config Release --target
+ssriders_sound_program`).
 
 ## The tiles and sprites
 
