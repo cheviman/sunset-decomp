@@ -24,4 +24,30 @@
 #define SSRIDERS_SOUND_STACK_START   0xF780u
 #define SSRIDERS_SOUND_STACK_END     0xF800u
 
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* What the decompiled sound program (src/sound/, sound/support.h) runs on. The functions are declared here for
+   its C; the board that defines them (sound_cpu.c, sound_board.c) is the next round's */
+typedef struct
+{
+	uint8_t ram[SSRIDERS_SOUND_RAM_SIZE];    /* the Z80's, F000-F7FF */
+} ssriders_sound_board;
+
+extern ssriders_sound_board ssriders_sound;
+
+/* The program's data at an address it holds (0000-EFFF): the program stops where no data is */
+const uint8_t *ssriders_sound_data_at(uint32_t address);
+/* The bytes at an address of the program's data as one record (a voice, a sample's), a copy that holds until a
+   few more are made: the assets keep each piece apart, and a record the program reads can run from one piece
+   into the next */
+const void *ssriders_sound_record(uint32_t address);
+
+#ifdef __cplusplus
+}
+#endif
+
 #endif
