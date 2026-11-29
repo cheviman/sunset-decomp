@@ -1,8 +1,8 @@
 # Name:        CMakeLists.txt
 # Description: build of the Sunset Riders runtime and its development tools
-# Version:     0.2.0
+# Version:     0.3.0
 # Created:     22-11-2026
-# Modified:    28-11-2026
+# Modified:    29-11-2026
 # Author:      Sebastian Toyos
 cmake_minimum_required(VERSION 3.20)
 project(ssriders C CXX)
@@ -56,6 +56,9 @@ if(SSRIDERS_REFERENCE_TOOLS)
 	set(K_BOARD ssriders)
 	set(K_VIDEO_CHIPS 053245)
 	set(K_GAME_VIDEO OFF)
+	# kref --graphics-uses: the reference's chips mark what they draw, with the work RAM's mode, the attract mode's
+	# step, the game's scene and its step, and the stage at each use (tools/graphics_subjects.py)
+	set(K_GRAPHICS_KEY 0x104001 0x104003 0x104005 0x104007 0x104300)
 	set(K_SOUND_CHIPS 053260)
 	set(K_SOUND_DEFINITIONS K_SOUND_CPU_CLOCK=SSRIDERS_SOUND_CPU_CLOCK
 		K_MIX_FM0_LEFT=1.0f K_MIX_FM0_RIGHT=0.0f K_MIX_FM1_LEFT=0.0f K_MIX_FM1_RIGHT=1.0f K_MIX_PCM=0.7f)
