@@ -53,6 +53,23 @@ if(SSRIDERS_SOUND_PROGRAM)
 	endif()
 endif()
 
+# The game: the decompiled 68000 program (src/, tools/decompile.py; SSRIDERS_DECOMPILED_DIR picks another copy). Its
+# runtime (the frame, the interrupts, the tables it reads by name from the assets: TMNT's runtime/src/game_program.c)
+# is the next round's: for now the C builds as a library on the board's model and the support header
+set(SSRIDERS_DECOMPILED_DIR ${CMAKE_SOURCE_DIR}/src CACHE PATH "The game's C (tools/decompile.py)")
+file(GLOB SSRIDERS_DECOMPILED CONFIGURE_DEPENDS ${SSRIDERS_DECOMPILED_DIR}/*.c ${SSRIDERS_DECOMPILED_DIR}/*/*.c)
+list(FILTER SSRIDERS_DECOMPILED EXCLUDE REGEX "/sound/[^/]*\.c$")    # (the sound program's, tools/decompile_sound.py)
+if(SSRIDERS_DECOMPILED)
+	add_library(ssriders_game STATIC ${SSRIDERS_DECOMPILED})
+	target_include_directories(ssriders_game PUBLIC runtime/include ${SSRIDERS_DECOMPILED_DIR})
+	target_link_libraries(ssriders_game PUBLIC ssriders_runtime)
+	if(MSVC)
+		target_compile_options(ssriders_game PRIVATE /bigobj /wd4244 /wd4146)
+	else()
+		target_compile_options(ssriders_game PRIVATE -fno-strict-aliasing)
+	endif()
+endif()
+
 find_package(Python3 COMPONENTS Interpreter)
 
 # The reference tools: the original program on MAME's cores (tools/core/konami/reference). The sound board is
