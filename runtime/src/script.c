@@ -1,9 +1,9 @@
 /**
  *    Name:        script.c
  *    Description: scripted controls for test runs (format in ssriders/script.h)
- *    Version:     0.1.0
+ *    Version:     0.2.0
  *    Created:     22-11-2026
- *    Modified:    22-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -40,16 +40,18 @@ typedef struct control
 static const control controls[] =
 {
 	{ "coin1", 0, SSRIDERS_COIN1 }, { "coin2", 0, SSRIDERS_COIN2 },
+	{ "coin3", 0, SSRIDERS_COIN3 }, { "coin4", 0, SSRIDERS_COIN4 },
 	{ "service1", 0, SSRIDERS_SERVICE1 }, { "service2", 0, SSRIDERS_SERVICE2 },
+	{ "service3", 0, SSRIDERS_SERVICE3 }, { "service4", 0, SSRIDERS_SERVICE4 },
 	{ "test", 5, 0x01 },
 	{ "left1", 1, SSRIDERS_LEFT }, { "right1", 1, SSRIDERS_RIGHT }, { "up1", 1, SSRIDERS_UP }, { "down1", 1, SSRIDERS_DOWN },
-	{ "shoot1", 1, SSRIDERS_BUTTON1 }, { "jump1", 1, SSRIDERS_BUTTON2 }, { "start1", 1, SSRIDERS_START },
+	{ "shoot1", 1, SSRIDERS_BUTTON1 }, { "jump1", 1, SSRIDERS_BUTTON2 },
 	{ "left2", 2, SSRIDERS_LEFT }, { "right2", 2, SSRIDERS_RIGHT }, { "up2", 2, SSRIDERS_UP }, { "down2", 2, SSRIDERS_DOWN },
-	{ "shoot2", 2, SSRIDERS_BUTTON1 }, { "jump2", 2, SSRIDERS_BUTTON2 }, { "start2", 2, SSRIDERS_START },
+	{ "shoot2", 2, SSRIDERS_BUTTON1 }, { "jump2", 2, SSRIDERS_BUTTON2 },
 	{ "left3", 3, SSRIDERS_LEFT }, { "right3", 3, SSRIDERS_RIGHT }, { "up3", 3, SSRIDERS_UP }, { "down3", 3, SSRIDERS_DOWN },
-	{ "shoot3", 3, SSRIDERS_BUTTON1 }, { "jump3", 3, SSRIDERS_BUTTON2 }, { "start3", 3, SSRIDERS_START },
+	{ "shoot3", 3, SSRIDERS_BUTTON1 }, { "jump3", 3, SSRIDERS_BUTTON2 },
 	{ "left4", 4, SSRIDERS_LEFT }, { "right4", 4, SSRIDERS_RIGHT }, { "up4", 4, SSRIDERS_UP }, { "down4", 4, SSRIDERS_DOWN },
-	{ "shoot4", 4, SSRIDERS_BUTTON1 }, { "jump4", 4, SSRIDERS_BUTTON2 }, { "start4", 4, SSRIDERS_START }
+	{ "shoot4", 4, SSRIDERS_BUTTON1 }, { "jump4", 4, SSRIDERS_BUTTON2 }
 };
 #define CONTROL_COUNT (sizeof(controls) / sizeof(controls[0]))
 

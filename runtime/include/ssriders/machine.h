@@ -2,9 +2,9 @@
  *    Name:        machine.h
  *    Description: the Sunset Riders board (Konami GX064) as the 68000 program sees it: memory map, inputs,
  *                 interrupts, the video chips' memories and registers
- *    Version:     0.1.0
+ *    Version:     0.2.0
  *    Created:     22-11-2026
- *    Modified:    22-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -63,16 +63,17 @@ enum
 	SSRIDERS_CHIP_PCM          /* K053260, FA00-FA2F (its ports to the 68000 are the board's: sound_ports) */
 };
 
-/* The inputs, as MAME's ports have them: every bit active low */
+/* The inputs, as MAME's ports have them (ssridr4p: four coin slots and service buttons, no start buttons; a
+   player's bits 6 and 7 are not wired): every bit active low */
 enum
 {
 	SSRIDERS_LEFT = 0x01, SSRIDERS_RIGHT = 0x02, SSRIDERS_UP = 0x04, SSRIDERS_DOWN = 0x08,
-	SSRIDERS_BUTTON1 = 0x10, SSRIDERS_BUTTON2 = 0x20, SSRIDERS_START = 0x80
+	SSRIDERS_BUTTON1 = 0x10, SSRIDERS_BUTTON2 = 0x20
 };
 enum
 {
-	SSRIDERS_COIN1 = 0x01, SSRIDERS_COIN2 = 0x02,
-	SSRIDERS_SERVICE1 = 0x10, SSRIDERS_SERVICE2 = 0x20
+	SSRIDERS_COIN1 = 0x01, SSRIDERS_COIN2 = 0x02, SSRIDERS_COIN3 = 0x04, SSRIDERS_COIN4 = 0x08,
+	SSRIDERS_SERVICE1 = 0x10, SSRIDERS_SERVICE2 = 0x20, SSRIDERS_SERVICE3 = 0x40, SSRIDERS_SERVICE4 = 0x80
 };
 /* 1C0102, the low byte: the EEPROM's lines, NVBLANK and the test switch */
 enum
@@ -112,10 +113,13 @@ typedef struct
 	uint8_t rmrd;                  /* RMRD (1C0300 bit 3): the tile RAM's window reads the tile ROM */
 	uint8_t k052109_irq_control;   /* the last byte written to the K052109's offset 1D00: its bit 2 raises IRQ4 */
 
-	/* K053245 / K053244: the sprite list, the copy the chip draws and its registers */
+	/* K053245 / K053244: the sprite list, the chip's own RAM, the buffer it draws and its registers. Reading or
+	   writing register 6 copies the RAM into the buffer, register 7 clears the buffer's sprites (their first
+	   word); registers C-F read the sprite ROM at the address of registers 8-B */
 	uint16_t sprite_ram[SSRIDERS_SPRITE_RAM_SIZE];
 	uint16_t k053245_ram[SSRIDERS_K053245_RAM_SIZE];
-	uint8_t k053244[16];           /* 5A0000-5A001F: the sprite ROM readback is left for the video stage */
+	uint16_t k053245_buffer[SSRIDERS_K053245_RAM_SIZE];
+	uint8_t k053244[16];           /* 5A0000-5A001F */
 	uint8_t sprite_bank;           /* 1C0200 bit 5, as the sprite ROM's bank (0 or 4) */
 	uint8_t dim_c;                 /* 1C0200 bits 3-4 */
 
@@ -195,7 +199,8 @@ void ssriders_vblank_start(void);
 
 /* A hash of the state the program keeps: work RAM (leaving out the registers the 68000 itself saves and the
    stacks, whose addresses are not known yet), palette, the K052109's RAM, sprite_ram, k053245_ram, the
-   K053244's and the K053251's registers, protection_ram and the EEPROM's cells */
+   K053244's and the K053251's registers, protection_ram and the EEPROM's cells (not k053245_buffer, which
+   only the picture shows: the frame's hash takes it) */
 uint64_t ssriders_state_hash(void);
 
 /* The Z80's memory map (runtime/src/sound.c): its program (0000-EFFF), its RAM (F000-F7FF), the YM2151

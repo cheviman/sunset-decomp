@@ -2,9 +2,9 @@
  *    Name:        script.h
  *    Description: scripted controls for test runs: coins, service buttons, the four players' joysticks and
  *                 buttons, and memory pokes, applied when VBLANK starts in the frames a text script names
- *    Version:     0.1.0
+ *    Version:     0.2.0
  *    Created:     22-11-2026
- *    Modified:    22-11-2026
+ *    Modified:    28-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -19,7 +19,8 @@
  *      hold INPUT / release INPUT      pressed / released until another event changes it
  *      poke ADDRESS VALUE              writes a byte through the bus (hexadecimal address and value)
  *      end                             the run ends with this frame
- *    INPUT: coin1 coin2 service1 service2 test, and for players 1-4 leftN rightN upN downN shootN jumpN startN
+ *    INPUT: coin1-coin4 service1-service4 test, and for players 1-4 leftN rightN upN downN shootN jumpN (the
+ *    board has no start buttons: a player's button starts the game)
  */
 #ifndef SSRIDERS_SCRIPT_H
 #define SSRIDERS_SCRIPT_H

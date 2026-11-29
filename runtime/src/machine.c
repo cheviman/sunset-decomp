@@ -2,14 +2,15 @@
  *    Name:        machine.c
  *    Description: the Sunset Riders board (Konami GX064) as the 68000 program sees it: memory map, inputs,
  *                 interrupts, the video chips' memories and registers
- *    Version:     0.1.0
+ *    Version:     0.2.0
  *    Created:     22-11-2026
- *    Modified:    22-11-2026
+ *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
  *    Behavior follows MAME: konami/tmnt2.cpp (ssriders_main_map, ssriders_protection_r/w, k052109_word_r/w,
- *    priority_w, vblank_w), konami/k052109.cpp (read, write, device_reset) and konami/eeprom.cpp
+ *    priority_w, vblank_w, k053244_word_noA1_r/w), konami/k052109.cpp (read, write, device_reset),
+ *    konami/k053244_k053245.cpp (k053244_r, k053244_w, update_buffer, clear_buffer) and konami/eeprom.cpp
  *    (eeprom_serial_er5911_device). MAME's terms are in tools/core/konami/reference/mame/LICENSE.
  */
 #include "ssriders/machine.h"
@@ -89,6 +90,41 @@ static void k052109_write(uint32_t offset, uint8_t data)
 static uint32_t k052109_offset(uint32_t address)
 {
 	return (address - 0x600000u) >> 1;
+}
+
+/* K053244: register 6 copies the K053245's RAM into the buffer it draws, register 7 clears the buffer's sprites
+   (MAME's update_buffer and clear_buffer), on a read or a write alike */
+static void k053244_access(uint32_t offset)
+{
+	uint32_t word;
+
+	if (offset == 6)
+		memcpy(ssriders_board.k053245_buffer, ssriders_board.k053245_ram, sizeof(ssriders_board.k053245_buffer));
+	else if (offset == 7)
+		for (word = 0; word < SSRIDERS_K053245_RAM_SIZE; word += 8)
+			ssriders_board.k053245_buffer[word] = 0;
+}
+
+/* K053244's registers (k053244_r): 6 and 7 read 0 after their copy, C-F the sprite ROM's bytes at the address of
+   registers 8-B and the ROM's bank (1C0200 bit 5), the rest 0 */
+static uint8_t k053244_read(uint32_t offset)
+{
+	if (offset == 6 || offset == 7)
+		k053244_access(offset);
+	else if (offset >= 0x0C)
+	{
+		const uint32_t rom_address = ((uint32_t)ssriders_board.sprite_bank << 19)
+			| ((uint32_t)(ssriders_board.k053244[11] & 0x07) << 18) | ((uint32_t)ssriders_board.k053244[8] << 10)
+			| ((uint32_t)ssriders_board.k053244[9] << 2) | ((offset & 3u) ^ 1u);
+		return game_sprites[rom_address & (GAME_SPRITES_SIZE - 1u)];
+	}
+	return 0;
+}
+
+static void k053244_write(uint32_t offset, uint8_t data)
+{
+	ssriders_board.k053244[offset] = data;
+	k053244_access(offset);
 }
 
 /* The present: the CPU's within its run when its runner says it (now), else the board's clock */
@@ -397,18 +433,21 @@ uint16_t ssriders_read16(uint32_t address, uint16_t mem_mask)
 	}
 	if (address >= 0x5A0000u && address < 0x5A0020u)
 	{
+		/* both bytes are read whatever the mask, the odd one first (tmnt2.cpp's k053244_word_noA1_r) */
 		const uint32_t offset = ((address - 0x5A0000u) >> 1) & ~1u;
-		/* the reads with side effects, the sprite ROM readback, are left for the video stage */
-		return (uint16_t)(ssriders_board.k053244[offset] << 8 | ssriders_board.k053244[offset + 1]);
+		const uint8_t low = k053244_read(offset + 1);
+		return (uint16_t)(k053244_read(offset) << 8 | low);
 	}
 	if (address >= 0x5C0600u && address < 0x5C0604u)
 	{
 		/* With no sound board attached (no sound_sync: a tool that runs the board without the reference's
-		   ksound_053260), the boot's wait at 00194C for the Z80's answer (5C0601 bit 7) would never end: the
-		   answer stands in for a sound board whose self test passed (bit 7 done, bits 0-1 its RAM and ROM good).
-		   A stand-in, not MAME's behavior: kref runs the Z80 and gets its own answer */
+		   ksound_053260), the 68000's waits for the Z80's answers would never end: the boot's at 00194C
+		   (5C0601 bit 7) and the test mode's MASK ROM CHECK's at 00C954 (5C0603 bit 7, the answer to command FC,
+		   the Z80's sum of the K053260's ROM at its 00CC). The answers stand in for a sound board whose checks
+		   passed (bit 7 done; at 5C0601, bits 0-1 its RAM and ROM good; at 5C0603, bit 2 clear: the ROM's sum
+		   right). A stand-in, not MAME's behavior: kref runs the Z80 and gets its own answers */
 		if (!ssriders_board.sound_sync)
-			return address == 0x5C0600u ? 0x80 : 0x00;
+			return 0x80;
 		ssriders_board.sound_sync();
 		return ssriders_board.sound_ports[2u + ((address - 0x5C0600u) >> 1)];
 	}
@@ -518,9 +557,9 @@ void ssriders_write16(uint32_t address, uint16_t data, uint16_t mem_mask)
 	{
 		const uint32_t offset = ((address - 0x5A0000u) >> 1) & ~1u;
 		if (HIGH_BYTE(mem_mask))
-			ssriders_board.k053244[offset] = (uint8_t)(data >> 8);
+			k053244_write(offset, (uint8_t)(data >> 8));
 		if (LOW_BYTE(mem_mask))
-			ssriders_board.k053244[offset + 1] = (uint8_t)data;
+			k053244_write(offset + 1, (uint8_t)data);
 		return;
 	}
 	if (address >= 0x5C0600u && address < 0x5C0604u)

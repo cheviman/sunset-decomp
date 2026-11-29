@@ -25,7 +25,7 @@ Konami GX064, in MAME's `konami/tmnt2.cpp` (`ssriders_state`):
 
 ## Status
 
-As of 22-11-2026:
+As of 29-11-2026:
 
 - [x] ROM set verification by CRC32 and SHA-1 of every file (`tools/verify_rom.py`)
 - [x] A first static analysis of the 68000 program, without traces: 705 functions (`tools/disassemble.py`)
@@ -37,7 +37,11 @@ As of 22-11-2026:
       YM2151 at 3.579545 MHz) on the board model's Z80 map (`runtime/src/sound.c`), with the game's own K053260 and
       YM2151 (`runtime/src/k053260.c`, `ym2151.c`, from The Simpsons) for `kref --sound-check`. The boot's sound
       check is the Z80's own answer; `kref --sound-wav` writes the stereo mix
-- [ ] The video reference (K053245, K053251)
+- [x] The video reference: MAME's K052109, K053244/K053245 and K053251 drawing the board model's frames as
+      tmnt2.cpp draws ssriders' (`tools/core/konami/reference/video/kvideo_053245.cpp`: 288 x 224, the
+      K053251's priorities, the shadows or highlights and the palette's dimming), a picture hash per frame
+      (`kref --video-hashes`) and the frames as BMP (`--video-dump`). The board model keeps the K053244's
+      buffer, the sprites the chip draws, which the program fills through its register 6
 - [ ] The assets, each extractor with its `--check` (extract, rebuild, the ROM's bytes again): the K053260's samples
       as WAV files (`py tools/sound_assets.py`, then `--check`: 92 WAVs and `samples.txt` in `assets/sounds`); the
       sound program's data as text (`py tools/sound_data_assets.py`, then `--check`: its 967 pieces by name in
@@ -56,7 +60,15 @@ As of 22-11-2026:
       packs them again by the game's packer's rule), the areas' maps and map chunks as rows along the scroll (stored
       in chunks of 8 by 8), the metatiles and the pictures' tiles 16 words a line, the fonts a character a line, the
       poses' arrays by their slot's size, the chunk lists a row of chunks a line)
-- [ ] Control scenarios, coverage, the data with names, then the decompiler's rounds
+- [x] Control scripts that play the game through (`tests/controls/`, `tools/make_scenarios.py`): the attract mode,
+      the EEPROM's reset, the test mode's eight pages (the MASK ROM CHECK's five ROMs OK, the sound board's sum
+      included), games of one and four players, a continue, a second player joining, and a four-player game in
+      each of the eight stages to its boss's end (the stage poked at 104300, the lives kept up at 104200; stage 8's
+      boss taken as fallen by pokes of what its code sets) and the ending; 22 scenarios, 284,102 frames on the
+      reference (`py tools/check_scenarios.py --reference-only`)
+- [x] The 68000's static analysis against the scenarios: all the code they run (37,178 places, 76% of the 48,960
+      instructions it finds) found without traces
+- [ ] Coverage, the data with names, then the decompiler's rounds
 
 ## Building
 
@@ -67,9 +79,17 @@ git submodule update --init
 cmake -S . -B build/msvc -G "Visual Studio 18 2026" -A x64
 cmake --build build/msvc --config Release --target kref
 build/bin/kref --timing cycles --frames 3600 --rom rom --hashes build/reference/hashes.txt
+build/bin/kref --timing cycles --frames 3600 --rom rom --video-hashes build/reference/video_hashes.txt --video-dump 900 3450 --video-dir build/reference
 ```
 
 The Python tools need Python 3.10 or later: `py tools/verify_rom.py`, `py tools/disassemble.py`.
+
+The scenarios: `py tools/make_scenarios.py` writes the control scripts of `tests/controls/` (a script is a frame
+and an input a line: `press`, `hold`, `release`, `poke`, `end`, in `runtime/include/ssriders/script.h`; the
+inputs are MAME's for this set, four coin slots and no start buttons, a player's shoot button starts the game),
+`build/bin/kref --script tests/controls/stage1.txt` runs one, and `py tools/check_scenarios.py --reference-only`
+runs them all on the reference and checks that the static analysis finds all the code they run (results in
+`build/scenarios/`).
 
 ## Layout
 

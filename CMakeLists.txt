@@ -1,8 +1,8 @@
 # Name:        CMakeLists.txt
 # Description: build of the Sunset Riders runtime and its development tools
-# Version:     0.1.0
+# Version:     0.2.0
 # Created:     22-11-2026
-# Modified:    22-11-2026
+# Modified:    28-11-2026
 # Author:      Sebastian Toyos
 cmake_minimum_required(VERSION 3.20)
 project(ssriders C CXX)
@@ -44,8 +44,9 @@ find_package(Python3 COMPONENTS Interpreter)
 
 # The reference tools: the original program on MAME's cores (tools/core/konami/reference). The sound board is
 # ksound_053260's (MAME's Z80 at 8 MHz, its K053260 and ymfm's YM2151 at 3.579545 MHz, routed as tmnt2.cpp's
-# ssriders does). This board's video (K053245, K053251) is not in kvideo yet, and it has no assets, no
-# frame-wait address and an EEPROM instead of DIP switches
+# ssriders does), and its video is kvideo_053245's (MAME's K052109, K053244/K053245 and K053251, drawn as tmnt2.cpp
+# draws ssriders'). The game has no video of its own yet, no assets, no frame-wait address and an EEPROM instead
+# of DIP switches
 option(SSRIDERS_REFERENCE_TOOLS "Build the MAME-based reference tools" ON)
 if(SSRIDERS_REFERENCE_TOOLS)
 	if(NOT Python3_FOUND)
@@ -53,7 +54,8 @@ if(SSRIDERS_REFERENCE_TOOLS)
 	endif()
 	set(K_GAME_RUNTIME ssriders_rom_set)
 	set(K_BOARD ssriders)
-	set(K_REFERENCE_VIDEO OFF)
+	set(K_VIDEO_CHIPS 053245)
+	set(K_GAME_VIDEO OFF)
 	set(K_SOUND_CHIPS 053260)
 	set(K_SOUND_DEFINITIONS K_SOUND_CPU_CLOCK=SSRIDERS_SOUND_CPU_CLOCK
 		K_MIX_FM0_LEFT=1.0f K_MIX_FM0_RIGHT=0.0f K_MIX_FM1_LEFT=0.0f K_MIX_FM1_RIGHT=1.0f K_MIX_PCM=0.7f)

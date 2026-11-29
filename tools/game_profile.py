@@ -2,9 +2,9 @@
 Name:        game_profile.py
 Description: what the shared core (tools/core, arcade-decomp) needs to know about this game: Sunset Riders
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
-Version:     0.1.0
+Version:     0.2.0
 Created:     21-11-2026
-Modified:    24-11-2026
+Modified:    29-11-2026
 Author:      Sebastian Toyos
 
 Starts with what the ROM check and the 68000 static analysis read. Every later stage (coverage, data walk,
@@ -16,6 +16,9 @@ import ssriders_rom as rom
 
 ROOT = Path(__file__).resolve().parent.parent
 BINARY = "ssriders"
+CPU = "68000"
+REFERENCE = "kref"                              # the reference (tools/core/konami/reference): check_scenarios.py runs
+                                                # tests/controls on it
 ANALYSIS = "m68000.analysis"                    # the static analysis and the disassembler of the 68000 (coverage.py
 DISASSEMBLER = "m68000.disassembler"            # reads them; without them it takes the V60's)
 
