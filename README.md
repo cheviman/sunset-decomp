@@ -53,7 +53,7 @@ As of 29-11-2026:
       grey and in the ROM's order until the video reference gives their palettes and subjects); the 68000 program's
       data as text (`py tools/data_assets.py`, then `--check`: its 11781 pieces by name in 15 files by theme in
       `assets/data`, every byte that is not code, addresses as refs, 23 kinds of records a field a line (their fields by
-      the code that reads them: byte_N, word_N, long_N, ref_N by offset until they have names), 17 kinds of streams
+      the code that reads them: byte_N, word_N, long_N, ref_N by offset where they have no name yet), 17 kinds of streams
       and lists a command a line (`tools/data_shapes.py`: the animations' streams, the poses, the objects', players',
       spawns' and children's scripts, the sprite and picture scripts, the colour cycles, the fades, the steps...), the
       texts as text and the palettes as rgb colours, the 35 tile maps uncompressed, their cells a row a line (`--check`
@@ -82,7 +82,22 @@ As of 29-11-2026:
       boot's error pages for a bad board and its flipped screen (84); code nothing that runs reaches (1,654); the test
       mode's keys the scripts do not press (297); and the branches (2,587), the table entries (1,798) and the code of
       a single stage (716) or of every scenario (77) that the play never takes
-- [ ] The data with names, then the decompiler's rounds
+- [x] The data with names (`py tools/data_assets.py` counts them): of the 11,772 pieces of the 68000 program's data
+      that are not fill, 7,944 have a name (6 before) and 3,828 keep their kind and place (`KIND_XXXXXX`). symbols.txt
+      names the roots, each with the code that says what it is: the players' records (Steve, Billy, Bob and Cormano,
+      by the player's block each points at), the 58 animation tables and 74 part records the object types' code
+      loads, by the type whose handler loads them (`type_6_animations`, `type_minus_71_animations`) and the bosses'
+      by their names (the handler that ends its stage and runs only in its stage's scenario:
+      `simon_greedwell_animations` ... `sir_richard_rose_parts_difficulty`), the texts by what they say, the areas',
+      spawns', demos' and step lists' tables. The pieces they hold take their names from them
+      (`tools/data_assets.py`'s derive_names: `steve_animations_12_...`, `area_records_3_map_0`,
+      `step_lists_35_step_2`). By theme: players 1,502 of 1,537, poses 4,250 of 4,585, animations 1,416 of 1,491,
+      spawns 220 of 225, texts 171 of 188, areas 104 of 168, objects 219 of 611; the palettes (1,072), the pictures
+      (938) and the tables of handlers and data the code points at (848) are still by place. Of the records' 130
+      fields, 71 have a name (39 before), each from the instruction that reads it (the demos' stage and lives, the
+      high scores' initials and score, the players' animations and scripts, the pictures' tiles, columns and rows...);
+      the rest keep their offset
+- [ ] The decompiler's rounds
 
 ## Building
 
