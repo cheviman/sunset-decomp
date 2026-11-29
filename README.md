@@ -49,8 +49,8 @@ As of 29-11-2026:
       headers and tracks, as 25 Standard MIDI Files in `assets/sound_data/music` (`tools/sound_music.py`: the driver's
       model plays each song to where it comes back, its notes as Note On/Off at the driver's ticks and its commands as
       FF 7F events; `--check` plays them back into every byte of the music)); the tiles and sprite cells as
-      PNG sheets (`py tools/graphics_assets.py`, then `--check`: 32 sheets in `assets/tiles`, 64 in `assets/sprites`,
-      grey and in the ROM's order until the video reference gives their palettes and subjects); the 68000 program's
+      PNG sheets by subject and in their colours (`py tools/graphics_assets.py`, then `--check`: 24 sheets in
+      `assets/tiles`, 24 in `assets/sprites`; see the assets below); the 68000 program's
       data as text (`py tools/data_assets.py`, then `--check`: its 11781 pieces by name in 15 files by theme in
       `assets/data`, every byte that is not code, addresses as refs, 23 kinds of records a field a line (their fields by
       the code that reads them: byte_N, word_N, long_N, ref_N by offset until they have names), 17 kinds of streams
@@ -111,6 +111,37 @@ The coverage, after the scenarios: `py tools/coverage.py --reads build/scenarios
 tools/code_coverage.py` cuts the instructions no scenario runs in stretches, each with its ways in (the branch not
 taken, the table entry never picked) and its group's reason (`build/listing/coverage.txt`, `sound_coverage.txt`,
 `code_coverage.txt`; the analysis it reads is kept in `build/cache/`).
+
+## The tiles and sprites
+
+`py tools/graphics_assets.py` writes the K052109's tiles and the K053245's sprite cells as 8-bit indexed PNG sheets,
+`assets/tiles/NAME.png` (8 x 8 tiles, 32 a row) and `assets/sprites/NAME.png` (16 x 16 cells, 16 a row), and
+`--check` gives the ROM set's 1 MB of tiles and 2 MB of sprites back from them, byte for byte. A pixel is its pen
+plus 16 times its palette's slot in the sheet: slot 0 is grey (17 times the pen), slots 1 to 15 the colours of the
+palettes the sheet's codes show with in the game, and pen 0 is see-through, so the pens come back whatever the
+colours. Edit a sheet in any editor that keeps the indices.
+
+Which sheet a code is in and its colours come from `graphics_subjects.txt` (in the repository: codes, palettes and
+the program's addresses of their colours, no bytes of the ROM set), which `py tools/graphics_subjects.py --run`
+writes from the scenarios: `kref --graphics-uses FILE` (built with `K_GRAPHICS_KEY` in `CMakeLists.txt`) runs a
+script with the reference's chips drawing every frame and writes each tile and sprite cell a frame shows for the
+first time with a palette (a tile the K052109's tilemaps fetch inside the visible area, a cell of a sprite of the
+K053244's buffer whose place touches it; blank ones aside), the palettes' colours when they settle or a fade peaks,
+and the scene then (104001 the mode, 104003 the attract mode's step, 104005 the game's scene, 104300 the stage). A code goes to
+the first scene that shows it by the game's order (boot, story, title, select, each stage's poster, play and tally,
+continue, high_scores, outlaws, ending, test_mode); the character set (tiles 0000-05FF, and any tile the fixed
+layer shows) is `text_and_hud`, and the sprite cells four stages or more show in play are `every_stage` (the riders,
+their shots, the outlaws of every stage). A subject whose codes show with more than 15 palettes is in sheets of 15
+palettes each (`_0`, `_1`). A palette's colours in a sheet are the ones it settled or peaked at in its scenes (the
+end of a fade, the brightest of one that never stands still), by the program's address of those 16 words: 339 of
+the 347 palettes of the sheets are there as they are or nearly (a cycled palette's first state), and 8 (the test
+mode's colour bars, a few cycles) are written as words.
+
+Of the 32,768 tiles, the 22 scenarios show 23,440 in their colours; 6,865 stay grey because no scenario shows
+them, 288 because they only show as a flash's fill (the story's silhouettes, white or black), and 2,175 are blank
+(all their pens 0). Of the 16,384 sprite cells, 10,865 show in their colours, 3,965 stay grey because no scenario
+shows them, 228 show only as a fill, and 1,326 are blank. A code no scenario shows goes with its neighbours in the ROM (between two codes of
+one sheet, to it; between two sheets, cut at its most aligned code).
 
 ## Layout
 
