@@ -2,7 +2,7 @@
  *    Name:        support.h
  *    Description: what the decompiled sound program uses besides its own C: its memory, the board's registers
  *                 on its bus, and the sound board's timing model
- *    Version:     0.1.0
+ *    Version:     0.1.1
  *    Created:     29-11-2026
  *    Modified:    29-11-2026
  *    Author:      Sebastian Toyos
@@ -16,8 +16,9 @@
  *    through ssriders_sound_data_at (SOUND_ROM8, sound_rom_at).
  *
  *    The timing model (runtime/src/sound_cpu.c, The Simpsons' as the model): every basic block of the original
- *    starts with z80_block(cycles). There the board runs what is due by the Z80's time (the YM2151's timers) and
- *    the Z80 takes the 68000's interrupt if it is pending and the Z80 lets interrupts in; then the block's
+ *    starts with z80_block(cycles). There the board runs what is due by the Z80's time (the YM2151's timers, the
+ *    K053260's timer, whose SH1 is the NMI once a write of FC00 armed it) and the Z80 takes the NMI if it came, or
+ *    the 68000's interrupt if it is pending and the Z80 lets interrupts in; then the block's
  *    accesses happen at that time and its cycles pass. z80_cycles() adds the extra cycles of a condition that
  *    takes the longer way. EI that ends a block lets interrupts in from the block after the next start, as the
  *    Z80 waits one instruction. move_block() is LDIR / LDDR, whose time depends on the count.

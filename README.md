@@ -127,10 +127,21 @@ As of 29-11-2026:
       frame, the interrupts, `memory_sp` and `left_caller` kept across them, the tables loaded by name) and the
       scenarios frame by frame
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
-      round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library;
-      the board it runs on, as The Simpsons' `sound_cpu.c` and `sound_board.c`, comes next). `sound_command`
-      returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a channel's record
-      in the RAM (0EFF-0F0B, 0F85-0F8F: "push hl ... ret c"): the C says it as `sound_invalid_jump()` of that address
+      round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
+      `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
+      channel's record in the RAM (0EFF-0F0B, 0F85-0F8F: "push hl ... ret c"): the C says it as
+      `sound_invalid_jump()` of that address. The board it runs on is written, as The Simpsons' (`runtime/src/sound_cpu.c`,
+      `sound_board.c`, `ssriders/sound_board.h`; the `ssriders_sound` library), not built or run yet: the Z80's
+      timing model (a block's cycles where it starts, the 68000's IRQ taken in the main loop's two windows, the
+      K053260's NMI where a write of FC00 armed it, the program run from its reset up to the main loop's top, 07C1,
+      past the board's time), the Z80's bus (the program's 60 KB at 0000-EFFF with no bank, the RAM, the YM2151 at
+      F800, the K053260 at FA00 with the 68000's ports, FC00), the two chips' samples and timers on their 3.579545
+      MHz beside the Z80's 8 MHz, the frame's hashes and the stereo mix (the YM2151's two outputs left and right, the
+      K053260's at 0.7). The reset's ROM test adds up the whole program, so the board runs on the ROM set's image for
+      now. `ssriders_sound_run` plays it alone on the commands `kref --sound-commands` wrote, into a WAV. Still to
+      do: the build, and the frame by frame comparison with the reference (`kref --sound-timing
+      --sound-board-check`), which tools/core does not have for this board yet (ksound_053260's timing model is only
+      for a Z80 on the chips' clock, and kref loads the game's assets for the check)
 
 ## Building
 
@@ -164,7 +175,11 @@ same for the Z80 program after `py tools/check_scenarios.py --reference-only --s
 
 The sound program's C: `py tools/decompile_sound.py` writes `src/sound/` (and `build/sound/timing.txt`), and the
 object library `ssriders_sound_program` compiles it (`cmake --build build/msvc --config Release --target
-ssriders_sound_program`).
+ssriders_sound_program`). The board around it is the `ssriders_sound` library, and `ssriders_sound_run` runs it
+alone: `build/bin/kref --timing cycles --frames 3600 --rom rom --sound-commands build/reference/sound_commands.txt`
+writes the commands the 68000 gave, and `build/bin/ssriders_sound_run --rom rom --frames 3600 --commands
+build/reference/sound_commands.txt --wav build/reference/sound_board.wav` plays them (`--hashes FILE` for a frame's
+hashes; beside `kref --sound-wav` by ear, not sample for sample: kref's Z80 runs cycle by cycle).
 
 ## The tiles and sprites
 
