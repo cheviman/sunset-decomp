@@ -1,6 +1,6 @@
 # Name:        CMakeLists.txt
 # Description: build of the Sunset Riders runtime and its development tools
-# Version:     0.3.0
+# Version:     0.4.0
 # Created:     22-11-2026
 # Modified:    29-11-2026
 # Author:      Sebastian Toyos
@@ -40,9 +40,8 @@ add_library(ssriders_rom_set STATIC runtime/src/rom_set.c)
 target_link_libraries(ssriders_rom_set PUBLIC ssriders_runtime)
 target_include_directories(ssriders_rom_set PRIVATE runtime/src)
 
-# The Z80 sound program decompiled to C (src/sound/, tools/decompile_sound.py), compiled on its own: the board it runs
-# on (its timing model and the chips, as The Simpsons' runtime/src/sound_cpu.c and sound_board.c) is the next round's,
-# so this is an object library, nothing links it yet
+# The Z80 sound program decompiled to C (src/sound/, tools/decompile_sound.py), compiled on its own as an object
+# library
 file(GLOB SSRIDERS_SOUND_PROGRAM CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/sound/*.c)
 if(SSRIDERS_SOUND_PROGRAM)
 	add_library(ssriders_sound_program OBJECT ${SSRIDERS_SOUND_PROGRAM})
@@ -51,6 +50,19 @@ if(SSRIDERS_SOUND_PROGRAM)
 		# (labels the structurer leaves unused, and the Z80's 8-bit values in narrower variables, as The Simpsons')
 		target_compile_options(ssriders_sound_program PRIVATE /wd4102 /wd4244)
 	endif()
+
+	# The game's own sound board: that program on its timing model and the board's chips (runtime/src/sound_cpu.c,
+	# sound_board.c, ssriders/sound_board.h; the YM2151 and the K053260 are ssriders_runtime's), as The Simpsons'
+	# simpsons_sound
+	add_library(ssriders_sound STATIC runtime/src/sound_cpu.c runtime/src/sound_board.c
+		$<TARGET_OBJECTS:ssriders_sound_program>)
+	target_include_directories(ssriders_sound PUBLIC runtime/include PRIVATE runtime/src ${CMAKE_SOURCE_DIR}/src/sound)
+	target_link_libraries(ssriders_sound PUBLIC ssriders_runtime)
+
+	# A development tool: the sound board alone on the commands kref wrote (kref --sound-commands), into a WAV and a
+	# frame's hashes (runtime/src/sound_run.c). It reads the ROM set
+	add_executable(ssriders_sound_run runtime/src/sound_run.c)
+	target_link_libraries(ssriders_sound_run PRIVATE ssriders_sound ssriders_rom_set)
 endif()
 
 # The game: the decompiled 68000 program (src/, tools/decompile.py; SSRIDERS_DECOMPILED_DIR picks another copy). Its
@@ -95,5 +107,12 @@ if(SSRIDERS_REFERENCE_TOOLS)
 	set(K_GAME_ASSETS OFF)
 	set(K_GAME_FRAME_WAIT OFF)
 	set(K_GAME_DIP OFF)
+	# kref --sound-board-check, the game's own sound board beside MAME's: OFF until tools/core has it for this board
+	# (kref.cpp loads the game's assets for it, which the game does not have yet, and ksound_053260's timing model is
+	# only for a Z80 on the chips' clock: ks_use_timing)
+	option(SSRIDERS_SOUND_BOARD_CHECK "Link the game's own sound board into kref (--sound-board-check)" OFF)
+	if(SSRIDERS_SOUND_BOARD_CHECK AND TARGET ssriders_sound)
+		set(K_GAME_SOUND ssriders_sound)
+	endif()
 	include(${CMAKE_SOURCE_DIR}/tools/core/konami/reference/reference.cmake)
 endif()
