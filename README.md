@@ -68,7 +68,21 @@ As of 29-11-2026:
       reference (`py tools/check_scenarios.py --reference-only`)
 - [x] The 68000's static analysis against the scenarios: all the code they run (37,178 places, 76% of the 48,960
       instructions it finds) found without traces
-- [ ] Coverage, the data with names, then the decompiler's rounds
+- [x] Coverage: every byte of the 68000 program classified, none unknown (`py tools/coverage.py --reads
+      build/scenarios`): 198,268 bytes of code (25.2 %), 412,830 of data described with its layout (52.5 %), 18,872
+      of data the code points at that no table describes yet (2.4 %), 156,462 of fill (19.9 %); of the 108,431 bytes
+      the reference read as data in the 22 scenarios, none outside a described table. The sound program's 61,440 the
+      same (`py tools/sound_coverage.py --trace build/scenarios --reads build/scenarios`): 20.0 % code, 68.0 %
+      described data, 12.0 % fill, none unknown, and the 3,356 Z80 addresses the scenarios run all found without
+      traces. Of the 48,960 instructions of the 68000 program, the scenarios run 37,178 (75.9 %); the 11,782 they do
+      not, in 1,110 stretches, each in a group with its reason (`py tools/code_coverage.py`,
+      `build/listing/code_coverage.txt`): stage 8's boss, Sir Richard Rose, whose fight the scenario skips by pokes
+      (1,364); states of the enemies no scenario brings one to (1,972); kinds of object no scenario makes (502); jobs
+      of the main loop's queue no scenario queues (522); the 053990's answers the scenarios never get (209); the
+      boot's error pages for a bad board and its flipped screen (84); code nothing that runs reaches (1,654); the test
+      mode's keys the scripts do not press (297); and the branches (2,587), the table entries (1,798) and the code of
+      a single stage (716) or of every scenario (77) that the play never takes
+- [ ] The data with names, then the decompiler's rounds
 
 ## Building
 
@@ -90,6 +104,13 @@ inputs are MAME's for this set, four coin slots and no start buttons, a player's
 `build/bin/kref --script tests/controls/stage1.txt` runs one, and `py tools/check_scenarios.py --reference-only`
 runs them all on the reference and checks that the static analysis finds all the code they run (results in
 `build/scenarios/`).
+
+The coverage, after the scenarios: `py tools/coverage.py --reads build/scenarios` classifies every byte of the
+68000 program (code, data described, data the code points at, fill) with the bytes the reference read as data,
+`py tools/sound_coverage.py --trace build/scenarios --reads build/scenarios` the Z80's, and `py
+tools/code_coverage.py` cuts the instructions no scenario runs in stretches, each with its ways in (the branch not
+taken, the table entry never picked) and its group's reason (`build/listing/coverage.txt`, `sound_coverage.txt`,
+`code_coverage.txt`; the analysis it reads is kept in `build/cache/`).
 
 ## Layout
 
