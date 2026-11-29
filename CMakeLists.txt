@@ -1,8 +1,8 @@
 # Name:        CMakeLists.txt
 # Description: build of the Sunset Riders runtime and its development tools
-# Version:     0.2.0
+# Version:     0.3.0
 # Created:     22-11-2026
-# Modified:    28-11-2026
+# Modified:    29-11-2026
 # Author:      Sebastian Toyos
 cmake_minimum_required(VERSION 3.20)
 project(ssriders C CXX)
@@ -39,6 +39,23 @@ target_include_directories(ssriders_runtime PUBLIC runtime/include PRIVATE runti
 add_library(ssriders_rom_set STATIC runtime/src/rom_set.c)
 target_link_libraries(ssriders_rom_set PUBLIC ssriders_runtime)
 target_include_directories(ssriders_rom_set PRIVATE runtime/src)
+
+# The game: the decompiled 68000 program (src/, tools/decompile.py; SSRIDERS_DECOMPILED_DIR picks another copy). Its
+# runtime (the frame, the interrupts, the tables it reads by name from the assets: TMNT's runtime/src/game_program.c)
+# is the next round's: for now the C builds as a library on the board's model and the support header
+set(SSRIDERS_DECOMPILED_DIR ${CMAKE_SOURCE_DIR}/src CACHE PATH "The game's C (tools/decompile.py)")
+file(GLOB SSRIDERS_DECOMPILED CONFIGURE_DEPENDS ${SSRIDERS_DECOMPILED_DIR}/*.c ${SSRIDERS_DECOMPILED_DIR}/*/*.c)
+list(FILTER SSRIDERS_DECOMPILED EXCLUDE REGEX "/sound/[^/]*\.c$")    # (the sound program's, tools/decompile_sound.py)
+if(SSRIDERS_DECOMPILED)
+	add_library(ssriders_game STATIC ${SSRIDERS_DECOMPILED})
+	target_include_directories(ssriders_game PUBLIC runtime/include ${SSRIDERS_DECOMPILED_DIR})
+	target_link_libraries(ssriders_game PUBLIC ssriders_runtime)
+	if(MSVC)
+		target_compile_options(ssriders_game PRIVATE /bigobj /wd4244 /wd4146)
+	else()
+		target_compile_options(ssriders_game PRIVATE -fno-strict-aliasing)
+	endif()
+endif()
 
 find_package(Python3 COMPONENTS Interpreter)
 

@@ -83,6 +83,28 @@ As of 29-11-2026:
       mode's keys the scripts do not press (297); and the branches (2,587), the table entries (1,798) and the code of
       a single stage (716) or of every scenario (77) that the play never takes
 - [ ] The data with names, then the decompiler's rounds
+- [ ] The decompiler's first round (`py tools/decompile.py`: the 68000 program as C in `src/`, one C function per
+      original function, 3,991 of them). `tools/game_profile.py`'s 68000 block tells the core the board as the C
+      sees it: the work RAM (104000-107FFF), the program (000000-0BFFFF), the devices reached through the bus by name
+      (the palette, the K053245's sprite RAM, the inputs and control bytes at 1C0000-1C0400, the 053990, the K053244,
+      the K053260's ports, the K053251, the K052109), the reads that do something (the K053244's registers, the
+      watchdog), the main loop's idle point (00157E), the VBLANK handler (001EF2) and the stretch where it moves its
+      return frame to the user stack (001F50-001F5E, left out), and the code that runs in supervisor mode. The C
+      builds on `runtime/include/game/support.h` and `runtime/include/m68000/` (the work RAM as plain variables, the
+      data by name from the assets, the bus) as the `ssriders_game` library. Thirteen calls through a register take
+      their handler from a record whose address the code keeps in memory (an object's handler by the signed byte at
+      +20, a step list, a stream, the screen items, the handler records, the 053990's records): `tools/register_calls.py`
+      gives their targets from symbols.txt's tables and the assets' data (`REGISTER_CALLS`), every target the reference
+      saw among them. Seven places keep the stack as hand-written code does, which the core's stack slots do not
+      follow (the number-to-digits routine 008B5A leaves its digits below its LINK frame for five drawing routines,
+      008C2E, 00955E, 0095EE, 009622 and 00AE96; the stream handler 01382E leaves its caller's loop; 0553F6 returns
+      without the registers it pushed, the original's bug on a way never taken): those functions keep their whole
+      stack in RAM, at the global `memory_sp` (`ASSEMBLY_STACKS`, tools/core's stack model). What the registers carry
+      from one routine to a later one stays the functions' parameters this round (`CARRIED_REGISTERS` off: 00498C
+      saves A5 around the text drawing that carries it, which wants symbols.txt's register lines). Still to do: the
+      run to its end, the build, the noise measure (`py tools/noise_report.py`), then the runtime around the C (the
+      frame, the interrupts, `memory_sp` and `left_caller` kept across them, the tables loaded by name) and the
+      scenarios frame by frame
 
 ## Building
 
@@ -111,6 +133,11 @@ The coverage, after the scenarios: `py tools/coverage.py --reads build/scenarios
 tools/code_coverage.py` cuts the instructions no scenario runs in stretches, each with its ways in (the branch not
 taken, the table entry never picked) and its group's reason (`build/listing/coverage.txt`, `sound_coverage.txt`,
 `code_coverage.txt`; the analysis it reads is kept in `build/cache/`).
+
+The decompiler, after the static analysis and with the data's assets in `assets/data` (`py tools/data_assets.py`):
+`python tools/decompile.py` writes `src/` (an hour or more: the core's analysis is not cached; the free-threaded
+`py` build is slower), `cmake --build build/msvc --config Release --target ssriders_game` builds it, and `py
+tools/noise_report.py` counts what is left in it, then lists the calls `tools/register_calls.py` gives the core.
 
 ## Layout
 
