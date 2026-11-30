@@ -2,7 +2,7 @@
 Name:        game_profile.py
 Description: what the shared core (tools/core, arcade-decomp) needs to know about this game: Sunset Riders
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
-Version:     0.3.1
+Version:     0.3.2
 Created:     21-11-2026
 Modified:    30-11-2026
 Author:      Sebastian Toyos
@@ -173,6 +173,10 @@ SIGNED_OFFSETS = True
 JOIN_KEPT_PARTS = True
 OWN_OBJECT_POINTERS = True
 ADDRESS_REFERENCES = True
+# the family of the assets' pieces whose addresses name no number in the C: the bytes of code the program reads as
+# data (tools/data_assets.py's code_read), which the C reaches only through the pointers that lead there (the core's
+# m68000/decompile.py, piece_names)
+PIECE_GROUPS_UNNAMED = ("code_read",)
 # the noise meter (core/noise_report.py): a switch on code counts by its cases written as addresses; names the tools
 # made of an address are a kind of their own; what counts as named after a register
 CODE_SWITCH_CASES = True
