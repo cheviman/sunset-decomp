@@ -20,23 +20,22 @@ void func_04B09C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, ui
 
 	left_caller = 0u;
 	left_caller = func_04B7DE(a0, left_caller);
-	if (left_caller == 0u)
+	if (left_caller != 0u)
+		left_caller = 0u;
+	else if (io_read8(a0 + 0x73u) != 0u)
 	{
-		if (io_read8(a0 + 0x73u) != 0u)
-		{
-			func_04B172(a0, p_d0, &d1, &d2, p_d3, p_d4, &d5, p_d6);
-			io_write8(a0 + 0x73u, 1u);
-		}
-		else
-		{
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write8(a0 + 0x13u, 1u);
-			io_write8(a0 + 0x16u, 0u);
-			*p_d4 = (*p_d4 & ~0xFFu) | io_read8(a0 + 0x26u);
-			a4 = a0;
-			d5 = io_read16(a4 + 0x76u);
-			func_014904((uint16_t)d5, a4, p_d4, p_d6);
-		}
+		func_04B172(a0, p_d0, &d1, &d2, p_d3, p_d4, &d5, p_d6);
+		io_write8(a0 + 0x73u, 1u);
+	}
+	else
+	{
+		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
+		io_write8(a0 + 0x13u, 1u);
+		io_write8(a0 + 0x16u, 0u);
+		*p_d4 = (*p_d4 & ~0xFFu) | io_read8(a0 + 0x26u);
+		a4 = a0;
+		d5 = io_read16(a4 + 0x76u);
+		func_014904((uint16_t)d5, a4, p_d4, p_d6);
 	}
 	*p_d1 = (*p_d1 & 0xFFFF0000u) | (d1 & 0xFFFFu);
 	*p_d2 = (*p_d2 & 0xFFFF0000u) | (d2 & 0xFFFFu);
@@ -97,29 +96,28 @@ void func_04B0FE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, ui
 
 	left_caller = 0u;
 	left_caller = func_04B7DE(a0, left_caller);
-	if (left_caller == 0u)
+	if (left_caller != 0u)
+		left_caller = 0u;
+	else if (io_read8(a0 + 0x73u) != 0u)
 	{
-		if (io_read8(a0 + 0x73u) != 0u)
+		func_04B172(a0, p_d0, &d1, &d2, p_d3, p_d4, &d5, p_d6);
+		io_write8(a0 + 0x73u, 1u);
+		if (io_read16(a0 + 0x50u) >= 0x160u)
 		{
-			func_04B172(a0, p_d0, &d1, &d2, p_d3, p_d4, &d5, p_d6);
-			io_write8(a0 + 0x73u, 1u);
-			if (io_read16(a0 + 0x50u) >= 0x160u)
-			{
-				io_write16(a0 + 0x76u, 0x300u);
-				io_write8(a0 + 0x2Au, 1u);
-				io_write8(a0 + 0x73u, 0u);
-			}
+			io_write16(a0 + 0x76u, 0x300u);
+			io_write8(a0 + 0x2Au, 1u);
+			io_write8(a0 + 0x73u, 0u);
 		}
-		else
-		{
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write8(a0 + 0x13u, 3u);
-			io_write8(a0 + 0x16u, 0u);
-			*p_d4 = (*p_d4 & ~0xFFu) | io_read8(a0 + 0x26u);
-			a4 = a0;
-			d5 = io_read16(a4 + 0x76u);
-			func_014904((uint16_t)d5, a4, p_d4, p_d6);
-		}
+	}
+	else
+	{
+		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
+		io_write8(a0 + 0x13u, 3u);
+		io_write8(a0 + 0x16u, 0u);
+		*p_d4 = (*p_d4 & ~0xFFu) | io_read8(a0 + 0x26u);
+		a4 = a0;
+		d5 = io_read16(a4 + 0x76u);
+		func_014904((uint16_t)d5, a4, p_d4, p_d6);
 	}
 	*p_d1 = (*p_d1 & 0xFFFF0000u) | (d1 & 0xFFFFu);
 	*p_d2 = (*p_d2 & 0xFFFF0000u) | (d2 & 0xFFFFu);
@@ -344,41 +342,44 @@ void func_04B2B4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, ui
 	uint32_t d1 = *p_d1;
 	uint32_t d2 = *p_d2;
 	uint16_t d7 = 0;
+	uint32_t left_caller = 0;
 
-	*p_left_caller = 0u;
-	*p_left_caller = func_04B7DE(a0, *p_left_caller);
-	if (*p_left_caller != 0u)
+	left_caller = 0u;
+	left_caller = func_04B7DE(a0, left_caller);
+	if (left_caller != 0u)
+		left_caller = 0u;
+	else
 	{
-		return;
+		d7 = (uint16_t)((uint32_t)(int8_t)io_read8(a0 + 0x73u) << 2);
+		switch ((uint32_t)(int16_t)d7)
+		{
+		case 0:
+			*p_d6 = func_04B2EE(a0);
+			break;
+		case 4:
+			func_04B30C(a0);
+			break;
+		case 8:
+			func_04B31C(d7, a0);
+			break;
+		case 12:
+			func_04B33E(a0);
+			break;
+		case 16:
+			func_04B36E((uint16_t)*p_d5, (uint16_t)*p_d6, a0, p_d0, &d1, &d2, p_d3, p_d4);
+			break;
+		case 20:
+			func_04B3D8(a0);
+			break;
+		case 24:
+			func_04B3F4();
+			break;
+		}
+		func_04B7FA(a0, p_d4, p_d5, p_d6);
 	}
-	d7 = (uint16_t)((uint32_t)(int8_t)io_read8(a0 + 0x73u) << 2);
-	switch ((uint32_t)(int16_t)d7)
-	{
-	case 0:
-		*p_d6 = func_04B2EE(a0);
-		break;
-	case 4:
-		func_04B30C(a0);
-		break;
-	case 8:
-		func_04B31C(d7, a0);
-		break;
-	case 12:
-		func_04B33E(a0);
-		break;
-	case 16:
-		func_04B36E((uint16_t)*p_d5, (uint16_t)*p_d6, a0, p_d0, &d1, &d2, p_d3, p_d4);
-		break;
-	case 20:
-		func_04B3D8(a0);
-		break;
-	case 24:
-		func_04B3F4();
-		break;
-	}
-	func_04B7FA(a0, p_d4, p_d5, p_d6);
 	*p_d1 = (*p_d1 & 0xFFFF0000u) | (d1 & 0xFFFFu);
 	*p_d2 = (*p_d2 & 0xFFFF0000u) | (d2 & 0xFFFFu);
+	*p_left_caller = left_caller;
 }
 
 uint32_t func_04B2EE(uint32_t a0)

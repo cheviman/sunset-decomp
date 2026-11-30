@@ -2897,14 +2897,19 @@ void func_02B3B6(uint32_t a0)
 uint32_t func_040FE2(uint32_t d4, uint16_t d7, uint32_t a0)
 {
 	uint32_t a6 = 0;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_040fec, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_04100A_ADDRESS:
 		d4 = func_04100A(a0);
 		break;
-	case 4:
+	case func_041034_ADDRESS:
 		func_041034();
+		break;
+	case func_041036_ADDRESS:
+		func_041036();
 		break;
 	}
 	a6 = box_01448e_ADDRESS;
@@ -2934,14 +2939,19 @@ void func_041036(void)
 uint32_t func_041038(uint32_t d4, uint16_t d7, uint32_t a0)
 {
 	uint32_t a6 = 0;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_041042, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
-		d4 = func_041060(a0);
-		break;
-	case 4:
+	case func_041034_ADDRESS:
 		func_041034();
+		break;
+	case func_041036_ADDRESS:
+		func_041036();
+		break;
+	case func_041060_ADDRESS:
+		d4 = func_041060(a0);
 		break;
 	}
 	a6 = box_01448e_ADDRESS;

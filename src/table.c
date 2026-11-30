@@ -23,16 +23,16 @@ const size_t game_context_count = 1;
    what it hands back dropped. */
 static void call_001EA4(void)
 {
-	uint32_t d0 = 0, d2 = 0, d3 = 0, d4 = 0, d5 = 0, d6 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0, left_caller = 0;
-	func_001EA4(&d0, &d2, &d3, &d4, &d5, &d6, &a1, &a2, &a3, &a4, &a5, &left_caller);
+	uint32_t d0 = 0, d2 = 0, d4 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0;
+	func_001EA4(&d0, &d2, &d4, &a1, &a2, &a3, &a4, &a5);
 }
 
 /* How call_code() runs func_001EBC from a slot that holds its address: with 0 for what it takes, and
    what it hands back dropped. */
 static void call_001EBC(void)
 {
-	uint32_t d0 = 0, d2 = 0, d3 = 0, d4 = 0, d5 = 0, d6 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0, left_caller = 0;
-	func_001EBC(&d0, &d2, &d3, &d4, &d5, &d6, &a1, &a2, &a3, &a4, &a5, &left_caller);
+	uint32_t d0 = 0, d2 = 0, d4 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0;
+	func_001EBC(&d0, &d2, &d4, &a1, &a2, &a3, &a4, &a5);
 }
 
 /* the handlers of the vectors (the reset, the exceptions, the interrupts), by address */

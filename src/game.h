@@ -26,6 +26,13 @@ extern uint32_t memory_sp;
 #define func_0016A8_ADDRESS 0x0016A8u
 #define func_0016B8_ADDRESS 0x0016B8u
 #define func_0019A4_ADDRESS 0x0019A4u
+#define func_007A90_ADDRESS 0x007A90u
+#define func_007A92_ADDRESS 0x007A92u
+#define func_007B94_ADDRESS 0x007B94u
+#define func_007BD8_ADDRESS 0x007BD8u
+#define func_007C0E_ADDRESS 0x007C0Eu
+#define func_007C3C_ADDRESS 0x007C3Cu
+#define func_007C64_ADDRESS 0x007C64u
 #define func_008DFE_ADDRESS 0x008DFEu
 #define func_009522_ADDRESS 0x009522u
 #define func_00B258_ADDRESS 0x00B258u
@@ -270,34 +277,71 @@ extern uint32_t memory_sp;
 #define func_0207E0_ADDRESS 0x0207E0u
 #define func_020888_ADDRESS 0x020888u
 #define func_020930_ADDRESS 0x020930u
+#define func_02094C_ADDRESS 0x02094Cu
+#define func_02097C_ADDRESS 0x02097Cu
 #define func_02097E_ADDRESS 0x02097Eu
+#define func_02099A_ADDRESS 0x02099Au
 #define func_0209AE_ADDRESS 0x0209AEu
+#define func_0209CA_ADDRESS 0x0209CAu
 #define func_0209E0_ADDRESS 0x0209E0u
+#define func_0209FC_ADDRESS 0x0209FCu
 #define func_020A12_ADDRESS 0x020A12u
+#define func_020A2E_ADDRESS 0x020A2Eu
+#define func_020AA2_ADDRESS 0x020AA2u
+#define func_020AA4_ADDRESS 0x020AA4u
+#define func_020ABC_ADDRESS 0x020ABCu
 #define func_020ABE_ADDRESS 0x020ABEu
 #define func_020E76_ADDRESS 0x020E76u
+#define func_020E92_ADDRESS 0x020E92u
+#define func_020F0A_ADDRESS 0x020F0Au
+#define func_020F16_ADDRESS 0x020F16u
+#define func_020F3C_ADDRESS 0x020F3Cu
 #define func_020F3E_ADDRESS 0x020F3Eu
 #define func_02153E_ADDRESS 0x02153Eu
+#define func_02155E_ADDRESS 0x02155Eu
+#define func_021594_ADDRESS 0x021594u
+#define func_021596_ADDRESS 0x021596u
+#define func_0215C6_ADDRESS 0x0215C6u
+#define func_021636_ADDRESS 0x021636u
 #define func_02164A_ADDRESS 0x02164Au
 #define func_021704_ADDRESS 0x021704u
 #define func_021742_ADDRESS 0x021742u
 #define func_021776_ADDRESS 0x021776u
 #define func_0217FA_ADDRESS 0x0217FAu
 #define func_021826_ADDRESS 0x021826u
+#define func_02184E_ADDRESS 0x02184Eu
+#define func_021898_ADDRESS 0x021898u
 #define func_02189A_ADDRESS 0x02189Au
+#define func_0218C2_ADDRESS 0x0218C2u
 #define func_0218E4_ADDRESS 0x0218E4u
+#define func_02190C_ADDRESS 0x02190Cu
 #define func_02192E_ADDRESS 0x02192Eu
 #define func_02194A_ADDRESS 0x02194Au
+#define func_021966_ADDRESS 0x021966u
+#define func_0219EE_ADDRESS 0x0219EEu
+#define func_021A16_ADDRESS 0x021A16u
+#define func_021A18_ADDRESS 0x021A18u
 #define func_021A72_ADDRESS 0x021A72u
 #define func_02215C_ADDRESS 0x02215Cu
 #define func_0221C2_ADDRESS 0x0221C2u
+#define func_0221DE_ADDRESS 0x0221DEu
+#define func_022266_ADDRESS 0x022266u
+#define func_02227A_ADDRESS 0x02227Au
+#define func_0222A8_ADDRESS 0x0222A8u
 #define func_0222AA_ADDRESS 0x0222AAu
 #define func_022D3E_ADDRESS 0x022D3Eu
 #define func_022DE0_ADDRESS 0x022DE0u
 #define func_022E88_ADDRESS 0x022E88u
 #define func_022F22_ADDRESS 0x022F22u
+#define func_022F3E_ADDRESS 0x022F3Eu
+#define func_022F76_ADDRESS 0x022F76u
 #define func_022F78_ADDRESS 0x022F78u
+#define func_022F94_ADDRESS 0x022F94u
 #define func_022FA8_ADDRESS 0x022FA8u
+#define func_022FC4_ADDRESS 0x022FC4u
+#define func_023034_ADDRESS 0x023034u
+#define func_02303E_ADDRESS 0x02303Eu
+#define func_02306A_ADDRESS 0x02306Au
 #define func_02306C_ADDRESS 0x02306Cu
 #define func_023580_ADDRESS 0x023580u
 #define func_0235AC_ADDRESS 0x0235ACu
@@ -309,6 +353,24 @@ extern uint32_t memory_sp;
 #define func_0236D0_ADDRESS 0x0236D0u
 #define func_0236FC_ADDRESS 0x0236FCu
 #define func_023728_ADDRESS 0x023728u
+#define func_023754_ADDRESS 0x023754u
+#define func_02376A_ADDRESS 0x02376Au
+#define func_02377E_ADDRESS 0x02377Eu
+#define func_023792_ADDRESS 0x023792u
+#define func_0237A6_ADDRESS 0x0237A6u
+#define func_0237BA_ADDRESS 0x0237BAu
+#define func_0237CE_ADDRESS 0x0237CEu
+#define func_0237EA_ADDRESS 0x0237EAu
+#define func_0237FE_ADDRESS 0x0237FEu
+#define func_023844_ADDRESS 0x023844u
+#define func_023856_ADDRESS 0x023856u
+#define func_023874_ADDRESS 0x023874u
+#define func_023876_ADDRESS 0x023876u
+#define func_02387A_ADDRESS 0x02387Au
+#define func_02387C_ADDRESS 0x02387Cu
+#define func_02388C_ADDRESS 0x02388Cu
+#define func_023926_ADDRESS 0x023926u
+#define func_023942_ADDRESS 0x023942u
 #define func_02394C_ADDRESS 0x02394Cu
 #define func_023992_ADDRESS 0x023992u
 #define func_0239FE_ADDRESS 0x0239FEu
@@ -322,7 +384,15 @@ extern uint32_t memory_sp;
 #define func_023B6C_ADDRESS 0x023B6Cu
 #define func_023B80_ADDRESS 0x023B80u
 #define func_023BB2_ADDRESS 0x023BB2u
+#define func_023BF4_ADDRESS 0x023BF4u
+#define func_023C08_ADDRESS 0x023C08u
+#define func_023C72_ADDRESS 0x023C72u
+#define func_023C9C_ADDRESS 0x023C9Cu
+#define func_023CBC_ADDRESS 0x023CBCu
+#define func_023CBE_ADDRESS 0x023CBEu
 #define func_023CD4_ADDRESS 0x023CD4u
+#define func_023CF0_ADDRESS 0x023CF0u
+#define func_023D18_ADDRESS 0x023D18u
 #define func_023D20_ADDRESS 0x023D20u
 #define stream_handler_023d3c_ADDRESS 0x023D3Cu
 #define stream_handler_023db0_ADDRESS 0x023DB0u
@@ -334,8 +404,22 @@ extern uint32_t memory_sp;
 #define func_023E16_ADDRESS 0x023E16u
 #define func_023E32_ADDRESS 0x023E32u
 #define func_023E62_ADDRESS 0x023E62u
+#define func_023E7E_ADDRESS 0x023E7Eu
+#define func_023E8C_ADDRESS 0x023E8Cu
+#define func_023EAE_ADDRESS 0x023EAEu
+#define func_023EC2_ADDRESS 0x023EC2u
+#define func_023EFE_ADDRESS 0x023EFEu
+#define func_023F6C_ADDRESS 0x023F6Cu
+#define func_023F6E_ADDRESS 0x023F6Eu
+#define func_023F78_ADDRESS 0x023F78u
+#define func_023FC2_ADDRESS 0x023FC2u
 #define func_023FEC_ADDRESS 0x023FECu
 #define func_024008_ADDRESS 0x024008u
+#define func_024024_ADDRESS 0x024024u
+#define func_024034_ADDRESS 0x024034u
+#define func_024096_ADDRESS 0x024096u
+#define func_024098_ADDRESS 0x024098u
+#define func_0240A4_ADDRESS 0x0240A4u
 #define func_0240AC_ADDRESS 0x0240ACu
 #define func_0240C0_ADDRESS 0x0240C0u
 #define func_0240D4_ADDRESS 0x0240D4u
@@ -353,31 +437,92 @@ extern uint32_t memory_sp;
 #define func_0243C2_ADDRESS 0x0243C2u
 #define func_0243E2_ADDRESS 0x0243E2u
 #define func_024402_ADDRESS 0x024402u
+#define func_024422_ADDRESS 0x024422u
+#define func_024466_ADDRESS 0x024466u
+#define func_0244B8_ADDRESS 0x0244B8u
+#define func_0244BA_ADDRESS 0x0244BAu
+#define func_0244CC_ADDRESS 0x0244CCu
+#define func_0244EE_ADDRESS 0x0244EEu
 #define func_0244F6_ADDRESS 0x0244F6u
+#define func_024512_ADDRESS 0x024512u
+#define func_02456C_ADDRESS 0x02456Cu
+#define func_02456E_ADDRESS 0x02456Eu
+#define func_024594_ADDRESS 0x024594u
 #define func_02459C_ADDRESS 0x02459Cu
+#define func_0245B8_ADDRESS 0x0245B8u
+#define func_0245F0_ADDRESS 0x0245F0u
+#define func_0245F2_ADDRESS 0x0245F2u
+#define func_024614_ADDRESS 0x024614u
 #define func_02465C_ADDRESS 0x02465Cu
 #define func_024676_ADDRESS 0x024676u
 #define func_0246A0_ADDRESS 0x0246A0u
 #define func_0246E8_ADDRESS 0x0246E8u
 #define stream_handler_0247fa_ADDRESS 0x0247FAu
 #define func_024818_ADDRESS 0x024818u
+#define func_024834_ADDRESS 0x024834u
+#define func_024878_ADDRESS 0x024878u
+#define func_0248E0_ADDRESS 0x0248E0u
 #define func_02497E_ADDRESS 0x02497Eu
+#define func_02499A_ADDRESS 0x02499Au
+#define func_0249BC_ADDRESS 0x0249BCu
+#define func_0249BE_ADDRESS 0x0249BEu
 #define func_0249C2_ADDRESS 0x0249C2u
 #define func_0249D8_ADDRESS 0x0249D8u
 #define func_0249EE_ADDRESS 0x0249EEu
 #define func_024A0E_ADDRESS 0x024A0Eu
 #define func_024A2E_ADDRESS 0x024A2Eu
+#define func_024A4E_ADDRESS 0x024A4Eu
+#define func_024A62_ADDRESS 0x024A62u
+#define func_024A76_ADDRESS 0x024A76u
+#define func_024AAC_ADDRESS 0x024AACu
+#define func_024AE6_ADDRESS 0x024AE6u
+#define func_024AE8_ADDRESS 0x024AE8u
+#define func_024B12_ADDRESS 0x024B12u
+#define func_024B62_ADDRESS 0x024B62u
 #define func_024B84_ADDRESS 0x024B84u
+#define func_024B9C_ADDRESS 0x024B9Cu
+#define func_024BCA_ADDRESS 0x024BCAu
 #define func_024BCC_ADDRESS 0x024BCCu
 #define func_024C44_ADDRESS 0x024C44u
+#define func_024C60_ADDRESS 0x024C60u
+#define func_024C8E_ADDRESS 0x024C8Eu
+#define func_024C9E_ADDRESS 0x024C9Eu
 #define func_024CA0_ADDRESS 0x024CA0u
+#define func_024CB8_ADDRESS 0x024CB8u
+#define func_024CE8_ADDRESS 0x024CE8u
 #define func_024CEA_ADDRESS 0x024CEAu
 #define func_024D16_ADDRESS 0x024D16u
 #define func_024D42_ADDRESS 0x024D42u
+#define func_024D6E_ADDRESS 0x024D6Eu
+#define func_024D7A_ADDRESS 0x024D7Au
+#define func_024D80_ADDRESS 0x024D80u
+#define func_024DD8_ADDRESS 0x024DD8u
+#define func_024DEE_ADDRESS 0x024DEEu
+#define func_024E5A_ADDRESS 0x024E5Au
+#define func_024E6A_ADDRESS 0x024E6Au
+#define func_024E7A_ADDRESS 0x024E7Au
+#define func_024EDA_ADDRESS 0x024EDAu
+#define func_024EEA_ADDRESS 0x024EEAu
+#define func_024EFA_ADDRESS 0x024EFAu
+#define func_024F24_ADDRESS 0x024F24u
+#define func_024F72_ADDRESS 0x024F72u
 #define func_024F80_ADDRESS 0x024F80u
+#define func_024F9C_ADDRESS 0x024F9Cu
+#define func_024FE6_ADDRESS 0x024FE6u
+#define func_024FF8_ADDRESS 0x024FF8u
+#define func_025056_ADDRESS 0x025056u
 #define func_0250D6_ADDRESS 0x0250D6u
+#define func_0250F6_ADDRESS 0x0250F6u
+#define func_025164_ADDRESS 0x025164u
+#define func_02516C_ADDRESS 0x02516Cu
+#define func_0251B4_ADDRESS 0x0251B4u
+#define func_025230_ADDRESS 0x025230u
 #define func_025248_ADDRESS 0x025248u
 #define func_025260_ADDRESS 0x025260u
+#define func_025278_ADDRESS 0x025278u
+#define func_02527E_ADDRESS 0x02527Eu
+#define func_0252BA_ADDRESS 0x0252BAu
+#define func_0252EA_ADDRESS 0x0252EAu
 #define func_025458_ADDRESS 0x025458u
 #define func_0254D0_ADDRESS 0x0254D0u
 #define func_025530_ADDRESS 0x025530u
@@ -391,6 +536,13 @@ extern uint32_t memory_sp;
 #define func_02592C_ADDRESS 0x02592Cu
 #define func_02595C_ADDRESS 0x02595Cu
 #define func_025978_ADDRESS 0x025978u
+#define func_025994_ADDRESS 0x025994u
+#define func_02599C_ADDRESS 0x02599Cu
+#define func_0259CE_ADDRESS 0x0259CEu
+#define func_0259E2_ADDRESS 0x0259E2u
+#define func_025A3E_ADDRESS 0x025A3Eu
+#define func_025A40_ADDRESS 0x025A40u
+#define func_025A42_ADDRESS 0x025A42u
 #define stream_handler_025a44_ADDRESS 0x025A44u
 #define stream_handler_025a4c_ADDRESS 0x025A4Cu
 #define stream_handler_025a5a_ADDRESS 0x025A5Au
@@ -404,11 +556,28 @@ extern uint32_t memory_sp;
 #define func_025C1C_ADDRESS 0x025C1Cu
 #define func_025C34_ADDRESS 0x025C34u
 #define func_025C4C_ADDRESS 0x025C4Cu
+#define func_025C64_ADDRESS 0x025C64u
+#define func_025C72_ADDRESS 0x025C72u
+#define func_025C80_ADDRESS 0x025C80u
+#define func_025C8E_ADDRESS 0x025C8Eu
+#define func_025C9C_ADDRESS 0x025C9Cu
+#define func_025CAA_ADDRESS 0x025CAAu
+#define func_025CB8_ADDRESS 0x025CB8u
+#define func_025D06_ADDRESS 0x025D06u
 #define func_025DD8_ADDRESS 0x025DD8u
 #define func_025DE6_ADDRESS 0x025DE6u
 #define func_025E14_ADDRESS 0x025E14u
 #define func_025E48_ADDRESS 0x025E48u
+#define func_025E6C_ADDRESS 0x025E6Cu
+#define func_025EA2_ADDRESS 0x025EA2u
+#define func_025EEA_ADDRESS 0x025EEAu
+#define func_025EEC_ADDRESS 0x025EECu
+#define func_025EFA_ADDRESS 0x025EFAu
+#define func_025FFE_ADDRESS 0x025FFEu
+#define func_026016_ADDRESS 0x026016u
+#define func_026028_ADDRESS 0x026028u
 #define func_026062_ADDRESS 0x026062u
+#define func_02608A_ADDRESS 0x02608Au
 #define stream_handler_0260dc_ADDRESS 0x0260DCu
 #define func_0260E4_ADDRESS 0x0260E4u
 #define func_026268_ADDRESS 0x026268u
@@ -419,6 +588,13 @@ extern uint32_t memory_sp;
 #define func_026430_ADDRESS 0x026430u
 #define func_0265AE_ADDRESS 0x0265AEu
 #define func_0267A2_ADDRESS 0x0267A2u
+#define func_0267CA_ADDRESS 0x0267CAu
+#define func_026830_ADDRESS 0x026830u
+#define func_02684E_ADDRESS 0x02684Eu
+#define func_026876_ADDRESS 0x026876u
+#define func_026894_ADDRESS 0x026894u
+#define func_0268BC_ADDRESS 0x0268BCu
+#define func_026902_ADDRESS 0x026902u
 #define stream_handler_026908_ADDRESS 0x026908u
 #define func_0269BE_ADDRESS 0x0269BEu
 #define func_026B46_ADDRESS 0x026B46u
@@ -440,38 +616,89 @@ extern uint32_t memory_sp;
 #define func_027584_ADDRESS 0x027584u
 #define func_0277E2_ADDRESS 0x0277E2u
 #define func_027852_ADDRESS 0x027852u
+#define func_02786E_ADDRESS 0x02786Eu
+#define func_0278C8_ADDRESS 0x0278C8u
+#define func_027914_ADDRESS 0x027914u
+#define func_02791E_ADDRESS 0x02791Eu
 #define func_02792E_ADDRESS 0x02792Eu
 #define stream_handler_028506_ADDRESS 0x028506u
 #define stream_handler_028580_ADDRESS 0x028580u
 #define stream_handler_02859a_ADDRESS 0x02859Au
 #define func_028624_ADDRESS 0x028624u
+#define func_028640_ADDRESS 0x028640u
+#define func_02866E_ADDRESS 0x02866Eu
+#define func_028674_ADDRESS 0x028674u
 #define func_028676_ADDRESS 0x028676u
 #define func_028692_ADDRESS 0x028692u
+#define func_0286AE_ADDRESS 0x0286AEu
+#define func_0286D2_ADDRESS 0x0286D2u
+#define func_028756_ADDRESS 0x028756u
+#define func_028758_ADDRESS 0x028758u
+#define func_028786_ADDRESS 0x028786u
 #define func_028788_ADDRESS 0x028788u
 #define stream_handler_028bd0_ADDRESS 0x028BD0u
 #define stream_handler_028bd6_ADDRESS 0x028BD6u
 #define func_028C0C_ADDRESS 0x028C0Cu
 #define func_028C3C_ADDRESS 0x028C3Cu
+#define func_028C5C_ADDRESS 0x028C5Cu
+#define func_028CBC_ADDRESS 0x028CBCu
+#define func_028D5E_ADDRESS 0x028D5Eu
 #define func_028D7C_ADDRESS 0x028D7Cu
+#define func_028DA6_ADDRESS 0x028DA6u
+#define func_028DDC_ADDRESS 0x028DDCu
 #define func_028EE4_ADDRESS 0x028EE4u
+#define func_028F00_ADDRESS 0x028F00u
+#define func_028F3C_ADDRESS 0x028F3Cu
+#define func_028F7A_ADDRESS 0x028F7Au
+#define func_028F7C_ADDRESS 0x028F7Cu
 #define func_028F8C_ADDRESS 0x028F8Cu
+#define func_028FA8_ADDRESS 0x028FA8u
+#define func_028FF6_ADDRESS 0x028FF6u
 #define func_028FF8_ADDRESS 0x028FF8u
+#define func_029014_ADDRESS 0x029014u
 #define func_029028_ADDRESS 0x029028u
 #define func_029040_ADDRESS 0x029040u
+#define func_029058_ADDRESS 0x029058u
+#define func_029066_ADDRESS 0x029066u
+#define func_0290A4_ADDRESS 0x0290A4u
 #define func_029166_ADDRESS 0x029166u
 #define func_0291B8_ADDRESS 0x0291B8u
+#define func_0291D4_ADDRESS 0x0291D4u
+#define func_02924C_ADDRESS 0x02924Cu
+#define func_029288_ADDRESS 0x029288u
+#define func_0292A4_ADDRESS 0x0292A4u
 #define func_0292A6_ADDRESS 0x0292A6u
+#define func_029948_ADDRESS 0x029948u
+#define func_029968_ADDRESS 0x029968u
+#define func_029994_ADDRESS 0x029994u
+#define func_0299B2_ADDRESS 0x0299B2u
+#define func_0299C0_ADDRESS 0x0299C0u
 #define func_0299C2_ADDRESS 0x0299C2u
+#define func_0299E2_ADDRESS 0x0299E2u
+#define func_029A60_ADDRESS 0x029A60u
+#define func_029AB6_ADDRESS 0x029AB6u
+#define func_029AD0_ADDRESS 0x029AD0u
+#define func_029ADA_ADDRESS 0x029ADAu
 #define func_029ADC_ADDRESS 0x029ADCu
 #define func_02B17C_ADDRESS 0x02B17Cu
 #define stream_handler_02b314_ADDRESS 0x02B314u
 #define func_02B332_ADDRESS 0x02B332u
 #define func_040FE2_ADDRESS 0x040FE2u
+#define func_04100A_ADDRESS 0x04100Au
+#define func_041034_ADDRESS 0x041034u
+#define func_041036_ADDRESS 0x041036u
 #define func_041038_ADDRESS 0x041038u
+#define func_041060_ADDRESS 0x041060u
 #define func_04106E_ADDRESS 0x04106Eu
+#define func_041096_ADDRESS 0x041096u
 #define func_0410A6_ADDRESS 0x0410A6u
+#define func_0410CE_ADDRESS 0x0410CEu
 #define func_0410DE_ADDRESS 0x0410DEu
+#define func_0410FA_ADDRESS 0x0410FAu
+#define func_041124_ADDRESS 0x041124u
+#define func_041142_ADDRESS 0x041142u
 #define func_041144_ADDRESS 0x041144u
+#define func_041160_ADDRESS 0x041160u
 #define func_041168_ADDRESS 0x041168u
 #define func_04120A_ADDRESS 0x04120Au
 #define func_041256_ADDRESS 0x041256u
@@ -481,6 +708,9 @@ extern uint32_t memory_sp;
 #define func_0414E8_ADDRESS 0x0414E8u
 #define func_04157E_ADDRESS 0x04157Eu
 #define func_041618_ADDRESS 0x041618u
+#define func_041640_ADDRESS 0x041640u
+#define func_0416A2_ADDRESS 0x0416A2u
+#define func_0416A4_ADDRESS 0x0416A4u
 #define func_0416A6_ADDRESS 0x0416A6u
 #define func_0419F8_ADDRESS 0x0419F8u
 #define func_041A5A_ADDRESS 0x041A5Au
@@ -506,13 +736,28 @@ extern uint32_t memory_sp;
 #define func_0426C8_ADDRESS 0x0426C8u
 #define func_04278C_ADDRESS 0x04278Cu
 #define func_042968_ADDRESS 0x042968u
+#define func_042984_ADDRESS 0x042984u
+#define func_0429B4_ADDRESS 0x0429B4u
+#define func_0429E4_ADDRESS 0x0429E4u
+#define func_042A5C_ADDRESS 0x042A5Cu
 #define func_042A62_ADDRESS 0x042A62u
 #define func_042AAA_ADDRESS 0x042AAAu
 #define func_0449EC_ADDRESS 0x0449ECu
+#define func_044A08_ADDRESS 0x044A08u
+#define func_044A34_ADDRESS 0x044A34u
+#define func_044AA2_ADDRESS 0x044AA2u
+#define func_044AB2_ADDRESS 0x044AB2u
 #define func_044AB4_ADDRESS 0x044AB4u
+#define func_044AD0_ADDRESS 0x044AD0u
 #define func_044AFC_ADDRESS 0x044AFCu
+#define func_044B18_ADDRESS 0x044B18u
+#define func_044B2A_ADDRESS 0x044B2Au
 #define func_044B6A_ADDRESS 0x044B6Au
+#define func_044B86_ADDRESS 0x044B86u
+#define func_044BC0_ADDRESS 0x044BC0u
 #define func_044CD6_ADDRESS 0x044CD6u
+#define func_044CF2_ADDRESS 0x044CF2u
+#define func_044D40_ADDRESS 0x044D40u
 #define func_0456F6_ADDRESS 0x0456F6u
 #define func_045702_ADDRESS 0x045702u
 #define func_045736_ADDRESS 0x045736u
@@ -811,10 +1056,10 @@ extern uint32_t memory_sp;
 
 /* game_00.c: the game's functions, part 00 (in the order of their 68000 addresses) */
 void func_001000(void);
-void func_001102(uint32_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_00110E(uint8_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_001150(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_001156(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
+void func_001102(uint32_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00110E(uint8_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_001150(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_001156(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_00117A(uint8_t d0);
 void func_00118C(void);
 void unreached_0011f0(void);
@@ -822,14 +1067,14 @@ void func_001202(uint16_t count, uint32_t a6, uint32_t *p_d1, uint32_t *p_d2, ui
 void func_001212(uint16_t count, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a1, uint32_t a2, uint32_t a6);
 void unreached_001238(uint16_t count, uint32_t a6);
 void func_00123C(uint16_t count, uint32_t d1, uint32_t d2, uint32_t a6);
-void func_0016A8(uint32_t d7, uint32_t carry, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_0016B8(uint32_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_0017EA(uint32_t *p_d5, uint32_t *p_d6);
+void func_0016A8(uint32_t d7, uint32_t carry, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_0016B8(uint32_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_0017EA(void);
 void func_001864(uint8_t count_2, uint32_t a5, uint32_t *p_a4, uint32_t *p_extend);
-void func_001870(uint32_t a5, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_extend);
-void func_0019A4(uint32_t d7, uint32_t carry, uint32_t *p_count, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
+void func_001870(uint32_t a5, uint32_t *p_a4, uint32_t *p_extend);
+void func_0019A4(uint32_t d7, uint32_t carry, uint32_t *p_count, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void unreached_001a54(uint32_t d0, uint32_t a3, uint32_t a4);
-void func_001A56(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
+void func_001A56(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_001A5C(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7);
 void func_001B30(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7);
 void func_001B32(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7);
@@ -837,8 +1082,8 @@ void func_001C30(uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a4);
 void func_001C68(uint16_t d4, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_extend);
 void func_001E90(void);
 void func_001E9A(void);
-void func_001EA4(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_left_caller);
-void func_001EBC(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_left_caller);
+void func_001EA4(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5);
+void func_001EBC(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5);
 void func_001ED4(void);
 void unreached_001ed8(uint8_t d0);
 void func_001EF2(void);
@@ -857,7 +1102,7 @@ void func_002430(void);
 void func_00245C(void);
 void func_00247A(void);
 void func_002492(void);
-void func_0024BA(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3);
+void func_0024BA(uint32_t *p_d0, uint32_t *p_d2);
 void func_0025C0(void);
 void func_0025C2(void);
 void func_0025C4(void);
@@ -945,11 +1190,11 @@ void func_004320(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d6);
 void func_00435C(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d6);
 void func_004398(void);
 void func_0043B0(void);
-void func_00465C(uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_left_caller);
-void func_00466A(uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_left_caller);
-void func_00467A(uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_left_caller);
-void func_00468A(uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_left_caller);
-void func_0046A8(uint32_t a3, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_left_caller);
+void func_00465C(uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_00466A(uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6);
+void func_00467A(uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6);
+void func_00468A(uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6);
+void func_0046A8(uint32_t a3, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_004854(uint32_t a3, uint32_t a6);
 void func_00487C(uint32_t a3);
 uint32_t func_0048D2(uint8_t d6, uint32_t a4);
@@ -1131,21 +1376,21 @@ void func_007E08(uint16_t d7, uint32_t a0);
 void func_007E20(uint32_t a0);
 void func_007E4C(void);
 void func_007E4E(uint32_t a0);
-void func_008476(uint8_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_count, uint32_t *p_a6);
+void func_008476(uint8_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a6);
 void func_0084B6(uint32_t *p_d1, uint32_t *p_d2);
-void func_0084C4(uint32_t d1, uint32_t d2, uint32_t *p_d0, uint32_t *p_count, uint32_t *p_a6);
+void func_0084C4(uint32_t d1, uint32_t d2, uint32_t *p_d0, uint32_t *p_a6);
 void func_00852C(uint32_t d1, uint32_t d2, uint32_t *p_d0, uint32_t *p_a6);
 void func_008530(uint32_t d1, uint32_t d2, uint32_t *p_count, uint32_t *p_a6);
-void func_00863A(uint16_t d7, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6);
+void func_00863A(uint16_t d7, uint32_t *p_a4, uint32_t *p_a6);
 void func_0086A8(uint8_t d7);
 void func_0086B0(uint8_t d7);
 void func_0086B8(uint8_t d7, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_0086F6(uint8_t d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_008744(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008756(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008766(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008776(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008786(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008756(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008766(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008776(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008786(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void unreached_008796(void);
 void func_0087C6(uint32_t a4, uint32_t a6);
 void unreached_00880c(uint32_t a4, uint32_t a6);
@@ -1155,56 +1400,56 @@ void func_008828(uint32_t a4, uint32_t a6);
 void func_008834(uint32_t a4, uint32_t a6);
 uint32_t func_008858(uint32_t a4);
 uint32_t func_00885C(uint8_t d6, uint32_t a4);
-void func_008864(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5);
+void func_008864(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
 void unreached_0088b0(uint32_t a4, uint32_t a6);
-void func_0088C2(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5);
-void func_0088D2(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5);
-void func_0088E2(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5);
-void func_0088F4(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5);
-void func_008904(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5);
+void func_0088C2(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
+void func_0088D2(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
+void func_0088E2(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
+void func_0088F4(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
+void func_008904(uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
 uint32_t func_008930(uint32_t a4);
-void func_00893E(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5);
+void func_00893E(uint8_t d6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
 void func_008948(uint32_t *p_d4, uint32_t *p_a4);
 void func_00894E(uint8_t d7);
-void func_00898C(uint8_t d7, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008A06(uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00898C(uint8_t d7, uint32_t *p_d4, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008A06(uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_008B5A(uint16_t d7, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_008BEE(uint16_t d7, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008C2E(uint8_t d6, uint32_t *p_count, uint32_t *p_a3, uint32_t *p_a4);
+void func_008BEE(uint16_t d7, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008C2E(uint16_t count, uint8_t d6, uint32_t *p_a3, uint32_t *p_a4);
 void unreached_008c5e(uint16_t d7, uint32_t a4);
-void func_008C86(uint8_t d4, uint16_t d7, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_008CB6(uint8_t d4, uint16_t d7, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_left_caller);
+void func_008C86(uint8_t d4, uint16_t d7, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008CB6(uint8_t d4, uint16_t d7, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5);
 
 /* game_03.c: the game's functions, part 03 (in the order of their 68000 addresses) */
-void func_008CCC(uint8_t d4, uint16_t d7, uint32_t a4, uint32_t *p_a5, uint32_t *p_left_caller);
-void func_008CF4(uint16_t d7, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6);
+uint32_t func_008CCC(uint8_t d4, uint16_t d7, uint32_t a4);
+void func_008CF4(uint16_t d7, uint32_t *p_a4, uint32_t *p_a6);
 void func_008D06(uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6, uint32_t *p_extend);
 void func_008D0A(uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6, uint32_t *p_extend);
 void func_008D40(uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6);
-void func_008D5A(uint8_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008DFE(uint8_t d7, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008E1C(uint16_t d7, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008E50(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_008E90(uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008D5A(uint8_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008DFE(uint8_t d7, uint32_t *p_count, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008E1C(uint16_t d7, uint32_t *p_count, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008E50(uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_008E90(uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 uint32_t func_008EE4(uint32_t a4);
-void func_008EEE(uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a4);
-void func_008F02(uint8_t d7, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+uint32_t func_008EEE(uint32_t a4);
+void func_008F02(uint8_t d7, uint32_t *p_d4, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_008F5E(void);
-void func_008F60(uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6);
-void func_008FF4(uint16_t d7, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_00901E(uint8_t d5, uint32_t a5, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6);
-void func_009042(uint8_t d4, uint8_t d5, uint32_t a5, uint32_t *p_d6, uint32_t *p_a4);
-void func_009046(uint8_t d4, uint32_t a5, uint32_t *p_d6, uint32_t *p_a4);
-void func_009072(uint8_t d4, uint32_t a5, uint32_t *p_d6, uint32_t *p_a4);
-void func_00934A(uint8_t d5, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6);
+void func_008F60(uint32_t *p_a4, uint32_t *p_a6);
+void func_008FF4(uint16_t d7, uint32_t *p_d4, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00901E(uint8_t d5, uint32_t a5, uint32_t *p_d4, uint32_t *p_a4, uint32_t *p_a6);
+uint32_t func_009042(uint8_t d4, uint8_t d5, uint8_t d6, uint32_t a4, uint32_t a5);
+uint32_t func_009046(uint8_t d4, uint16_t d6, uint32_t a4, uint32_t a5);
+uint32_t func_009072(uint8_t d4, uint16_t d6, uint32_t a4, uint32_t a5);
+void func_00934A(uint8_t d5, uint32_t *p_a4, uint32_t *p_a6);
 uint32_t func_009364(uint8_t d5, uint32_t a4);
 void func_0093A8(uint32_t a6, uint32_t *p_a4, uint32_t *p_a5);
 void func_0093AA(uint32_t a6, uint32_t *p_a4, uint32_t *p_a5);
 void func_0093B0(uint32_t a6);
 void func_0093B8(uint8_t d4, uint16_t d5, uint32_t a6, uint32_t *p_a4, uint32_t *p_a5);
 uint32_t func_0093CE(uint8_t d5, uint32_t a4, uint32_t a6);
-void func_0093F6(uint8_t d7, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_009438(uint8_t d4, uint32_t a5, uint32_t *p_d6, uint32_t *p_a4);
+void func_0093F6(uint8_t d7, uint32_t *p_d4, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+uint32_t func_009438(uint8_t d4, uint16_t d6, uint32_t a4, uint32_t a5);
 uint32_t func_0094C8(uint32_t a4);
 void unreached_009512(uint8_t d4, uint32_t a4, uint32_t a6);
 void unreached_00951e(uint32_t a4, uint32_t a6);
@@ -1219,8 +1464,8 @@ uint32_t func_009724(void);
 uint32_t func_009728(void);
 void unreached_00972c(uint8_t d5, uint32_t a6);
 uint32_t func_009752(uint8_t d5, uint8_t d6, uint8_t d7, uint32_t a4);
-void func_0097AC(uint8_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d6, uint32_t *p_a6);
-void func_0097E8(uint8_t d7, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d6, uint32_t *p_a6);
+void func_0097AC(uint8_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a6);
+void func_0097E8(uint8_t d7, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_a6);
 void func_009824(uint32_t d1, uint32_t d2, uint32_t *p_d0, uint32_t *p_a6);
 void func_00982A(uint32_t d1, uint32_t d2, uint32_t *p_d0, uint32_t *p_a6);
 void func_00982E(uint32_t d1, uint32_t d2, uint32_t *p_count, uint32_t *p_a6);
@@ -1385,31 +1630,31 @@ uint32_t func_00BFB4(uint32_t extend);
 uint32_t func_00BFE2(void);
 void func_00BFF0(uint32_t *p_a4, uint32_t *p_extend);
 void func_00C004(uint32_t extend);
-void func_00C2E4(uint32_t d0, uint32_t a5, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a6);
-void func_00C2F0(uint32_t d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C310(uint32_t d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C330(uint32_t d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C350(uint32_t d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C370(uint32_t a6, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2);
+void func_00C2E4(uint32_t d0, uint32_t a5, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a6);
+void func_00C2F0(uint32_t d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00C310(uint32_t d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00C330(uint32_t d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00C350(uint32_t d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00C370(uint32_t a6, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2);
 void func_00C37A(uint32_t d7, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5, uint32_t *p_a6);
 void func_00C382(uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
-void func_00C388(uint32_t d6, uint32_t d7, uint32_t a6);
+void func_00C388(uint32_t d7, uint32_t a6, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 void func_00C38C(uint8_t d3, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C3D2(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00C3D2(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_00C3F4(uint32_t d0, uint16_t d2, uint8_t d3, uint32_t a5, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a6);
 void func_00C49A(uint8_t d3, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a6);
 void func_00C4CC(uint16_t d6, uint16_t d7, uint32_t a2, uint32_t *p_d0, uint32_t *p_a1, uint32_t *p_a4);
-void func_00C506(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
-void func_00C54A(uint16_t d0, uint16_t count, uint16_t d2, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
+void func_00C506(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
+void func_00C54A(uint16_t d0, uint16_t count, uint16_t d2, uint16_t count_2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
 void func_00C56A(void);
-void func_00C57C(uint16_t d0, uint16_t count, uint16_t d2, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
-void func_00C5AC(uint16_t d0, uint16_t count, uint16_t d2, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
-void func_00C5DC(uint16_t d0, uint16_t count, uint16_t d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
-void func_00C5E2(uint16_t d0, uint16_t count, uint16_t d2, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
-void func_00C616(uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C69C(uint32_t a4, uint32_t *p_count, uint32_t *p_a2, uint32_t *p_a5);
-void func_00C6D0(uint32_t *p_count, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C75C(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00C57C(uint16_t d0, uint16_t count, uint16_t d2, uint16_t count_2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
+void func_00C5AC(uint16_t d0, uint16_t count, uint16_t d2, uint16_t count_2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
+void func_00C5DC(uint16_t d0, uint16_t count, uint16_t d2, uint16_t count_2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
+void func_00C5E2(uint16_t d0, uint16_t count, uint16_t d2, uint16_t count_2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a6);
+void func_00C616(uint32_t *p_count, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00C69C(uint8_t d6, uint32_t a4, uint32_t *p_a2, uint32_t *p_a5);
+void func_00C6D0(uint32_t *p_d4, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00C75C(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_00C7BC(uint32_t a1, uint32_t a2);
 void unreached_00c862(uint32_t a6);
 void unreached_00c872(void);
@@ -1421,11 +1666,11 @@ void func_00C938(void);
 
 /* game_05.c: the game's functions, part 05 (in the order of their 68000 addresses) */
 void func_00CA02(void);
-uint32_t func_00CA20(void);
+void func_00CA20(void);
 void func_00CA58(void);
-void func_00CA86(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_00CA86(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_00CB86(uint16_t d1, uint16_t d3, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_00CC00(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a4);
+void func_00CC00(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a4);
 void func_00CCA0(uint32_t a6, uint32_t *p_count, uint32_t *p_d1, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_00CD22(uint32_t *p_a3, uint32_t *p_a5);
 void func_00CD40(uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry);
@@ -1486,7 +1731,7 @@ void func_012EE2(void);
 void func_012EF4(uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 void func_012FC4(void);
 void func_012FE6(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
-void func_013032(uint32_t *p_d0, uint32_t *p_count, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
+void func_013032(uint32_t *p_d0, uint32_t *p_count, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_01306E(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
 void func_013184(uint32_t a0, uint32_t a4, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
 void unreached_0135d0(uint8_t d0, uint32_t a0);
@@ -1716,8 +1961,8 @@ void func_018FB8(void);
 void func_01901A(void);
 uint32_t func_01903C(uint8_t d1, uint8_t d6, uint32_t a2);
 void func_019052(void);
-void func_019434(uint32_t *p_count_2, uint32_t *p_count, uint32_t *p_a5, uint32_t *p_a6);
-void func_019578(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
+void func_019434(uint32_t *p_a5, uint32_t *p_a6);
+void func_019578(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 uint32_t func_0196A6(uint32_t count, uint16_t d1);
 void func_0196CE(uint16_t d7, uint32_t *p_count, uint32_t *p_d1, uint32_t *p_count_2, uint32_t *p_a5);
 void func_019750(uint32_t *p_count, uint32_t *p_carry);
@@ -1725,73 +1970,73 @@ void unreached_019758(uint32_t d0);
 void func_01977A(void);
 void func_01979A(uint32_t *p_count, uint32_t *p_a5, uint32_t *p_carry);
 void func_0197DE(uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_a5, uint32_t *p_carry);
-void func_0197EE(uint16_t d7, uint32_t *p_d3, uint32_t *p_d6);
+void func_0197EE(uint8_t d6, uint16_t d7);
 void func_019892(void);
 void func_01989E(void);
-void func_0198AA(uint8_t a1, uint8_t a2, uint16_t a3, uint32_t *p_d3, uint32_t *p_d6, uint32_t *p_d7);
+uint32_t func_0198AA(uint8_t d6, uint32_t d7, uint8_t a1, uint8_t a2, uint8_t a3);
 void func_019902(uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3);
 void func_019924(uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3);
-void func_01996A(uint32_t *p_d3, uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a1);
-uint32_t func_0199B0(void);
+uint32_t func_01996A(uint32_t a1);
+void func_0199B0(void);
 void unreached_0199fe(uint16_t d0, uint32_t a6);
 void unreached_019a50(uint32_t a6);
 void func_01BDBE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
-void func_01BDFC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01BDFC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01BE9C(uint32_t a0);
-void func_01BEA8(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01BEA8(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01BEC6(uint32_t a0);
 void func_01BED2(uint32_t a0);
 void func_01BEF0(uint32_t a0);
 void func_01BEF8(uint32_t a0);
 void func_01BF04(uint32_t a0);
-void func_01BF10(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01BF10(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01BFC6(void);
-void func_01BFC8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01BFC8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C070(uint32_t a0);
 void func_01C07A(uint32_t a0);
-void func_01C084(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C084(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C12C(uint32_t a0);
 void func_01C136(uint32_t a0);
-void func_01C140(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C166(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C188(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C1A0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C140(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C166(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C188(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C1A0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C204(uint32_t a0);
-void func_01C210(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C236(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C258(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C210(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C236(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C258(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C27E(uint32_t a0);
-void func_01C28E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C2B0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C2E6(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C35A(uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C28E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C2B0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C2E6(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C35A(uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C386(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C3B2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C3DA(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C476(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C3B2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C3DA(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C476(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C49C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2);
-void func_01C4BE(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint32_t a1, uint32_t a2, uint8_t sr_system);
+void func_01C4BE(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 void func_01C4FC(void);
 void func_01C4FE(void);
 void func_01C500(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C520(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C540(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C574(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C574(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C59C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C5D6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C5F4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C5F4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C656(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C65C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C65C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C6BC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C716(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C716(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 
 /* game_08.c: the game's functions, part 08 (in the order of their 68000 addresses) */
 void func_01C73E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C744(uint32_t a0);
 void func_01C766(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C76C(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_01C79C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C81E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C79C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01C81E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C888(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C8C8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01C8E4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
@@ -1811,12 +2056,12 @@ void func_01CA64(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
 void func_01CAAA(uint32_t a0);
 void func_01CAE4(uint32_t a0);
 void func_01CAF8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
-void func_01CB14(uint32_t a0, uint32_t a6, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
-void func_01CBD8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01CB14(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_01CBD8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01CCC4(uint32_t a0);
 void func_01CCD2(uint32_t a0);
 void func_01CCD6(uint32_t a0);
-void func_01CCE0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01CCE0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01CD40(uint16_t d4, uint32_t a0);
 void func_01CD42(uint32_t a0);
 void func_01CD5A(uint32_t a0);
@@ -1824,129 +2069,129 @@ void func_01CD62(uint32_t a0);
 void func_01CD6C(void);
 void func_01CD6E(uint32_t a0);
 void func_01CD78(uint32_t a0);
-void func_01CD82(uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01CD82(uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01CE08(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
 void func_01CEB8(uint16_t d4, uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01CEFC(uint16_t d4, uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01CF42(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d6);
 uint32_t func_01CF66(uint32_t a0);
 uint32_t func_01CFA2(uint32_t a0);
-void func_01CFF2(uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01CFF2(uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01D080(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
 void func_01D1A0(uint16_t d4, uint32_t a0);
 void func_01D1A2(uint16_t d4, uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
-void func_01D21C(uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D21C(uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01D2A0(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
 void func_01D2AA(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
 void func_01D34A(uint16_t d4, uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01D35A(uint16_t d4, uint16_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01D35E(uint16_t d4, uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
-void func_01D366(uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D366(uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01D3EA(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
 void func_01D3F4(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
 void func_01D494(uint16_t d4, uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01D4A4(uint16_t d4, uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01D4AA(uint16_t d4, uint16_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
-void func_01D4AE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D4DE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D4AE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D4DE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void unreached_01d508(uint16_t d2, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint32_t a2, uint8_t sr_system);
-void func_01D540(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D546(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D54A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D540(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D546(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D54A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01D56C(uint32_t a0);
-void func_01D5BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D5BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01D620(uint32_t a0);
 void func_01D62A(uint32_t a0);
 void func_01D634(uint16_t d5, uint32_t a0);
-void func_01D63A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D66A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D698(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D63A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D66A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D698(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01D6A0(uint32_t a0);
-void func_01D6E0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D6E8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D718(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D73C(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D794(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D79A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D79E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D7C4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D816(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D6E0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D6E8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D718(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D73C(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D794(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D79A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D79E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D7C4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D816(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01D842(uint32_t a0, uint32_t *p_d6, uint32_t *p_a1);
-void func_01D86A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01D86E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D894(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D8CE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D910(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D96E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D86A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01D86E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D894(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D8CE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D910(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D96E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 uint32_t func_01D9A8(uint32_t count, uint32_t a0);
-void func_01D9C6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01D9C6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01D9EE(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_01DA14(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DA6A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DADE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DB18(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DB5A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DB66(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DA14(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DA6A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DADE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DB18(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DB5A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DB66(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 uint32_t func_01DB72(uint32_t count, uint32_t a0);
-void func_01DB7E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DB7E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01DB8A(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_01DB96(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01DBC4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DC06(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DC5A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01DC60(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01DC64(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DCC0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DCCA(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DCF2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DD2C(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DD3A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DDA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DDC8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DDFC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DE08(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01DB96(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01DBC4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DC06(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DC5A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01DC60(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01DC64(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DCC0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DCCA(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DCF2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DD2C(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DD3A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DDA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DDC8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DDFC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DE08(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01DE36(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 
 /* game_09.c: the game's functions, part 09 (in the order of their 68000 addresses) */
 void func_01DE72(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DECC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01DED2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01DED6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DF1A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DF42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DF7C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DF92(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
+void func_01DECC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01DED2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01DED6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DF1A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DF42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DF7C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01DF92(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 void func_01DFBA(uint32_t a0);
-void func_01DFCE(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
+void func_01DFCE(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_01DFEE(uint32_t d0, uint32_t a0);
 void func_01E002(uint32_t a0, uint32_t *p_d0, uint32_t *p_carry);
 void func_01E026(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
-void func_01E04E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E076(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E0AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E0D8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E04E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E076(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E0AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E0D8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01E1CC(void);
-void func_01E1CE(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
-void func_01E1F6(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
+void func_01E1CE(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
+void func_01E1F6(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 void func_01E2EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01E32A(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01E45E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E512(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E516(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E582(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E5AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E618(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E63E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E65C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E668(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E512(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E516(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E582(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E5AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E618(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E63E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E65C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E668(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01E690(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E6B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E6E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E6B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E6E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01E744(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E768(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01E768(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01E780(uint32_t a0, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_extend);
 void func_01E7AC(uint32_t a0, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_extend);
 void func_01E7C6(uint32_t a0, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_carry, uint32_t *p_extend);
@@ -1961,11 +2206,11 @@ uint32_t func_01E934(void);
 void func_01E956(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 void func_01E9C6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 void func_01E9DC(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
-void func_01EA96(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_01EB6E(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01EA96(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01EB6E(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01EB88(uint32_t a0);
 void func_01EB94(uint32_t a0);
-void func_01EBA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01EBA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01EBE2(uint32_t a0);
 void func_01EBE4(uint32_t a0);
 void func_01EC02(uint32_t a0);
@@ -1974,78 +2219,78 @@ void func_01EC16(void);
 void func_01EC18(uint32_t a0);
 void func_01EC24(uint32_t a0);
 void func_01EC30(uint32_t a0, uint32_t a5);
-void func_01EC4C(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry);
-void func_01ECEE(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01EC4C(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry);
+void func_01ECEE(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01EE24(uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01EE54(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d6);
-void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01F032(uint32_t a0);
 void func_01F034(uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
-void func_01F070(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01F070(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01F194(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01F1AA(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
-void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_01F2D6(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
 void func_01F2E8(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint32_t *p_a1);
-void func_01F2F2(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F31E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F342(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F37A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F2F2(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F31E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F342(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F37A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01F3A8(uint32_t a0);
 void func_01F43C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01F4A0(uint32_t a0);
 void func_01F4AC(uint32_t a0);
 void unreached_01f4b8(uint16_t d5, uint32_t a0);
-void func_01F4BE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F4EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F516(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F4BE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F4EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F516(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01F51E(uint32_t a0);
-void func_01F55E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F58A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F66E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F55E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F58A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F66E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01F69A(uint32_t a0);
-void func_01F6B6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F6DE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F75A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F7BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F6B6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F6DE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F75A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F7BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 uint32_t func_01F7F6(uint32_t count, uint32_t a0);
-void func_01F814(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F814(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01F83E(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_01F864(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F930(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F96A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F9AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F9B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F864(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F930(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F96A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F9AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F9B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 uint32_t func_01F9C4(uint32_t count, uint32_t a0);
-void func_01F9D0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F9D0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01F9DC(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_01F9E8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FA12(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FA54(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FAA8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01F9E8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FA12(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FA54(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FAA8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01FB06(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FB10(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FB10(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 
 /* game_10.c: the game's functions, part 10 (in the order of their 68000 addresses) */
-void func_01FB54(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FBC0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FBE8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FC1E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FC2C(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FC92(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FCBA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FCEA(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FCF6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FB54(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FBC0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FBE8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FC1E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FC2C(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FC92(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FCBA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FCEA(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FCF6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01FD20(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01FD58(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FD80(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FD80(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void unreached_01fdd2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint32_t a2, uint8_t sr_system);
-void func_01FDDE(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FE06(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FE3E(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FDDE(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FE06(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FE3E(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_01FE60(uint32_t a0, uint32_t *p_d0, uint32_t *p_d4);
 void func_01FEB6(uint32_t a0);
 void func_01FED8(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
@@ -2053,56 +2298,56 @@ void func_01FF00(uint32_t a0);
 void func_01FF14(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_01FF34(uint32_t d6, uint32_t a0);
 void func_01FF4C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
-void func_01FF74(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FF9C(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FFAC(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FF74(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FF9C(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FFAC(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 uint32_t func_01FFB0(uint32_t a0);
-void func_01FFCE(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FFF6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FFCE(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_01FFF6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_02001A(uint32_t a0);
-void func_02002A(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02003A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020062(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_02002A(uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_02003A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_020062(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void unreached_020100(uint32_t a0);
 void unreached_02010c(uint32_t a0);
 void func_020118(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_020172(uint16_t d5, uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-void func_020184(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_020184(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_020294(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0202A6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02034A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_0202A6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_02034A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_02034E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0203AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_0203AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_0203D2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_020416(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020444(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_020444(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_02046A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_020488(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void unreached_020494(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint32_t a2, uint8_t sr_system);
 void func_0204BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint32_t a2);
-void func_0204E4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02050C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_0204E4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_02050C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_020578(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_02059C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 void func_0205C6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
-void func_0205F4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_0205F4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_02065A(uint32_t a0);
 void func_020666(uint32_t a0);
 void func_020684(uint32_t a0);
 void func_02068C(uint32_t a0);
 void func_020698(uint32_t a0);
-void func_0206A4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_0206A4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_020732(uint16_t d5, uint32_t a0);
 void func_020736(void);
-void func_020738(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_020738(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_0207CC(uint32_t a0);
 void func_0207D6(uint32_t a0);
-void func_0207E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_0207E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_020874(uint32_t a0);
 void func_02087E(uint32_t a0);
-void func_020888(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_020888(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_0208AE(uint32_t a0);
-void func_0208C0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_0208C0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_020924(uint32_t a0);
 uint32_t func_020930(uint32_t d4, uint16_t d7, uint32_t a0);
 uint32_t func_02094C(uint32_t a0);
@@ -2173,11 +2418,11 @@ void func_0214EC(uint32_t a0);
 uint32_t func_021502(uint32_t d5, uint32_t a0);
 void func_02152A(uint32_t a0);
 void func_02153C(void);
-uint32_t func_02153E(uint32_t d4, uint16_t d7, uint32_t a0);
+void func_02153E(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 uint32_t func_02155E(uint32_t a0);
 void func_021594(void);
 void func_021596(uint32_t a0);
-void func_0215C6(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint32_t a2, uint8_t sr_system);
+void func_0215C6(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_021636(uint32_t a0);
 void func_02164A(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 uint32_t func_021662(uint32_t a0);
@@ -2386,7 +2631,7 @@ void func_02388C(uint32_t a0, uint32_t *p_d7, uint32_t *p_a1);
 uint32_t func_0238A0(uint32_t a0, uint32_t a1);
 void func_0238E4(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_023926(uint32_t a0);
-void func_023942(uint32_t a0);
+void func_023942(uint32_t a0, uint32_t *p_d7, uint32_t *p_a1);
 uint32_t func_02394C(uint32_t count, uint32_t a0);
 void func_023992(uint32_t a0);
 void unreached_0239f6(uint32_t a0);
@@ -2425,11 +2670,11 @@ void stream_handler_023db0(uint32_t a0, uint32_t a4);
 void stream_handler_023db4(uint32_t a4);
 void stream_handler_023dba(uint32_t a4);
 uint32_t func_023DC0(uint32_t d0, uint32_t a0);
-void func_023DDA(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_023DFA(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023E16(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023E32(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
-void func_023E62(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_023DDA(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_023DFA(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_023E16(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_023E32(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_023E62(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 void func_023E7E(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_023E8C(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_023EAE(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
@@ -2437,19 +2682,19 @@ void func_023EC2(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 void func_023ED4(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_023EFE(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_023F6C(void);
-void func_023F6E(uint16_t d6, uint16_t d7, uint32_t a0);
-void func_023F78(uint16_t d6, uint32_t d7, uint32_t a0);
+void func_023F6E(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d6);
+void func_023F78(uint32_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d6);
 void func_023F96(uint8_t d1, uint32_t a0);
-void func_023FC2(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint32_t a1, uint32_t a2, uint8_t sr_system);
-uint32_t func_023FCA(uint32_t d7, uint32_t a0);
-uint32_t func_023FEC(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_024008(uint32_t d4, uint16_t d7, uint32_t a0);
+void func_023FC2(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_023FCA(uint32_t a0, uint32_t *p_d1, uint32_t *p_d7);
+void func_023FEC(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_024008(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_024024(uint32_t a0);
 uint32_t func_024034(uint32_t a0);
 uint32_t func_024046(uint32_t a0, uint32_t a6);
 void func_024096(void);
-void func_024098(uint32_t a0);
-void func_0240A4(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint32_t a1, uint32_t a2, uint8_t sr_system);
+uint32_t func_024098(uint32_t d1, uint32_t a0);
+void func_0240A4(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_0240AC(uint32_t d4, uint16_t d7, uint32_t a0);
 uint32_t func_0240C0(uint32_t d4, uint16_t d7, uint32_t a0);
 uint32_t func_0240D4(uint32_t d4, uint16_t d7, uint32_t a0);
@@ -2478,24 +2723,24 @@ uint32_t func_024354(uint32_t a0, uint32_t a2);
 void func_02436E(uint32_t a0);
 uint32_t func_024398(uint32_t a0, uint32_t a2);
 void func_0243C2(uint32_t a0, uint32_t *p_count, uint32_t *p_a2);
-void func_0243E2(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a1);
-void func_024402(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a1);
+void func_0243E2(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_024402(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 void func_024422(uint32_t a0, uint32_t *p_count, uint32_t *p_count_2);
 void func_024466(uint32_t a0, uint32_t *p_count, uint32_t *p_count_2);
 void func_0244B8(void);
-void func_0244BA(uint32_t a0);
+uint32_t func_0244BA(uint32_t d1, uint32_t a0);
 void func_0244CC(uint32_t a0);
-void func_0244EE(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint32_t a1, uint32_t a2, uint8_t sr_system);
-uint32_t func_0244F6(uint32_t d4, uint16_t d7, uint32_t a0);
+void func_0244EE(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_0244F6(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_024512(uint32_t a0);
 void func_02456C(void);
-void func_02456E(uint32_t a0);
-void func_024594(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint32_t a1, uint32_t a2, uint8_t sr_system);
-uint32_t func_02459C(uint32_t d4, uint16_t d7, uint32_t a0);
+uint32_t func_02456E(uint32_t d1, uint32_t a0);
+void func_024594(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_02459C(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_0245B8(uint32_t a0);
 void func_0245F0(void);
 void func_0245F2(uint32_t a0);
-void func_024614(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint32_t a1, uint32_t a2, uint8_t sr_system);
+void func_024614(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 void func_02461C(uint32_t a0, uint32_t *p_d1, uint32_t *p_a1);
 void func_024620(uint32_t a0, uint32_t *p_d1, uint32_t *p_a1);
 uint32_t func_024624(uint32_t d1, uint32_t a0, uint32_t a1);
@@ -2520,16 +2765,16 @@ void func_0249C0(void);
 /* game_14.c: the game's functions, part 14 (in the order of their 68000 addresses) */
 void func_0249C2(uint32_t a0);
 void func_0249D8(uint32_t a0);
-uint32_t func_0249EE(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_024A0E(uint32_t d4, uint16_t d7, uint32_t a0);
-void func_024A2E(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
+void func_0249EE(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_024A0E(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_024A2E(uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 uint32_t func_024A4E(uint32_t a0);
 uint32_t func_024A62(uint32_t a0);
 uint32_t func_024A76(uint32_t a0);
 void func_024AAC(uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_024AE6(void);
 void func_024AE8(uint32_t a0);
-void func_024B12(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint32_t a2, uint8_t sr_system);
+void func_024B12(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_024B62(uint32_t a0);
 void func_024B68(uint32_t a0);
 uint32_t func_024B84(uint32_t d4, uint16_t d7, uint32_t a0);
@@ -2545,9 +2790,9 @@ void func_024C9E(void);
 uint32_t func_024CA0(uint32_t d4, uint16_t d7, uint32_t a0);
 uint32_t func_024CB8(uint32_t a0);
 void func_024CE8(void);
-void func_024CEA(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_a1);
-void func_024D16(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_a1);
-void func_024D42(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_a1);
+void func_024CEA(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_024D16(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_024D42(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_024D6E(uint32_t a0);
 uint32_t func_024D7A(uint32_t a0);
 uint32_t func_024D80(uint32_t a0);
@@ -2559,32 +2804,32 @@ void func_024E10(uint32_t a0);
 void func_024E38(uint32_t a0);
 void func_024E5A(uint32_t a0);
 void func_024E6A(uint32_t a0);
-void func_024E7A(uint32_t a0);
+void func_024E7A(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 void func_024EDA(uint32_t a0);
 void func_024EEA(uint32_t a0);
 void func_024EFA(uint32_t a0);
-void func_024F24(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint32_t a2, uint8_t sr_system);
-void func_024F72(uint32_t a0);
-void func_024F80(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_024F24(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+uint32_t func_024F72(uint32_t a0, uint32_t a1);
+void func_024F80(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_024F9C(uint32_t a0);
 void func_024FE6(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024FF8(uint32_t a0);
-void func_025056(uint32_t a0);
-void func_025092(uint8_t d0, uint8_t d2);
-uint32_t func_0250B4(uint32_t d6, uint32_t d7, uint32_t a0, uint32_t a6);
-void func_0250D6(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_024FF8(uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
+void func_025056(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_025092(uint8_t d0, uint8_t d2, uint32_t *p_count, uint32_t *p_a1);
+void func_0250B4(uint32_t d7, uint32_t a0, uint32_t a6, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
+void func_0250D6(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_0250F6(uint32_t a0);
 void func_025164(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02516C(uint32_t a0);
-void func_0251B4(uint32_t a0);
-void func_025230(uint32_t a0);
-uint32_t func_025248(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_025260(uint32_t d4, uint16_t d7, uint32_t a0);
+void func_02516C(uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
+void func_0251B4(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+uint32_t func_025230(uint32_t a0, uint32_t a1);
+void func_025248(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_025260(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_025278(uint32_t a0);
 uint32_t func_02527E(uint32_t a0);
 void func_0252BA(uint32_t a0);
-void func_0252EA(uint32_t a0);
-void func_0253CC(uint16_t d6, uint8_t d7, uint32_t a0, uint32_t a6);
+void func_0252EA(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a5);
+void func_0253CC(uint8_t d7, uint32_t a0, uint32_t a6, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5);
 uint32_t func_025458(uint32_t d4, uint16_t d7, uint32_t a0);
 uint32_t func_02546C(uint32_t a0);
 void func_0254B8(uint32_t a0);
@@ -2665,7 +2910,7 @@ void func_025EFA(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 uint32_t func_025FDC(uint32_t a0, uint32_t a1);
 uint32_t func_025FFE(uint32_t a0, uint32_t a1);
 uint32_t func_026016(uint32_t a0, uint32_t a1);
-void func_026028(uint32_t a0);
+uint32_t func_026028(uint32_t a0, uint32_t a1);
 void func_026062(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5);
 void func_02608A(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void stream_handler_0260dc(uint32_t a4);
@@ -2712,14 +2957,14 @@ void func_0266E6(uint32_t a0);
 void func_026710(uint32_t a0);
 uint32_t func_026726(uint32_t d6, uint32_t a0);
 void func_0267A0(void);
-void func_0267A2(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void func_0267A2(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t a2, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_0267CA(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
 void func_026830(uint32_t a0);
 void func_02684E(uint32_t a0);
 void func_026876(uint32_t a0);
-void func_026894(uint32_t a0);
-void func_0268BC(uint32_t a0);
-void func_0268C2(uint32_t a0);
+uint32_t func_026894(uint32_t d1, uint32_t a0);
+uint32_t func_0268BC(uint32_t d1, uint32_t a0);
+uint32_t func_0268C2(uint32_t d1, uint32_t a0);
 void func_026902(void);
 void unreached_026904(uint32_t a0);
 uint32_t stream_handler_026908(uint32_t d0, uint32_t a0);
@@ -2933,11 +3178,11 @@ void func_028E2A(uint32_t a0, uint32_t a1, uint32_t *p_d5, uint32_t *p_d6);
 uint32_t func_028E7C(uint32_t d6, uint32_t d7, uint32_t a0);
 void func_028EA4(uint32_t *p_a1, uint32_t *p_carry);
 uint32_t func_028EC8(uint32_t a1);
-uint32_t func_028EE4(uint32_t d4, uint16_t d7, uint32_t a0);
+void func_028EE4(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_a1);
 uint32_t func_028F00(uint32_t a0);
 void func_028F3C(uint32_t a0);
 void func_028F7A(void);
-void func_028F7C(uint32_t a0);
+uint32_t func_028F7C(uint32_t a0, uint32_t a1);
 uint32_t func_028F8C(uint32_t d4, uint16_t d7, uint32_t a0);
 uint32_t func_028FA8(uint32_t a0);
 void func_028FF6(void);
@@ -4679,37 +4924,37 @@ void func_05A2E6(uint16_t d2, uint16_t d6, uint32_t *p_d0, uint32_t *p_d3, uint3
 void func_05A318(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_carry);
 void func_05A346(uint16_t d4, uint16_t d5, uint16_t d6, uint32_t *p_d0, uint32_t *p_d7, uint32_t *p_carry);
 void func_05A3CE(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_05A432(uint16_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_05A50C(uint32_t count);
-void func_05A520(uint16_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A640(uint8_t d1, uint32_t a6, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a5);
-void func_05A666(uint32_t d0, uint16_t count, uint32_t a5, uint32_t a6, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_count_2, uint32_t *p_count_3, uint32_t *p_a4);
+void func_05A432(uint16_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A50C(void);
+void func_05A520(uint16_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A640(uint8_t d1, uint32_t a6, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a4, uint32_t *p_a5);
+void func_05A666(uint32_t d0, uint16_t count, uint32_t d3, uint32_t a5, uint32_t a6, uint32_t *p_d2, uint32_t *p_a4);
 void func_05A6BE(void);
-void func_05A6C0(uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A6C0(uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_05A6DC(void);
-void func_05A6F2(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A6FE(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A70A(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A71A(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A726(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A732(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A742(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A76C(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A796(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A6F2(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A6FE(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A70A(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A71A(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A726(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A732(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A742(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A76C(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A796(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_05A7A2(void);
 void func_05A806(void);
-void func_05A808(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A88E(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A808(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05A88E(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_05A914(void);
-void func_05ABA4(uint8_t d7, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a6);
-void func_05ABBC(uint8_t d7, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a6);
-void func_05ABE8(uint8_t d0, uint8_t d1, uint16_t d5, uint32_t *p_count, uint32_t *p_a6);
-void func_05AC0E(uint32_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05ABA4(uint8_t d7, uint32_t *p_d0, uint32_t *p_a6);
+void func_05ABBC(uint8_t d7, uint32_t *p_d0, uint32_t *p_a6);
+uint32_t func_05ABE8(uint8_t d0, uint8_t d1, uint16_t d5, uint16_t count, uint32_t a6);
+void func_05AC0E(uint32_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void unreached_05ac64(void);
-void func_05ACA8(uint16_t d7, uint32_t *p_d6, uint32_t *p_a4, uint32_t *p_a6);
+void func_05ACA8(uint16_t d7, uint32_t *p_a4, uint32_t *p_a6);
 void unreached_05acfa(void);
-void func_05ACFC(uint16_t count, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a6);
-void func_05AD4A(uint16_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a6);
+void func_05ACFC(uint16_t count, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a6);
+void func_05AD4A(uint16_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a6);
 void func_05ADBA(uint16_t d7);
 void unreached_05adce(uint16_t d7);
 
@@ -4718,13 +4963,13 @@ void func_05AE0A(uint16_t d7);
 void unreached_05ae1e(void);
 void func_05AE3A(uint16_t d7);
 uint32_t func_05AE4E(uint16_t count);
-void func_05AEC2(uint32_t *p_d2, uint32_t *p_count, uint32_t *p_a6);
+void func_05AEC2(uint32_t *p_d2, uint32_t *p_a6);
 void func_05AF22(uint32_t *p_count, uint32_t *p_a4, uint32_t *p_a6);
-void func_05AF46(uint32_t *p_d0, uint32_t *p_count, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_2, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05AFCA(uint16_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
+void func_05AF46(uint32_t *p_d0, uint32_t *p_count, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05AFCA(uint16_t d7, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_05AFFE(uint8_t d7, uint32_t carry);
-void func_05B024(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_05B026(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
+void func_05B024(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05B026(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_05B028(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a2, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_05B05E(uint32_t *p_a1, uint32_t *p_a6);
 void func_05B096(uint32_t a1);
@@ -4807,13 +5052,13 @@ void func_05BE50(void);
 void func_05BE90(void);
 void func_05BEB4(void);
 void func_05BED0(uint32_t *p_d7, uint32_t *p_carry);
-void func_05BF00(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05BF08(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05BF00(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
+void func_05BF08(uint8_t d6, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
 void func_05BF3C(void);
 void func_05BF64(uint32_t a0);
 void func_05BFB0(uint32_t a0);
 void func_05BFBC(uint32_t a4, uint32_t *p_d0, uint32_t *p_d7, uint32_t *p_a6);
-void func_05C02A(uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a5);
+void func_05C02A(uint32_t a0, uint32_t *p_d2, uint32_t *p_d4, uint32_t *p_a5);
 void func_05C066(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4);
 uint32_t func_05C078(void);
 void func_05C0F4(void);
@@ -4861,8 +5106,8 @@ void func_05C860(void);
 void func_05C8CA(void);
 void func_05C92E(void);
 void func_05C99A(void);
-void func_05CA0E(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a1, uint32_t *p_a2);
-void func_05CA2C(uint32_t a1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a2);
+void func_05CA0E(uint32_t *p_d4, uint32_t *p_a1, uint32_t *p_a2);
+void func_05CA2C(uint32_t a1, uint32_t *p_d4, uint32_t *p_a2);
 void func_05CA84(uint32_t a1);
 void func_05CB44(void);
 void func_05CB96(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_a2, uint32_t *p_a5);

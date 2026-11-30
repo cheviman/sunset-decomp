@@ -623,17 +623,22 @@ void func_04284E(uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, ui
 void func_042968(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d1 = *p_d1;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_042972, 0x4u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_042984_ADDRESS:
 		*p_d4 = func_042984(a0);
 		break;
-	case 4:
+	case func_0429B4_ADDRESS:
 		func_0429B4(a0, p_d4, p_d5, p_d6);
 		break;
-	case 8:
+	case func_0429E4_ADDRESS:
 		func_0429E4(a0, &d1, p_d2, p_d3, p_d4, p_d5, p_d6, p_a2, p_a5);
+		break;
+	case func_042A5C_ADDRESS:
+		func_042A5C(a0);
 		break;
 	}
 	*p_d1 = (*p_d1 & 0xFFFFFF00u) | (d1 & 0xFFu);
@@ -742,7 +747,7 @@ void func_0429E4(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, ui
 
 void func_042A5C(uint32_t a0)
 {
-	mem_write16(a0 + 2u, 0u);
+	io_write16(a0 + 2u, 0u);
 }
 
 uint32_t func_042A62(uint32_t d4, uint16_t d7, uint32_t a0)
@@ -875,14 +880,22 @@ void func_042B36(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6)
 void func_0449EC(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d1 = *p_d1;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_0449f6, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_044A08_ADDRESS:
 		func_044A08(a0);
 		break;
-	case 4:
+	case func_044A34_ADDRESS:
 		func_044A34(a0, p_d0, &d1, p_d2, p_d3, p_d4, p_d5, p_a2, p_a5);
+		break;
+	case func_044AA2_ADDRESS:
+		func_044AA2(a0);
+		break;
+	case func_044AB2_ADDRESS:
+		func_044AB2();
 		break;
 	}
 	*p_d1 = (*p_d1 & 0xFFFF0000u) | (d1 & 0xFFFFu);
@@ -950,9 +963,9 @@ void func_044A34(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, ui
 
 void func_044AA2(uint32_t a0)
 {
-	mem_write8(a0 + 0x13u, 4u);
-	mem_write8(a0 + 0x16u, 0u);
-	mem_write8(a0 + 0x31u, mem_read8(a0 + 0x31u) - 1u);
+	io_write8(a0 + 0x13u, 4u);
+	io_write8(a0 + 0x16u, 0u);
+	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
 }
 
 void func_044AB2(void)
@@ -962,13 +975,21 @@ void func_044AB2(void)
 void func_044AB4(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d1 = *p_d1;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_044abe, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 4:
+	case func_044A34_ADDRESS:
 		func_044A34(a0, p_d0, &d1, p_d2, p_d3, p_d4, p_d5, p_a2, p_a5);
 		break;
-	case 0:
+	case func_044AA2_ADDRESS:
+		func_044AA2(a0);
+		break;
+	case func_044AB2_ADDRESS:
+		func_044AB2();
+		break;
+	case func_044AD0_ADDRESS:
 		func_044AD0(a0);
 		break;
 	}
@@ -988,13 +1009,21 @@ void func_044AD0(uint32_t a0)
 void func_044AFC(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d1 = *p_d1;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_044b06, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_044AA2_ADDRESS:
+		func_044AA2(a0);
+		break;
+	case func_044AB2_ADDRESS:
+		func_044AB2();
+		break;
+	case func_044B18_ADDRESS:
 		func_044B18(a0);
 		break;
-	case 4:
+	case func_044B2A_ADDRESS:
 		func_044B2A(a0, p_d0, &d1, p_d2, p_d3, p_d4, p_d5, p_a2, p_a5);
 		break;
 	}
@@ -1058,13 +1087,21 @@ void func_044B2A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, ui
 void func_044B6A(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d1 = *p_d1;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_044b74, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_044AA2_ADDRESS:
+		func_044AA2(a0);
+		break;
+	case func_044AB2_ADDRESS:
+		func_044AB2();
+		break;
+	case func_044B86_ADDRESS:
 		func_044B86(a0);
 		break;
-	case 4:
+	case func_044BC0_ADDRESS:
 		func_044BC0(a0, p_d0, &d1, p_d2, p_d3, p_d4, p_d5, p_a2, p_a5);
 		break;
 	}
@@ -1185,13 +1222,21 @@ void func_044C82(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5)
 void func_044CD6(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d1 = *p_d1;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_044ce0, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_044AA2_ADDRESS:
+		func_044AA2(a0);
+		break;
+	case func_044AB2_ADDRESS:
+		func_044AB2();
+		break;
+	case func_044CF2_ADDRESS:
 		func_044CF2(a0);
 		break;
-	case 4:
+	case func_044D40_ADDRESS:
 		func_044D40(a0, p_d0, &d1, p_d2, p_d3, p_d4, p_d5, p_a2, p_a5);
 		break;
 	}

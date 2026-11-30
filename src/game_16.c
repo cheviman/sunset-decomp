@@ -689,12 +689,21 @@ uint32_t func_027822(uint32_t a0, uint32_t a1)
 
 uint32_t func_027852(uint32_t d4, uint16_t d7, uint32_t a0)
 {
-	switch ((uint32_t)(int16_t)d7)
+	uint32_t jump_target = 0;
+
+	jump_target = TABLE32(state_handlers_02785c, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_02786E_ADDRESS:
 		return func_02786E(a0);
-	case 4:
+	case func_0278C8_ADDRESS:
+		func_0278C8(a0);
+		return d4;
+	case func_027914_ADDRESS:
 		func_027914(a0);
+		return d4;
+	case func_02791E_ADDRESS:
+		func_02791E();
 		return d4;
 	}
 	unreachable();
@@ -719,23 +728,23 @@ void func_0278C8(uint32_t a0)
 {
 	uint8_t d7 = 0;
 
-	if (mem_read8(a0 + 0x43u) == 0u)
+	if (io_read8(a0 + 0x43u) == 0u)
 	{
-		mem_write8(a0 + 0x31u, 1u);
-		mem_write16(a0 + 0xAu, 2u);
+		io_write8(a0 + 0x31u, 1u);
+		io_write16(a0 + 0xAu, 2u);
 		func_027914(a0);
 		return;
 	}
-	mem_write8(a0 + 0x31u, mem_read8(a0 + 0x31u) - 1u);
+	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
 	unk_104317 = 1u;
 	unk_104308 = 1u;
 	unk_104007++;
-	mem_write8(a0 + 0x2Au, 3u);
-	mem_write8(a0 + 0x73u, 0u);
-	mem_write8(a0 + 6u, 0x40u);
-	mem_write8(a0 + 0x86u, 0x40u);
-	mem_write8(a0 + 0x106u, 0x40u);
-	mem_write8(a0 + 0x186u, 0x40u);
+	io_write8(a0 + 0x2Au, 3u);
+	io_write8(a0 + 0x73u, 0u);
+	io_write8(a0 + 6u, 0x40u);
+	io_write8(a0 + 0x86u, 0x40u);
+	io_write8(a0 + 0x106u, 0x40u);
+	io_write8(a0 + 0x186u, 0x40u);
 	d7 = 0xFEu;
 	func_00B18C(d7, 0u);
 	func_027914(a0);
@@ -2472,11 +2481,17 @@ void func_0285EC(uint32_t *p_count, uint32_t *p_a1)
 
 uint32_t func_028624(uint32_t d4, uint16_t d7, uint32_t a0)
 {
-	switch ((uint32_t)(int16_t)d7)
+	uint32_t jump_target = 0;
+
+	jump_target = TABLE32(state_handlers_02862e, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_028640_ADDRESS:
 		return func_028640(a0);
-	case 4:
+	case func_02866E_ADDRESS:
+		func_02866E(a0);
+		return d4;
+	case func_028674_ADDRESS:
 		func_028674();
 		return d4;
 	}
@@ -2498,7 +2513,7 @@ uint32_t func_028640(uint32_t a0)
 
 void func_02866E(uint32_t a0)
 {
-	mem_write8(a0 + 0x31u, 1u);
+	io_write8(a0 + 0x31u, 1u);
 	func_028674();
 }
 
@@ -2508,12 +2523,21 @@ void func_028674(void)
 
 uint32_t func_028676(uint32_t d4, uint16_t d7, uint32_t a0)
 {
-	switch ((uint32_t)(int16_t)d7)
+	uint32_t jump_target = 0;
+
+	jump_target = TABLE32(state_handlers_028680, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_0286AE_ADDRESS:
 		return func_0286AE(a0);
-	case 4:
+	case func_028756_ADDRESS:
 		func_028756();
+		return d4;
+	case func_028758_ADDRESS:
+		func_028758(a0);
+		return d4;
+	case func_028786_ADDRESS:
+		func_028786();
 		return d4;
 	}
 	unreachable();
@@ -2521,12 +2545,21 @@ uint32_t func_028676(uint32_t d4, uint16_t d7, uint32_t a0)
 
 uint32_t func_028692(uint32_t d4, uint16_t d7, uint32_t a0)
 {
-	switch ((uint32_t)(int16_t)d7)
+	uint32_t jump_target = 0;
+
+	jump_target = TABLE32(state_handlers_02869c, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_0286D2_ADDRESS:
 		return func_0286D2(a0);
-	case 4:
+	case func_028756_ADDRESS:
 		func_028756();
+		return d4;
+	case func_028758_ADDRESS:
+		func_028758(a0);
+		return d4;
+	case func_028786_ADDRESS:
+		func_028786();
 		return d4;
 	}
 	unreachable();
@@ -2576,15 +2609,15 @@ void func_028756(void)
 
 void func_028758(uint32_t a0)
 {
-	mem_write8(a0 + 0x31u, mem_read8(a0 + 0x31u) - 1u);
+	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
 	if (unk_106185 != 0u)
 	{
 		unk_104317 = 1u;
 		unk_104308 = 1u;
 		unk_104007++;
 	}
-	mem_write8(a0 + 0x2Au, 3u);
-	mem_write8(a0 + 0x73u, 0u);
+	io_write8(a0 + 0x2Au, 3u);
+	io_write8(a0 + 0x73u, 0u);
 }
 
 void func_028786(void)

@@ -51,15 +51,24 @@ As of 30-11-2026:
       FF 7F events; `--check` plays them back into every byte of the music)); the tiles and sprite cells as
       PNG sheets by subject and in their colours (`py tools/graphics_assets.py`, then `--check`: 24 sheets in
       `assets/tiles`, 24 in `assets/sprites`; see the assets below); the 68000 program's
-      data as text (`py tools/data_assets.py`, then `--check`: its 11782 pieces by name in 15 files by theme in
-      `assets/data`, every byte that is not code, addresses as refs, 23 kinds of records a field a line (their fields by
+      data as text (`py tools/data_assets.py`, then `--check`: its 11808 pieces by name in 16 files by theme in
+      `assets/data`, every byte that is not code and the 26 bytes of code it reads as data,
+      addresses as refs, 23 kinds of records a field a line (their fields by
       the code that reads them: byte_N, word_N, long_N, ref_N by offset where they have no name yet), 17 kinds of streams
       and lists a command a line (`tools/data_shapes.py`: the animations' streams, the poses, the objects', players',
       spawns' and children's scripts, the sprite and picture scripts, the colour cycles, the fades, the steps...), the
       texts as text and the palettes as rgb colours, the 35 tile maps uncompressed, their cells a row a line (`--check`
       packs them again by the game's packer's rule), the areas' maps and map chunks as rows along the scroll (stored
       in chunks of 8 by 8), the metatiles and the pictures' tiles 16 words a line, the fonts a character a line, the
-      poses' arrays by their slot's size, the chunk lists a row of chunks a line)
+      poses' arrays by their slot's size, the chunk lists a row of chunks a line).
+      The program reads 26 bytes of its code as data: when an object starts a script of objects whose first step has a
+      wait of 1, 013D4E takes that step at once, and 013DA8 reads the wait of the step after it, which is code where
+      the script ends right before code. Those bytes, and no other code, are in `assets/data/code_read.txt`, a piece
+      each, by what reads them (`data_assets.py --check` fails when one is missing or a piece holds any other byte of
+      code). 17 of the calls run in the reference's scenarios with the start that reads past, and an 18th with a
+      start the assembly shows; the other 8 (stage 8's destructible objects, stage 3's door, the last boss and the
+      ending) are shown in the assembly. Not added: 0205C7, which nothing found reaches, and 024355, whose step no
+      list names
 - [x] Control scripts that play the game through (`tests/controls/`, `tools/make_scenarios.py`): the attract mode,
       the EEPROM's reset, the test mode's eight pages (the MASK ROM CHECK's five ROMs OK, the sound board's sum
       included), games of one and four players, a continue, a second player joining, and a four-player game in
@@ -117,43 +126,47 @@ As of 30-11-2026:
       +20, a step list, a stream, the screen items, the handler records, the 053990's records) or from a table another
       routine reads (the colour editor's, code nothing calls): `tools/register_calls.py`
       gives their targets from symbols.txt's tables and the assets' data (`REGISTER_CALLS`), every target the reference
-      saw among them. Seven places keep the stack as hand-written code does, which the core's stack slots do not
+      saw among them. Another, 013C0E, adds one entry to those the analysis finds. Where the states' handlers are
+      read with a signed index, the table symbols.txt describes starts before the address the code loads: 96 jumps,
+      whose `switch` is on the address read and has the whole table (`SIGNED_CODE_TABLES`; the reference's scenarios
+      took targets that 51 of the program's jumps did not have in the C before).
+      Seven places keep the stack as hand-written code does, which the core's stack slots do not
       follow (the number-to-digits routine 008B5A leaves its digits below its LINK frame for five drawing routines,
       008C2E, 00955E, 0095EE, 009622 and 00AE96; the stream handler 01382E leaves its caller's loop; 0553F6 returns
       without the registers it pushed, the original's bug on a way never taken): those functions keep their whole
       stack in RAM, at the global `memory_sp` (`ASSEMBLY_STACKS`, tools/core's stack model). What the registers carry
-      from one routine to a later one stays the functions' parameters this round (`CARRIED_REGISTERS` off: 00498C
-      saves A5 around the text drawing that carries it, which wants symbols.txt's register lines). Two
+      from one routine to a later one stays the functions' parameters this round (`CARRIED_REGISTERS` off: with it,
+      the core finds 20 cases of a function that puts back a register part of which the code it runs carries). Two
       `jmp (A6)` in code nothing calls (019A2C, 019A50) have no target: `invalid_jump()` (`UNKNOWN_JUMPS_STOP`). The
       handlers of TRAP #2 and #3, which start the game again at 001150, take parameters while `CARRIED_REGISTERS` is
       off: `src/table.c` runs them with 0 for each (`HANDLER_WRAPPERS`). The C is written (34 files and `table.c`,
-      no goto) and builds with MSVC without errors or warnings; it has not run yet. The first noise measure
-      (`tools/noise_baseline.txt`, the sound program's C with it): 187 of 4,102 functions clean (4.6 %), 24,791
-      names taken from a register, 4,723 `unk_` variables, 1,700 locals that hold a flag. The runtime around the C is
-      written, TMNT's the model, and has not been built or run (`runtime/src/game_program.c`, in the `ssriders_game`
-      library): the frames where the main loop waits (00157E, `ssriders/frame.h`), IRQ4 with the mask, RTE and the
-      VBLANK handler's way back by RTR, `game_context` put back after a handler, the 260 tables copied from the
-      assets by name, and what stops the program with an address. `runtime/src/assets.c` reads `assets/data` as
+      no goto) and builds with MSVC without errors. The noise (`tools/noise_baseline.txt`, the sound program's C with
+      it): 188 of 4,102 functions clean (4.6 %), 24,804 names taken from a register, 4,721 `unk_` variables, 1,701
+      locals that hold a flag. The runtime around it, TMNT's the model (`runtime/src/game_program.c`, in the
+      `ssriders_game` library): the frames where the main loop waits (00157E) and the boot's wait for the test
+      switch to be let go (00170E: `OTHER_FRAME_WAITS`, `ssriders/frame.h`), IRQ4 with the mask, RTE and the VBLANK
+      handler's way back by RTR, `game_context` put back after a handler, the 260 tables copied from the assets by
+      name, and what stops the program with an address. `runtime/src/assets.c` reads `assets/data` as
       `tools/core/data_text.py` does, the tile maps and the areas' maps packed again; a `ref` to the code is the
-      address its name ends in. The program's code is not in the game: while the boot's ROM test (001C30) runs, its
-      bytes read as what makes the two sums of 000000-07FFFF good (the two of 080000-0BFFFF are all data). The C
-      calls the TRAPs' handlers as functions and has lost what TRAP #0 and #1 do to the status register on the
-      stack (`ori.w #$600, (A7)`, `andi.w #$f8ff, (A7)`): `return_from_exception()` keeps the mask of the handler's
-      own move to SR and goes back to user mode, which gives the same status register. TRAP #2 and #3, the main
+      address its name ends in. The program's code is not in the game, but for those 26 bytes: while the boot's ROM
+      test (001C30) runs, its bytes read as what makes the two sums of 000000-07FFFF good (the two of
+      080000-0BFFFF are all data). TRAP #0 and #1 change the interrupt mask of the code that takes them: their
+      handlers keep its status register and write it back, changed (`TRAP_STATUS`). TRAP #2 and #3, the main
       loop's jobs 1F and 20 (the test mode's two ways out), start the game again: `frame_wait()` sees the job, drops
       every call of the program (`longjmp`) and runs the TRAP's handler, so the host's stack does not grow. With
       frame timing the board's time stands still between two frames, so an access that a wait repeats costs some
       when it does: the EEPROM's lines and READY, and the Z80's answers (`ssriders/machine.h`); at `--timing cycles`
       it never does. The state hash leaves out the registers the handler saves (104700-10473B), the two stacks
       (104A00-104DFF) and the K053244's registers 6 and 7, so its values are not the ones of before.
-      `ports/headless` runs the game with a script and writes the hashes kref does (`ssriders_game_headless`). Still
-      to do: building it, the first run, and the scenarios frame by frame. The C is known to be wrong in one thing:
-      008C86, 008CB6 and 008CCC (the numbers drawn in 2 and 3 digits) set `left_caller`, which makes their callers
-      return, and the originals do not: the core (`decompiler/stack.py`, `follow_memory_stack`) takes their call of
-      008B5A, which leaves 6 bytes on the stack, as one that leaves none, and so the `lea ($3,A7), A7` after it as
-      one that drops their return address. 12 of the 22 scenarios run 008CB6 (each player's line of the play's
-      screen ends in it), and 3 run 008CCC. And also: the wait for the test switch to be let go (00170A-001724),
-      which needs a frame where neither kref nor the C has one, so `eeprom_reset` stops; and `CARRIED_REGISTERS` on
+      `ports/headless` runs the game with a script and writes the hashes kref does (`ssriders_game_headless`). The 22
+      scenarios (284,080 frames) run to their end against `kref --timing frames`, and **11 are the same in every
+      frame**: the 8 stages, `one_player`, `join` and `continue` (the state's hash; neither the picture nor the
+      sound). The other 11 (`attract`, `four_players`, `eeprom_reset` and the test mode's) differ in some of the
+      attract mode's texts, 180 frames each: 009042 picks the font by D5's low byte, which 05BAC0 and the three
+      like it do not load. It is what the code the VBLANK handler interrupted left there, $23 in the original
+      (104714), the width job 05ABA4 ends with; the C's handler starts with 0. With $23 there by hand, as a test,
+      the 22 are the same. Still to do: `CARRIED_REGISTERS` on, with what the core needs for it to carry D5 to the
+      handler
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a

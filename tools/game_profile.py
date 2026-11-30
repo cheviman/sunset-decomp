@@ -2,7 +2,7 @@
 Name:        game_profile.py
 Description: what the shared core (tools/core, arcade-decomp) needs to know about this game: Sunset Riders
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
-Version:     0.3.2
+Version:     0.3.3
 Created:     21-11-2026
 Modified:    30-11-2026
 Author:      Sebastian Toyos
@@ -65,6 +65,15 @@ REGIONS = [(0x140000, 0x141000, "PALETTE_RAM"), (0x180000, 0x184000, "SPRITE_RAM
 # the main loop finds no job here: the frame (001578 "movea.l $104014.l, A0", 00157E "move.w (A0), D1", 001580 "bmi
 # $1578": the queue's next word, negative while it is empty)
 FRAME_WAIT = 0x00157E
+# the other wait for a frame: with the test switch held at power on, the boot waits for it to be let go (00170A-001724;
+# 00170E "btst #7, $1c0103.l" reads it, ssriders/frame.h), which the controls do only at a frame
+OTHER_FRAME_WAITS = {0x00170E: "SSRIDERS_SWITCH_WAIT"}
+# TRAP #0 and #1 (001E90 "ori.w #$600, (A7)", 001E9A "andi.w #$f8ff, (A7)", each before RTE) change the interrupt mask
+# of the code that takes them: their handlers keep the status register it had and write it back, changed
+TRAP_STATUS = True
+# the jumps through a state's handlers by a signed index (the byte at an object's +31, "ext.w"): the table symbols.txt
+# describes has entries before the address the code loads, for the negative states
+SIGNED_CODE_TABLES = True
 # the VBLANK handler (001EF2, IRQ4's autovector) moves its return frame from the supervisor's stack to the user's
 # (001F50 "move USP, A6" ... 001F5C "move A6, USP") and goes on in user mode (001F5E "move #$0, SR"): the C has no
 # stack, so that stretch is left out
@@ -82,6 +91,9 @@ REGISTER_CALLS = {
     # the sequencer's handlers through $105906 (00C826 "move.l (A6)+, D7", 00C82C "movea.l D7, A6"), as 05C17E's
     0x00C82E: (("table", "sequence_steps_05b928", 2), ("table", "sequence_steps_05ba62", 2),
                ("table", "sequence_steps_05ba94", 2)),
+    # the second table by the same signed byte (013BF4 "lea $15608.l, A6"): the analysis has the entries from its base
+    # on, and the one before it, for -1, is described on its own
+    0x013C0E: (("table", "object_handlers_015608_below", 0),),
     # an object's handler by the signed byte at its +20 (012E86 "lea $14f98.l, A6", 012E94 "movea.l (A6,D7.w), A6")
     0x012EA4: (("table", "object_handlers_below", 0), ("table", "object_handlers", 0)),
     # a step's handler (013022 "movea.l (A2)+, A6"): the steps the step lists lead to

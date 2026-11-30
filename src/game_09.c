@@ -58,27 +58,27 @@ void func_01DE72(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	}
 }
 
-void func_01DECC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
+void func_01DECC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
 {
 	uint32_t extend = 0;
 	uint32_t d6 = 0, ignored = 0;
 
 	func_01E780(a0, &ignored, p_a1, &extend);
-	func_01DED6(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_01DED6(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DED2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
+void func_01DED2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
 {
 	uint32_t extend = 0;
 	uint32_t d6 = 0, ignored = 0;
 
 	func_01E7AC(a0, &ignored, p_a1, &extend);
-	func_01DED6(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_01DED6(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DED6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01DED6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0;
@@ -89,7 +89,7 @@ void func_01DED6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	{
 		d6 = (uint16_t)d0;
 		d7 = d1;
-		func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry && (uint8_t)*p_d4 != 5u)
 		{
 			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
@@ -103,7 +103,7 @@ void func_01DED6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DF1A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01DF1A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 	uint32_t ignored = 0, ignored_2 = 0, left_caller = 0;
@@ -116,17 +116,17 @@ void func_01DF1A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 		switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 		{
 		case 0:
-			func_01DF42(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+			func_01DF42(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 			break;
 		case 1:
-			func_01DF7C(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+			func_01DF7C(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 			break;
 		}
 	}
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DF42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01DF42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint8_t d7_2 = 0;
@@ -134,7 +134,7 @@ void func_01DF42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 	{
 		io_write8(a0 + 0x2Au, 7u);
@@ -153,11 +153,11 @@ void func_01DF42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DF7C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01DF7C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = 0;
 
-	func_047064(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_047064(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, &d6, p_a5);
 	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
 	{
 		io_write8(a0 + 0x2Au, 0u);
@@ -166,7 +166,7 @@ void func_01DF7C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DF92(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
+void func_01DF92(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d2 = *p_d2;
 	uint32_t d3 = *p_d3;
@@ -183,7 +183,7 @@ void func_01DF92(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, ui
 			func_01DFBA(a0);
 			break;
 		case 1:
-			func_01DFCE(d1, a0, sr_system, p_d0, &d2, &d3, p_d4, p_d5, p_d6, p_a2, p_a5);
+			func_01DFCE(d1, a0, p_d0, &d2, &d3, p_d4, p_d5, p_d6, p_a2, p_a5);
 			break;
 		}
 	}
@@ -199,7 +199,7 @@ void func_01DFBA(uint32_t a0)
 	io_write8(a0 + 0x16u, 0u);
 }
 
-void func_01DFCE(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
+void func_01DFCE(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d2 = *p_d2;
@@ -208,7 +208,7 @@ void func_01DFCE(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, ui
 	switch ((uint32_t)(int8_t)io_read8(a0 + 0x75u))
 	{
 	case 2:
-		func_01DF7C((uint16_t)d0, d1, d3, a0, *p_a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01DF7C((uint16_t)d0, d1, d3, a0, *p_a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case 0:
 		d0 = func_01DFEE(d0, a0);
@@ -275,7 +275,7 @@ void func_01E026(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, ui
 	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
 }
 
-void func_01E04E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E04E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 	uint32_t ignored = 0, ignored_2 = 0, left_caller = 0;
@@ -288,17 +288,17 @@ void func_01E04E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 		switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 		{
 		case 0:
-			func_01E076(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+			func_01E076(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 			break;
 		case 1:
-			func_01E0AC(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+			func_01E0AC(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 			break;
 		}
 	}
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E076(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E076(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint8_t d7_2 = 0;
@@ -306,7 +306,7 @@ void func_01E076(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 	{
 		io_write8(a0 + 0x2Au, 7u);
@@ -325,15 +325,15 @@ void func_01E076(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E0AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E0AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
 
-	func_047064(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &ignored, &ignored_2);
+	func_047064(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, &ignored, &ignored_2);
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 	{
 		io_write8(a0 + 0x2Au, 7u);
@@ -342,12 +342,12 @@ void func_01E0AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	else
 	{
 		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
-		func_01DF7C(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01DF7C(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 	}
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E0D8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E0D8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t a4 = 0, d7 = 0, ignored = 0, left_caller = 0;
@@ -361,7 +361,7 @@ void func_01E0D8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	{
 		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 		d7 = d1;
-		func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 		if (carry == 0u || (uint8_t)*p_d4 == 5u)
 		{
 			func_01CCC4(a0);
@@ -388,7 +388,7 @@ void func_01E0D8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	}
 	*p_d6 = (*p_d6 & ~0xFFFFu) | d2;
 	d7 = (uint16_t)d3;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u)
 	{
 		io_write8(a0 + 0x2Au, 6u);
@@ -398,12 +398,12 @@ void func_01E0D8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	if ((uint8_t)*p_d4 == 3u)
 	{
 		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
-		func_01CCE0(d0, d1, d2, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01CCE0(d0, d1, d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	}
 	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u)
 	{
 		func_01CCC4(a0);
@@ -451,7 +451,7 @@ void func_01E1CC(void)
 {
 }
 
-void func_01E1CE(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
+void func_01E1CE(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d2 = *p_d2;
@@ -466,19 +466,19 @@ void func_01E1CE(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, ui
 	switch ((uint32_t)(int16_t)((uint32_t)d7 << 2))
 	{
 	case 0:
-		func_01E1F6(d1, a0, sr_system, &d0, &d2, &d3, p_d4, p_d5, p_d6, &a2, p_a5);
+		func_01E1F6(d1, a0, &d0, &d2, &d3, p_d4, p_d5, p_d6, &a2, p_a5);
 		break;
 	case 4:
 		func_01E2EA((uint16_t)d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case 8:
-		func_01E350((uint16_t)d0, d3, a0, a2, sr_system, extend, p_d4, p_d5, p_d6, p_a5);
+		func_01E350((uint16_t)d0, d3, a0, a2, extend, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case 12:
-		func_01E470((uint16_t)d0, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01E470((uint16_t)d0, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case 16:
-		func_01E512((uint16_t)d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01E512((uint16_t)d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	}
 	*p_d0 = d0;
@@ -487,7 +487,7 @@ void func_01E1CE(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, ui
 	*p_a2 = a2;
 }
 
-void func_01E1F6(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
+void func_01E1F6(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a2, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d2 = *p_d2;
@@ -503,7 +503,7 @@ void func_01E1F6(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, ui
 	func_047158((uint16_t)d0, d1, d3, a0, a2, &d4, p_d5, &d6, &ignored);
 	d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	d6 = (d6 & ~0xFFu) | m68k_shift(M68K_ROXR, (uint8_t)d6, 1u, extend, 8);
 	if (io_read8(a0 + 0x42u) != 0u)
 	{
@@ -540,7 +540,7 @@ void func_01E1F6(uint16_t d1, uint32_t a0, uint8_t sr_system, uint32_t *p_d0, ui
 			io_write8(a0 + 0x75u, 0u);
 			d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry)
 			{
 				d7 = func_014526(d7);
@@ -621,7 +621,7 @@ void func_01E32A(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6)
 	*p_d5 = (*p_d5 & 0xFFFF0000u) | d5;
 }
 
-void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0;
 	uint32_t a4 = 0, d7 = 0;
@@ -655,7 +655,7 @@ void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 	}
 	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 	d7 = palettes_00fff0_ADDRESS;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u)
 	{
 		return;
@@ -673,7 +673,7 @@ void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 			stack = *p_d5;
 			*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 			d7 = 0xFFE8u;
-			func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 			if (carry && ((uint8_t)*p_d4 == 3u || (uint8_t)*p_d4 == 6u))
 			{
 				*p_d4 = (int16_t)stack_4;
@@ -724,7 +724,7 @@ void func_01E45E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (count & 0xFFFFu);
 }
 
-void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d4 = *p_d4;
 	uint32_t d5 = *p_d5;
@@ -740,7 +740,7 @@ void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 		{
 			d6 = (uint16_t)d0;
 			d7 = palettes_00fff0_ADDRESS;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry)
 			{
 				if ((uint8_t)d4 == 0xBu || (uint8_t)d4 == 0xCu)
@@ -759,7 +759,7 @@ void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 						stack = d5;
 						d6 = (uint16_t)d0;
 						d7 = 0xFFE8u;
-						func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+						func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 						if (carry == 0u || ((uint8_t)d4 != 3u && (uint8_t)d4 != 6u))
 						{
 							d5 = (d5 & ~0xFFFFu) | stack;
@@ -800,23 +800,23 @@ void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E512(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E512(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 	uint32_t ignored = 0;
 
 	func_01E45E(d0, d3, a0, a2, p_d4, p_d5, &d6, &ignored);
-	func_01E516(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_01E516(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E516(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E516(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 	uint8_t d7 = 0;
 	uint16_t t1 = 0;
 
-	func_047064(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_047064(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, &d6, p_a5);
 	d6 = LINKED(d6, io_read16(a0 + 0x74u));
 	d7 = (uint8_t)(uint16_t)d6;
 	d6 = LINKED(d6, (uint16_t)d6 >> 4);
@@ -846,32 +846,32 @@ void func_01E516(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E582(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E582(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 
 	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 	{
 	case 0:
-		func_01E5AA(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E5AA(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	case 1:
-		func_01E5EC(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E5EC(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	case 2:
-		func_01E618(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E618(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	case 3:
-		func_01E63E(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E63E(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	case 4:
-		func_01E65C(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E65C(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	}
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E5AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E5AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
@@ -881,7 +881,7 @@ void func_01E5AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_0145BA(0u, a0);
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry)
 	{
 		func_047070((uint8_t)*p_d4, a0, *p_a5);
@@ -898,7 +898,7 @@ void func_01E5AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0;
@@ -909,7 +909,7 @@ void func_01E5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	{
 		d6 = (uint16_t)d0;
 		d7 = d1;
-		func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry)
 		{
 			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
@@ -920,7 +920,7 @@ void func_01E5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E618(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E618(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint8_t d7 = 0;
 	uint32_t d6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
@@ -931,11 +931,11 @@ void func_01E618(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
 	d7 = 0x20u;
 	func_00B18C(d7, 0u);
-	func_047064(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_047064(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E63E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E63E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
@@ -945,37 +945,37 @@ void func_01E63E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
 		io_write16(a0 + 0x74u, 0x3Fu);
 	}
-	func_047064(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_047064(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E65C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E65C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	func_0470E4(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, &ignored, &ignored_2);
-	func_01E516(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_01E516(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E668(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E668(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 
 	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 	{
 	case 0:
-		func_01E5AA(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E5AA(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	case 1:
-		func_01E5EC(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E5EC(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	case 3:
-		func_01E63E(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E63E(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	case 4:
-		func_01E65C(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+		func_01E65C(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 		break;
 	case 2:
 		func_01E690(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
@@ -998,7 +998,7 @@ void func_01E690(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E6B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E6B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t d7 = 0;
@@ -1009,16 +1009,16 @@ void func_01E6B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	switch ((uint32_t)(int16_t)((uint32_t)d7 << 2))
 	{
 	case 8:
-		func_01E350(d0, d3, a0, a2, sr_system, extend, p_d4, p_d5, p_d6, p_a5);
+		func_01E350(d0, d3, a0, a2, extend, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 12:
-		func_01E470(d0, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01E470(d0, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 16:
-		func_01E512(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01E512(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 0:
-		func_01E6E0(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01E6E0(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 4:
 		func_01E744(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
@@ -1026,7 +1026,7 @@ void func_01E6B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	}
 }
 
-void func_01E6E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E6E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d4 = *p_d4;
 	uint32_t carry = 0, extend = 0;
@@ -1045,7 +1045,7 @@ void func_01E6E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	io_write8(a0 + 0x75u, 0u);
 	d6 = (uint16_t)d0;
 	d7_2 = d1;
-	func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7_2, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7_2, p_a5, &carry, &extend);
 	if (carry)
 	{
 		d7_2 = func_014526(d7_2);
@@ -1078,14 +1078,14 @@ void func_01E744(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	}
 }
 
-void func_01E768(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01E768(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0;
 
 	d6 = (uint16_t)d2;
 	d7 = (uint16_t)d3;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry && (uint8_t)*p_d4 == 3u)
 		io_write16(a0 + 0x78u, 0u);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
@@ -1462,31 +1462,31 @@ void func_01E9DC(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint3
 	switch (jump_target)
 	{
 	case func_01BDFC_ADDRESS:
-		func_01BDFC((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01BDFC((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01BF10_ADDRESS:
-		func_01BF10((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01BF10((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01BFC8_ADDRESS:
-		func_01BFC8((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01BFC8((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C084_ADDRESS:
-		func_01C084((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01C084((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C140_ADDRESS:
-		func_01C140((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01C140((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C210_ADDRESS:
-		func_01C210((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01C210((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C258_ADDRESS:
-		func_01C258((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01C258((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C28E_ADDRESS:
-		func_01C28E((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01C28E((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C35A_ADDRESS:
-		func_01C35A(a0, a2, 0u, &d0, &d1, &d2, &d3, p_d4, p_d5, p_d6, p_a5);
+		func_01C35A(a0, a2, &d0, &d1, &d2, &d3, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C4FC_ADDRESS:
 		func_01C4FC();
@@ -1498,10 +1498,10 @@ void func_01E9DC(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint3
 		func_01C500((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C574_ADDRESS:
-		func_01C574((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01C574((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C716_ADDRESS:
-		func_01C716((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01C716((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01C8C8_ADDRESS:
 		func_01C8C8((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
@@ -1516,160 +1516,160 @@ void func_01E9DC(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint3
 		func_01CA3C((uint16_t)d0, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01CBD8_ADDRESS:
-		func_01CBD8((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01CBD8((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01CD82_ADDRESS:
-		func_01CD82((uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, &d0, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01CD82((uint16_t)d1, (uint16_t)d2, d3, a0, a2, &d0, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01CFF2_ADDRESS:
-		func_01CFF2((uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, &d0, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01CFF2((uint16_t)d1, (uint16_t)d2, d3, a0, a2, &d0, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01D21C_ADDRESS:
-		func_01D21C((uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, &d0, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01D21C((uint16_t)d1, (uint16_t)d2, d3, a0, a2, &d0, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01D366_ADDRESS:
-		func_01D366((uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, &d0, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01D366((uint16_t)d1, (uint16_t)d2, d3, a0, a2, &d0, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01D4AE_ADDRESS:
-		func_01D4AE((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01D4AE((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01D63A_ADDRESS:
-		func_01D63A((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01D63A((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01D6E8_ADDRESS:
-		func_01D6E8((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01D6E8((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01D816_ADDRESS:
-		func_01D816((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01D816((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01D894_ADDRESS:
-		func_01D894((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01D894((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01DADE_ADDRESS:
-		func_01DADE((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01DADE((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01DB96_ADDRESS:
-		func_01DB96((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01DB96((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01DCCA_ADDRESS:
-		func_01DCCA((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01DCCA((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01DDA0_ADDRESS:
-		func_01DDA0((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01DDA0((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01DE08_ADDRESS:
-		func_01DE08((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01DE08((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01DF1A_ADDRESS:
-		func_01DF1A((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01DF1A((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01DF92_ADDRESS:
-		func_01DF92((uint16_t)d1, a0, 0u, &d0, &d2, &d3, p_d4, p_d5, p_d6, &a2, p_a5);
+		func_01DF92((uint16_t)d1, a0, &d0, &d2, &d3, p_d4, p_d5, p_d6, &a2, p_a5);
 		break;
 	case func_01E04E_ADDRESS:
-		func_01E04E((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01E04E((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01E0D8_ADDRESS:
-		func_01E0D8((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01E0D8((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01E1CE_ADDRESS:
-		func_01E1CE((uint16_t)d1, a0, 0u, &d0, &d2, &d3, p_d4, p_d5, p_d6, &a2, p_a5);
+		func_01E1CE((uint16_t)d1, a0, &d0, &d2, &d3, p_d4, p_d5, p_d6, &a2, p_a5);
 		break;
 	case func_01E582_ADDRESS:
-		func_01E582((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01E582((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01E668_ADDRESS:
-		func_01E668((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01E668((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01E6B8_ADDRESS:
-		func_01E6B8((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01E6B8((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01EA96_ADDRESS:
-		func_01EA96((uint16_t)d2, d3, a0, a2, 0u, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01EA96((uint16_t)d2, d3, a0, a2, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01ECEE_ADDRESS:
-		func_01ECEE((uint16_t)d2, d3, a0, a2, 0u, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01ECEE((uint16_t)d2, d3, a0, a2, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01EE92_ADDRESS:
-		func_01EE92((uint16_t)d2, d3, a0, a2, 0u, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01EE92((uint16_t)d2, d3, a0, a2, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01F070_ADDRESS:
-		func_01F070((uint16_t)d2, d3, a0, a2, 0u, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01F070((uint16_t)d2, d3, a0, a2, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01F1B2_ADDRESS:
-		func_01F1B2((uint16_t)d2, d3, a0, a2, 0u, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
+		func_01F1B2((uint16_t)d2, d3, a0, a2, &d0, &d1, p_d4, p_d5, p_d6, p_a1, p_a5);
 		break;
 	case func_01F2F2_ADDRESS:
-		func_01F2F2((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01F2F2((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01F4BE_ADDRESS:
-		func_01F4BE((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01F4BE((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01F55E_ADDRESS:
-		func_01F55E((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01F55E((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01F66E_ADDRESS:
-		func_01F66E((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01F66E((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01F6DE_ADDRESS:
-		func_01F6DE((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01F6DE((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01F930_ADDRESS:
-		func_01F930((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01F930((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01F9E8_ADDRESS:
-		func_01F9E8((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01F9E8((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01FB10_ADDRESS:
-		func_01FB10((uint16_t)d0, d3, a0, a2, 0u, &d1, p_d4, p_d5, p_d6, p_a5);
+		func_01FB10((uint16_t)d0, d3, a0, a2, &d1, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01FB54_ADDRESS:
-		func_01FB54((uint16_t)d0, d3, a0, a2, 0u, &d1, p_d4, p_d5, p_d6, p_a5);
+		func_01FB54((uint16_t)d0, d3, a0, a2, &d1, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01FBC0_ADDRESS:
-		func_01FBC0((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01FBC0((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01FC92_ADDRESS:
-		func_01FC92((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01FC92((uint16_t)d0, (uint16_t)d1, (uint16_t)d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01FCF6_ADDRESS:
-		func_01FCF6((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_01FCF6((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01FDDE_ADDRESS:
-		func_01FDDE((uint16_t)d1, d3, a0, a2, 0u, &d0, p_d4, p_d5, p_d6, p_a5);
+		func_01FDDE((uint16_t)d1, d3, a0, a2, &d0, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01FED8_ADDRESS:
 		func_01FED8((uint16_t)d1, a0, &d0, &d2, &d3, p_d4, p_d5, p_d6, &a2, p_a5);
 		break;
 	case func_01FF74_ADDRESS:
-		func_01FF74(d3, a0, a2, 0u, &d0, &d1, p_d4, p_d5, p_d6, p_a5);
+		func_01FF74(d3, a0, a2, &d0, &d1, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_01FFCE_ADDRESS:
-		func_01FFCE((uint16_t)d1, d3, a0, a2, 0u, &d0, p_d4, p_d5, p_d6, p_a5);
+		func_01FFCE((uint16_t)d1, d3, a0, a2, &d0, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_02003A_ADDRESS:
-		func_02003A((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_02003A((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_0203AA_ADDRESS:
-		func_0203AA((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_0203AA((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_0204E4_ADDRESS:
-		func_0204E4((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_0204E4((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_0205F4_ADDRESS:
-		func_0205F4((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_0205F4((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_0206A4_ADDRESS:
-		func_0206A4((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_0206A4((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_020738_ADDRESS:
-		func_020738((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_020738((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_0207E0_ADDRESS:
-		func_0207E0((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_0207E0((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	case func_020888_ADDRESS:
-		func_020888((uint16_t)d0, (uint16_t)d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
+		func_020888((uint16_t)d0, (uint16_t)d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		break;
 	}
 	*p_d0 = d0;
@@ -1679,7 +1679,7 @@ void func_01E9DC(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint3
 	*p_a2 = a2;
 }
 
-void func_01EA96(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
+void func_01EA96(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d1 = *p_d1;
@@ -1697,19 +1697,19 @@ void func_01EA96(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 		{
 			d6 = d2;
 			d7 = (uint16_t)d3;
-			func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry || (uint8_t)d4 == 1u || (uint8_t)d4 == 2u)
 			{
 				if ((uint8_t)d4 == 6u || (uint8_t)d4 == 3u)
 				{
 					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
-					func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, sr_system, &d4, p_d5, &d6, p_a5);
+					func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, &d4, p_d5, &d6, p_a5);
 				}
 				else
 				{
 					d6 = (uint16_t)d0;
 					d7 = d1;
-					func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u)
 						func_01EB88(a0);
 					else
@@ -1718,7 +1718,7 @@ void func_01EA96(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
 						func_01E814(a0, &d6, p_a1, &carry);
 						if (carry)
-							func_01EB6E(d3, a0, a2, sr_system, &d0, &d1, &d4, p_d5, &d6, p_a5);
+							func_01EB6E(d3, a0, a2, &d0, &d1, &d4, p_d5, &d6, p_a5);
 						else
 						{
 							switch ((uint32_t)(int8_t)d4)
@@ -1727,7 +1727,7 @@ void func_01EA96(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 								func_01EB88(a0);
 								break;
 							case 3:
-								func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, sr_system, &d4, p_d5, &d6, p_a5);
+								func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, &d4, p_d5, &d6, p_a5);
 								break;
 							case 1:
 								func_01EBE4(a0);
@@ -1781,14 +1781,14 @@ void func_01EA96(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01EB6E(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01EB6E(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d1 = *p_d1;
 	uint32_t d6 = *p_d6;
 	uint32_t carry = 0;
 
-	func_01EC4C(d3, a0, a2, sr_system, &d0, &d1, p_d4, p_d5, &d6, p_a5, &carry);
+	func_01EC4C(d3, a0, a2, &d0, &d1, p_d4, p_d5, &d6, p_a5, &carry);
 	if (carry == 0u)
 	{
 		io_write8(a0 + 0x2Bu, io_read8(a0 + 0x2Bu) ^ 1u);
@@ -1817,7 +1817,7 @@ void func_01EB94(uint32_t a0)
 	func_01CCD2(a0);
 }
 
-void func_01EBA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01EBA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d4 = *p_d4;
 	uint32_t carry = 0, extend = 0;
@@ -1825,7 +1825,7 @@ void func_01EBA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 
 	d6 = d2;
 	d7 = (uint16_t)(d3 + 0x48u);
-	func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || ((uint8_t)d4 != 6u && (uint8_t)d4 != 3u))
 	{
 		io_write8(a0 + 0x2Au, 5u);
@@ -1835,7 +1835,7 @@ void func_01EBA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	{
 		d6 = (uint16_t)d0;
 		d7 = d1;
-		func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry == 0u || (uint8_t)d4 == 5u)
 			func_01EB88(a0);
 		else
@@ -1909,7 +1909,7 @@ void func_01EC30(uint32_t a0, uint32_t a5)
 	func_01CCD2(a0);
 }
 
-void func_01EC4C(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry)
+void func_01EC4C(uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry)
 {
 	uint16_t d0 = (uint16_t)*p_d0;
 	uint16_t d1 = (uint16_t)*p_d1;
@@ -1932,7 +1932,7 @@ void func_01EC4C(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint3
 		}
 		d6 = (uint16_t)(d6 + d0);
 		d7 = (uint16_t)(d7 + d1);
-		func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry)
 		{
 			carry = (uint8_t)d4 == 0u;
@@ -1955,7 +1955,7 @@ void func_01EC4C(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint3
 		}
 		d6 = (uint16_t)(d6 + d0);
 		d7 = (uint16_t)(d7 + d1);
-		func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry)
 		{
 			carry = (uint8_t)d4 < 2u;
@@ -1973,7 +1973,7 @@ void func_01EC4C(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint3
 		if (io_read8(a0 + 0x2Bu) != 0u)
 			d0 = (uint16_t)(0u - d0);
 		d6 = (uint16_t)(d6 + d0);
-		func_047226(d3, a0, a2, sr_system, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry)
 		{
 			carry = (uint8_t)d4 < 0u;
@@ -2004,7 +2004,7 @@ void func_01EC4C(uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint3
 	*p_carry = carry;
 }
 
-void func_01ECEE(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
+void func_01ECEE(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d1 = *p_d1;
@@ -2024,19 +2024,19 @@ void func_01ECEE(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 		{
 			d6 = (d6 & ~0xFFFFu) | d2;
 			d7 = (uint16_t)d3;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry || (uint8_t)d4 == 1u || (uint8_t)d4 == 2u)
 			{
 				if ((uint8_t)d4 == 6u || (uint8_t)d4 == 3u)
 				{
 					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d5);
-					func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, sr_system, &d4, &d5, &d6, p_a5);
+					func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, &d4, &d5, &d6, p_a5);
 				}
 				else
 				{
 					d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 					d7 = d1;
-					func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u)
 						func_01EB88(a0);
 					else
@@ -2045,7 +2045,7 @@ void func_01ECEE(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d5);
 						func_01E814(a0, &d6, p_a1, &carry);
 						if (carry)
-							func_01EB6E(d3, a0, a2, sr_system, &d0, &d1, &d4, &d5, &d6, p_a5);
+							func_01EB6E(d3, a0, a2, &d0, &d1, &d4, &d5, &d6, p_a5);
 						else
 						{
 							d7_2 = (uint16_t)(int8_t)d4;
@@ -2115,7 +2115,7 @@ void func_01ECEE(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 			}
 			d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry == 0u || (uint8_t)d4 == 5u)
 				func_01EB88(a0);
 			else
@@ -2206,7 +2206,7 @@ void func_01EE54(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d6)
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | d6;
 }
 
-void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
+void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d1 = *p_d1;
@@ -2226,7 +2226,7 @@ void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 		{
 			d6 = (d6 & ~0xFFFFu) | d2;
 			d7 = (uint16_t)d3;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry || (uint8_t)d4 == 1u || (uint8_t)d4 == 2u)
 			{
 				if ((uint8_t)d4 == 6u || (uint8_t)d4 == 3u)
@@ -2234,7 +2234,7 @@ void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d5);
 					d6 = (d6 & ~0xFFFFu) | d2;
 					d7 = (uint16_t)(d3 + 0x48u);
-					func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u || ((uint8_t)d4 != 6u && (uint8_t)d4 != 3u))
 					{
 						io_write8(a0 + 0x2Au, 0x16u);
@@ -2244,7 +2244,7 @@ void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 					{
 						d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 						d7 = d1;
-						func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+						func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 						if (carry == 0u || (uint8_t)d4 == 5u)
 							func_01EB88(a0);
 						else
@@ -2259,7 +2259,7 @@ void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 				{
 					d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 					d7 = d1;
-					func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u)
 						func_01EB88(a0);
 					else
@@ -2268,7 +2268,7 @@ void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d5);
 						func_01E814(a0, &d6, p_a1, &carry);
 						if (carry)
-							func_01EB6E(d3, a0, a2, sr_system, &d0, &d1, &d4, &d5, &d6, p_a5);
+							func_01EB6E(d3, a0, a2, &d0, &d1, &d4, &d5, &d6, p_a5);
 						else
 						{
 							d7_2 = (uint16_t)(int8_t)d4;
@@ -2339,7 +2339,7 @@ void func_01EE92(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 			}
 			d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry == 0u || (uint8_t)d4 == 5u)
 				func_01EB88(a0);
 			else
@@ -2414,7 +2414,7 @@ void func_01F034(uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint3
 	*p_a1 = a1;
 }
 
-void func_01F070(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
+void func_01F070(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d1 = *p_d1;
@@ -2434,12 +2434,12 @@ void func_01F070(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 		{
 			d6 = (d6 & ~0xFFFFu) | d2;
 			d7 = (uint16_t)d3;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry == 0u)
 			{
 				d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 				d7 = d1;
-				func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+				func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 				if (carry == 0u)
 					func_01EB88(a0);
 				else
@@ -2489,14 +2489,14 @@ void func_01F070(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 			{
 				func_01E814(a0, &d6, p_a1, &carry);
 				if (carry)
-					func_01EB6E(d3, a0, a2, sr_system, &d0, &d1, &d4, &d5, &d6, p_a5);
+					func_01EB6E(d3, a0, a2, &d0, &d1, &d4, &d5, &d6, p_a5);
 				else if ((uint8_t)d4 == 3u)
-					func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, sr_system, &d4, &d5, &d6, p_a5);
+					func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, &d4, &d5, &d6, p_a5);
 				else
 				{
 					d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 					d7 = d1;
-					func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u)
 						func_01EB88(a0);
 					else
@@ -2564,7 +2564,7 @@ void func_01F070(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 			}
 			d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry == 0u || (uint8_t)d4 == 5u)
 				func_01EB88(a0);
 			else
@@ -2620,7 +2620,7 @@ void func_01F1AA(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint3
 	func_01CCD2(a0);
 }
 
-void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
+void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1, uint32_t *p_a5)
 {
 	uint32_t d0 = *p_d0;
 	uint32_t d1 = *p_d1;
@@ -2640,12 +2640,12 @@ void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 		{
 			d6 = (d6 & ~0xFFFFu) | d2;
 			d7 = (uint16_t)d3;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, &ignored, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, &ignored, &carry, &extend);
 			if (carry == 0u || (uint8_t)d4 != 3u)
 			{
 				d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 				d7 = d1;
-				func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+				func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 				if (carry == 0u)
 					func_01EB88(a0);
 				else
@@ -2653,7 +2653,7 @@ void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d5);
 					func_01E814(a0, &d6, p_a1, &carry);
 					if (carry)
-						func_01EB6E(d3, a0, a2, sr_system, &d0, &d1, &d4, &d5, &d6, p_a5);
+						func_01EB6E(d3, a0, a2, &d0, &d1, &d4, &d5, &d6, p_a5);
 					else
 					{
 						d7_2 = (uint16_t)((uint32_t)(int8_t)d4 << 2);
@@ -2663,7 +2663,7 @@ void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 							func_01EB88(a0);
 							break;
 						case 12:
-							func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, sr_system, &d4, &d5, &d6, p_a5);
+							func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, &d4, &d5, &d6, p_a5);
 							break;
 						case 16:
 							func_01EC0A(a0);
@@ -2698,7 +2698,7 @@ void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 				}
 			}
 			else
-				func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, sr_system, &d4, &d5, &d6, p_a5);
+				func_01EBA0((uint16_t)d0, (uint16_t)d1, d2, d3, a0, a2, &d4, &d5, &d6, p_a5);
 		}
 		else
 		{
@@ -2720,7 +2720,7 @@ void func_01F1B2(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 			}
 			d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry == 0u || (uint8_t)d4 == 5u)
 				func_01EB88(a0);
 			else
@@ -2776,7 +2776,7 @@ void func_01F2E8(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6, uint3
 	func_01EE24(d7, a0, carry, p_d0, p_d6, p_a1);
 }
 
-void func_01F2F2(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F2F2(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t left_caller = 0;
 
@@ -2788,25 +2788,25 @@ void func_01F2F2(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 	{
 	case 0:
-		func_01F31E(d0, d1, d2, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F31E(d0, d1, d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 1:
-		func_01F37A(d0, d1, d2, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F37A(d0, d1, d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 2:
-		func_01F43C(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F43C(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
 		return;
 	}
 }
 
-void func_01F31E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F31E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d7 = 0;
 
 	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 	{
 		func_01EB88(a0);
@@ -2815,10 +2815,10 @@ void func_01F31E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
 	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
 	io_write8(a0 + 0x13u, 7u);
-	func_01F342(d2, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+	func_01F342(d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 }
 
-void func_01F342(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F342(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d4 = *p_d4;
 	uint32_t d5 = *p_d5;
@@ -2828,7 +2828,7 @@ void func_01F342(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 	io_write8(a0 + 0x16u, 0u);
 	*p_d6 = d2;
 	d7 = (uint16_t)(d3 + 0x28u);
-	func_047226(d3, a0, a2, sr_system, &d4, &d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, &d4, &d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry)
 	{
 		d4 = (d4 & ~0xFFu) | 8u;
@@ -2849,7 +2849,7 @@ void func_01F342(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 	*p_d5 = d5;
 }
 
-void func_01F37A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F37A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d4 = *p_d4;
 	uint32_t d5 = *p_d5;
@@ -2861,12 +2861,12 @@ void func_01F37A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	func_01CAE4(a0);
 	if ((int16_t)io_read16(a0 + 0x7Cu) < 0)
 	{
-		func_01E768(d2, d3, a0, a2, sr_system, &d4, &d5, &d6, p_a5);
+		func_01E768(d2, d3, a0, a2, &d4, &d5, &d6, p_a5);
 		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
 		{
 			d6 = (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry && (uint8_t)d4 != 5u)
 			{
 				if ((uint8_t)d4 == 6u || (uint8_t)d4 == 3u)
@@ -2874,7 +2874,7 @@ void func_01F37A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 					stack = d5;
 					d6 = (uint16_t)d0;
 					d7 = (uint16_t)(d1 - 8u);
-					func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u || ((uint8_t)d4 != 6u && (uint8_t)d4 != 3u))
 					{
 						d5 = (d5 & ~0xFFFFu) | stack;
@@ -2901,12 +2901,12 @@ void func_01F37A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	else if (io_read16(a0 + 0x7Cu) == 0u)
 	{
 		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		func_01E768(d2, d3, a0, a2, sr_system, &d4, &d5, &d6, p_a5);
+		func_01E768(d2, d3, a0, a2, &d4, &d5, &d6, p_a5);
 		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
 		{
 			d6 = (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry && (uint8_t)d4 != 5u)
 			{
 				if ((uint8_t)d4 == 6u || (uint8_t)d4 == 3u)
@@ -2914,7 +2914,7 @@ void func_01F37A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 					stack = d5;
 					d6 = (uint16_t)d0;
 					d7 = (uint16_t)(d1 - 8u);
-					func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u || ((uint8_t)d4 != 6u && (uint8_t)d4 != 3u))
 					{
 						d5 = (d5 & ~0xFFFFu) | stack;
@@ -3022,7 +3022,7 @@ void unreached_01f4b8(uint16_t d5, uint32_t a0)
 	mem_write16(a0 + 0x54u, mem_read16(a0 + 0x54u) - d5);
 }
 
-void func_01F4BE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F4BE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t left_caller = 0;
 
@@ -3034,18 +3034,18 @@ void func_01F4BE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 	{
 	case 2:
-		func_01F43C(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F43C(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 0:
-		func_01F4EA(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F4EA(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 1:
-		func_01F516(d0, d1, d2, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F516(d0, d1, d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	}
 }
 
-void func_01F4EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F4EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d4 = *p_d4;
 	uint32_t d5 = *p_d5;
@@ -3054,7 +3054,7 @@ void func_01F4EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 
 	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, &d4, &d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, &d4, &d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)d4 == 5u)
 		func_01EB88(a0);
 	else
@@ -3073,12 +3073,12 @@ void func_01F4EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d5 = d5;
 }
 
-void func_01F516(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F516(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 
 	func_01F51E(a0);
-	func_01F37A(d0, d1, d2, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_01F37A(d0, d1, d2, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
@@ -3096,7 +3096,7 @@ void func_01F51E(uint32_t a0)
 	io_write16(a0 + 0x10Cu, io_read16(a0 + 0x10Cu) + (0u - unk_104114));
 }
 
-void func_01F55E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F55E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t left_caller = 0;
 
@@ -3108,18 +3108,18 @@ void func_01F55E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 	{
 	case 2:
-		func_01F43C(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F43C(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 0:
-		func_01F58A(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F58A(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 1:
-		func_01F5EC(d0, d1, d2, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F5EC(d0, d1, d2, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	}
 }
 
-void func_01F58A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F58A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d4 = *p_d4;
 	uint32_t d5 = *p_d5;
@@ -3128,7 +3128,7 @@ void func_01F58A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 
 	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, &d4, &d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, &d4, &d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)d4 == 5u)
 		func_01EB88(a0);
 	else
@@ -3158,7 +3158,7 @@ void func_01F58A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d5 = d5;
 }
 
-void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d4 = *p_d4;
 	uint32_t d5 = *p_d5;
@@ -3170,12 +3170,12 @@ void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	func_01CAE4(a0);
 	if ((int16_t)io_read16(a0 + 0x7Cu) < 0)
 	{
-		func_01E768(d2, d3, a0, a2, sr_system, &d4, &d5, &d6, p_a5);
+		func_01E768(d2, d3, a0, a2, &d4, &d5, &d6, p_a5);
 		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
 		{
 			d6 = (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry && (uint8_t)d4 != 5u)
 			{
 				if ((uint8_t)d4 == 6u || (uint8_t)d4 == 3u)
@@ -3183,7 +3183,7 @@ void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 					stack = d5;
 					d6 = (uint16_t)d0;
 					d7 = (uint16_t)(d1 - 8u);
-					func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u || ((uint8_t)d4 != 6u && (uint8_t)d4 != 3u))
 					{
 						d5 = (d5 & ~0xFFFFu) | stack;
@@ -3208,12 +3208,12 @@ void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	else if (io_read16(a0 + 0x7Cu) == 0u)
 	{
 		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		func_01E768(d2, d3, a0, a2, sr_system, &d4, &d5, &d6, p_a5);
+		func_01E768(d2, d3, a0, a2, &d4, &d5, &d6, p_a5);
 		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
 		{
 			d6 = (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 			if (carry && (uint8_t)d4 != 5u)
 			{
 				if ((uint8_t)d4 == 6u || (uint8_t)d4 == 3u)
@@ -3221,7 +3221,7 @@ void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 					stack = d5;
 					d6 = (uint16_t)d0;
 					d7 = (uint16_t)(d1 - 8u);
-					func_047226(d3, a0, a2, sr_system, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+					func_047226(d3, a0, a2, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
 					if (carry == 0u || ((uint8_t)d4 != 6u && (uint8_t)d4 != 3u))
 					{
 						d5 = (d5 & ~0xFFFFu) | stack;
@@ -3248,7 +3248,7 @@ void func_01F5EC(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01F66E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F66E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = *p_d6;
 	uint32_t left_caller = 0;
@@ -3261,13 +3261,13 @@ void func_01F66E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 		switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 		{
 		case 2:
-			func_01F43C(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+			func_01F43C(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, &d6, p_a5);
 			break;
 		case 0:
 			func_01F69A(a0);
 			break;
 		case 1:
-			func_01F6B6(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+			func_01F6B6(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 			break;
 		}
 	}
@@ -3283,7 +3283,7 @@ void func_01F69A(uint32_t a0)
 	io_write16(a0 + 0x7Eu, 0xFFC0u);
 }
 
-void func_01F6B6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F6B6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0;
@@ -3291,7 +3291,7 @@ void func_01F6B6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_01CAE4(a0);
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry && (uint8_t)*p_d4 != 5u)
 	{
 		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
@@ -3301,7 +3301,7 @@ void func_01F6B6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01F6DE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F6DE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t left_caller = 0;
 
@@ -3312,33 +3312,33 @@ void func_01F6DE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 	{
 	case 0:
-		func_01F718(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F718(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 1:
-		func_01F75A(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F75A(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 2:
-		func_01F7BC(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F7BC(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 3:
 		*p_d6 = func_01F7F6(*p_d6, a0);
 		return;
 	case 4:
-		func_01F814(d0, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F814(d0, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 5:
 		func_01F83E(a0, p_d4, p_d5, p_d6);
 		return;
 	case 6:
-		func_01F864(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F864(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 7:
-		func_01F8BC(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F8BC(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	}
 }
 
-void func_01F718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
@@ -3346,7 +3346,7 @@ void func_01F718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_047158(d0, d1, d3, a0, a2, p_d4, p_d5, &ignored, &ignored_2);
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 		func_01EB88(a0);
 	else
@@ -3362,7 +3362,7 @@ void func_01F718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01F75A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F75A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t a4 = 0, d7 = 0, ignored = 0;
@@ -3370,7 +3370,7 @@ void func_01F75A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_047158(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, &ignored);
 	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 	{
 		io_write8(a0 + 0x102u, io_read8(a0 + 0x102u) | 0x40u);
@@ -3393,7 +3393,7 @@ void func_01F75A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_014904((uint16_t)*p_d5, a4, p_d4, p_d6);
 }
 
-void func_01F7BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F7BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
@@ -3401,12 +3401,12 @@ void func_01F7BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_047158(d0, d1, d3, a0, a2, p_d4, p_d5, &ignored, &ignored_2);
 	d6 = (uint16_t)d0;
 	d7 = 0x38u;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 3u)
 	{
 		d6 = (uint16_t)d0;
 		d7 = 0x18u;
-		func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry && (uint8_t)*p_d4 != 3u)
 		{
 			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
@@ -3433,14 +3433,14 @@ uint32_t func_01F7F6(uint32_t count, uint32_t a0)
 	return count;
 }
 
-void func_01F814(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F814(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0;
 
 	d6 = (uint16_t)d0;
 	d7 = 0x18u;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry)
 	{
 		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
@@ -3470,7 +3470,7 @@ void func_01F83E(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6)
 	*p_d5 = (*p_d5 & 0xFFFF0000u) | d5;
 }
 
-void func_01F864(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F864(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
@@ -3486,7 +3486,7 @@ void func_01F864(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 		io_write8(a0 + 0x106u, 8u);
 		d6 = (uint16_t)d0;
 		d7 = d1;
-		func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry && (uint8_t)*p_d4 != 5u)
 		{
 			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
@@ -3499,7 +3499,7 @@ void func_01F864(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
@@ -3507,7 +3507,7 @@ void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_047158(d0, d1, d3, a0, a2, p_d4, p_d5, &ignored, &ignored_2);
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u)
 		func_01EB88(a0);
 	else if ((io_read8(a0 + 0x16u) & 4u) != 0u)
@@ -3552,7 +3552,7 @@ void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01F930(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F930(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t left_caller = 0;
 
@@ -3563,25 +3563,25 @@ void func_01F930(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
 	{
 	case 6:
-		func_01F864(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F864(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 7:
-		func_01F8BC(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F8BC(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 0:
-		func_01F96A(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F96A(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 1:
-		func_01F9AC(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F9AC(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 2:
-		func_01F9B8(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F9B8(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 3:
 		*p_d6 = func_01F9C4(*p_d6, a0);
 		return;
 	case 4:
-		func_01F9D0(d0, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01F9D0(d0, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 5:
 		func_01F9DC(a0, p_d4, p_d5, p_d6);
@@ -3589,7 +3589,7 @@ void func_01F930(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	}
 }
 
-void func_01F96A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F96A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
@@ -3597,7 +3597,7 @@ void func_01F96A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_047158(d0, d1, d3, a0, a2, p_d4, p_d5, &ignored, &ignored_2);
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 		func_01EB88(a0);
 	else
@@ -3613,18 +3613,18 @@ void func_01F96A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01F9AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F9AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	func_01F51E(a0);
-	func_01F75A(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+	func_01F75A(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 }
 
-void func_01F9B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F9B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = 0;
 
 	func_01F51E(a0);
-	func_01F7BC(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_01F7BC(d0, d1, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
@@ -3634,12 +3634,12 @@ uint32_t func_01F9C4(uint32_t count, uint32_t a0)
 	return func_01F7F6(count, a0);
 }
 
-void func_01F9D0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F9D0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t d6 = 0;
 
 	func_01F51E(a0);
-	func_01F814(d0, d3, a0, a2, sr_system, p_d4, p_d5, &d6, p_a5);
+	func_01F814(d0, d3, a0, a2, p_d4, p_d5, &d6, p_a5);
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
@@ -3654,7 +3654,7 @@ void func_01F9DC(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6)
 	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
 }
 
-void func_01F9E8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01F9E8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t d7 = 0;
@@ -3670,21 +3670,21 @@ void func_01F9E8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	switch ((uint32_t)(int16_t)((uint32_t)d7 << 2))
 	{
 	case 0:
-		func_01FA12(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01FA12(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 4:
-		func_01FA54(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01FA54(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 8:
-		func_01FAA8(d0, d1, d3, a0, a2, sr_system, extend, p_d4, p_d5, p_d6, p_a5);
+		func_01FAA8(d0, d1, d3, a0, a2, extend, p_d4, p_d5, p_d6, p_a5);
 		return;
 	case 12:
-		func_01FB06(d0, d1, d3, a0, a2, sr_system, p_d4, p_d5, p_d6, p_a5);
+		func_01FB06(d0, d1, d3, a0, a2, 0u, p_d4, p_d5, p_d6, p_a5);
 		return;
 	}
 }
 
-void func_01FA12(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01FA12(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
@@ -3692,7 +3692,7 @@ void func_01FA12(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_047158(d0, d1, d3, a0, a2, p_d4, p_d5, &ignored, &ignored_2);
 	d6 = (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 		func_01EB88(a0);
 	else
@@ -3708,7 +3708,7 @@ void func_01FA12(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01FA54(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01FA54(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t d7_2 = 0;
@@ -3717,7 +3717,7 @@ void func_01FA54(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_047158(d0, d1, d3, a0, a2, p_d4, p_d5, p_d6, &ignored);
 	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 	d7 = d1;
-	func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+	func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_d4 == 5u)
 	{
 		func_01EB88(a0);
@@ -3740,7 +3740,7 @@ void func_01FA54(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	func_020172((uint16_t)*p_d5, a0, p_d4, p_d6);
 }
 
-void func_01FAA8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01FAA8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0;
 	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
@@ -3755,7 +3755,7 @@ void func_01FAA8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 		func_047158(d0, d1, d3, a0, a2, p_d4, p_d5, &ignored, &ignored_2);
 		d6 = (uint16_t)d0;
 		d7 = d1;
-		func_047226(d3, a0, a2, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
+		func_047226(d3, a0, a2, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
 		if (carry && (uint8_t)*p_d4 != 5u)
 		{
 			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + *p_d5);
@@ -3778,7 +3778,7 @@ void func_01FB06(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t a2
 	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01FB10(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_system, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+void func_01FB10(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t d1 = 0;
@@ -3794,7 +3794,7 @@ void func_01FB10(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint8_t sr_
 		{
 			*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
 			d7 = d1;
-			func_047226(d3, a0, a2, sr_system, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
+			func_047226(d3, a0, a2, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
 			if (carry)
 			{
 				io_write8(a0 + 0x2Au, 0x10u);

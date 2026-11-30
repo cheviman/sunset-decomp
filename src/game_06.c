@@ -1772,7 +1772,7 @@ void func_0179D2(void)
 void func_0179F8(void)
 {
 	uint8_t d6 = 0, d7 = 0;
-	uint32_t d7_2 = 0, ignored = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t d7_2 = 0, ignored = 0, ignored_3 = 0;
 
 	if (unk_104136 != 0u)
 		return;
@@ -1784,7 +1784,7 @@ void func_0179F8(void)
 	unk_104391 = d6;
 	d7_2 = func_0062E8();
 	func_05AE4E((uint16_t)d7_2);
-	func_0024BA(&ignored, &ignored_3, &ignored_4);
+	func_0024BA(&ignored, &ignored_3);
 }
 
 void func_017A36(void)
@@ -1814,9 +1814,9 @@ void func_017A54(void)
 
 void func_017A94(void)
 {
-	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t ignored = 0, ignored_2 = 0;
 
-	func_019434(&ignored, &ignored_2, &ignored_3, &ignored_4);
+	func_019434(&ignored, &ignored_2);
 	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
 	unk_1061A3 = 1u;
 	unk_104004 = 0u;

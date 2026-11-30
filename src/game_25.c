@@ -1570,7 +1570,7 @@ void func_04DA8A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t a2, uint32_t *p
 void func_04DA90(void)
 {
 	uint16_t count = 0;
-	uint32_t a6 = 0, d7 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t a6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
 	uint16_t t1 = 0;
 
 	d7 = 0u;
@@ -1583,7 +1583,7 @@ void func_04DA90(void)
 		count = t1;
 		a6 += 4u;
 	} while (t1 != 0xFFFFu);
-	func_0024BA(&ignored, &ignored_2, &ignored_3);
+	func_0024BA(&ignored, &ignored_2);
 	func_04DB9A();
 	func_04DAC8();
 	unk_1060AD = 0u;

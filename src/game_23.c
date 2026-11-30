@@ -3625,28 +3625,30 @@ void func_04B05E(void)
 
 void func_04B060(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_left_caller)
 {
-	uint16_t d4 = (uint16_t)*p_d4;
+	uint32_t d4 = *p_d4;
 	uint8_t d7 = 0;
-	uint32_t a4 = 0, d4_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, left_caller = 0;
 
-	*p_left_caller = 0u;
-	*p_left_caller = func_04B7DE(a0, *p_left_caller);
-	if (*p_left_caller != 0u)
+	left_caller = 0u;
+	left_caller = func_04B7DE(a0, left_caller);
+	if (left_caller != 0u)
+		left_caller = 0u;
+	else
 	{
-		return;
+		d7 = 1u;
+		if (io_read16(a0 + 0x76u) >= 0x400u)
+			d7 = 3u;
+		io_write8(a0 + 0x2Au, d7);
+		io_write8(a0 + 0x73u, 0u);
+		func_04B7FA(a0, &ignored, &ignored_2, &ignored_3);
+		func_04B850(a0);
+		io_write8(a0 + 0x13u, 0xAu);
+		io_write8(a0 + 0x16u, 0u);
+		d4 = io_read8(a0 + 0x26u);
+		a4 = a0;
+		*p_d5 = io_read16(a4 + 0x76u);
+		func_014904((uint16_t)*p_d5, a4, &d4, p_d6);
 	}
-	d7 = 1u;
-	if (io_read16(a0 + 0x76u) >= 0x400u)
-		d7 = 3u;
-	io_write8(a0 + 0x2Au, d7);
-	io_write8(a0 + 0x73u, 0u);
-	func_04B7FA(a0, &ignored, &ignored_2, &ignored_3);
-	func_04B850(a0);
-	io_write8(a0 + 0x13u, 0xAu);
-	io_write8(a0 + 0x16u, 0u);
-	d4_2 = io_read8(a0 + 0x26u);
-	a4 = a0;
-	*p_d5 = io_read16(a4 + 0x76u);
-	func_014904((uint16_t)*p_d5, a4, &d4_2, p_d6);
-	*p_d4 = (*p_d4 & 0xFFFF0000u) | (d4_2 & 0xFFFFu);
+	*p_d4 = (*p_d4 & 0xFFFF0000u) | (d4 & 0xFFFFu);
+	*p_left_caller = left_caller;
 }

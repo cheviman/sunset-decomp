@@ -21,14 +21,19 @@ uint32_t func_041060(uint32_t a0)
 uint32_t func_04106E(uint32_t d4, uint16_t d7, uint32_t a0)
 {
 	uint32_t a6 = 0;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_041078, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
-		d4 = func_041096(a0);
-		break;
-	case 4:
+	case func_041034_ADDRESS:
 		func_041034();
+		break;
+	case func_041036_ADDRESS:
+		func_041036();
+		break;
+	case func_041096_ADDRESS:
+		d4 = func_041096(a0);
 		break;
 	}
 	a6 = box_01448e_ADDRESS;
@@ -46,14 +51,19 @@ uint32_t func_041096(uint32_t a0)
 uint32_t func_0410A6(uint32_t d4, uint16_t d7, uint32_t a0)
 {
 	uint32_t a6 = 0;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_0410b0, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
-		d4 = func_0410CE(a0);
-		break;
-	case 4:
+	case func_041034_ADDRESS:
 		func_041034();
+		break;
+	case func_041036_ADDRESS:
+		func_041036();
+		break;
+	case func_0410CE_ADDRESS:
+		d4 = func_0410CE(a0);
 		break;
 	}
 	a6 = box_01448e_ADDRESS;
@@ -70,12 +80,18 @@ uint32_t func_0410CE(uint32_t a0)
 
 uint32_t func_0410DE(uint32_t d4, uint16_t d7, uint32_t a0)
 {
-	switch ((uint32_t)(int16_t)d7)
+	uint32_t jump_target = 0;
+
+	jump_target = TABLE32(state_handlers_0410e8, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_0410FA_ADDRESS:
 		return func_0410FA(a0);
-	case 4:
+	case func_041124_ADDRESS:
 		func_041124(d7, a0);
+		return d4;
+	case func_041142_ADDRESS:
+		func_041142();
 		return d4;
 	}
 	unreachable();
@@ -111,12 +127,18 @@ void func_041142(void)
 
 uint32_t func_041144(uint32_t d4, uint16_t d7, uint32_t a0)
 {
-	switch ((uint32_t)(int16_t)d7)
+	uint32_t jump_target = 0;
+
+	jump_target = TABLE32(state_handlers_04114e, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 4:
+	case func_041124_ADDRESS:
 		func_041124(d7, a0);
 		return d4;
-	case 0:
+	case func_041142_ADDRESS:
+		func_041142();
+		return d4;
+	case func_041160_ADDRESS:
 		return func_041160(a0);
 	}
 	unreachable();
@@ -590,14 +612,19 @@ uint32_t func_0415C4(uint32_t d6, uint32_t a0)
 uint32_t func_041618(uint32_t d4, uint16_t d7, uint32_t a0)
 {
 	uint32_t a6 = 0;
+	uint32_t jump_target = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	jump_target = TABLE32(state_handlers_041622, 0x8u + (uint32_t)(int16_t)d7);
+	switch (jump_target)
 	{
-	case 0:
+	case func_041640_ADDRESS:
 		d4 = func_041640(a0);
 		break;
-	case 4:
+	case func_0416A2_ADDRESS:
 		func_0416A2();
+		break;
+	case func_0416A4_ADDRESS:
+		func_0416A4();
 		break;
 	}
 	a6 = box_014496_ADDRESS;
@@ -1485,10 +1512,10 @@ void func_041FB6(uint32_t d0, uint32_t *p_count, uint32_t *p_d2, uint32_t *p_d3,
 {
 	uint32_t d6 = *p_d6;
 	uint32_t a0 = *p_a0;
-	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
 	io_write32(a0 + 0x4Cu, 0x436C8u);
-	func_013032(&d0, p_count, p_d2, p_d3, p_d4, p_d5, &d6, &a0, p_a1, p_a2, &ignored, &ignored_2, p_a5, &ignored_3, &ignored_4);
+	func_013032(&d0, p_count, p_d2, p_d3, p_d4, p_d5, &d6, &a0, p_a1, p_a2, &ignored, &ignored_2, p_a5, &ignored_3);
 	d6 = (d6 & ~0xFFFFu) | io_read16(a0 + 0x50u);
 	d6 = (d6 & ~0xFFFFu) | (uint16_t)(d6 + io_read16(a0 + 0x68u));
 	d6 = (d6 & ~0xFFFFu) | (uint16_t)(d6 + unk_104110);
