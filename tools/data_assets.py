@@ -1,21 +1,24 @@
 """
 Name:        data_assets.py
 Description: Sunset Riders' 68000 program's data as text by name, a file a theme, and back byte for byte
-Version:     0.4.0
+Version:     0.5.0
 Created:     27-11-2026
-Modified:    29-11-2026
+Modified:    30-11-2026
 Author:      Sebastian Toyos
 
 Usage: python tools/data_assets.py [rom folder or .zip] [--out FOLDER] [--check]
 Writes assets/data (tools/core/data_text.py says the format: the 68000's, big endian, 32-bit refs): a FAMILY.txt a
 theme (areas, pictures, poses, animations, players, palettes, objects, spawns, texts, rank, demos, system, tables,
-handlers, fill) and layout.txt (where each piece is). --check gives the pieces back from them and compares them with
-the ROM set's program (064eac02.8e and 064eac03.8g, 064eab04.10e and 064eab05.10g: tools/ssriders_rom.py):
-every byte that is not code.
+handlers, fill, code_read) and layout.txt (where each piece is). --check gives the pieces back from them and compares
+them with the ROM set's program (064eac02.8e and 064eac03.8g, 064eab04.10e and 064eab05.10g: tools/ssriders_rom.py):
+every byte that is not code, the bytes of code the program reads as data, and no other byte of code.
 
 Every byte of the program that is not code is in a piece: what tools/data_walk.py walks (a span a piece, of its
 kind), the tables the analysis describes (the vectors, the tables of code addresses, symbols.txt's records, the
-tables whose length the code bounds), the data the code points at, and the fill. The analysis takes minutes, so
+tables whose length the code bounds), the data the code points at, and the fill. The bytes of code the program reads
+as data (the walk's code_reads) are pieces too, over the code they are, a kind by what reads them, in a family of
+their own, code_read, with those bytes and no more: the game has no code to read. No piece names an address in them,
+and no number of the C takes their names (the profile's PIECE_GROUPS_UNNAMED). The analysis takes minutes, so
 what the pieces are cut from is kept in build/cache/data_assets_program.json, and made again when the ROM set,
 symbols.txt or a source the analysis and the walk run on changes.
 
@@ -55,7 +58,8 @@ CACHE = ROOT / "build" / "cache" / "data_assets_program.json"
 SOURCES = sorted((TOOLS / "core" / "m68000").glob("*.py")) + [
     TOOLS / "core" / "coverage.py", TOOLS / "core" / "disassemble.py", TOOLS / "data_walk.py",
     TOOLS / "ssriders_rom.py", TOOLS / "game_profile.py", ROOT / "symbols.txt"]
-CACHE_VERSION = 2           # what analyse() gives: one more when it changes
+CACHE_VERSION = 3           # what analyse() gives: one more when it changes
+CODE_READ = "code_read"     # the family of the bytes of code the program reads as data
 # the walk's kinds by theme: a file a family
 FAMILY_KINDS = {
     "areas": ("metatiles", "tile map", "map", "map chunks", "metatile attributes", "chunk list", "unused metatile data",
@@ -227,6 +231,7 @@ def analyse(image):
     return {
         "code": runs(classes, coverage.CODE),
         "spans": sorted((first, stop, kind) for first, (stop, kind) in walk.spans.items()),
+        "code_reads": sorted((first, stop, kind) for first, (stop, kind, _) in walk.code_reads.items()),
         "tables": tables,
         "referenced": runs(classes, coverage.DATA),
         "fill": runs(classes, coverage.FILL),
@@ -240,10 +245,11 @@ def analyse(image):
 
 def program(image):
     """What the pieces are cut from: {code, referenced, fill: [(first, stop)] runs of those classes; spans: the walk's
-    [(first, stop, kind)]; tables: the analysis's [(first, stop, kind, name or None)] (vectors, records, code table,
-    bounded table); starts: the places the code or symbols.txt points at; pointers: the places of the 32-bit code
-    and data addresses the tables hold; code_names: {address: name} of every instruction (symbols.txt's, func_XXXXXX
-    for a function, loc_XXXXXX); data_names: {address: name} of symbols.txt's data; texts: {start: [the forms its
+    [(first, stop, kind)]; code_reads: the walk's [(first, stop, kind)] of the code the program reads as data;
+    tables: the analysis's [(first, stop, kind, name or None)] (vectors, records, code table, bounded table);
+    starts: the places the code or symbols.txt points at; pointers: the places of the 32-bit code and data
+    addresses the tables hold; code_names: {address: name} of every instruction (symbols.txt's, func_XXXXXX for a
+    function, loc_XXXXXX); data_names: {address: name} of symbols.txt's data; texts: {start: [the forms its
     first segment is read with]}}; from the cache when it is the same program and sources"""
     digest = hashlib.sha1(bytes(image) + bytes([CACHE_VERSION]))
     for source in SOURCES:
@@ -266,7 +272,8 @@ def program(image):
     found["texts"] = {start: forms for start, forms in found["texts"]}
     for key in ("code", "referenced", "fill"):
         found[key] = [tuple(run) for run in found[key]]
-    found["spans"] = [tuple(span) for span in found["spans"]]
+    for key in ("spans", "code_reads"):
+        found[key] = [tuple(span) for span in found[key]]
     found["tables"] = [tuple(table) for table in found["tables"]]
     return found
 
@@ -281,10 +288,12 @@ def slug(kind):
 
 def pieces(found, size):
     """[(first, stop, kind, name, family)] of every byte of 0..size that is not code, in order: the walk's spans, then
-    the analysis's tables, the data the code points at and the fill, each cut to the bytes nothing before holds"""
+    the analysis's tables, the data the code points at and the fill, each cut to the bytes nothing before holds; and
+    the bytes of code the program reads as data, by what reads them"""
     taken = bytearray(size)
     for first, stop in found["code"]:
         taken[first:stop] = bytes([1]) * (stop - first)
+    code = bytes(taken)
     out = []
     names = set()
 
@@ -324,6 +333,12 @@ def pieces(found, size):
             take(run_first, run_stop, "fill", f"fill_{run_first:06x}", "fill")
     for first, stop in free(0, size):
         raise SystemExit(f"{first:06X}-{stop - 1:06X}: not code, and no piece holds it")
+    end = 0
+    for first, stop, kind in found["code_reads"]:
+        if first < end or not all(code[first:stop]):
+            raise SystemExit(f"{first:06X}-{stop - 1:06X}: a {kind}, and not code of its own")
+        end = stop
+        take(first, stop, kind, f"{slug(kind)}_{first:06x}", CODE_READ)
     return sorted(out)
 
 
@@ -602,7 +617,7 @@ def derive_names(all_pieces, lines_of, taken, fixed):
 
 def extract(image, out):
     """The folder's files; (the pieces, the families, {kind: [pieces, bytes]} of the pieces of a kind with a format
-    written as bytes, (pieces by name, by place))"""
+    written as bytes, (pieces by name, by place), {kind: [pieces, bytes]} of the code read as data)"""
     found = program(image)
     all_pieces = pieces(found, len(image))
     sorted_pointers = sorted(set(found["pointers"]))
@@ -611,7 +626,8 @@ def extract(image, out):
 
     def every_lines(all_pieces):
         names = data_text.Names(
-            {first: (stop, name) for first, stop, _, name, _ in all_pieces if not name.startswith("fill_")},
+            {first: (stop, name) for first, stop, _, name, family in all_pieces
+             if not name.startswith("fill_") and family != CODE_READ},
             found["code_names"])
         return {first: piece_lines(first, stop, kind, image, sorted_pointers, names, ends.get(first),
                                    found["texts"].get(first, ()), forms.get(first))
@@ -627,6 +643,7 @@ def extract(image, out):
     families = set()
     plain = {}
     named = [0, 0]
+    code_read = {}
     for first, stop, kind, name, family in all_pieces:
         families.add(family)
         lines, formatted = lines_of[first]
@@ -634,25 +651,42 @@ def extract(image, out):
             counts = plain.setdefault(kind, [0, 0])
             counts[0] += 1
             counts[1] += stop - first
-        if family != "fill":
+        if family == CODE_READ:
+            counts = code_read.setdefault(kind, [0, 0])
+            counts[0] += 1
+            counts[1] += stop - first
+        elif family != "fill":
             named[by_place(name)] += 1
         sections.append((family, name, kind, first, stop - first, lines))
     M68000.write(out, sections)
-    return len(all_pieces), len(families), plain, named
+    return len(all_pieces), len(families), plain, named, code_read
 
 
 def check(image, out):
-    """What does not come back the same as the ROM set's program from the folder: [problem]"""
+    """What does not come back the same as the ROM set's program from the folder, or is code the program does not read
+    as data: [problem]"""
     found = program(image)
     pieces = M68000.read(out, found["code_names"], data_shapes.PACKERS)
-    wanted, at = [], 0              # the runs between the code's
+    wanted, at = [], 0              # the runs between the code's, and the code read as data
     for first, stop in found["code"]:
         if first > at:
             wanted.append((at, first))
         at = max(at, stop)
     if at < len(image):
         wanted.append((at, len(image)))
-    return M68000.compare(image, pieces, wanted)
+    code = bytearray(len(image))
+    for first, stop in found["code"]:
+        code[first:stop] = bytes([1]) * (stop - first)
+    for first, stop, _ in found["code_reads"]:
+        code[first:stop] = bytes(stop - first)
+        wanted.append((first, stop))
+    problems = []
+    for name, (place, data) in sorted(pieces.items(), key=lambda item: item[1][0]):
+        held = [address for address in range(place, min(place + len(data), len(image))) if code[address]]
+        if held:
+            problems.append(f"{name} ({place:06X}): code the program does not read as data, from {held[0]:06X}, "
+                            f"{len(held)} bytes")
+    return problems[:20] + M68000.compare(image, pieces, sorted(wanted))
 
 
 def main():
@@ -675,9 +709,11 @@ def main():
             return 1
         print(f"the program's data ({out}): the same as the ROM set's, byte for byte")
         return 0
-    pieces, families, plain, (named, by_place_only) = extract(image, out)
-    print(f"{out}: {pieces} pieces in {families} files; of the {named + by_place_only} that are not fill, {named} "
-          f"with a name, {by_place_only} by their place")
+    pieces, families, plain, (named, by_place_only), code_read = extract(image, out)
+    print(f"{out}: {pieces} pieces in {families} files; of the {named + by_place_only} that are not fill or code read "
+          f"as data, {named} with a name, {by_place_only} by their place")
+    for kind, (count, size) in sorted(code_read.items()):
+        print(f"  {count} {kind} pieces ({size} bytes): code the program reads as data")
     for kind, (count, size) in sorted(plain.items()):
         print(f"  {count} {kind} pieces ({size} bytes) do not follow their format: written as bytes")
     return 0

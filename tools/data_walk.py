@@ -8,9 +8,9 @@ Description: the program's data the code hands to its engines, walked from where
              objects the scroll and the objects spawn (their lists, scripts and tables), the demos' inputs, the
              word maps, the scores at the start, the step records, what the rank picks, the sprite lists and
              the small tables the code indexes
-Version:     0.2.0
+Version:     0.3.0
 Created:     24-11-2026
-Modified:    27-11-2026
+Modified:    30-11-2026
 Author:      Sebastian Toyos
 
 Usage: python tools/data_walk.py [rom folder or .zip] [--reads FOLDER]
@@ -114,7 +114,9 @@ measure the walk). From each start the walk reads the data as the engine does:
                     step, SCRIPT_STEP): steps of 8 bytes, the end (2 bytes), a jump (6) or a kind, a type, a word and
                     the child's offsets. Most have no end step (the object stops running them, or passes them one step
                     at a time): a script ends at the first step that is code, names no slot record or no type, or is
-                    a place the code names that starts no script.
+                    a place the code names that starts no script. The engine reads the wait of the step after the
+                    one it takes, a byte of the code where that follows the script: those bytes are not data (no
+                    span has them), and the walk keeps them apart, by what reads them (code_reads, walk_child_waits).
   object tables     what the spawns read: the RAM slots of each kind of object (OBJECT_SLOTS), a byte by the signed
                     type (TYPE_TABLES: the slots it takes, and 0145BA's) and 256 directions (VECTORS, 014912).
   demos             by the demo, a record and each player's input stream, pairs of an input and its frames with no
@@ -139,7 +141,8 @@ measure the walk). From each start the walk reads the data as the engine does:
                     boxes (BOXES).
   small tables      the ones the code indexes by a value it bounds, each whole (SMALL_TABLES).
 The walk is right when every byte the engines' instructions read in the scenarios is in what it walked: with
---reads (the reference's rom_reads.txt, kref --rom-reads) the report lists the ones that are not.
+--reads (the reference's rom_reads.txt, kref --rom-reads) the report lists the ones that are not, and the bytes of
+code that any instruction but the boot's ROM test reads as data and code_reads does not have.
 """
 import sys
 from bisect import bisect_right
@@ -425,6 +428,23 @@ SCRIPT_STEP = 0x024320
 # bytes; bit 4 which routine spawns, 013DB4 or 013EB6), the next step's wait (013DA8 "move.b ($1,A5), ($3a,A4)"), a
 # kind (OBJECT_SLOTS), a type, a word and the child's offsets from its parent (013E36-013E5E)
 CHILD_STEP = 8
+# 013D4C and 013D4E keep the first step's wait (013D54 "move.b ($1,A6), ($3a,A4)") and go on into 013D5E, which takes
+# one off it (013D70 "subq.b #1, ($3a,A4)", 013D74 "beq $13d7a"): a first step with a wait of 1 is taken in that same
+# call, and the wait of the step after it is read there, whether or not its object had a slot (013DA0 "bcs $13da4",
+# 013DA2 "clr.b D0", 013DA4 "lea ($8,A5), A5", 013DA8 "move.b ($1,A5), ($3a,A4)"). The steps after the first are only
+# taken by 013D5C, which four places call (0212F2, 028B14, 041980, 041E14), all with scripts that end with an end or
+# a jump: a byte of code read so stays in the object's +3A, and nothing counts it down
+CHILD_WAIT = 1
+# a start the code can pass and nothing shows it does: the byte of code after it (0205C7) is not one the program is
+# known to read. 02059C passes 0205BE when the object's +2B is not 0 (0205A2-0205A8), in the state 14 of 01E9C6's
+# objects (01FED8, 01E9FA's entry). That state comes only from the first step of the step list -31 (01B318: 029180
+# sets +2A to 14), which sets +2B to 1 only for an object at x 100 or more (029168-029178), and no state of 01FED8's
+# changes it. Two spawn scripts name that list: -55, whose objects come from the left (bit 3 of its first byte:
+# 012986-012990), in area 5's spawn list (the stage6 scenario runs 02059C, and never 0205A8), and -54, whose objects
+# come from the right, in no spawn list
+CHILD_UNPROVEN = {0x0205BE}
+# the boot's ROM test reads all of the program (001C3E "move.b (A5), D5")
+ROM_TEST = 0x001C3E
 # ---- the demos, the word maps and the scores ----
 # a long by the demo's number, its record of 10 bytes (00316E "lea $324a.l, A6", 003176 "move.b $104195.l, D7",
 # 00317E "movea.l (A6,D7.w), A6", 003182-0031DA), and by the demo the input stream of each of the four players
@@ -641,6 +661,8 @@ class Walk:
         self.text_forms = defaultdict(set)  # {a text's start: the forms of its first segment it is read with}
         self.slots = 0              # the records of OBJECT_SLOTS (walk_spawns)
         self.script_starts = set()  # where the code and the pool start child scripts (walk_spawns)
+        self.script_sources = defaultdict(set)      # {a start: the calls and the pool's records that pass it}
+        self.code_reads = {}        # {first byte of code read as data: (stop, what reads it, where it is read from)}
         self.named = set()          # the places the code names (walk_spawns)
         self.unreached_word_maps = []   # the word maps no code passes (walk_word_maps)
         self.unreached_step_lists = []  # the step lists no entry of STEP_LISTS names (walk_step_lists)
@@ -1891,21 +1913,28 @@ class Walk:
                 self.problems.append(f"{address:06X} calls {TIMED_SPAWNS:06X} with A5 unknown")
         # the child scripts' starts, all of them before any is walked (a script runs on across the starts of others)
         starts, tables = [], {}
+
+        def add_start(start, source):
+            starts.append(start)
+            self.script_sources[start].add(source)
+
         for target in SCRIPTS:
             for address, values in self.arguments(target, ("A6",)):
                 if values.get("A6") is not None and self.in_program(values["A6"]):
-                    starts.append(values["A6"])
+                    add_start(values["A6"], address)
                 # and every value the analysis says A6 can hold there (01E956 picks one of five before 01E996's call);
                 # 024326, in SCRIPT_STEP, has none: the pool's records hold its scripts, below
                 for kind, value in self.held(address, "A6") or ():
                     if kind == m68000_analysis.CONSTANT and self.in_program(value):
-                        starts.append(value)
+                        add_start(value, address)
                     elif kind == m68000_analysis.ENTRY and value not in tables:
                         tables[value] = self.pointer_table(value)
-                        starts += [entry for entry in tables[value][0] if self.in_program(entry)]
+                        for entry in tables[value][0]:
+                            if self.in_program(entry):
+                                add_start(entry, address)
         for at in range(m68000_analysis.CODE_START, m68000_analysis.CODE_END - 8, 2):
             if self.mem.r32(at) == SCRIPT_STEP and not self.code(at, at + 8) and self.in_program(self.long(at + 4)):
-                starts.append(self.long(at + 4))
+                add_start(self.long(at + 4), at)
         self.script_starts = set(starts)
         self.named = {operand.value & 0xFFFFFF for instruction in self.analysis.instructions.values()
                       for operand in instruction.operands if operand.mode in ("abs_long", "abs_short", "pc_disp",
@@ -1914,6 +1943,25 @@ class Walk:
             self.claim(table, stop, "child script table")
         for start in starts:
             self.child_script(start)
+
+    def walk_child_waits(self):
+        """The bytes of code 013DA8 reads as the wait of the step after a first step taken at once (CHILD_WAIT): a
+        start's only when the code passes it, or a record of the pool that a step list names does (after
+        walk_step_records, which tells the unused ones apart), and nothing says it is unproven"""
+        for start, found in sorted(self.script_sources.items()):
+            sources = [source for source in sorted(found) if source not in self.owner
+                       or self.spans[self.owner[source]][1] != "unused step"]
+            flags = self.mem.r8(start)
+            if not sources or start in CHILD_UNPROVEN or flags & 0x80 or self.mem.r8(start + 1) != CHILD_WAIT:
+                continue
+            step = start
+            if flags & 0x40:                # (013D8C: the step it goes on from is taken, whatever its bit 7 says)
+                step = self.long(start + 2)
+                if not self.in_program(step):
+                    continue
+            wait = step + CHILD_STEP + 1
+            if self.code(wait, wait + 1):
+                self.code_reads[wait] = (wait + 1, "child script wait", sources)
 
     # ---- the demos, the word maps and the scores ----
 
@@ -2263,6 +2311,7 @@ class Walk:
         self.walk_boxes()
         self.walk_rank_data()
         self.walk_step_records()
+        self.walk_child_waits()
         self.walk_sequences()
         self.walk_leftovers()
 
@@ -2306,8 +2355,7 @@ def report(walk, reads=None):
         for pc, read in reads.items():
             if any(pc in readers for readers in ENGINE_READERS):
                 for address in read - walked:
-                    # (not the vectors an interrupt reads meanwhile, nor the code 013DA8 reads as the wait of the step
-                    # after a child script's last)
+                    # (not the vectors an interrupt reads meanwhile, nor the code, which is below)
                     if address >= m68000_analysis.CODE_START and address not in walk.analysis.owner:
                         missed[pc].add(address)
         total = set().union(*missed.values()) if missed else set()
@@ -2315,6 +2363,18 @@ def report(walk, reads=None):
         for pc, addresses in sorted(missed.items()):
             ordered = sorted(addresses)
             lines.append(f"  {pc:06X}  {len(ordered):6d}  {ordered[0]:06X}-{ordered[-1]:06X}")
+        known = {address for first, (stop, _, _) in walk.code_reads.items() for address in range(first, stop)}
+        read_code = sorted({(address, pc) for pc, read in reads.items() if pc != ROM_TEST
+                            for address in read if address in walk.analysis.owner})
+        missing = [(address, pc) for address, pc in read_code if address not in known]
+        lines += ["", "bytes of code read as data in the scenarios: "
+                  f"{len({address for address, _ in read_code})}, and not in the walk: "
+                  f"{len({address for address, _ in missing})}"]
+        lines += [f"  {address:06X}  by {pc:06X}" for address, pc in missing]
+    lines += ["", f"bytes of code the program reads as data: "
+              f"{sum(stop - first for first, (stop, _, _) in walk.code_reads.items())}"]
+    lines += [f"  {first:06X}-{stop - 1:06X}  {kind}, from " + " ".join(f"{source:06X}" for source in sources)
+              for first, (stop, kind, sources) in sorted(walk.code_reads.items())]
     unknown = sorted(walk.unknown_handlers.items())
     lines += ["", f"handlers streams name that HANDLERS lacks (the stream is none if it is not one): {len(unknown)}"]
     lines += [f"  {handler:06X}  by the streams at " + " ".join(f"{start:06X}" for start in sorted(starts))
