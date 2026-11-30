@@ -1,6 +1,6 @@
 # Name:        CMakeLists.txt
 # Description: build of the Sunset Riders runtime and its development tools
-# Version:     0.5.0
+# Version:     0.5.1
 # Created:     22-11-2026
 # Modified:    30-11-2026
 # Author:      Sebastian Toyos
@@ -113,11 +113,13 @@ if(SSRIDERS_REFERENCE_TOOLS)
 		K_MIX_FM0_LEFT=1.0f K_MIX_FM0_RIGHT=0.0f K_MIX_FM1_LEFT=0.0f K_MIX_FM1_RIGHT=1.0f K_MIX_PCM=0.7f)
 	set(K_GAME_ASSETS OFF)
 	# kref --timing frames, which the game's hashes compare with: instructions take no time, and the frames come
-	# where the main loop waits (ssriders/frame.h). A kref built with it runs that way unless --timing cycles says
+	# where the program waits (ssriders/frame.h). A kref built with it runs that way unless --timing cycles says
 	# otherwise, and the scenarios' other measures (the code they run, the graphics they show) are at the board's
 	# pace: so it is OFF by default, and ON in a build of its own, with its SSRIDERS_BIN_DIR
 	option(SSRIDERS_FRAME_TIMING "Build kref with --timing frames, its default then (ssriders/frame.h)" OFF)
 	set(K_GAME_FRAME_WAIT ${SSRIDERS_FRAME_TIMING})
+	# (the boot waits for the test switch too: ssriders_frame_idle_at)
+	set(K_SEVERAL_FRAME_WAITS ON)
 	set(K_GAME_DIP OFF)
 	# kref --sound-timing build/sound/timing.txt --sound-board-check FILE: the game's own sound board beside MAME's
 	# under the same timing model, frame by frame. The check runs without the

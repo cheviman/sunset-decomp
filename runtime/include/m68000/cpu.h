@@ -3,9 +3,9 @@
  *    Description: the 68000 as the translated program (tools/recompile.py's C) sees it: its registers and
  *                 flags, and what the runtime does for that C (calls and jumps through computed addresses,
  *                 exceptions, interrupts, the frame)
- *    Version:     0.1.0
+ *    Version:     0.1.1
  *    Created:     29-11-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -72,6 +72,9 @@ bool m68k_returned_to(uint32_t expected, uint32_t from);
 
 /* Where the main loop idles: the board moves on to its next frame when the program has nothing to do */
 void program_frame_wait(void);
+
+/* Where else the program waits for a frame (the instruction's address): the same, if it has nothing to do there */
+void program_frame_wait_at(uint32_t address);
 
 #ifdef __cplusplus
 }
