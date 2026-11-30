@@ -3,7 +3,7 @@
  *    Description: what the decompiled 68000 program (src/) uses besides its own C: the work RAM, the program's data
  *                 from the assets, the board's devices on the bus, the frame and the interrupts, and the 68000's
  *                 arithmetic where the IR does not spell it out
- *    Version:     0.1.3
+ *    Version:     0.1.4
  *    Created:     29-11-2026
  *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
@@ -165,9 +165,8 @@ void take_interrupts(void);
 /* MOVE to SR, ANDI and ORI to SR: the status register's mode and interrupt mask (its flags are the C's own). An
    interrupt's handler goes back with return_from_exception (RTE), which puts back the status register the interrupt
    found. A TRAP's, which the C calls as a function, reads with read_status the one the TRAP found, changes it, and
-   writes it back (the profile's TRAP_STATUS); in C written without that, it goes back with return_from_exception
-   too: to user mode, with the handler's own mask (runtime/src/game_program.c). STOP waits for an interrupt; RESET
-   pulses the devices' reset line (the board connects none) */
+   writes it back (the profile's TRAP_STATUS). STOP waits for an interrupt; RESET pulses the devices' reset line
+   (the board connects none) */
 uint32_t read_status(void);
 void write_status(uint32_t value);
 void return_from_exception(void);
