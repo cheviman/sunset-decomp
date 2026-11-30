@@ -3,7 +3,7 @@
  *    Description: the decompiled 68000 program (src/, tools/decompile.py) as a port runs it: its reset, its run on
  *                 a stack of its own, the frames, the status register, the interrupts and the TRAPs, and the
  *                 tables it reads by name, loaded from the assets
- *    Version:     0.2.0
+ *    Version:     0.3.0
  *    Created:     30-11-2026
  *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
@@ -26,10 +26,12 @@
  *    The C calls the handlers of the four TRAPs as functions (tools/core/m68000/function.py lifts a TRAP as a call
  *    of its vector's handler), and has no exception's frame:
  *      - TRAP #0 and #1 (001E90, 001E9A) change the interrupt mask of the status register the exception pushed
- *        ("ori.w #$600, (A7)", "andi.w #$f8ff, (A7)") and put it back with RTE. The C has lost both changes, but
- *        each handler starts with a move to SR of the same mask (2600, 2000), and the code that takes the TRAP is
- *        in user mode: an RTE with no interrupt's frame to take leaves that mask and goes back to user mode, which
- *        is the status register the original's has (0600, 0000; return_from_exception).
+ *        ("ori.w #$600, (A7)", "andi.w #$f8ff, (A7)") and put it back with RTE. With the profile's TRAP_STATUS each
+ *        handler keeps it in a variable (read_status) and writes it back (write_status), changed. C written without
+ *        TRAP_STATUS has lost both changes and goes back with return_from_exception, but each handler starts with a
+ *        move to SR of the same mask (2600, 2000), and the code that takes the TRAP is in user mode: an RTE with no
+ *        interrupt's frame to take leaves that mask and goes back to user mode, which is the status register the
+ *        original's has (0600, 0000). That part of return_from_exception is only for that C.
  *      - TRAP #2 and #3 (001EA4, 001EBC) start the game again, at 001150 and 001156, and never come back: each
  *        one, called as a function, would leave the main loop's calls below it for good. Only the main loop's
  *        jobs 1F and 20 take them (05B024, 05B026: the test mode's two ways out, 018A0C and 019052), so frame_wait
@@ -403,6 +405,11 @@ static void (*code_at(uint32_t address))(void)
 
 /* ---- the status register and the interrupts ---- */
 
+uint32_t read_status(void)
+{
+	return status;
+}
+
 void write_status(uint32_t value)
 {
 	status = value & SR_MASK;
@@ -415,7 +422,8 @@ void return_from_exception(void)
 	if (depth && !frame_moved[depth - 1])
 		status = found[depth - 1];
 	else
-		/* a TRAP's (the top of this file): the mask its handler's move to SR set, in user mode again */
+		/* a TRAP's, in C written without TRAP_STATUS (the top of this file): the mask its handler's move to SR
+		   set, in user mode again */
 		status &= ~SR_S;
 }
 
