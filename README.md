@@ -131,7 +131,7 @@ As of 29-11-2026:
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
       channel's record in the RAM (0EFF-0F0B, 0F85-0F8F: "push hl ... ret c"): the C says it as
       `sound_invalid_jump()` of that address. The board it runs on is written, as The Simpsons' (`runtime/src/sound_cpu.c`,
-      `sound_board.c`, `ssriders/sound_board.h`; the `ssriders_sound` library), not built or run yet: the Z80's
+      `sound_board.c`, `ssriders/sound_board.h`; the `ssriders_sound` library; it builds with MSVC and boots to the self test's answer, 80): the Z80's
       timing model (a block's cycles where it starts, the 68000's IRQ taken in the main loop's two windows, the
       K053260's NMI where a write of FC00 armed it, the program run from its reset up to the main loop's top, 07C1,
       past the board's time), the Z80's bus (the program's 60 KB at 0000-EFFF with no bank, the RAM, the YM2151 at
@@ -139,9 +139,10 @@ As of 29-11-2026:
       MHz beside the Z80's 8 MHz, the frame's hashes and the stereo mix (the YM2151's two outputs left and right, the
       K053260's at 0.7). The reset's ROM test adds up the whole program, so the board runs on the ROM set's image for
       now. `ssriders_sound_run` plays it alone on the commands `kref --sound-commands` wrote, into a WAV. Still to
-      do: the build, and the frame by frame comparison with the reference (`kref --sound-timing
-      --sound-board-check`), which tools/core does not have for this board yet (ksound_053260's timing model is only
-      for a Z80 on the chips' clock, and kref loads the game's assets for the check)
+      do: the frame by frame comparison with the reference (`kref --sound-timing --sound-board-check`, a kref
+      configured with `-DSSRIDERS_SOUND_BOARD_CHECK=ON`), which wants tools/core's branch `ssriders-sound-check`: the
+      check without the game's assets (the board reads the ROM set's image) and ksound_053260's timing model on a
+      Z80 with a clock of its own, the NMI taken where a block starts as `sound_cpu.c` takes it
 
 ## Building
 
@@ -179,7 +180,12 @@ ssriders_sound_program`). The board around it is the `ssriders_sound` library, a
 alone: `build/bin/kref --timing cycles --frames 3600 --rom rom --sound-commands build/reference/sound_commands.txt`
 writes the commands the 68000 gave, and `build/bin/ssriders_sound_run --rom rom --frames 3600 --commands
 build/reference/sound_commands.txt --wav build/reference/sound_board.wav` plays them (`--hashes FILE` for a frame's
-hashes; beside `kref --sound-wav` by ear, not sample for sample: kref's Z80 runs cycle by cycle).
+hashes; beside `kref --sound-wav` by ear, not sample for sample: kref's Z80 runs cycle by cycle). Sample for
+sample, with tools/core on `ssriders-sound-check`: `cmake -S . -B build/msvc -DSSRIDERS_SOUND_BOARD_CHECK=ON`, the
+kref target again, and `build/bin/kref --timing cycles --script tests/controls/one_player.txt --rom rom
+--sound-timing build/sound/timing.txt --sound-board-check build/reference/sound_board_check.txt` runs the game's
+sound board beside MAME's under the same timing model and prints how many frames differ (the samples' and the
+Z80's RAM's hashes, a frame a line in the file).
 
 ## The tiles and sprites
 

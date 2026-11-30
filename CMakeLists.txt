@@ -1,6 +1,6 @@
 # Name:        CMakeLists.txt
 # Description: build of the Sunset Riders runtime and its development tools
-# Version:     0.4.0
+# Version:     0.4.1
 # Created:     22-11-2026
 # Modified:    29-11-2026
 # Author:      Sebastian Toyos
@@ -107,9 +107,10 @@ if(SSRIDERS_REFERENCE_TOOLS)
 	set(K_GAME_ASSETS OFF)
 	set(K_GAME_FRAME_WAIT OFF)
 	set(K_GAME_DIP OFF)
-	# kref --sound-board-check, the game's own sound board beside MAME's: OFF until tools/core has it for this board
-	# (kref.cpp loads the game's assets for it, which the game does not have yet, and ksound_053260's timing model is
-	# only for a Z80 on the chips' clock: ks_use_timing)
+	# kref --sound-timing build/sound/timing.txt --sound-board-check FILE: the game's own sound board beside MAME's
+	# under the same timing model, frame by frame. It wants tools/core's ssriders-sound-check (4b59701: the check
+	# without the game's assets, and ksound_053260's timing model on a Z80 with a clock of its own); OFF until the
+	# submodule is there, as kref does not compile with it on an older core
 	option(SSRIDERS_SOUND_BOARD_CHECK "Link the game's own sound board into kref (--sound-board-check)" OFF)
 	if(SSRIDERS_SOUND_BOARD_CHECK AND TARGET ssriders_sound)
 		set(K_GAME_SOUND ssriders_sound)
