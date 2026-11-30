@@ -23,9 +23,9 @@
  *    K052109's is off (00101A).
  *
  *    The loops that never end, which the original only leaves by a reset, are no waits: the boot's error pages
- *    (00174A, the EEPROM's; 001A36, the chips') and 001ED4, the other exceptions' handler. kref stops there ("the
- *    program no longer reaches its frame loop"), and so does the game on an error page (runtime/src/game_program.c's
- *    watchdog, which 001ED4 does not reset).
+ *    (00174A, the EEPROM's; 001A36, which the boot goes through once, when a chip is bad) and 001ED4, the other
+ *    exceptions' handler. kref stops there ("the program no longer reaches its frame loop"), and so does the game
+ *    on an error page (runtime/src/game_program.c's watchdog, which 001ED4 does not reset).
  */
 #ifndef SSRIDERS_FRAME_H
 #define SSRIDERS_FRAME_H
