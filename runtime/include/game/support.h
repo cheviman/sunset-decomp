@@ -3,7 +3,7 @@
  *    Description: what the decompiled 68000 program (src/) uses besides its own C: the work RAM, the program's data
  *                 from the assets, the board's devices on the bus, the frame and the interrupts, and the 68000's
  *                 arithmetic where the IR does not spell it out
- *    Version:     0.1.1
+ *    Version:     0.1.2
  *    Created:     29-11-2026
  *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
@@ -26,6 +26,7 @@
 #define GAME_SUPPORT_H
 
 #include "m68000/ops.h"
+#include "ssriders/frame.h"
 #include "ssriders/machine.h"
 
 #include <stdbool.h>
@@ -150,9 +151,11 @@ extern const size_t game_table_count;
 
 /* The main loop looks for its next job (the profile's FRAME_WAIT): when there is none, the board moves on to its
    next frame (frame timing, ssriders/frame.h: instructions take no time); when it is one that starts the game again
-   (TRAP #2 or #3), the program starts again and frame_wait does not come back. Then the program takes the
-   interrupts the board raised */
+   (TRAP #2 or #3), the program starts again and frame_wait does not come back. At its other waits (the profile's
+   OTHER_FRAME_WAITS: SSRIDERS_SWITCH_WAIT) the board moves on to its next frame while what the program waits for
+   has not come. Then the program takes the interrupts the board raised */
 void frame_wait(void);
+void frame_wait_at(uint32_t wait);
 void take_interrupts(void);
 
 /* MOVE to SR, ANDI and ORI to SR: the status register's mode and interrupt mask (its flags are the C's own); RTE

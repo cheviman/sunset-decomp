@@ -2,7 +2,7 @@
  *    Name:        frame.h
  *    Description: where the Sunset Riders program waits for its next frame, for the tools that run it with frame
  *                 timing
- *    Version:     0.1.0
+ *    Version:     0.2.0
  *    Created:     30-11-2026
  *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
@@ -16,10 +16,16 @@
  *    on a board fast enough never to lag. The whole boot, hundreds of frames at the board's pace, comes before the
  *    first one. What else the program waits for is the EEPROM's and the Z80's, whose time machine.h says.
  *
- *    One wait more needs a frame and is not here yet: the test switch held at power on, which the boot waits to be
- *    let go (00170A-001724, once it has reset the EEPROM) and the controls change only at a frame. Until then a run
- *    that gets there stops (kref: "the program no longer reaches its frame loop"; the game: runtime/src/
- *    game_program.c's watchdog).
+ *    One wait more needs a frame: with the test switch held at power on the boot resets the EEPROM, and then waits
+ *    for the switch to be let go (00170A-001724), which the controls do only at a VBLANK. It reads the switch at
+ *    00170E: while it is held there is nothing to do until the next VBLANK, which comes before that read, so that
+ *    the read sees the frame's controls. No interrupt ends this wait: the mask is 6 from 001000 on, and the
+ *    K052109's is off (00101A).
+ *
+ *    The loops that never end, which the original only leaves by a reset, are no waits: the boot's error pages
+ *    (00174A, the EEPROM's; 001A36, the chips') and 001ED4, the other exceptions' handler. kref stops there ("the
+ *    program no longer reaches its frame loop"), and so does the game on an error page (runtime/src/game_program.c's
+ *    watchdog, which 001ED4 does not reset).
  */
 #ifndef SSRIDERS_FRAME_H
 #define SSRIDERS_FRAME_H
@@ -31,6 +37,7 @@
 
 #define SSRIDERS_FRAME_WAIT    0x00157Eu    /* move.w (A0), D1: the main loop reads the next job */
 #define SSRIDERS_JOB_QUEUE     0x104014u    /* the pointer to it (104540-1046FF) */
+#define SSRIDERS_SWITCH_WAIT   0x00170Eu    /* btst #7, $1c0103.l: the boot waits for the test switch to be let go */
 
 /* The word at the head of the queue: a job, or a negative word when there is none */
 static inline uint16_t ssriders_next_job(void)
@@ -45,6 +52,21 @@ static inline uint16_t ssriders_next_job(void)
 static inline bool ssriders_frame_idle(void)
 {
 	return (ssriders_next_job() & 0x8000u) != 0;
+}
+
+/* True when the instruction at 'address' is a wait for the next frame that finds nothing to do. The switch is the
+   board's own: a read of 1C0102 on the bus takes some of the EEPROM's time (ssriders/machine.h) */
+static inline bool ssriders_frame_idle_at(uint32_t address)
+{
+	switch (address)
+	{
+	case SSRIDERS_FRAME_WAIT:
+		return ssriders_frame_idle();
+	case SSRIDERS_SWITCH_WAIT:
+		return ssriders_board.test_switch == 0;    /* (active low) */
+	default:
+		return false;
+	}
 }
 
 #endif

@@ -3,7 +3,7 @@
  *    Description: the decompiled 68000 program (src/, tools/decompile.py) as a port runs it: its reset, its run on
  *                 a stack of its own, the frames, the status register, the interrupts and the TRAPs, and the
  *                 tables it reads by name, loaded from the assets
- *    Version:     0.1.0
+ *    Version:     0.2.0
  *    Created:     30-11-2026
  *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
@@ -11,9 +11,10 @@
  *    license:BSD-3-Clause
  *    The program runs with frame timing, as kref --timing frames does (ssriders/frame.h): instructions take no
  *    time, and the board moves on to the start of its next VBLANK where the main loop finds nothing to do
- *    (frame_wait). The interrupts it raised are taken there and after a write of the status register
- *    (take_interrupts), as MAME's core takes them between two instructions: the handler of the level's autovector
- *    runs, in supervisor mode with the mask at its level. This board raises only IRQ4, at VBLANK when the
+ *    (frame_wait), and while the boot waits for the test switch to be let go (frame_wait_at). The interrupts it
+ *    raised are taken there and after a write of the status register (take_interrupts), as MAME's core takes them
+ *    between two instructions: the handler of the level's autovector runs, in supervisor mode with the mask at its
+ *    level. This board raises only IRQ4, at VBLANK when the
  *    K052109's register 1D00 (603A00) has its bit 2 set, and it stays up until the program clears that bit
  *    (runtime/src/machine.c). The VBLANK handler (001EF2) clears it, reads the coins, sets it again, and
  *      - when a frame's work is still under way (10473E), goes back with RTE, which puts back the status register
@@ -519,6 +520,12 @@ void frame_wait(void)
 		next_frame();
 	else
 		start_again(job);
+}
+
+void frame_wait_at(uint32_t wait)
+{
+	if (ssriders_frame_idle_at(wait))
+		next_frame();
 }
 
 void stop(uint32_t value)
