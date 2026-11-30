@@ -51,7 +51,7 @@ As of 29-11-2026:
       FF 7F events; `--check` plays them back into every byte of the music)); the tiles and sprite cells as
       PNG sheets by subject and in their colours (`py tools/graphics_assets.py`, then `--check`: 24 sheets in
       `assets/tiles`, 24 in `assets/sprites`; see the assets below); the 68000 program's
-      data as text (`py tools/data_assets.py`, then `--check`: its 11781 pieces by name in 15 files by theme in
+      data as text (`py tools/data_assets.py`, then `--check`: its 11782 pieces by name in 15 files by theme in
       `assets/data`, every byte that is not code, addresses as refs, 23 kinds of records a field a line (their fields by
       the code that reads them: byte_N, word_N, long_N, ref_N by offset where they have no name yet), 17 kinds of streams
       and lists a command a line (`tools/data_shapes.py`: the animations' streams, the poses, the objects', players',
@@ -89,8 +89,8 @@ As of 29-11-2026:
       arms (18: the main loop writes FC00 only when F69C is not 0, and nothing sets it); the samples' forms with a
       loop point no sample has (56); code nothing reaches (45); and the branches of the driver the scenarios' songs and
       effects never take (604 in the routines every scenario runs, 53 more, 3 in a single stage's)
-- [x] The data with names (`py tools/data_assets.py` counts them): of the 11,772 pieces of the 68000 program's data
-      that are not fill, 7,944 have a name (6 before) and 3,828 keep their kind and place (`KIND_XXXXXX`). symbols.txt
+- [x] The data with names (`py tools/data_assets.py` counts them): of the 11,773 pieces of the 68000 program's data
+      that are not fill, 7,944 have a name (6 before) and 3,829 keep their kind and place (`KIND_XXXXXX`). symbols.txt
       names the roots, each with the code that says what it is: the players' records (Steve, Billy, Bob and Cormano,
       by the player's block each points at), the 58 animation tables and 74 part records the object types' code
       loads, by the type whose handler loads them (`type_6_animations`, `type_minus_71_animations`) and the bosses'
@@ -105,16 +105,17 @@ As of 29-11-2026:
       high scores' initials and score, the players' animations and scripts, the pictures' tiles, columns and rows...);
       the rest keep their offset
 - [ ] The decompiler's first round (`py tools/decompile.py`: the 68000 program as C in `src/`, one C function per
-      original function, 3,991 of them). `tools/game_profile.py`'s 68000 block tells the core the board as the C
+      original function, 4,029 of them). `tools/game_profile.py`'s 68000 block tells the core the board as the C
       sees it: the work RAM (104000-107FFF), the program (000000-0BFFFF), the devices reached through the bus by name
       (the palette, the K053245's sprite RAM, the inputs and control bytes at 1C0000-1C0400, the 053990, the K053244,
       the K053260's ports, the K053251, the K052109), the reads that do something (the K053244's registers, the
       watchdog), the main loop's idle point (00157E), the VBLANK handler (001EF2) and the stretch where it moves its
       return frame to the user stack (001F50-001F5E, left out), and the code that runs in supervisor mode. The C
       builds on `runtime/include/game/support.h` and `runtime/include/m68000/` (the work RAM as plain variables, the
-      data by name from the assets, the bus) as the `ssriders_game` library. Thirteen calls through a register take
+      data by name from the assets, the bus) as the `ssriders_game` library. Thirty-one calls and jumps through a register take
       their handler from a record whose address the code keeps in memory (an object's handler by the signed byte at
-      +20, a step list, a stream, the screen items, the handler records, the 053990's records): `tools/register_calls.py`
+      +20, a step list, a stream, the screen items, the handler records, the 053990's records) or from a table another
+      routine reads (the colour editor's, code nothing calls): `tools/register_calls.py`
       gives their targets from symbols.txt's tables and the assets' data (`REGISTER_CALLS`), every target the reference
       saw among them. Seven places keep the stack as hand-written code does, which the core's stack slots do not
       follow (the number-to-digits routine 008B5A leaves its digits below its LINK frame for five drawing routines,
@@ -122,10 +123,15 @@ As of 29-11-2026:
       without the registers it pushed, the original's bug on a way never taken): those functions keep their whole
       stack in RAM, at the global `memory_sp` (`ASSEMBLY_STACKS`, tools/core's stack model). What the registers carry
       from one routine to a later one stays the functions' parameters this round (`CARRIED_REGISTERS` off: 00498C
-      saves A5 around the text drawing that carries it, which wants symbols.txt's register lines). Still to do: the
-      run to its end, the build, the noise measure (`py tools/noise_report.py`), then the runtime around the C (the
-      frame, the interrupts, `memory_sp` and `left_caller` kept across them, the tables loaded by name) and the
-      scenarios frame by frame
+      saves A5 around the text drawing that carries it, which wants symbols.txt's register lines). Two
+      `jmp (A6)` in code nothing calls (019A2C, 019A50) have no target: `invalid_jump()` (`UNKNOWN_JUMPS_STOP`). The
+      handlers of TRAP #2 and #3, which start the game again at 001150, take parameters while `CARRIED_REGISTERS` is
+      off: `src/table.c` runs them with 0 for each (`HANDLER_WRAPPERS`). The C is written (34 files and `table.c`,
+      no goto) and builds with MSVC without errors or warnings; it has not run yet. The first noise measure
+      (`tools/noise_baseline.txt`, the sound program's C with it): 187 of 4,102 functions clean (4.6 %), 24,791
+      names taken from a register, 4,723 `unk_` variables, 1,700 locals that hold a flag. Still to do: the runtime
+      around the C (the frame, the interrupts, `memory_sp` kept across them, the tables loaded by name), the
+      scenarios frame by frame, and `CARRIED_REGISTERS` on
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
@@ -139,10 +145,10 @@ As of 29-11-2026:
       MHz beside the Z80's 8 MHz, the frame's hashes and the stereo mix (the YM2151's two outputs left and right, the
       K053260's at 0.7). The reset's ROM test adds up the whole program, so the board runs on the ROM set's image for
       now. `ssriders_sound_run` plays it alone on the commands `kref --sound-commands` wrote, into a WAV. Still to
-      do: the frame by frame comparison with the reference (`kref --sound-timing --sound-board-check`, a kref
-      configured with `-DSSRIDERS_SOUND_BOARD_CHECK=ON`), which wants tools/core's branch `ssriders-sound-check`: the
-      check without the game's assets (the board reads the ROM set's image) and ksound_053260's timing model on a
-      Z80 with a clock of its own, the NMI taken where a block starts as `sound_cpu.c` takes it
+      do: the other scenarios through the frame by frame comparison with the reference (`kref --sound-timing
+      --sound-board-check`, a kref configured with `-DSSRIDERS_SOUND_BOARD_CHECK=ON`), which one_player's 9,001
+      frames pass with 0 that differ (the chips' samples and the Z80's RAM); no scenario arms the NMI, so nothing
+      checks it
 
 ## Building
 
@@ -181,7 +187,7 @@ alone: `build/bin/kref --timing cycles --frames 3600 --rom rom --sound-commands 
 writes the commands the 68000 gave, and `build/bin/ssriders_sound_run --rom rom --frames 3600 --commands
 build/reference/sound_commands.txt --wav build/reference/sound_board.wav` plays them (`--hashes FILE` for a frame's
 hashes; beside `kref --sound-wav` by ear, not sample for sample: kref's Z80 runs cycle by cycle). Sample for
-sample, with tools/core on `ssriders-sound-check`: `cmake -S . -B build/msvc -DSSRIDERS_SOUND_BOARD_CHECK=ON`, the
+sample: `cmake -S . -B build/msvc -DSSRIDERS_SOUND_BOARD_CHECK=ON`, the
 kref target again, and `build/bin/kref --timing cycles --script tests/controls/one_player.txt --rom rom
 --sound-timing build/sound/timing.txt --sound-board-check build/reference/sound_board_check.txt` runs the game's
 sound board beside MAME's under the same timing model and prints how many frames differ (the samples' and the

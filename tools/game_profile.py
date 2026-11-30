@@ -2,9 +2,9 @@
 Name:        game_profile.py
 Description: what the shared core (tools/core, arcade-decomp) needs to know about this game: Sunset Riders
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
-Version:     0.3.0
+Version:     0.3.1
 Created:     21-11-2026
-Modified:    29-11-2026
+Modified:    30-11-2026
 Author:      Sebastian Toyos
 
 Starts with what the ROM check and the 68000 static analysis read. Every later stage (coverage, data walk,
@@ -94,11 +94,32 @@ REGISTER_CALLS = {
     0x017D58: (("table", "screen_items_019094", 6),),
     0x0182AE: (("table", "screen_items_019094", 6),),
     # the two pairs of handler records' $14, $18 and $1C (04F31C "movea.l ($18,A1), A2" ...)
+    0x04F2D4: (("table", "handler_records_04f352", 0x14),),
     0x04F324: (("table", "handler_records_04f352", 0x18),),
     0x04F33A: (("table", "handler_records_04f352", 0x1C),),
     0x04F500: (("table", "handler_records_04f55e", 0x14),),
     0x04F530: (("table", "handler_records_04f55e", 0x18),),
     0x04F546: (("table", "handler_records_04f55e", 0x1C),),
+    # the colour editor's handlers (code nothing calls), each picked from the table that follows the jump by a
+    # routine that leaves it in A6 (00B230 "lea $b23c.l, A6", 00B236 "bsr $b59a", 00B23A "jmp (A6)"; 00B93E
+    # "lea $b94a.l, A6", 00B944 "bsr $be20", 00B948 "jmp (A6)")
+    0x00B23A: (("table", "colour_editor_keys_00b23c", 0),),
+    0x00B2EA: (("table", "colour_editor_keys_00b2ec", 0),),
+    0x00B394: (("table", "colour_editor_keys_00b396", 0),),
+    0x00B418: (("table", "colour_editor_keys_00b41a", 0),),
+    0x00B49C: (("table", "colour_editor_keys_00b49e", 0),),
+    0x00B520: (("table", "colour_editor_keys_00b522", 0),),
+    0x00B948: (("table", "colour_editor_keys_00b94a", 0),),
+    0x00B9E2: (("table", "colour_editor_keys_00b9e4", 0),),
+    0x00BA52: (("table", "colour_editor_keys_00ba54", 0),),
+    0x00BACC: (("table", "colour_editor_keys_00bace", 0),),
+    0x00BB48: (("table", "colour_editor_keys_00bb4a", 0),),
+    0x00BBB0: (("table", "colour_editor_keys_00bbb2", 0),),
+    0x00BC18: (("table", "colour_editor_keys_00bc1a", 0),),
+    0x00BC80: (("table", "colour_editor_keys_00bc82", 0),),
+    0x00BCE8: (("table", "colour_editor_keys_00bcea", 0),),
+    0x00BD50: (("table", "colour_editor_keys_00bd52", 0),),
+    0x00BDB8: (("table", "colour_editor_keys_00bdba", 0),),
     # the protection's records' handler at +20 (05A634 "movea.l (A6), A6" with A6 at the record's +20)
     0x05A636: (("table", "protection_records", 20),),
 }
@@ -135,6 +156,14 @@ NARROW_OUTPUTS = True
 # it keeps there, 0093FC "lea $9522.l, A5"): symbols.txt's register lines for those, the next round's. Until then what
 # they carry is the functions' parameters and results
 CARRIED_REGISTERS = False
+# a "jmp (An)" with no target the analysis or REGISTER_CALLS knows, in code nothing calls (unreached_0199fe's 019A2C
+# and unreached_019a50, "jmp (A6)" with whatever A6 their caller would leave): invalid_jump() of the register
+UNKNOWN_JUMPS_STOP = True
+# the handlers of TRAP #2 and #3 (001EA4, 001EBC: "lea $104e00.l, A7", "jmp $1150.l", the game started again from 05B024
+# and 05B026) take, as 001150 does, the registers nothing loaded as parameters while CARRIED_REGISTERS is off: table.c
+# runs them with 0 for each, as the reset code runs 001150 (tools/core's m68000/decompile.py). To take out with
+# CARRIED_REGISTERS on
+HANDLER_WRAPPERS = True
 CARRIED_CUTS = True
 UNREACHABLE_ENDS = True
 CHOSEN_IN_ORDER = True

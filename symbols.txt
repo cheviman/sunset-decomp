@@ -649,6 +649,15 @@
 # unused: no code calls it (no jsr or bsr, and no word of the ROM holds 00B202) and no code writes $105D02, the state
 # it dispatches on (00B202 "lea $b218.l, A6", 00B216 "jmp (A6)"): six handlers from 00B218, 00B230 to 00B516
 00B202  func  unused_dispatch_105d02
+# each of those handlers picks its own from a table of 7 that follows it, by the inputs at $104058 and $10405C, 0 for
+# none and 1 to 6 for one of them (00B230 "lea $b23c.l, A6", 00B236 "bsr $b59a", 00B5A4 "movea.l (A6,D7.w), A6",
+# 00B23A "jmp (A6)"; 00B5AA leaves 0 to 6 in D4: 00B600 "move.w #$1, D4" ... 00B67A "move.w #$6, D4")
+00B23C  data  colour_editor_keys_00b23c  record=4 count=7 code=0
+00B2EC  data  colour_editor_keys_00b2ec  record=4 count=7 code=0
+00B396  data  colour_editor_keys_00b396  record=4 count=7 code=0
+00B41A  data  colour_editor_keys_00b41a  record=4 count=7 code=0
+00B49E  data  colour_editor_keys_00b49e  record=4 count=7 code=0
+00B522  data  colour_editor_keys_00b522  record=4 count=7 code=0
 
 # the rest of that subsystem, a colour editor run with the inputs at $104058: colours split into three 5-bit
 # components at $105D0C-$105D10 (00B68E "move.w D7, $105d10.l"), places in the palette RAM from 140000 (00B710). Code no
