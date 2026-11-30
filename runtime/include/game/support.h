@@ -3,9 +3,9 @@
  *    Description: what the decompiled 68000 program (src/) uses besides its own C: the work RAM, the program's data
  *                 from the assets, the board's devices on the bus, the frame and the interrupts, and the 68000's
  *                 arithmetic where the IR does not spell it out
- *    Version:     0.1.0
+ *    Version:     0.1.1
  *    Created:     29-11-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -16,7 +16,7 @@
  *    each element's place. A part of a variable is the host's part of it (AS8, AT8: the place from the host's end of
  *    the variable, cprint.part in the decompiler). The build turns strict aliasing off for this code.
  *
- *    The program's data is its assets': a table the C reads by name is NAME[i], a copy the loader makes of it with
+ *    The program's data is its assets' (game/assets.h): a table the C reads by name is NAME[i], a copy the loader makes of it with
  *    each element in the host's byte order (the registry in src/table.c gives the width); an address the program
  *    keeps in its variables (a pointer into its data) is the identity of a piece, and DATA16(address) reads the data
  *    there as the program has it, big endian. The board's devices (the palette, the inputs, the K052109, the
@@ -148,14 +148,17 @@ extern const size_t game_table_count;
 
 /* ---- the frame, the status register and the interrupts ---- */
 
-/* The main loop finds nothing to do: the board moves on to its next frame; then the program takes the interrupts
-   the board raised */
+/* The main loop looks for its next job (the profile's FRAME_WAIT): when there is none, the board moves on to its
+   next frame (frame timing, ssriders/frame.h: instructions take no time); when it is one that starts the game again
+   (TRAP #2 or #3), the program starts again and frame_wait does not come back. Then the program takes the
+   interrupts the board raised */
 void frame_wait(void);
 void take_interrupts(void);
 
 /* MOVE to SR, ANDI and ORI to SR: the status register's mode and interrupt mask (its flags are the C's own); RTE
-   puts back the status register the interrupt or exception found; STOP waits for an interrupt; RESET pulses the
-   devices' reset line (the board connects none) */
+   puts back the status register the interrupt found, or, after a TRAP, whose handler the C calls as a function, goes
+   back to user mode with the handler's mask (runtime/src/game_program.c); STOP waits for an interrupt; RESET pulses
+   the devices' reset line (the board connects none) */
 void write_status(uint32_t value);
 void return_from_exception(void);
 void stop(uint32_t value);

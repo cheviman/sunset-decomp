@@ -1,6 +1,6 @@
 # Name:        CMakeLists.txt
 # Description: build of the Sunset Riders runtime and its development tools
-# Version:     0.4.1
+# Version:     0.5.0
 # Created:     22-11-2026
 # Modified:    30-11-2026
 # Author:      Sebastian Toyos
@@ -65,21 +65,27 @@ if(SSRIDERS_SOUND_PROGRAM)
 	target_link_libraries(ssriders_sound_run PRIVATE ssriders_sound ssriders_rom_set)
 endif()
 
-# The game: the decompiled 68000 program (src/, tools/decompile.py; SSRIDERS_DECOMPILED_DIR picks another copy). Its
-# runtime (the frame, the interrupts, the tables it reads by name from the assets: TMNT's runtime/src/game_program.c)
-# is the next round's: for now the C builds as a library on the board's model and the support header
+# The game: the decompiled 68000 program (src/, tools/decompile.py; SSRIDERS_DECOMPILED_DIR picks another copy) on
+# its runtime (runtime/src/game_program.c: the frame, the interrupts, the TRAPs, the tables it reads by name;
+# assets.c: the program's data from the assets), with the sound board. ports/headless runs it with no screen, a
+# script's controls and a hash a frame, as kref writes them: it reads the ROM set too, for the regions that are not
+# the assets' yet (the sound program, the samples, the tiles, the sprites, the EEPROM)
 set(SSRIDERS_DECOMPILED_DIR ${CMAKE_SOURCE_DIR}/src CACHE PATH "The game's C (tools/decompile.py)")
 file(GLOB SSRIDERS_DECOMPILED CONFIGURE_DEPENDS ${SSRIDERS_DECOMPILED_DIR}/*.c ${SSRIDERS_DECOMPILED_DIR}/*/*.c)
 list(FILTER SSRIDERS_DECOMPILED EXCLUDE REGEX "/sound/[^/]*\.c$")    # (the sound program's, tools/decompile_sound.py)
-if(SSRIDERS_DECOMPILED)
-	add_library(ssriders_game STATIC ${SSRIDERS_DECOMPILED})
+if(SSRIDERS_DECOMPILED AND TARGET ssriders_sound)
+	add_library(ssriders_game STATIC runtime/src/game_program.c runtime/src/assets.c runtime/src/tasks.c
+		runtime/src/game.c ${SSRIDERS_DECOMPILED})
 	target_include_directories(ssriders_game PUBLIC runtime/include ${SSRIDERS_DECOMPILED_DIR})
-	target_link_libraries(ssriders_game PUBLIC ssriders_runtime)
+	target_link_libraries(ssriders_game PUBLIC ssriders_runtime ssriders_sound)
 	if(MSVC)
 		target_compile_options(ssriders_game PRIVATE /bigobj /wd4244 /wd4146)
 	else()
 		target_compile_options(ssriders_game PRIVATE -fno-strict-aliasing)
 	endif()
+
+	add_executable(ssriders_game_headless ports/headless/main.c)
+	target_link_libraries(ssriders_game_headless PRIVATE ssriders_game ssriders_rom_set)
 endif()
 
 find_package(Python3 COMPONENTS Interpreter)
@@ -87,8 +93,9 @@ find_package(Python3 COMPONENTS Interpreter)
 # The reference tools: the original program on MAME's cores (tools/core/konami/reference). The sound board is
 # ksound_053260's (MAME's Z80 at 8 MHz, its K053260 and ymfm's YM2151 at 3.579545 MHz, routed as tmnt2.cpp's
 # ssriders does), and its video is kvideo_053245's (MAME's K052109, K053244/K053245 and K053251, drawn as tmnt2.cpp
-# draws ssriders'). The game has no video of its own yet, no assets, no frame-wait address and an EEPROM instead
-# of DIP switches
+# draws ssriders'). The game has no video of its own yet, kref does not read its assets (game/assets.h has only the
+# program's data so far: ssriders_game_headless --assets-check compares it), and the board has an EEPROM instead of
+# DIP switches
 option(SSRIDERS_REFERENCE_TOOLS "Build the MAME-based reference tools" ON)
 if(SSRIDERS_REFERENCE_TOOLS)
 	if(NOT Python3_FOUND)
@@ -105,7 +112,12 @@ if(SSRIDERS_REFERENCE_TOOLS)
 	set(K_SOUND_DEFINITIONS K_SOUND_CPU_CLOCK=SSRIDERS_SOUND_CPU_CLOCK
 		K_MIX_FM0_LEFT=1.0f K_MIX_FM0_RIGHT=0.0f K_MIX_FM1_LEFT=0.0f K_MIX_FM1_RIGHT=1.0f K_MIX_PCM=0.7f)
 	set(K_GAME_ASSETS OFF)
-	set(K_GAME_FRAME_WAIT OFF)
+	# kref --timing frames, which the game's hashes compare with: instructions take no time, and the frames come
+	# where the main loop waits (ssriders/frame.h). A kref built with it runs that way unless --timing cycles says
+	# otherwise, and the scenarios' other measures (the code they run, the graphics they show) are at the board's
+	# pace: so it is OFF by default, and ON in a build of its own, with its SSRIDERS_BIN_DIR
+	option(SSRIDERS_FRAME_TIMING "Build kref with --timing frames, its default then (ssriders/frame.h)" OFF)
+	set(K_GAME_FRAME_WAIT ${SSRIDERS_FRAME_TIMING})
 	set(K_GAME_DIP OFF)
 	# kref --sound-timing build/sound/timing.txt --sound-board-check FILE: the game's own sound board beside MAME's
 	# under the same timing model, frame by frame. The check runs without the

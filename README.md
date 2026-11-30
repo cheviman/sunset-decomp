@@ -25,7 +25,7 @@ Konami GX064, in MAME's `konami/tmnt2.cpp` (`ssriders_state`):
 
 ## Status
 
-As of 29-11-2026:
+As of 30-11-2026:
 
 - [x] ROM set verification by CRC32 and SHA-1 of every file (`tools/verify_rom.py`)
 - [x] A first static analysis of the 68000 program, without traces: 705 functions (`tools/disassemble.py`)
@@ -129,9 +129,31 @@ As of 29-11-2026:
       off: `src/table.c` runs them with 0 for each (`HANDLER_WRAPPERS`). The C is written (34 files and `table.c`,
       no goto) and builds with MSVC without errors or warnings; it has not run yet. The first noise measure
       (`tools/noise_baseline.txt`, the sound program's C with it): 187 of 4,102 functions clean (4.6 %), 24,791
-      names taken from a register, 4,723 `unk_` variables, 1,700 locals that hold a flag. Still to do: the runtime
-      around the C (the frame, the interrupts, `memory_sp` kept across them, the tables loaded by name), the
-      scenarios frame by frame, and `CARRIED_REGISTERS` on
+      names taken from a register, 4,723 `unk_` variables, 1,700 locals that hold a flag. The runtime around the C is
+      written, TMNT's the model, and has not been built or run (`runtime/src/game_program.c`, in the `ssriders_game`
+      library): the frames where the main loop waits (00157E, `ssriders/frame.h`), IRQ4 with the mask, RTE and the
+      VBLANK handler's way back by RTR, `game_context` put back after a handler, the 260 tables copied from the
+      assets by name, and what stops the program with an address. `runtime/src/assets.c` reads `assets/data` as
+      `tools/core/data_text.py` does, the tile maps and the areas' maps packed again; a `ref` to the code is the
+      address its name ends in. The program's code is not in the game: while the boot's ROM test (001C30) runs, its
+      bytes read as what makes the two sums of 000000-07FFFF good (the two of 080000-0BFFFF are all data). The C
+      calls the TRAPs' handlers as functions and has lost what TRAP #0 and #1 do to the status register on the
+      stack (`ori.w #$600, (A7)`, `andi.w #$f8ff, (A7)`): `return_from_exception()` keeps the mask of the handler's
+      own move to SR and goes back to user mode, which gives the same status register. TRAP #2 and #3, the main
+      loop's jobs 1F and 20 (the test mode's two ways out), start the game again: `frame_wait()` sees the job, drops
+      every call of the program (`longjmp`) and runs the TRAP's handler, so the host's stack does not grow. With
+      frame timing the board's time stands still between two frames, so an access that a wait repeats costs some
+      when it does: the EEPROM's lines and READY, and the Z80's answers (`ssriders/machine.h`); at `--timing cycles`
+      it never does. The state hash leaves out the registers the handler saves (104700-10473B), the two stacks
+      (104A00-104DFF) and the K053244's registers 6 and 7, so its values are not the ones of before.
+      `ports/headless` runs the game with a script and writes the hashes kref does (`ssriders_game_headless`). Still
+      to do: building it, the first run, and the scenarios frame by frame. The C is known to be wrong in one thing:
+      008C86, 008CB6 and 008CCC (the numbers drawn in 2 and 3 digits) set `left_caller`, which makes their callers
+      return, and the originals do not: the core (`decompiler/stack.py`, `follow_memory_stack`) takes their call of
+      008B5A, which leaves 6 bytes on the stack, as one that leaves none, and so the `lea ($3,A7), A7` after it as
+      one that drops their return address. 12 of the 22 scenarios run 008CB6 (each player's line of the play's
+      screen ends in it), and 3 run 008CCC. And also: the wait for the test switch to be let go (00170A-001724),
+      which needs a frame where neither kref nor the C has one, so `eeprom_reset` stops; and `CARRIED_REGISTERS` on
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
@@ -161,6 +183,30 @@ cmake --build build/msvc --config Release --target kref
 build/bin/kref --timing cycles --frames 3600 --rom rom --hashes build/reference/hashes.txt
 build/bin/kref --timing cycles --frames 3600 --rom rom --video-hashes build/reference/video_hashes.txt --video-dump 900 3450 --video-dir build/reference
 ```
+
+The game against the reference, frame by frame: `ssriders_game_headless` runs the decompiled program with frame
+timing (`ssriders/frame.h`: instructions take no time, and the frames come where the main loop waits), and a kref
+built with `-DSSRIDERS_FRAME_TIMING=ON` does too, unless `--timing cycles` says otherwise. Both go in a build of
+their own, so that `build/bin/kref` stays at the board's pace, which the coverage and the graphics are measured at.
+The game reads `assets/` (`py tools/data_assets.py`) and, for the regions the assets do not give it yet, `rom/`;
+`--assets-check` compares the data it read with the ROM set's and runs nothing:
+
+```
+cmake -S . -B build/frames -G "Visual Studio 18 2026" -A x64 -DSSRIDERS_FRAME_TIMING=ON "-DSSRIDERS_BIN_DIR=build/frames/bin"
+cmake --build build/frames --config Release --target ssriders_game_headless kref
+build/frames/bin/ssriders_game_headless --assets-check
+build/frames/bin/ssriders_game_headless --frames 600 --hashes build/frames/game_hashes.txt
+build/frames/bin/kref --timing frames --frames 600 --rom rom --hashes build/frames/hashes.txt
+py tools/check_scenarios.py attract --bin build/frames/bin --out build/frames/scenarios
+```
+
+The two hash files are the same where the two runs are, a frame a line; `--dump FRAME --dump-dir DIR` writes the
+board's memories in both. `--sound-hashes FILE` puts the game's sound board on (kref: `--sound-timing
+build/sound/timing.txt --sound-hashes FILE`); without it, as in a kref with no sound option, the Z80's answers are
+the board model's, so either both runs have it or neither does. With the sound board, the boot's wait for the
+Z80's self test moves the board's time on and the next frame takes it back: the Z80 is that far ahead, and runs no
+command until the frames catch up with it. With `SSRIDERS_WATCH=ADDRESS` (and `SSRIDERS_WATCH_FRAME=N`) in the
+environment, the game stops at the first write on the bus there.
 
 The Python tools need Python 3.10 or later: `py tools/verify_rom.py`, `py tools/disassemble.py`.
 
@@ -231,8 +277,10 @@ tools/noise_report.py` counts what is left in it, then lists the calls `tools/re
 
 ## Layout
 
-- `runtime/` — the board as the program sees it (`include/ssriders/`, `src/machine.c`), the control scripts and
-  the ROM set's reader (the development tools are the only ones that open the ROM)
+- `runtime/` — the board as the program sees it (`include/ssriders/`, `src/machine.c`), what the 68000's C runs on
+  (`include/game/`, `src/game_program.c`, `src/assets.c`), the control scripts and the ROM set's reader (the
+  development tools, and `ports/headless` for now, are the ones that open the ROM)
+- `ports/` — the programs that run the game: `headless`, with no screen, a script's controls and a hash a frame
 - `tools/` — this game's profile and ROM set (`game_profile.py`, `ssriders_rom.py`) and the shims that run the
   shared core's tools
 - `tools/core/` — [arcade-decomp](https://github.com/cheviman/arcade-decomp), the core shared with the other

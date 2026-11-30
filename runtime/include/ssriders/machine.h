@@ -2,9 +2,9 @@
  *    Name:        machine.h
  *    Description: the Sunset Riders board (Konami GX064) as the 68000 program sees it: memory map, inputs,
  *                 interrupts, the video chips' memories and registers
- *    Version:     0.2.0
+ *    Version:     0.3.0
  *    Created:     22-11-2026
- *    Modified:    28-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -17,7 +17,14 @@
  *    ssriders_board.unmapped, and a write there is ignored.
  *
  *    Time: the caller advances ssriders_board.cycles as the CPU runs and calls the frame's events itself
- *    (tools/core/konami/reference/kref, to follow the real CPU's pace).
+ *    (tools/core/konami/reference/kref, to follow the real CPU's pace). With frame timing (ssriders/frame.h: the
+ *    game, and kref --timing frames) instructions take no time and cycles moves on only at a frame, but the
+ *    program also waits for the EEPROM (1C0102's READY, and its start bit, which must come after CS goes up) and
+ *    for the Z80's answers (5C0601, 5C0603). So when the time has not moved since the last of those accesses,
+ *    which a CPU that takes time never does (each access of its bus costs it 4 cycles), the access costs some:
+ *    a read of 1C0102 or a write of 1C0200 SSRIDERS_POLL_CYCLES of the EEPROM's time (waited, which never goes
+ *    back: a frame sets cycles to its own place), a read of the answers SSRIDERS_SOUND_POLL_CYCLES of cycles,
+ *    which the sound board runs on. Those go back at the next frame: the Z80, ahead, waits for the board there.
  *
  *    The work RAM is kept the other way round: the byte at its last address (107FFF) first. A big-endian value
  *    of any width at any address is then a little-endian value of the host's at ssriders_work_ram_at(), which
@@ -42,9 +49,21 @@ extern "C" {
 #define SSRIDERS_VBLANK_END       16
 #define SSRIDERS_FRAME_CYCLES     (SSRIDERS_LINE_CYCLES * SSRIDERS_LINES)
 
+/* Frame timing: what a read of 1C0102 or a write of the EEPROM's lines costs, and a read of the Z80's answers */
+#define SSRIDERS_POLL_CYCLES       16u
+#define SSRIDERS_SOUND_POLL_CYCLES 1024u
+
 #define SSRIDERS_PROGRAM_SIZE     0xC0000       /* 000000-0BFFFF */
 #define SSRIDERS_WORK_RAM         0x104000u     /* 104000-107FFF */
 #define SSRIDERS_WORK_RAM_SIZE    0x4000
+/* What of the work RAM the game's C does not write, so the state hash leaves it out: the interrupted code's
+   registers (001F42 "movem.l D0-D7/A0-A6, $104700.l": the C keeps them in its own variables) and the two stacks,
+   the user's down from 104C00 (00153A) and the supervisor's down from 104E00 (001004). The boot clears all the
+   work RAM but 104A00-104DFF (00139E-0013B6), and no variable of the program is there */
+#define SSRIDERS_SAVED_REGISTERS      0x104700u
+#define SSRIDERS_SAVED_REGISTERS_END  0x10473Cu
+#define SSRIDERS_STACKS               0x104A00u
+#define SSRIDERS_STACKS_END           0x104E00u
 #define SSRIDERS_PALETTE_SIZE     0x1000        /* 140000-140FFF: 2048 colors, xBGR 555 */
 #define SSRIDERS_TILE_RAM_SIZE    0x6000        /* the K052109's */
 #define SSRIDERS_SPRITE_RAM_SIZE  0x2000        /* 180000-183FFF: 8192 words */
@@ -155,6 +174,7 @@ typedef struct
 	void (*write_watch)(uint32_t address, uint16_t data, uint16_t mem_mask);
 	uint8_t coin_counters[2];      /* 1C0300 bits 0-1 */
 	uint32_t watchdog_resets;      /* the reads and writes of 1C0400 */
+	void (*watchdog)(void);        /* called after each (runtime/src/game_program.c: a wait no frame ends) */
 	uint32_t unmapped;             /* the reads of what no device answers */
 
 	/* the inputs, active low */
@@ -166,6 +186,8 @@ typedef struct
 	uint64_t cycles;               /* the 68000's, since reset */
 	uint64_t now;                  /* the present within the CPU's run, set before each access by whoever runs
 	                                  it (kref); behind cycles (unset) it is cycles. The EEPROM's timing needs it */
+	uint64_t polled_at;            /* when the last access that a wait repeats came, and the time those accesses */
+	uint64_t waited;               /* gave the EEPROM while the board's stood still (frame timing) */
 	uint64_t frame;                /* VBLANKs since reset */
 } ssriders_machine;
 
@@ -197,10 +219,11 @@ int ssriders_irq_level(void);
 /* The screen's VBLANK begins (line 240): IRQ4 if the K052109's register 1D00 enables it */
 void ssriders_vblank_start(void);
 
-/* A hash of the state the program keeps: work RAM (leaving out the registers the 68000 itself saves and the
-   stacks, whose addresses are not known yet), palette, the K052109's RAM, sprite_ram, k053245_ram, the
-   K053244's and the K053251's registers, protection_ram and the EEPROM's cells (not k053245_buffer, which
-   only the picture shows: the frame's hash takes it) */
+/* A hash of the state the program keeps: work RAM (leaving out SSRIDERS_SAVED_REGISTERS and SSRIDERS_STACKS),
+   palette, the K052109's RAM, sprite_ram, k053245_ram, the K053244's registers but 6 and 7 (what is written there
+   does nothing: any access copies or clears the buffer, and the program writes whatever D0 has, 001F4A
+   "move.b D0, $5a000c.l" the interrupted code's), the K053251's, protection_ram and the EEPROM's cells (not
+   k053245_buffer, which only the picture shows: the frame's hash takes it) */
 uint64_t ssriders_state_hash(void);
 
 /* The Z80's memory map (runtime/src/sound.c): its program (0000-EFFF), its RAM (F000-F7FF), the YM2151
