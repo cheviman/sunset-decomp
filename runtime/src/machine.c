@@ -2,9 +2,9 @@
  *    Name:        machine.c
  *    Description: the Sunset Riders board (Konami GX064) as the 68000 program sees it: memory map, inputs,
  *                 interrupts, the video chips' memories and registers
- *    Version:     0.2.0
+ *    Version:     0.3.0
  *    Created:     22-11-2026
- *    Modified:    29-11-2026
+ *    Modified:    30-11-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -127,10 +127,49 @@ static void k053244_write(uint32_t offset, uint8_t data)
 	k053244_access(offset);
 }
 
-/* The present: the CPU's within its run when its runner says it (now), else the board's clock */
-static uint64_t present(void)
+/* The board's present: the CPU's within its run when its runner says it (now), else the board's clock */
+static uint64_t board_present(void)
 {
 	return ssriders_board.now > ssriders_board.cycles ? ssriders_board.now : ssriders_board.cycles;
+}
+
+/* The EEPROM's: with the time its waits took while the board's stood still (machine.h: frame timing) */
+static uint64_t present(void)
+{
+	return board_present() + ssriders_board.waited;
+}
+
+/* An access that a wait of the program repeats: true when the time stands still since the last one, which only
+   frame timing's does (machine.h) */
+static bool time_stands_still(void)
+{
+	const uint64_t at = board_present();
+	const bool still = at == ssriders_board.polled_at;
+
+	ssriders_board.polled_at = at;
+	return still;
+}
+
+static void eeprom_poll(void)
+{
+	if (time_stands_still())
+		ssriders_board.waited += SSRIDERS_POLL_CYCLES;
+}
+
+static void sound_poll(void)
+{
+	if (time_stands_still())
+	{
+		ssriders_board.cycles = board_present() + SSRIDERS_SOUND_POLL_CYCLES;
+		ssriders_board.polled_at = ssriders_board.cycles;
+	}
+}
+
+static void reset_watchdog(void)
+{
+	ssriders_board.watchdog_resets++;
+	if (ssriders_board.watchdog)
+		ssriders_board.watchdog();
 }
 
 /* The ER5911 EEPROM, as Simpsons' model has it, renamed for this board */
@@ -321,7 +360,7 @@ static uint8_t ssriders_eeprom_port(void)
 	const ssriders_eeprom *eeprom = &ssriders_board.eeprom;
 	const bool data_out = eeprom->state != SSRIDERS_EEPROM_READING_DATA || (eeprom->shift & 0x80000000u) != 0;
 	/* NVBLK: the screen's VBLANK (lines 240-263 and 0-15 of the frame the cycles count from line 0), active low */
-	const uint32_t line = (uint32_t)(present() % SSRIDERS_FRAME_CYCLES) / SSRIDERS_LINE_CYCLES;
+	const uint32_t line = (uint32_t)(board_present() % SSRIDERS_FRAME_CYCLES) / SSRIDERS_LINE_CYCLES;
 	const bool vblank = line >= SSRIDERS_VBLANK_START || line < SSRIDERS_VBLANK_END;
 
 	return (uint8_t)((data_out ? SSRIDERS_EEPROM_DO : 0) | (ssriders_eeprom_ready() ? SSRIDERS_EEPROM_READY : 0)
@@ -387,9 +426,11 @@ uint16_t ssriders_read16(uint32_t address, uint16_t mem_mask)
 	case 0x1C0004u: return ssriders_board.players[2];
 	case 0x1C0006u: return ssriders_board.players[3];
 	case 0x1C0100u: return ssriders_board.coins;
-	case 0x1C0102u: return ssriders_eeprom_port();
+	case 0x1C0102u:
+		eeprom_poll();
+		return ssriders_eeprom_port();
 	case 0x1C0400u:
-		ssriders_board.watchdog_resets++;
+		reset_watchdog();
 		return 0xFFFF;
 	case 0x1C0800u:
 		{
@@ -448,6 +489,7 @@ uint16_t ssriders_read16(uint32_t address, uint16_t mem_mask)
 		   right). A stand-in, not MAME's behavior: kref runs the Z80 and gets its own answers */
 		if (!ssriders_board.sound_sync)
 			return 0x80;
+		sound_poll();
 		ssriders_board.sound_sync();
 		return ssriders_board.sound_ports[2u + ((address - 0x5C0600u) >> 1)];
 	}
@@ -496,6 +538,7 @@ void ssriders_write16(uint32_t address, uint16_t data, uint16_t mem_mask)
 	case 0x1C0200u:
 		if (LOW_BYTE(mem_mask))
 		{
+			eeprom_poll();
 			ssriders_eeprom_lines((uint8_t)data);
 			ssriders_board.dim_c = (uint8_t)(data & 0x18);
 			ssriders_board.sprite_bank = (uint8_t)((data >> 5 & 1) << 2);
@@ -511,7 +554,7 @@ void ssriders_write16(uint32_t address, uint16_t data, uint16_t mem_mask)
 		}
 		return;
 	case 0x1C0400u:
-		ssriders_board.watchdog_resets++;
+		reset_watchdog();
 		return;
 	case 0x1C0802u:
 		{
@@ -627,14 +670,20 @@ uint64_t ssriders_state_hash(void)
 {
 	uint64_t hash = 0xcbf29ce484222325ull;
 
-	/* leaving out the registers the 68000 itself saves and the stacks, whose addresses are not known yet */
+	/* (leaving out what the game's C does not write: machine.h) */
 	for (uint32_t address = SSRIDERS_WORK_RAM; address < SSRIDERS_WORK_RAM + SSRIDERS_WORK_RAM_SIZE; address++)
+	{
+		if ((address >= SSRIDERS_SAVED_REGISTERS && address < SSRIDERS_SAVED_REGISTERS_END)
+			|| (address >= SSRIDERS_STACKS && address < SSRIDERS_STACKS_END))
+			continue;
 		hash = (hash ^ *ssriders_work_ram_byte(address)) * 0x100000001b3ull;
+	}
 	hash = hash_bytes(ssriders_board.palette, sizeof(ssriders_board.palette), hash);
 	hash = hash_bytes(ssriders_board.tile_ram, sizeof(ssriders_board.tile_ram), hash);
 	hash = hash_bytes(ssriders_board.sprite_ram, sizeof(ssriders_board.sprite_ram), hash);
 	hash = hash_bytes(ssriders_board.k053245_ram, sizeof(ssriders_board.k053245_ram), hash);
-	hash = hash_bytes(ssriders_board.k053244, sizeof(ssriders_board.k053244), hash);
+	hash = hash_bytes(ssriders_board.k053244, 6, hash);
+	hash = hash_bytes(ssriders_board.k053244 + 8, sizeof(ssriders_board.k053244) - 8, hash);
 	hash = hash_bytes(ssriders_board.k053251, sizeof(ssriders_board.k053251), hash);
 	hash = hash_bytes(ssriders_board.protection_ram, sizeof(ssriders_board.protection_ram), hash);
 	hash = hash_bytes(ssriders_board.eeprom.data, sizeof(ssriders_board.eeprom.data), hash);
