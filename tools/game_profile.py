@@ -2,7 +2,7 @@
 Name:        game_profile.py
 Description: what the shared core (tools/core, arcade-decomp) needs to know about this game: Sunset Riders
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
-Version:     0.4.2
+Version:     0.4.3
 Created:     21-11-2026
 Modified:    07-12-2026
 Author:      Sebastian Toyos
@@ -176,10 +176,11 @@ CARRIED_HANDLER_READS = True
 # the parts of a register that the code carries (its low byte, the byte above, its high word) in globals of their own,
 # shared as the code uses them: D6's low word, put in the global that holds its high word too ("r46 = (r46 & ~0xFFFFu)
 # | d6", 451 times), keeps nothing of it where the high word has a global of its own; a register whose code reads and
-# writes it whole stays one global. "auto" picks for each register what leaves the C the fewest statements, uses of the
-# globals and writes keeping part of one (tools/core's m68000/decompile.py; build/decompile/carried_parts.txt says
-# what each way costs). A register in one global keeps its number (r40 + the register), parts
-# in globals of their own are r64 and up
+# writes it whole stays one global. "auto" picks for each register the cut (whole, 0-15 / 16-31, 0-7 / 8-31, the three
+# parts) that leaves the C the fewest writes keeping part of a global or putting one value in two, and reads joining
+# two (tools/core's m68000/decompile.py; build/decompile/carried_parts.txt has each cut's counts). True, a global for
+# each part, left 1,027 reads joining D0-D7's two bytes back into a word. A register in one global keeps its number
+# (r40 + the register), parts in globals of their own are r64 and up
 CARRIED_PART_GLOBALS = "auto"
 # a "jmp (An)" with no target the analysis or REGISTER_CALLS knows, in code nothing calls (unreached_0199fe's 019A2C
 # and unreached_019a50, "jmp (A6)" with whatever A6 their caller would leave): invalid_jump() of the register
