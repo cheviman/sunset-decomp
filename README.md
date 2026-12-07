@@ -170,8 +170,20 @@ As of 30-11-2026:
       (104A00-104DFF) and the K053244's registers 6 and 7, so its values are not the ones of before.
       `ports/headless` runs the game with a script and writes the hashes kref does (`ssriders_game_headless`). The 22
       scenarios (284,080 frames) run to their end against `kref --timing frames`, and **the 22 are the same in every
-      frame** (the state's hash; neither the picture nor the sound): the 8 stages, `attract`, `one_player`,
-      `four_players`, `join`, `continue`, `eeprom_reset` and the test mode's 8.
+      frame** (the state's hash; the picture in the next line, the sound board below): the 8 stages, `attract`,
+      `one_player`, `four_players`, `join`, `continue`, `eeprom_reset` and the test mode's 8.
+- [x] The game's own video (`runtime/src/video.c`, `ssriders/video.h`, in `ssriders_runtime`), drawn from the board
+      model as tmnt2.cpp draws ssriders' on MAME's chips, the way to the pixels The Simpsons' (`runtime/src/video.c`
+      there): 288 x 224 from column 16 and line 16; the K052109's three layers (its tile cache, marked as MAME's tile
+      maps are; scroll by layer, row, column or both; the flip) with tmnt2.cpp's tile callback; the K053244/K053245's
+      sprites from the board's buffer (the first of each priority code from 127 down, Z rejection 0, zoom, mirror, a
+      1024 x 512 clip around each) with lgtnfght's sprite callback, their priority among the layers; the K053251's
+      colour bases and priorities; the shadows, or the highlights while 1C0200's bit 4 (DIMPOL) is clear; and the
+      dimming of the 256-colour banks layer A, layer B and the sprites take (1C0300's DIM0-DIM2 and DIMMOD, the
+      K053251's register 5), in the palette's float maths. The scroll is taken when VBLANK ends and the frame drawn
+      when it starts. `ssriders_game_headless --video-hashes` writes a picture hash a frame as `kref --video-hashes`
+      does, and against it **the 22 scenarios are the same in picture as in state, in every frame** (284,102 frames,
+      on the 68000's C of dd03ade; MSVC, no warnings in video.c)
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
@@ -220,10 +232,16 @@ build/frames/bin/ssriders_game_headless --assets-check
 build/frames/bin/ssriders_game_headless --frames 600 --hashes build/frames/game_hashes.txt
 build/frames/bin/kref --timing frames --frames 600 --rom rom --hashes build/frames/hashes.txt
 py tools/check_scenarios.py attract --bin build/frames/bin --out build/frames/scenarios
+py tools/check_scenarios.py --video --bin build/frames/bin --out build/frames/scenarios
 ```
 
 The two hash files are the same where the two runs are, a frame a line; `--dump FRAME --dump-dir DIR` writes the
-board's memories in both. `--sound-hashes FILE` puts the game's sound board on (kref: `--sound-timing
+board's memories in both. `--video-hashes FILE` writes the picture's hash a frame in both (the game draws with
+its own video, `runtime/src/video.c`; kref with MAME's chips), and `--video-dump FRAME ... --video-dir DIR` those
+frames as BMP (`frame_N.bmp`, 288 x 224), to look at a picture that differs; `check_scenarios.py --video` compares
+the pictures too ("the picture differs from frame N"). Give kref `--video-hashes` with `--video-dump`: alone, it
+draws only the frames it dumps, and what the K052109 keeps of its tiles can then differ from the game's, which
+draws every frame. `--sound-hashes FILE` puts the game's sound board on (kref: `--sound-timing
 build/sound/timing.txt --sound-hashes FILE`); without it, as in a kref with no sound option, the Z80's answers are
 the board model's, so either both runs have it or neither does. With the sound board, the boot's wait for the
 Z80's self test moves the board's time on and the next frame takes it back: the Z80 is that far ahead, and runs no
