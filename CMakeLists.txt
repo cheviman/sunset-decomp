@@ -1,8 +1,8 @@
 # Name:        CMakeLists.txt
 # Description: build of the Sunset Riders runtime and its development tools
-# Version:     0.5.1
+# Version:     0.5.2
 # Created:     22-11-2026
-# Modified:    30-11-2026
+# Modified:    07-12-2026
 # Author:      Sebastian Toyos
 cmake_minimum_required(VERSION 3.20)
 project(ssriders C CXX)
@@ -23,9 +23,11 @@ if(MSVC)
 	add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
-# The board as the program sees it, its sound chips and the control scripts. The video comes later
+# The board as the program sees it, its video (runtime/src/video.c: the K052109's layers, the K053244/K053245's
+# sprites and the K053251, as MAME draws them), its sound chips and the control scripts
 add_library(ssriders_runtime STATIC
 	runtime/src/machine.c
+	runtime/src/video.c
 	runtime/src/sound.c
 	runtime/src/k053260.c
 	runtime/src/ym2151.c
@@ -93,7 +95,9 @@ find_package(Python3 COMPONENTS Interpreter)
 # The reference tools: the original program on MAME's cores (tools/core/konami/reference). The sound board is
 # ksound_053260's (MAME's Z80 at 8 MHz, its K053260 and ymfm's YM2151 at 3.579545 MHz, routed as tmnt2.cpp's
 # ssriders does), and its video is kvideo_053245's (MAME's K052109, K053244/K053245 and K053251, drawn as tmnt2.cpp
-# draws ssriders'). The game has no video of its own yet, kref does not read its assets (game/assets.h has only the
+# draws ssriders'). The game's own video (runtime/src/video.c) is compared with it through the picture hashes
+# (kref --video-hashes against ssriders_game_headless --video-hashes: tools/check_scenarios.py --video), not inside
+# kref (K_GAME_VIDEO OFF: its --video-check is TMNT's still), kref does not read its assets (game/assets.h has only the
 # program's data so far: ssriders_game_headless --assets-check compares it), and the board has an EEPROM instead of
 # DIP switches
 option(SSRIDERS_REFERENCE_TOOLS "Build the MAME-based reference tools" ON)

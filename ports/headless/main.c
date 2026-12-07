@@ -2,14 +2,15 @@
  *    Name:        main.c
  *    Description: runs the game with no screen or sound, with the controls a script drives, and writes hashes of
  *                 every frame in the formats tools/core/konami/reference/kref writes
- *    Version:     0.1.0
+ *    Version:     0.2.0
  *    Created:     30-11-2026
- *    Modified:    30-11-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
  *    Usage: ssriders_game_headless [--frames N] [--hashes FILE] [--sound-hashes FILE] [--script FILE] [--service]
  *                                  [--assets FOLDER] [--rom FOLDER] [--dump FRAME ... --dump-dir DIR]
+ *                                  [--video-hashes FILE] [--video-dump FRAME ... --video-dir DIR]
  *           ssriders_game_headless --assets-check [--assets FOLDER] [--rom FOLDER]
  *    The program's data is its assets (game/assets.h), the files tools/data_assets.py writes: --assets, or the
  *    folder 'assets'. The other regions (the sound program, the samples, the tiles, the sprites, the EEPROM's
@@ -28,6 +29,11 @@
  *    --dump writes the board's memories at the end of those frames into --dump-dir's folder as kref --dump does
  *    (FRAME_work_ram.bin, in the order of the addresses, and the palette, the tile RAM and the sprite RAM), to
  *    compare them. --service holds the test switch.
+ *
+ *    --video-hashes and --video-dump draw every frame with the game's video (ssriders/video.h) when its VBLANK
+ *    starts: "FRAME HASH" of each frame's pixels, a line as kref --video-hashes writes them (the same FNV-1a over
+ *    red, green and blue), and those frames as BMP (DIR/frame_N.bmp, 288 x 224, as kref --video-dump writes them),
+ *    to look at a picture that differs. tools/check_scenarios.py --video compares the two hash files.
  */
 #include "game/assets.h"
 #include "game/data.h"
@@ -37,6 +43,7 @@
 #include "ssriders/program.h"
 #include "ssriders/script.h"
 #include "ssriders/sound_board.h"
+#include "ssriders/video.h"
 
 #include <inttypes.h>
 #include <stdbool.h>
@@ -45,7 +52,8 @@
 #include <string.h>
 
 #define USAGE "Usage: ssriders_game_headless [--frames N] [--hashes FILE] [--sound-hashes FILE] [--script FILE]" \
-	" [--service] [--assets FOLDER] [--rom FOLDER] [--dump FRAME ... --dump-dir DIR] [--assets-check]\n"
+	" [--service] [--assets FOLDER] [--rom FOLDER] [--dump FRAME ... --dump-dir DIR] [--video-hashes FILE]" \
+	" [--video-dump FRAME ... --video-dir DIR] [--assets-check]\n"
 #define DUMPS_MAX 64
 
 static uint64_t frames_wanted = 600;
@@ -55,6 +63,11 @@ static ssriders_script *script;
 static uint64_t dumps[DUMPS_MAX];
 static int dump_count;
 static const char *dump_dir = ".";
+static FILE *video_hashes;
+static uint64_t video_dumps[DUMPS_MAX];
+static int video_dump_count;
+static const char *video_dir = ".";
+static ssriders_frame frame_drawn;
 
 /* The board's memories into dump_dir, a file each, as kref --dump writes them */
 static void dump_memories(void)
@@ -86,6 +99,60 @@ static void dump_memories(void)
 	}
 }
 
+/* The frame drawn as a 24-bit BMP into video_dir, as kref --video-dump writes it (its rows from the bottom) */
+static void write_bmp(void)
+{
+	enum { ROW = (SSRIDERS_VIDEO_WIDTH * 3 + 3) & ~3, SIZE = 54 + ROW * SSRIDERS_VIDEO_HEIGHT };
+	static uint8_t file_data[SIZE];
+	char path[1024];
+	FILE *file;
+
+	memset(file_data, 0, sizeof(file_data));
+	for (int byte = 0; byte < 4; byte++)
+	{
+		file_data[2 + byte] = (uint8_t)((uint32_t)SIZE >> (8 * byte));
+		file_data[10 + byte] = (uint8_t)(54u >> (8 * byte));
+		file_data[14 + byte] = (uint8_t)(40u >> (8 * byte));
+		file_data[18 + byte] = (uint8_t)((uint32_t)SSRIDERS_VIDEO_WIDTH >> (8 * byte));
+		file_data[22 + byte] = (uint8_t)((uint32_t)SSRIDERS_VIDEO_HEIGHT >> (8 * byte));
+	}
+	file_data[0] = 'B';
+	file_data[1] = 'M';
+	file_data[26] = 1;
+	file_data[28] = 24;
+	for (int y = 0; y < SSRIDERS_VIDEO_HEIGHT; y++)
+		for (int x = 0; x < SSRIDERS_VIDEO_WIDTH; x++)
+		{
+			const uint32_t pixel = frame_drawn.pixels[y * SSRIDERS_VIDEO_WIDTH + x];
+			uint8_t *out = &file_data[54 + (size_t)(SSRIDERS_VIDEO_HEIGHT - 1 - y) * ROW + (size_t)x * 3];
+
+			out[0] = (uint8_t)pixel;
+			out[1] = (uint8_t)(pixel >> 8);
+			out[2] = (uint8_t)(pixel >> 16);
+		}
+	snprintf(path, sizeof(path), "%s/frame_%" PRIu64 ".bmp", video_dir, ssriders_board.frame);
+	file = fopen(path, "wb");
+	if (!file)
+	{
+		fprintf(stderr, "%s: cannot be written\n", path);
+		exit(1);
+	}
+	fwrite(file_data, 1, sizeof(file_data), file);
+	fclose(file);
+}
+
+/* The video takes the scroll when VBLANK ends and draws the frame when it starts, before the board's events, as
+   kref's reference does */
+static void on_vblank_end(void)
+{
+	ssriders_video_vblank_end();
+}
+
+static void on_vblank_start(void)
+{
+	ssriders_video_vblank_start(&frame_drawn);
+}
+
 static void on_frame_done(void)
 {
 	/* the controls change when the VBLANK starts, then the frame's state is taken */
@@ -97,6 +164,14 @@ static void on_frame_done(void)
 	if (sound_hashes)
 		fprintf(sound_hashes, "%" PRIu64 " %016" PRIx64 " %016" PRIx64 "\n", ssriders_board.frame,
 			ssriders_sound_samples_hash(), ssriders_sound_state_hash());
+	if (video_hashes)
+		fprintf(video_hashes, "%" PRIu64 " %016" PRIx64 "\n", ssriders_board.frame, ssriders_video_hash(&frame_drawn));
+	for (int index = 0; index < video_dump_count; index++)
+		if (video_dumps[index] == ssriders_board.frame)
+		{
+			write_bmp();
+			break;
+		}
 	for (int index = 0; index < dump_count; index++)
 		if (dumps[index] == ssriders_board.frame)
 		{
@@ -137,7 +212,7 @@ static int check_assets(void)
 
 int main(int argc, char **argv)
 {
-	const char *hashes_path = NULL, *sound_hashes_path = NULL, *script_path = NULL;
+	const char *hashes_path = NULL, *sound_hashes_path = NULL, *script_path = NULL, *video_hashes_path = NULL;
 	const char *assets = "assets", *rom = "rom", *problem;
 	bool frames_given = false, service = false, assets_check = false;
 
@@ -167,6 +242,13 @@ int main(int argc, char **argv)
 				dumps[dump_count++] = strtoull(argv[++index], NULL, 10);
 		else if (strcmp(argv[index], "--dump-dir") == 0 && index + 1 < argc)
 			dump_dir = argv[++index];
+		else if (strcmp(argv[index], "--video-hashes") == 0 && index + 1 < argc)
+			video_hashes_path = argv[++index];
+		else if (strcmp(argv[index], "--video-dump") == 0 && index + 1 < argc)
+			while (index + 1 < argc && argv[index + 1][0] != '-' && video_dump_count < DUMPS_MAX)
+				video_dumps[video_dump_count++] = strtoull(argv[++index], NULL, 10);
+		else if (strcmp(argv[index], "--video-dir") == 0 && index + 1 < argc)
+			video_dir = argv[++index];
 		else
 		{
 			fprintf(stderr, USAGE);
@@ -209,6 +291,16 @@ int main(int argc, char **argv)
 		hashes = open_output(hashes_path);
 	if (sound_hashes_path)
 		sound_hashes = open_output(sound_hashes_path);
+	if (video_hashes_path)
+		video_hashes = open_output(video_hashes_path);
+	if (video_hashes || video_dump_count)
+	{
+		/* (every frame is drawn, as kref --video-hashes draws them: what the K052109 keeps of a tile is what it read
+		   when it last drew it) */
+		ssriders_video_reset();
+		program_vblank_end = on_vblank_end;
+		program_vblank_start = on_vblank_start;
+	}
 
 	program_frame_done = on_frame_done;
 	program_run();
@@ -217,6 +309,8 @@ int main(int argc, char **argv)
 		fclose(hashes);
 	if (sound_hashes)
 		fclose(sound_hashes);
+	if (video_hashes)
+		fclose(video_hashes);
 	if (script)
 		ssriders_script_free(script);
 	printf("frames:            %" PRIu64 "\n", program_frames());
