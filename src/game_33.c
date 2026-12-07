@@ -378,8 +378,8 @@ void func_05C860(void)
 	{
 		a3 = object_list_069dc0_ADDRESS;
 		a4 = SPRITE_RAM + 0x300u;
-		r46 = 7u;
 		r52 = SPRITE_RAM + 0x300u;
+		r82 = 7u;
 		func_05BF08(a3, a4, &ignored, &ignored_3);
 		a1 = SPRITE_RAM + 0x300u;
 		func_05C84C(a1);
@@ -439,8 +439,8 @@ void func_05C92E(void)
 	{
 		a3 = object_list_069dda_ADDRESS;
 		a4 = SPRITES_180480;
-		r46 = 0xAu;
 		r52 = SPRITES_180480;
+		r82 = 0xAu;
 		func_05BF08(a3, a4, &ignored, &ignored_3);
 		a1 = SPRITES_180480;
 		func_05C84C(a1);
@@ -511,11 +511,11 @@ void func_05CA2C(uint32_t a1)
 	if (t1 >= 0x58u)
 		d5 = 0u;
 	d5 = (uint16_t)(0u - d5);
-	r45 = d5;
+	r79 = d5;
 	if (d5 >= 0x59u)
 	{
 		d5 = 0x58u;
-		r45 = 0x58u;
+		r79 = 0x58u;
 	}
 	r50 = data_05caea_ADDRESS;
 	d1 = TABLE8(data_05caea, (uint32_t)(int16_t)d5);
@@ -523,10 +523,10 @@ void func_05CA2C(uint32_t a1)
 	io_write8(a1 + 0x8Fu, d1);
 	io_write8(a1 + 0x10Fu, d1);
 	d1_2 = ((uint32_t)(int16_t)io_read16(a1 + 0x70u) * (int16_t)d5) << 8;
-	r41 = d1_2;
+	r67 = d1_2;
 	d4 = io_read16(a1 + 0x72u);
 	d4 = ((d4 << 16) | (d4 >> 16)) + d1_2;
-	r44 = d4;
+	r76 = d4;
 	io_write32(a1 + 0x50u, d4);
 	io_write32(a1 + 0xD0u, d4);
 	io_write32(a1 + 0x150u, d4);
@@ -793,10 +793,10 @@ void func_05CC30(uint8_t d5, uint16_t d6, uint16_t d7, uint32_t a2, uint32_t *p_
 	uint32_t carry = 0;
 	uint16_t count = 0;
 	uint32_t a1 = 0, a3 = 0, a6 = 0, ignored = 0;
-	uint32_t stack = 0, stack_8 = 0, stack_C = 0, stack_10 = 0, stack_14 = 0, saved_r46 = 0;
+	uint32_t stack = 0, stack_8 = 0, stack_C = 0, stack_10 = 0, stack_14 = 0, saved_r84 = 0;
 	uint16_t t1 = 0;
 
-	saved_r46 = r46;
+	saved_r84 = r84;
 	count = mem_read16(a2);
 	a2 += 2u;
 	do
@@ -831,7 +831,7 @@ void func_05CC30(uint8_t d5, uint16_t d6, uint16_t d7, uint32_t a2, uint32_t *p_
 		t1 = stack_10 - 1u;
 		count = t1;
 	} while (t1 != 0xFFFFu);
-	r46 = saved_r46;
+	r84 = saved_r84;
 	r50 = a2;
 }
 
@@ -936,28 +936,28 @@ uint32_t func_05CCE4(uint32_t a1)
 			if ((int16_t)d2 < 0)
 			{
 				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-				r42 = d2 & 0xFF00u;
+				r70 = d2 & 0xFF00u;
 				return carry;
 			}
 			carry = d2 < 0x160u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		if ((uint16_t)(unk_104100 >> 16u) == 0u)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		carry = 0u;
 		if ((int16_t)d2 < 0)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-		r42 = d2 & 0xFF00u;
+		r70 = d2 & 0xFF00u;
 		return carry;
 	}
 	carry = 0u;
@@ -966,29 +966,29 @@ uint32_t func_05CCE4(uint32_t a1)
 		if ((uint16_t)(unk_1040F8 >> 16u) == 0u)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		carry = 0u;
 		if ((int16_t)d2 < 0)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-		r42 = d2 & 0xFF00u;
+		r70 = d2 & 0xFF00u;
 		return carry;
 	}
 	carry = 0u;
 	if ((int16_t)d2 < 0)
 	{
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-		r42 = d2 & 0xFF00u;
+		r70 = d2 & 0xFF00u;
 		return carry;
 	}
 	carry = d2 < 0x160u;
-	r42 = d2 & 0xFF00u;
+	r70 = d2 & 0xFF00u;
 	return carry;
 }
 
@@ -1008,23 +1008,23 @@ uint32_t func_05CD36(uint32_t a1)
 				if (d2 >= 0x10u)
 				{
 					carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-					r42 = d2 & 0xFF00u;
+					r70 = d2 & 0xFF00u;
 					return carry;
 				}
 			}
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		carry = 0u;
 		if ((int16_t)d2 < 0)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		carry = d2 < 0xE0u;
-		r42 = d2 & 0xFF00u;
+		r70 = d2 & 0xFF00u;
 		return carry;
 	}
 	if ((int16_t)(uint16_t)(unk_1040FC >> 16u) >= 0)
@@ -1032,29 +1032,29 @@ uint32_t func_05CD36(uint32_t a1)
 		if ((int16_t)d2 < 0)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		carry = d2 < 0x10u;
 		if (d2 < 0x10u)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			return carry;
 		}
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-		r42 = d2 & 0xFF00u;
+		r70 = d2 & 0xFF00u;
 		return carry;
 	}
 	carry = 0u;
 	if ((int16_t)d2 < 0)
 	{
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-		r42 = d2 & 0xFF00u;
+		r70 = d2 & 0xFF00u;
 		return carry;
 	}
 	carry = d2 < 0xE0u;
-	r42 = d2 & 0xFF00u;
+	r70 = d2 & 0xFF00u;
 	return carry;
 }
 
@@ -1098,16 +1098,16 @@ void func_05CD86(uint32_t a1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, ui
 		if ((uint16_t)d2 >= 0x200u)
 		{
 			mem_write32(a1 + 8u, a6 + 2u);
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			break;
 		}
 		d3 = (d3 & ~0xFFFFu) | mem_read16(a1 + 4u);
 		d3 = (d3 & ~0xFFFFu) | (uint16_t)(d3 - 0x20u);
-		r43 = d3 & 0xFFFFu;
+		r74 = d3;
 		if ((uint16_t)d3 >= 0xE0u)
 		{
 			mem_write32(a1 + 8u, a6 + 2u);
-			r42 = d2 & 0xFF00u;
+			r70 = d2 & 0xFF00u;
 			break;
 		}
 		if (mem_read16(a1 + 6u) == 0u)
@@ -1130,12 +1130,12 @@ void func_05CD86(uint32_t a1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, ui
 		a4 = mem_read16(a1 + 6u) + 0x600000u;
 		stack_C = a1;
 		d3 = 2u;
-		r43 = 2u;
-		r42 = 0u;
+		r74 = 2u;
+		r70 = 0u;
 		d2 = 0u;
-		r41 = 0u;
 		r49 = a1;
 		r52 = a4;
+		r67 = 0u;
 		func_00C3F4(d0, (uint16_t)d2, (uint8_t)d3, a4, a5, &d5, &ignored, &ignored_2, &a6);
 		mem_write32(stack_C + 8u, a6);
 		break;

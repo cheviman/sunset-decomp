@@ -12,27 +12,27 @@
 #include "game.h"
 
 /* what the code carries in its registers (game.h) */
-uint32_t memory_sp = 0x104E00u, r40 = 0u, r41 = 0u, r42 = 0u, r43 = 0u, r44 = 0u, r45 = 0u, r46 = 0u, r47 = 0u, r49 = 0u, r50 = 0u, r51 = 0u, r52 = 0u;
+uint32_t memory_sp = 0x104E00u, r47 = 0u, r49 = 0u, r50 = 0u, r51 = 0u, r52 = 0u, r64 = 0u, r65 = 0u, r66 = 0u, r67 = 0u, r69 = 0u, r70 = 0u, r72 = 0u, r73 = 0u, r74 = 0u, r75 = 0u, r76 = 0u, r78 = 0u, r79 = 0u, r80 = 0u, r82 = 0u, r83 = 0u, r84 = 0u;
 
 /* the same, for the runtime to put back what an interrupt's handler found there when it returns, as the
    handler does */
-uint32_t *const game_context[] = { &memory_sp, &r40, &r41, &r42, &r43, &r44, &r45, &r46, &r47, &r49, &r50, &r51, &r52 };
-const size_t game_context_count = 13;
+uint32_t *const game_context[] = { &memory_sp, &r47, &r49, &r50, &r51, &r52, &r64, &r65, &r66, &r67, &r69, &r70, &r72, &r73, &r74, &r75, &r76, &r78, &r79, &r80, &r82, &r83, &r84 };
+const size_t game_context_count = 23;
 
 /* How call_code() runs func_001EA4 from a slot that holds its address: with 0 for what it takes, and
    what it hands back dropped. */
 static void call_001EA4(void)
 {
-	uint32_t d0 = 0, d5 = 0, a5 = 0;
-	func_001EA4(&d0, &d5, &a5);
+	uint32_t d0 = 0, a5 = 0;
+	func_001EA4(&d0, &a5);
 }
 
 /* How call_code() runs func_001EBC from a slot that holds its address: with 0 for what it takes, and
    what it hands back dropped. */
 static void call_001EBC(void)
 {
-	uint32_t d0 = 0, d5 = 0, a5 = 0;
-	func_001EBC(&d0, &d5, &a5);
+	uint32_t d0 = 0, a5 = 0;
+	func_001EBC(&d0, &a5);
 }
 
 /* the handlers of the vectors (the reset, the exceptions, the interrupts), by address */

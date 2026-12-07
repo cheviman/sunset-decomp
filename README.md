@@ -136,19 +136,23 @@ As of 30-11-2026:
       008C2E, 00955E, 0095EE, 009622 and 00AE96; the stream handler 01382E leaves its caller's loop; 0553F6 returns
       without the registers it pushed, the original's bug on a way never taken): those functions keep their whole
       stack in RAM, at the global `memory_sp` (`ASSEMBLY_STACKS`, tools/core's stack model). What the registers carry
-      from one routine to a later one that no call links is in globals (`CARRIED_REGISTERS`, `r40` to `r50` in
-      `src/game.h`). A function that puts back such a register, where what it runs changes its global, keeps a copy of
-      the global (`CARRIED_PUT_BACK`: 23 copies in 13 functions, `build/decompile/carried_put_back.txt`). The VBLANK
+      from one routine to a later one that no call links is in globals (`CARRIED_REGISTERS`, `src/game.h`), cut by
+      register where the code uses its parts apart (`CARRIED_PART_GLOBALS = "auto"`: each register's cut, whole,
+      0-15 / 16-31, 0-7 / 8-31 or the three parts, is the one of the fewest writes keeping part of a global and reads
+      joining two, `build/decompile/carried_parts.txt`): D0, D3 and D6 in three, D1, D2 and D4 by words, D5 its low
+      byte and the rest, A1 and A2 whole; D7's high word and A3's and A4's low words are all the code carries of them.
+      A function that puts back such a register, where what it runs changes its global, keeps a copy of the global
+      (`CARRIED_PUT_BACK`: 24 copies in 13 functions, `build/decompile/carried_put_back.txt`). The VBLANK
       handler keeps the interrupted code's registers a second time, past its first part (001F42 "movem.l D0-D7/A0-A6,
       $104700.l", taken back by 001FA4): both moves are left out (`INTERRUPT_SAVES`), and what the handler reads of
       the code it interrupts gets to its global (`CARRIED_HANDLER_READS`): D5's low byte, the font 009042 draws the
-      attract mode's texts with, which job 05ABA4 leaves in `r45` as its rows' width. Two `jmp (A6)` in code nothing
+      attract mode's texts with, which job 05ABA4 leaves in `r79` as its rows' width. Two `jmp (A6)` in code nothing
       calls (019A2C, 019A50) have no target: `invalid_jump()` (`UNKNOWN_JUMPS_STOP`). The handlers of TRAP #2 and #3,
       which start the game again at 001150, hand back A5, which nothing carries: `src/table.c` runs them with 0 for
       each register (`HANDLER_WRAPPERS`). The C is written (34 files and `table.c`, no goto) and builds with MSVC
       without errors. The noise (`tools/noise_baseline.txt`, the sound program's C with it): 184 of 4,102 functions
-      clean (4.5 %), 20,603 names taken from a register, 8,027 uses of the carried registers' globals still named after
-      the register, 3,184 partial writes of a variable, 4,706 `unk_` variables, 1,699 locals that hold a flag. The runtime around it, TMNT's the model (`runtime/src/game_program.c`, in the
+      clean (4.5 %), 20,579 names taken from a register, 7,032 uses of the carried registers' globals still named after
+      the register (8,027 with a global for each register), 2,234 partial writes of a variable (3,184), 4,706 `unk_` variables, 1,699 locals that hold a flag. The runtime around it, TMNT's the model (`runtime/src/game_program.c`, in the
       `ssriders_game` library): the frames where the main loop waits (00157E) and the boot's wait for the test
       switch to be let go (00170E: `OTHER_FRAME_WAITS`, `ssriders/frame.h`), IRQ4 with the mask, RTE and the VBLANK
       handler's way back by RTR, `game_context` put back after a handler, the 260 tables copied from the assets by
