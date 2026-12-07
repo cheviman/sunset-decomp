@@ -152,7 +152,15 @@ As of 30-11-2026:
       each register (`HANDLER_WRAPPERS`). The C is written (34 files and `table.c`, no goto) and builds with MSVC
       without errors. The noise (`tools/noise_baseline.txt`, the sound program's C with it): 184 of 4,102 functions
       clean (4.5 %), 20,579 names taken from a register, 7,032 uses of the carried registers' globals still named after
-      the register (8,027 with a global for each register), 2,234 partial writes of a variable (3,184), 4,706 `unk_` variables, 1,699 locals that hold a flag. The runtime around it, TMNT's the model (`runtime/src/game_program.c`, in the
+      the register (8,027 with a global for each register), 2,234 partial writes of a variable (3,184), 4,706 `unk_` variables, 1,699 locals that hold a flag. The
+      functions' names are symbols.txt's last section: a name for each of the 3,883 the C named after its address,
+      the 14,068 parameters and results it named after a register (`param` lines) and a sentence on what each of the
+      4,029 functions does (`comment` lines), drafted from the C by a local model a wave at a time from the functions
+      that call nothing up (so each caller's draft had its callees' names), every answer checked against the round's
+      rules (no register, address or `unk_` in them, a name of its own, `Unused:` for what nothing calls) and the
+      clashes drafted again. They read the C with its memory still named `unk_` and its objects untyped: the comments'
+      round has to check them. A `ref` of the assets to a function symbols.txt names keeps its address at the end of
+      the name (`tools/data_assets.py` 0.5.1), as `runtime/src/assets.c` finds it. The runtime around it, TMNT's the model (`runtime/src/game_program.c`, in the
       `ssriders_game` library): the frames where the main loop waits (00157E) and the boot's wait for the test
       switch to be let go (00170E: `OTHER_FRAME_WAITS`, `ssriders/frame.h`), IRQ4 with the mask, RTE and the VBLANK
       handler's way back by RTR, `game_context` put back after a handler, the 260 tables copied from the assets by

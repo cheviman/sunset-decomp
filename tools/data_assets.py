@@ -1,9 +1,9 @@
 """
 Name:        data_assets.py
 Description: Sunset Riders' 68000 program's data as text by name, a file a theme, and back byte for byte
-Version:     0.5.0
+Version:     0.5.1
 Created:     27-11-2026
-Modified:    30-11-2026
+Modified:    07-12-2026
 Author:      Sebastian Toyos
 
 Usage: python tools/data_assets.py [rom folder or .zip] [--out FOLDER] [--check]
@@ -25,6 +25,10 @@ symbols.txt or a source the analysis and the walk run on changes.
 A piece's name is symbols.txt's for its address, or the one the named piece that holds its address gives it
 (derive_names: a table's entry NAME_N, a record's field NAME_FIELD, a stream's command NAME_COMMAND_N, a step list's
 steps NAME_step_N), or else its kind and where it is (KIND_XXXXXX); extracting counts the pieces with a name.
+A ref to a place in the code takes the code's name with its address at the end, as the runtime finds it
+(runtime/src/assets.c, code_address): symbols.txt's name where it ends in one (stream_handler_013688), else that name
+and _xxxxxx (a function symbols.txt names draw_score is draw_score_00a2c4 in the assets), func_XXXXXX for a function
+it does not name, loc_XXXXXX for another instruction.
 
 A piece is written in its kind's format: the streams and lists tools/data_shapes.py has a grammar for a command a
 line ("call_frame u8 0x00 0x20 ref stream_handler_013688 u16 0x0040 u8 0x03 0x02"), the texts a segment a line, its
@@ -58,7 +62,9 @@ CACHE = ROOT / "build" / "cache" / "data_assets_program.json"
 SOURCES = sorted((TOOLS / "core" / "m68000").glob("*.py")) + [
     TOOLS / "core" / "coverage.py", TOOLS / "core" / "disassemble.py", TOOLS / "data_walk.py",
     TOOLS / "ssriders_rom.py", TOOLS / "game_profile.py", ROOT / "symbols.txt"]
-CACHE_VERSION = 3           # what analyse() gives: one more when it changes
+CACHE_VERSION = 4           # what analyse() gives: one more when it changes
+# a code name the runtime finds the address of: _ and six hex digits at its end (runtime/src/assets.c)
+ENDS_IN_ADDRESS = re.compile(r"_[0-9A-Fa-f]{6}$")
 CODE_READ = "code_read"     # the family of the bytes of code the program reads as data
 # the walk's kinds by theme: a file a family
 FAMILY_KINDS = {
@@ -223,7 +229,7 @@ def analyse(image):
     for address in analysis.instructions:
         symbol = symbols.get(address)
         if symbol is not None and symbol.kind in ("func", "code"):
-            code_names[address] = symbol.name
+            code_names[address] = symbol.name if ENDS_IN_ADDRESS.search(symbol.name) else f"{symbol.name}_{address:06x}"
         elif address in analysis.functions:
             code_names[address] = f"func_{address:06X}"
         else:
