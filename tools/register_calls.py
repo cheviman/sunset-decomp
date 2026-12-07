@@ -2,9 +2,9 @@
 Name:        register_calls.py
 Description: where the 68000 program's calls through a register that the static analysis cannot follow go, from
              symbols.txt's tables and the data the assets name
-Version:     0.1.0
+Version:     0.1.1
 Created:     29-11-2026
-Modified:    29-11-2026
+Modified:    07-12-2026
 Author:      Sebastian Toyos
 
 The analysis follows a register to a table only when it loads the table's address itself; these calls take a
@@ -36,7 +36,10 @@ def parse_symbols():
             parts = line.split()
             if len(parts) < 3:
                 continue
-            address = int(parts[0], 16)
+            try:
+                address = int(parts[0], 16)
+            except ValueError:
+                continue    # (func, param, comment... lines: no address first)
             kind = parts[1]
             name = parts[2]
             all_names[name] = address
