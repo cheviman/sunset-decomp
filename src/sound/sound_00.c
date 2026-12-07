@@ -3,7 +3,7 @@
  *    Description: the sound program's functions, part 00 (in the order of their Z80 addresses)
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    29-11-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the Z80 sound program decompiled into C by
@@ -113,7 +113,7 @@ void sound_nmi(void)
 
 /* Sets the stack, clears the RAM, sets the YM2151's timers up, stops every channel (stop_everything),
    clears the K053260's voices and starts it; then the main loop. */
-void sound_main(uint16_t *p_bc, uint16_t *p_de)
+void BOARD_ORIGINAL(sound_main)(uint16_t *p_bc, uint16_t *p_de)
 {
 	uint8_t a = 0, bc = 0, c = 0, count = 0;
 	uint16_t bc_2 = 0, de = 0, hl = 0;

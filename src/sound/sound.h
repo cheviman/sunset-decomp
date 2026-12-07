@@ -3,7 +3,7 @@
  *    Description: the sound program's ports, variables, tables, structures and functions
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    29-11-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the Z80 sound program decompiled into C by
@@ -442,6 +442,7 @@ void sound_reset(void);
 void sound_interrupt(void);
 void sound_nmi(void);
 void sound_main(uint16_t *p_bc, uint16_t *p_de);
+void BOARD_ORIGINAL(sound_main)(uint16_t *p_bc, uint16_t *p_de);
 void stop_everything(uint16_t *p_bc, uint16_t *p_de);
 uint16_t sound_045E(void);
 void sound_main_loop(void);

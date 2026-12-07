@@ -1,9 +1,9 @@
 /**
  *    Name:        sound_cpu.c
  *    Description: runs the decompiled sound program on the sound board's time: the Z80's timing model
- *    Version:     0.1.0
+ *    Version:     0.2.0
  *    Created:     29-11-2026
- *    Modified:    29-11-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -38,6 +38,13 @@
  *        sound_symbols.txt's "loop" line, sound_main_loop). A pass waits there for the YM2151's timer B, so the Z80 may be a pass ahead
  *        of the board; the 68000 only reaches it through the ports and the interrupt, which the Z80 takes at
  *        the next pass's windows.
+ *    A jump of the program to sound_main from the interrupt's handler (command FC, the K053260's ROM sum, when
+ *    the 68000 writes FF to FA00 before it is done: "JP Z,$026D") leaves
+ *    whatever it was in, as the Z80's stack starts over there ("LD SP,F800"): the board runs sound_main up to the
+ *    main loop's top and goes on with its loop from there (sound_main, runtime/sound_replaced.txt), as The
+ *    Simpsons' board does with its reset. Run as a call, it went back into the pass the interrupt came in, which
+ *    ran on (test_rom's sum: one pass more than the reference before command FC, its Z80 RAM apart for 320
+ *    frames).
  *    The reset's ROM test adds up the program's 60 KB over the bus (0000-EFFF): it needs the whole program,
  *    the ROM set's (game/data.h's game_sound, the development tools'). The game on its assets alone will want
  *    the board's own in its place, as The Simpsons' check_rom (runtime/sound_replaced.txt there).
@@ -46,6 +53,7 @@
 
 #include "sound.h"
 
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -66,6 +74,8 @@ static struct
 	bool nmi_line;              /* the NMI's line: up from the reset until a write of FC00 */
 	bool nmi_pending;           /* the line went up: the Z80 takes it where the next block starts */
 	bool running;               /* past the reset code: the main loop runs */
+	bool in_program;            /* the board's loop runs the program (not the power on's reset) */
+	jmp_buf loop_top;           /* where a jump to sound_main hands the board back its loop */
 } z80;
 
 void sound_cpu_reset(uint64_t cycle)
@@ -109,14 +119,17 @@ void sound_cpu_sh1(uint64_t cycle)
 
 void sound_cpu_run(uint64_t until)
 {
-	if (!z80.running)
+	if (setjmp(z80.loop_top) == 0 && !z80.running)
 	{
 		/* the reset runs up to the main loop's top (sound_main returns there) */
 		z80.running = true;
 		sound_reset();
 	}
+	/* (after a jump to sound_main, it has run up to the loop's top: the loop goes on from there) */
+	z80.in_program = true;
 	while (sound_board_time(z80.clock) < until)
 		sound_main_loop();
+	z80.in_program = false;
 }
 
 /* ---- what the program calls ---- */
@@ -217,4 +230,17 @@ void sound_invalid_jump(uint32_t address)
 {
 	fprintf(stderr, "Sound program: a jump to %04X, which no code of the program has\n", (unsigned)address);
 	exit(3);
+}
+
+/* ---- the board's own in place of the program's (runtime/sound_replaced.txt) ---- */
+
+/* sound_main: the stack, the RAM cleared, the chips set up, then the main loop. Run by the reset, it runs up to the
+   main loop's top and returns; reached by the program from the interrupt's handler ("JP Z,$026D"), it does the
+   same, and then the board leaves what the program was in and goes on with its loop, as the Z80 does from
+   sound_main's "LD SP,F800" */
+void sound_main(uint16_t *p_bc, uint16_t *p_de)
+{
+	BOARD_ORIGINAL(sound_main)(p_bc, p_de);
+	if (z80.in_program)
+		longjmp(z80.loop_top, 1);
 }

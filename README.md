@@ -68,7 +68,8 @@ As of 30-11-2026:
       code). 17 of the calls run in the reference's scenarios with the start that reads past, and an 18th with a
       start the assembly shows; the other 8 (stage 8's destructible objects, stage 3's door, the last boss and the
       ending) are shown in the assembly. Not added: 0205C7, which nothing found reaches, and 024355, whose step no
-      list names
+      list names. The reference's reads of the 22 scenarios (`kref --rom-reads` into `build/scenarios`, then
+      `py tools/data_walk.py rom --reads build/scenarios`): 18 bytes of code read as data, all of them among the 26
 - [x] Control scripts that play the game through (`tests/controls/`, `tools/make_scenarios.py`): the attract mode,
       the EEPROM's reset, the test mode's eight pages (the MASK ROM CHECK's five ROMs OK, the sound board's sum
       included), games of one and four players, a continue, a second player joining, and a four-player game in
@@ -179,11 +180,15 @@ As of 30-11-2026:
       F800, the K053260 at FA00 with the 68000's ports, FC00), the two chips' samples and timers on their 3.579545
       MHz beside the Z80's 8 MHz, the frame's hashes and the stereo mix (the YM2151's two outputs left and right, the
       K053260's at 0.7). The reset's ROM test adds up the whole program, so the board runs on the ROM set's image for
-      now. `ssriders_sound_run` plays it alone on the commands `kref --sound-commands` wrote, into a WAV. Still to
-      do: the other scenarios through the frame by frame comparison with the reference (`kref --sound-timing
-      --sound-board-check`, a kref configured with `-DSSRIDERS_SOUND_BOARD_CHECK=ON`), which one_player's 9,001
-      frames pass with 0 that differ (the chips' samples and the Z80's RAM); no scenario arms the NMI, so nothing
-      checks it
+      now. `ssriders_sound_run` plays it alone on the commands `kref --sound-commands` wrote, into a WAV. Command
+      FC's handler (the K053260's ROM sum) goes to sound_main when the 68000 writes FF to FA00 before the sum is
+      done ("JP Z,$026D"), which starts the Z80's stack over: the board has its own sound_main
+      (`runtime/sound_replaced.txt`), which runs the original up to the main loop's top and goes on with its loop
+      from there (a `longjmp`, as The Simpsons' board does with its reset), not back into the pass the interrupt
+      came in. Frame by frame against the reference (`kref --sound-timing --sound-board-check`, a kref configured
+      with `-DSSRIDERS_SOUND_BOARD_CHECK=ON`), **the 22 scenarios pass with 0 frames that differ** (284,102 frames
+      at `--timing cycles`: the chips' samples and the Z80's RAM; `test_rom`'s 320 frames apart came from that
+      return). No scenario arms the NMI, so nothing checks it
 
 ## Building
 
