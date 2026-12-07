@@ -135,14 +135,19 @@ As of 30-11-2026:
       008C2E, 00955E, 0095EE, 009622 and 00AE96; the stream handler 01382E leaves its caller's loop; 0553F6 returns
       without the registers it pushed, the original's bug on a way never taken): those functions keep their whole
       stack in RAM, at the global `memory_sp` (`ASSEMBLY_STACKS`, tools/core's stack model). What the registers carry
-      from one routine to a later one stays the functions' parameters this round (`CARRIED_REGISTERS` off: with it,
-      the core finds 20 cases of a function that puts back a register part of which the code it runs carries). Two
-      `jmp (A6)` in code nothing calls (019A2C, 019A50) have no target: `invalid_jump()` (`UNKNOWN_JUMPS_STOP`). The
-      handlers of TRAP #2 and #3, which start the game again at 001150, take parameters while `CARRIED_REGISTERS` is
-      off: `src/table.c` runs them with 0 for each (`HANDLER_WRAPPERS`). The C is written (34 files and `table.c`,
-      no goto) and builds with MSVC without errors. The noise (`tools/noise_baseline.txt`, the sound program's C with
-      it): 188 of 4,102 functions clean (4.6 %), 24,804 names taken from a register, 4,721 `unk_` variables, 1,701
-      locals that hold a flag. The runtime around it, TMNT's the model (`runtime/src/game_program.c`, in the
+      from one routine to a later one that no call links is in globals (`CARRIED_REGISTERS`, `r40` to `r50` in
+      `src/game.h`). A function that puts back such a register, where what it runs changes its global, keeps a copy of
+      the global (`CARRIED_PUT_BACK`: 23 copies in 13 functions, `build/decompile/carried_put_back.txt`). The VBLANK
+      handler keeps the interrupted code's registers a second time, past its first part (001F42 "movem.l D0-D7/A0-A6,
+      $104700.l", taken back by 001FA4): both moves are left out (`INTERRUPT_SAVES`), and what the handler reads of
+      the code it interrupts gets to its global (`CARRIED_HANDLER_READS`): D5's low byte, the font 009042 draws the
+      attract mode's texts with, which job 05ABA4 leaves in `r45` as its rows' width. Two `jmp (A6)` in code nothing
+      calls (019A2C, 019A50) have no target: `invalid_jump()` (`UNKNOWN_JUMPS_STOP`). The handlers of TRAP #2 and #3,
+      which start the game again at 001150, hand back A5, which nothing carries: `src/table.c` runs them with 0 for
+      each register (`HANDLER_WRAPPERS`). The C is written (34 files and `table.c`, no goto) and builds with MSVC
+      without errors. The noise (`tools/noise_baseline.txt`, the sound program's C with it): 184 of 4,102 functions
+      clean (4.5 %), 20,603 names taken from a register, 8,027 uses of the carried registers' globals still named after
+      the register, 3,184 partial writes of a variable, 4,706 `unk_` variables, 1,699 locals that hold a flag. The runtime around it, TMNT's the model (`runtime/src/game_program.c`, in the
       `ssriders_game` library): the frames where the main loop waits (00157E) and the boot's wait for the test
       switch to be let go (00170E: `OTHER_FRAME_WAITS`, `ssriders/frame.h`), IRQ4 with the mask, RTE and the VBLANK
       handler's way back by RTR, `game_context` put back after a handler, the 260 tables copied from the assets by
@@ -159,14 +164,9 @@ As of 30-11-2026:
       it never does. The state hash leaves out the registers the handler saves (104700-10473B), the two stacks
       (104A00-104DFF) and the K053244's registers 6 and 7, so its values are not the ones of before.
       `ports/headless` runs the game with a script and writes the hashes kref does (`ssriders_game_headless`). The 22
-      scenarios (284,080 frames) run to their end against `kref --timing frames`, and **11 are the same in every
-      frame**: the 8 stages, `one_player`, `join` and `continue` (the state's hash; neither the picture nor the
-      sound). The other 11 (`attract`, `four_players`, `eeprom_reset` and the test mode's) differ in some of the
-      attract mode's texts, 180 frames each: 009042 picks the font by D5's low byte, which 05BAC0 and the three
-      like it do not load. It is what the code the VBLANK handler interrupted left there, $23 in the original
-      (104714), the width job 05ABA4 ends with; the C's handler starts with 0. With $23 there by hand, as a test,
-      the 22 are the same. Still to do: `CARRIED_REGISTERS` on, with what the core needs for it to carry D5 to the
-      handler
+      scenarios (284,080 frames) run to their end against `kref --timing frames`, and **the 22 are the same in every
+      frame** (the state's hash; neither the picture nor the sound): the 8 stages, `attract`, `one_player`,
+      `four_players`, `join`, `continue`, `eeprom_reset` and the test mode's 8.
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a

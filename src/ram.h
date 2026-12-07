@@ -3,7 +3,7 @@
  *    Description: the game's variables, tables, board registers and structures
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    30-11-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -463,36 +463,6 @@
 #define unk_10439A RAM32(unk_10439A_ADDRESS)
 #define unk_10439E_ADDRESS 0x10439Eu
 #define unk_10439E RAM8(unk_10439E_ADDRESS)
-#define unk_104700_ADDRESS 0x104700u
-#define unk_104700 RAM32(unk_104700_ADDRESS)
-#define unk_104704_ADDRESS 0x104704u
-#define unk_104704 RAM32(unk_104704_ADDRESS)
-#define unk_104708_ADDRESS 0x104708u
-#define unk_104708 RAM32(unk_104708_ADDRESS)
-#define unk_10470C_ADDRESS 0x10470Cu
-#define unk_10470C RAM32(unk_10470C_ADDRESS)
-#define unk_104710_ADDRESS 0x104710u
-#define unk_104710 RAM32(unk_104710_ADDRESS)
-#define unk_104714_ADDRESS 0x104714u
-#define unk_104714 RAM32(unk_104714_ADDRESS)
-#define unk_104718_ADDRESS 0x104718u
-#define unk_104718 RAM32(unk_104718_ADDRESS)
-#define unk_10471C_ADDRESS 0x10471Cu
-#define unk_10471C RAM32(unk_10471C_ADDRESS)
-#define unk_104720_ADDRESS 0x104720u
-#define unk_104720 RAM32(unk_104720_ADDRESS)
-#define unk_104724_ADDRESS 0x104724u
-#define unk_104724 RAM32(unk_104724_ADDRESS)
-#define unk_104728_ADDRESS 0x104728u
-#define unk_104728 RAM32(unk_104728_ADDRESS)
-#define unk_10472C_ADDRESS 0x10472Cu
-#define unk_10472C RAM32(unk_10472C_ADDRESS)
-#define unk_104730_ADDRESS 0x104730u
-#define unk_104730 RAM32(unk_104730_ADDRESS)
-#define unk_104734_ADDRESS 0x104734u
-#define unk_104734 RAM32(unk_104734_ADDRESS)
-#define unk_104738_ADDRESS 0x104738u
-#define unk_104738 RAM32(unk_104738_ADDRESS)
 #define unk_10473E_ADDRESS 0x10473Eu
 #define unk_10473E RAM8(unk_10473E_ADDRESS)
 #define unk_105800_ADDRESS 0x105800u
@@ -1232,9 +1202,6 @@ extern const void *data_007bd4_data;
 #define code_table_0087a6_ADDRESS 0x0087A6u
 extern const void *code_table_0087a6_data;
 #define code_table_0087a6 ((const uint32_t *)code_table_0087a6_data)
-#define data_0087b6_ADDRESS 0x0087B6u
-extern const void *data_0087b6_data;
-#define data_0087b6 ((const uint32_t *)data_0087b6_data)
 #define rom_test_texts_7_ADDRESS 0x008FB4u
 extern const void *rom_test_texts_7_data;
 #define rom_test_texts_7 (*(const uint32_t *)rom_test_texts_7_data)
@@ -2391,6 +2358,7 @@ extern const void *palette_table_06d6c0_data;
 #define pose_array_008472_ADDRESS 0x008472u
 #define pose_array_008473_ADDRESS 0x008473u
 #define pose_array_008474_ADDRESS 0x008474u
+#define data_0087b6_ADDRESS 0x0087B6u
 #define word_map_008a28_ADDRESS 0x008A28u
 #define word_map_008a64_ADDRESS 0x008A64u
 #define word_map_008aa0_ADDRESS 0x008AA0u

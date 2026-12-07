@@ -3,7 +3,7 @@
  *    Description: the code the board runs by address (the vectors' handlers), the reset entry, and the tables the game loads by name
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    30-11-2026
+ *    Modified:    07-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -12,27 +12,27 @@
 #include "game.h"
 
 /* what the code carries in its registers (game.h) */
-uint32_t memory_sp = 0x104E00u;
+uint32_t memory_sp = 0x104E00u, r40 = 0u, r41 = 0u, r42 = 0u, r43 = 0u, r44 = 0u, r45 = 0u, r46 = 0u, r47 = 0u, r49 = 0u, r50 = 0u, r51 = 0u, r52 = 0u;
 
 /* the same, for the runtime to put back what an interrupt's handler found there when it returns, as the
    handler does */
-uint32_t *const game_context[] = { &memory_sp };
-const size_t game_context_count = 1;
+uint32_t *const game_context[] = { &memory_sp, &r40, &r41, &r42, &r43, &r44, &r45, &r46, &r47, &r49, &r50, &r51, &r52 };
+const size_t game_context_count = 13;
 
 /* How call_code() runs func_001EA4 from a slot that holds its address: with 0 for what it takes, and
    what it hands back dropped. */
 static void call_001EA4(void)
 {
-	uint32_t d0 = 0, d2 = 0, d4 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0;
-	func_001EA4(&d0, &d2, &d4, &a1, &a2, &a3, &a4, &a5);
+	uint32_t d0 = 0, d5 = 0, a5 = 0;
+	func_001EA4(&d0, &d5, &a5);
 }
 
 /* How call_code() runs func_001EBC from a slot that holds its address: with 0 for what it takes, and
    what it hands back dropped. */
 static void call_001EBC(void)
 {
-	uint32_t d0 = 0, d2 = 0, d4 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0;
-	func_001EBC(&d0, &d2, &d4, &a1, &a2, &a3, &a4, &a5);
+	uint32_t d0 = 0, d5 = 0, a5 = 0;
+	func_001EBC(&d0, &d5, &a5);
 }
 
 /* the handlers of the vectors (the reset, the exceptions, the interrupts), by address */
@@ -102,7 +102,6 @@ const void *data_007b74_data;
 const void *rom_007B76_data;
 const void *data_007bd4_data;
 const void *code_table_0087a6_data;
-const void *data_0087b6_data;
 const void *rom_test_texts_7_data;
 const void *rom_008FD4_data;
 const void *font_table_0090e4_data;
@@ -367,7 +366,6 @@ const game_table game_tables[] =
 	{ "rom_007B76", 0x007B76u, &rom_007B76_data, 2 },
 	{ "data_007bd4", 0x007BD4u, &data_007bd4_data, 1 },
 	{ "code_table_0087a6", 0x0087A6u, &code_table_0087a6_data, 4 },
-	{ "data_0087b6", 0x0087B6u, &data_0087b6_data, 4 },
 	{ "rom_test_texts_7", 0x008FB4u, &rom_test_texts_7_data, 4 },
 	{ "rom_008FD4", 0x008FD4u, &rom_008FD4_data, 4 },
 	{ "font_table_0090e4", 0x0090E4u, &font_table_0090e4_data, 4 },
@@ -582,4 +580,4 @@ const game_table game_tables[] =
 	{ "palette_table_06d6c0", 0x06D6C0u, &palette_table_06d6c0_data, 4 },
 };
 
-const size_t game_table_count = 260;
+const size_t game_table_count = 259;

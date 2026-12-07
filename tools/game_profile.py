@@ -2,9 +2,9 @@
 Name:        game_profile.py
 Description: what the shared core (tools/core, arcade-decomp) needs to know about this game: Sunset Riders
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
-Version:     0.3.3
+Version:     0.4.0
 Created:     21-11-2026
-Modified:    30-11-2026
+Modified:    07-12-2026
 Author:      Sebastian Toyos
 
 Starts with what the ROM check and the 68000 static analysis read. Every later stage (coverage, data walk,
@@ -163,18 +163,22 @@ LOOP_COUNTERS = True
 PASSES_BY_PART = True
 UNCHANGED_PARTS = True
 NARROW_OUTPUTS = True
-# what the registers carry from one routine to a later one, as globals (decompiler/carried.py): off this round. With it,
-# carry() stops at 00498C, which saves A5 around 0093B8 while the text drawing it runs carries part of A5 (the routine
-# it keeps there, 0093FC "lea $9522.l, A5"): symbols.txt's register lines for those, the next round's. Until then what
-# they carry is the functions' parameters and results
-CARRIED_REGISTERS = False
+# what the registers carry from one routine to a later one, as globals (decompiler/carried.py)
+CARRIED_REGISTERS = True
+# a function that puts back a register whose carried part is in a global keeps a copy of the global
+CARRIED_PUT_BACK = True
+# the VBLANK handler keeps the interrupted code's registers again past its first part (001F42 "movem.l D0-D7/A0-A6,
+# $104700.l", taken back by 001FA4 before RTR): the runtime keeps the globals they carry, so both moves are left out
+INTERRUPT_SAVES = (0x001F42,)
+# what the VBLANK handler reads of the code it interrupts is carried to it: D5's low byte, the font's number (009042),
+# which 05ABA4 leaves there as its rows' width
+CARRIED_HANDLER_READS = True
 # a "jmp (An)" with no target the analysis or REGISTER_CALLS knows, in code nothing calls (unreached_0199fe's 019A2C
 # and unreached_019a50, "jmp (A6)" with whatever A6 their caller would leave): invalid_jump() of the register
 UNKNOWN_JUMPS_STOP = True
 # the handlers of TRAP #2 and #3 (001EA4, 001EBC: "lea $104e00.l, A7", "jmp $1150.l", the game started again from 05B024
-# and 05B026) take, as 001150 does, the registers nothing loaded as parameters while CARRIED_REGISTERS is off: table.c
-# runs them with 0 for each, as the reset code runs 001150 (tools/core's m68000/decompile.py). To take out with
-# CARRIED_REGISTERS on
+# and 05B026) take or hand back, as 001150 and 001156 do, some registers nothing carries (A5, what 05B024 and 05B026
+# hand back of it): table.c runs them with 0 for each (tools/core's m68000/decompile.py)
 HANDLER_WRAPPERS = True
 CARRIED_CUTS = True
 UNREACHABLE_ENDS = True
