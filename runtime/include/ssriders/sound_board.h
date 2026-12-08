@@ -93,7 +93,8 @@ uint64_t ssriders_sound_state_hash(void);
 void ssriders_sound_source_hashes(uint64_t hashes[2]);
 
 /* The frame's samples mixed as MAME's routes do (the YM2151's first output to the left and its second to the
-   right at 1.0, the K053260's two to theirs at 0.7), stereo, at the chips' rate */
+   right at 1.0, the K053260's two to theirs at 0.7), stereo, at the chips' rate: '*count' values, left and right
+   in turn (twice the frame's samples) */
 const int16_t *ssriders_sound_mix(size_t *count);
 uint32_t ssriders_sound_mix_rate(void);
 

@@ -583,6 +583,200 @@
 # 041618 "lea $41638.l, A6", 04161E "movea.l (A6,D7.w), A6", 041622 "jsr (A6)": 4 handlers, 2 below the base
 041630  data  state_handlers_041622  record=4 count=4 code=0
 
+# ======== the C's files ========
+# ADDRESS file PATH  # description: the functions from ADDRESS up to the next file line go to src/PATH.c (a file may
+# take several stretches; its first line's comment is the file's description, the others say what their stretch holds)
+001000  file  system/boot             # the reset, the video and RAM set-up, the CPU's modes and the main loop
+0016A8  file  system/test_mode        # the test mode: the RAM and ROM checks, the inputs, the sounds, the screen tests and the settings
+001E90  file  system/frame            # the VBLANK interrupt and the frame's work: the inputs, the game's states and the frame's jobs
+002254  file  stage/events            # a stage's events as it scrolls: the commands that bring in objects and change its state
+0025C0  file  system/boot             # (the loop stop, CPU halt, interrupt disable, reset and monitor-mode stubs)
+0025DC  file  stage/setup             # a stage's set-up: its scenes, scenery and display
+003286  file  stage/events            # (the wave sequence restart, score sub-counter ticks and the wave progress and timer phases)
+0034A0  file  video/sprites           # the sprites: the objects' sprite lists, blocks and their clearing
+003EC2  file  player/states           # the cowboys' states: standing, sliding, jumping and the controls that change them
+0042A8  file  stage/scroll            # the stage's scroll and camera
+00465C  file  video/texts             # the texts: from the program's tables into the fixed layer, fonts and their display
+004AF2  file  stage/setup             # (the stage initialization state, scroll resets, bonus phase and the palette and sprite table steps)
+004F26  file  scenes/bonus_stage      # the bonus stage
+0050F8  file  scenes/ranking          # the ranking: the players' names and scores
+005758  file  scenes/bounty           # the WANTED posters and the bounty's tally between stages
+0058C0  file  scenes/screens          # the screens between the game's phases
+005B88  file  scenes/bounty           # (the wave sequence start, wave display steps, countdowns and the wave frame state dispatch)
+00604E  file  scenes/bonus_stage      # (the bonus stage stop, phase dispatch, first frame setup and the display block setups)
+0062E8  file  system/boot             # (the sprite and video RAM clears, the test pattern fills and the work RAM pattern fills)
+006426  file  video/layers            # the tile layers: their scroll, tile maps and the blocks written into the tile RAM
+0067C8  file  scenes/bounty           # (the wave display state dispatch, block advances and the wave countdown and sprite sequence ticks)
+006B36  file  scenes/screens          # (the screen phase dispatch, volume timer, bonus label and hit result drawing and the wave timers)
+0070CA  file  video/sprites           # (the sprite block data loading, object pair writes and the wave event scheduling)
+0075D2  file  objects/animation       # the objects' animations and their commands
+007A68  file  objects/types           # the objects' kinds and their handlers
+007C80  file  bosses/bosses           # the bosses: their states, actions and battles
+007DA8  file  objects/animation       # (the object command and event dispatch, record loading and default state init)
+008476  file  system/test_mode        # (the test screen layer fills and the sprite RAM pattern fills)
+00863A  file  video/scores            # the scores and numbers: BCD digits, score entries and the players' scoreboards
+008CF4  file  video/texts             # (the test and stage text entry loading and the display command list execution)
+00901E  file  video/scores            # (the sprite digit drawing, glyph writing and the sprite quad row writers)
+00934A  file  video/sprites           # (the sprite pair clearing and the stage text block drawing with the large sprite quads)
+009522  file  video/texts             # (the font string writing, the text pixel and tile row filling and the text area clearing)
+00A34C  file  scenes/ranking          # (high-score table insertion, ranking screen drawing, score countdown and wave score summary)
+00B180  file  system/sound_commands   # the commands to the sound board, queued and sent to the Z80
+00B202  file  system/test_mode        # (test-mode key dispatch and scrolling handlers for the wave, result, scroll and stage map screens)
+00B59A  file  system/inputs           # the joysticks, buttons, coins and service switches read into the players' inputs
+00B680  file  video/layers            # (scroll layer address computation, shadow read/write and scroll state updates)
+00B8D0  file  scenes/bounty           # (wave score display commands: scroll offsets, slots and counters for the bonus screen)
+00C2E4  file  video/layers            # (metatile block copying, map block records and display command dispatch into tile RAM)
+00C616  file  stage/maps              # the stages' maps and the tiles they bring in
+00C862  file  system/test_mode        # (wave mode dispatch, test mode display, credit display and coin interrupt handling)
+00CA86  file  system/frame            # (per-frame accumulation of sprite and tile-layer scroll offsets into the K053245 tile RAM)
+00CCA0  file  video/palettes          # the palettes: requests, fades, colour cycles and their effects
+011C88  file  scenes/ranking          # (score screen frame: score differences, rank nibbles, object ticking and sprite drawing)
+011E48  file  video/sprites           # (sprite overlap resolution, priority and flip assignment, shrapnel and shadow linking)
+01277C  file  stage/events            # (wave spawn pointers, wave entry allocation and the wave spawn slot processing loop)
+013858  file  enemies/spawns          # where and when the outlaws come in
+013BD2  file  engine/objects          # the objects' lists and slots, their states and the dispatch to their handlers
+014108  file  enemies/spawns          # (wave entity updates, spawn timers, group speed offsets and sprite frame stepping)
+014526  file  engine/maths            # small maths the game shares: directions, distances, random numbers
+0179D2  file  stage/events            # (wave state dispatch, stage display clearing, palette and sound command setup)
+017D22  file  system/test_mode        # (test-mode font decoding, character drawing and menu stepping commands)
+01815C  file  video/layers            # (scroll layer enable, display flag toggles and frame counters for the tile layers)
+0181E6  file  system/sound_editor     # a sound and text editor left in the program: its scripts, font and entries
+019434  file  system/test_mode        # (dip switch reading, test-mode switch check and delay loops)
+019758  file  system/sound_commands   # (sending commands, wave parameters and data blocks to the sound CPU)
+01BDBE  file  player/riders           # the four cowboys: their moves, shots, hits, deaths and lives
+01E768  file  engine/objects          # (vertical and horizontal proximity checks, free sprite slots and enemy spawn helpers)
+01F4BE  file  player/collision        # the cowboys against the ground, floors, roofs and the surfaces they land on
+01FF00  file  objects/types           # (object motion reset, child-state dispatch and wave spawn triggers)
+02002A  file  player/riders           # (the mounted cowboy's state machine: collision checks, dismount and landing, platform mounting, projectile laun)
+020930  file  engine/objects          # (object state-table dispatch and spawning from parts, plus the wave-phase and multi-part boss wave entry points)
+020ABE  file  objects/types           # (per-object action handlers: spawning types 2 and 4, timers, visibility, explosion entry and platform proximity)
+020E76  file  bosses/bosses           # (the bosses' shared per-frame machine: entry timers and sounds, walk cycle, jump attack, stomp and downward hit)
+02153E  file  enemies/outlaws         # the outlaws: their actions, aim, shots and states
+021704  file  objects/types           # (the per-type part loaders (types 13 to 16) with their bounds checks and sprite-set variants)
+021A1A  file  enemies/outlaws         # (the outlaws' scripted behaviour: script commands, frame counters, wave batches, death animations and aim-and-s)
+022102  file  objects/explosions      # explosions, hit effects and other effects
+0221C2  file  bosses/spawns           # the bosses' entrances and the outlaws they call
+0222AA  file  enemies/outlaws         # (the outlaws' state machines: spawner countdowns, pursuit and nearest-target search, walk and run cycles, fall )
+022D3E  file  objects/types           # (the type 45 and 46 parts handlers: part loading, timer decay and vertical speed and position clamping)
+022E88  file  objects/groups          # objects made of several parts and the groups that spawn them
+022FA8  file  bosses/bosses           # (the boss state dispatch and Paco Loco's entry, plus the enemy combat action and shoot sequence with its fade i)
+0231C2  file  enemies/outlaws         # (the enemy sprite frame loading, group part deactivation, horse dismount and the group part state machine with )
+023580  file  enemies/groups          # the outlaws that come in groups and the parts of a group
+023A26  file  enemies/spawns          # (spawning and initialising the enemy types, their horses, sprite slots, death states and frame bounds)
+023D3C  file  engine/streams          # the command streams the objects and scenes run
+023DDA  file  enemies/groups          # (the group part walk and step dispatchers, their facing spawns and the shared hit response and part-record load)
+0241C6  file  stage/events            # (the wave command stream: timers, command parsing, map block loading and the frame-delay countdowns)
+024398  file  enemies/outlaws         # (enemy state machines (fall, hit, stumble, die) and their part spawning)
+02497E  file  objects/explosions      # (explosion, blood, dust and debris effects and their spawn routines)
+024B68  file  objects/types           # (type-minus-62/46/67/73 object dispatch and part loading)
+024CEA  file  stage/events            # (type 80/81/82 wave objects, sprite search and scroll map blocks)
+025458  file  objects/scenery         # the scenery that moves or breaks: platforms, barrels, doors and the like
+025650  file  stage/setup             # (scenery step handlers, layer and stage map block loading)
+025E48  file  objects/scenery         # (rider scenery spawns, landing and scroll motion)
+026346  file  objects/groups          # (part object spawns by type)
+026430  file  stage/train             # the train stage: its cars and parts
+0265AE  file  objects/scenery         # (platform init, explosion timers and states)
+0266E6  file  bosses/dialog           # the bosses' lines and the explosions of their defeat
+026B46  file  bosses/spawns           # (type 72/74/76 objects, wave map blocks, boss waves)
+026E82  file  stage/train             # (train stage wave init, palette flashes, sprite RAM)
+0275C0  file  bosses/parts            # the bosses' parts, sprites and shots
+027852  file  bosses/hawkeye_hank     # Hawkeye Hank Hatfield
+02792E  file  enemies/riders          # the outlaws on horseback and their actions
+0280DE  file  enemies/smith_brothers  # the Smith Brothers
+028360  file  enemies/riders          # (boss walk state, rider frame advance, jump)
+028506  file  engine/streams          # (stream handlers, rider proximity checks)
+0285A2  file  video/sprites           # (scroll advance, sprite collection, type minus 22 parts)
+028676  file  enemies/smith_brothers  # (Smith brothers' state machines)
+028900  file  enemies/outlaws         # (Smith brothers: sprite scroll, spawn offsets, sprite slots and wave state machine)
+028ADC  file  enemies/spawns          # (rider and brother wave entry, spawn batches, stream handlers and boss phase)
+028CBC  file  player/riders           # (rider fall death, explosion sequence and facing update)
+028D66  file  engine/objects          # (motion field clearing, scenery/sprite init, sprite scroll offsets and free-slot search)
+028EE4  file  objects/groups          # (part-state dispatch, type 18 parts, destruction timer and enemy slot clearing)
+029028  file  player/states           # (player slide start, slide data and rider action dispatch)
+0290D4  file  player/collision        # (rider ground collision, enemy direction/step handlers, Chief Scalpem init and brother death)
+0292A6  file  player/riders           # (rider phase dispatch, slide states, group movement and brother sprite speeds)
+029516  file  enemies/outlaws         # (object approach, enemy aim, jump states, jump timers and slide speed)
+029876  file  engine/objects          # (closest/nearby sprite slot search, frame offsets and object state dispatch)
+0299C2  file  bosses/richard_rose     # Sir Richard Rose, the last boss
+029B90  file  bosses/bosses           # (boss screen flash, wave spawn, hit flash, bullet timer and rider hit)
+029DCA  file  enemies/spawns          # (random object speed, rider behaviour, enemy spawn behaviour, direction and NPC random action)
+02A018  file  enemies/outlaws         # (random player action, boss entry, bullet direction/speed and rider map state)
+02A1E4  file  bosses/bosses           # (boss facing timers, facing animations, screen state and action decisions)
+02A5A4  file  player/states           # (duck release, idle reset, boss vertical state, aim and movement)
+02AB40  file  enemies/outlaws         # (enemy state timer, facing from screen X, facing away and palette clearing)
+02AC4C  file  enemies/spawns          # (rider wave init/spawn, tile patterns, edge stop, group enable and timers)
+02AF1C  file  enemies/riders          # (rider enemy state, walk direction, ground/platform snap, proximity and slots)
+02B17C  file  enemies/groups          # (type minus 77 and type minus 109 parts, clamps, platform snap and rider scroll render)
+040FE2  file  objects/types           # (state handler dispatch, type 2/35/9 parts, boss action and type 31 spawn)
+041256  file  objects/scenery         # (type 38 spawn/update, moving scenery, type 43 activation, aim and dispatch)
+0414E8  file  objects/types           # (type 4, type 17 and type 18 handlers, scenery sound and position timers)
+0416A6  file  objects/explosions      # (hit effect state, stun, child waves and direction toggles)
+041846  file  objects/groups          # (direction toggles, object state steps, wave spawners and type 19/20)
+041AE2  file  objects/types           # (type 21 variants, child positions and scroll offsets)
+042400  file  objects/groups          # (type 41 script steps and part groups)
+042968  file  objects/types           # (state dispatch, projectiles, scroll tiles, segment objects and group formation)
+044B2A  file  player/riders           # (rider transition checks, type 51 object setup, projectile dispatch and flight)
+0456F0  file  enemies/groups          # (enemy group spawning, member setup, script flags, spacing and delay helpers)
+0459AA  file  player/riders           # (rider physics dispatch, landing/mounting surface checks, state setters and collision responses)
+0471C6  file  engine/collision        # the collisions between objects' boxes
+04727E  file  enemies/riders          # (mounted enemy walk, shoot, hurt and window-facing state machines)
+0485BE  file  player/riders           # (rider movement, knockback, collision resolution and ground snapping)
+049862  file  objects/shots           # the bullets, dynamite and other shots
+049BD2  file  enemies/collisions      # the outlaws against the cowboys' shots, the ground and the map
+049D9C  file  player/riders           # (rider collision, contact, dismount and ground-hit responses)
+04A4B8  file  enemies/collisions      # (enemy collision state dispatch, sprite collision and animation setters)
+04A7EE  file  player/riders           # (rider shot collision, ground collision and map fall handling)
+04ADD6  file  enemies/collisions      # (Rider and enemy map/sprite collision, surface landing and spawn dispatch.)
+04AE04  file  enemies/outlaws         # (Enemy action state machine: spawn, ground and airborne steps, cart riding, timers.)
+04B43E  file  objects/explosions      # (Enemy hit response, explosion child spawn and cart arrival sequence.)
+04B61A  file  enemies/riders          # (Rider spawn direction, facing, ground landing and cart riding dispatch.)
+04CD08  file  enemies/collisions      # (Rider bounce/sprite collision reactions and entity state switching.)
+04CE76  file  objects/explosions      # (Explosion object setup, animation frames, cleanup and direction restore.)
+04D150  file  enemies/riders          # (Rider collision substate, landing processing, knockback and ground snapping.)
+04DA90  file  stage/scroll            # (Stage display setup, stage record loading, camera speeds and scroll rendering.)
+04E1DC  file  video/screen_commands   # the commands that draw and clear parts of the screen
+04E438  file  video/layers            # (Scroll state machine, speed computation and scroll layer rendering.)
+04F82C  file  bosses/horse_rider      # the boss who fights on horseback
+05026A  file  bosses/bosses           # (Boss state updates, group spawning, screen position and mounted sprite batch.)
+0516D8  file  bosses/horse_rider      # (Horse rider mount/dismount, facing, combat state and animation handling.)
+051A0E  file  bosses/spawns           # (Boss spawn-on-clear, spawn readiness, horse rider frame and state updates.)
+05242A  file  bosses/bosses           # (the mounted boss rider: riding frames, mounting, facing, animation and per-frame combat updates)
+0539B2  file  bosses/spawns           # (the boss's wave group spawning (0x6E, 0x6A, 0x72), script pointers, projectile and scroll helpers)
+053E62  file  bosses/horse_rider      # (the horse rider's substate dispatch and its phase spawn actions)
+054526  file  bosses/bosses           # (the boss's sprite size, phase update, frame timers and first-group set-up)
+0547B0  file  bosses/horse_rider      # (the horse rider's animation, frame data, dismount and step-down handling)
+054AB2  file  bosses/bosses           # (the boss's action dispatch, spawn-and-reset and stage entry from left and right)
+054D52  file  bosses/spawns           # (the boss's reappear, rider group spawning and direction variants)
+054E80  file  bosses/horse_rider      # (the horse rider's spawn facing right and the boss's reappear with a group)
+0581D2  file  bosses/bosses           # (the boss horse rider: its entry, scroll, state dispatch, groups, countdowns and charge sounds)
+058A18  file  bosses/parts            # (the boss's projectiles and sprite movement: spawning, per-type updates, positions and scaling)
+05908A  file  stage/scroll            # (the stage scroll sprites: fetching scroll lines, sprite streams, counters and object chains)
+059290  file  bosses/parts            # (the boss's projectile spawning: animation tables, split shots, child projectiles and slot setup)
+05992E  file  objects/shots           # (clearing and spawning projectile and explosion objects, and positioning them relative to the boss)
+059CD2  file  bosses/parts            # (spawning the boss's horse and rider sprites and the group slots that carry them)
+059F58  file  engine/objects          # (slot scanning, sprite position computation and word-array clearing shared by the object code)
+05A01C  file  video/layers            # (fetching scroll and map tile lines and their attributes for the background and overlay layers)
+05A6C0  file  stage/setup             # (palette loading, pose tables, picture script parsing and the stage object batch loaders)
+05A7A2  file  video/layers            # (scroll layer state, background colour and the wave stage scene initialisation)
+05ADBA  file  stage/setup             # (wave data queues, scroll tile clearing, graphics tables and the wave intro to the sound board)
+05AFFE  file  stage/events            # (scroll priority, wave command dispatch and the wave spawn and sprite configuration routines)
+05B1D0  file  bosses/spawns           # (the boss fight's wave spawning: groups, delays, phases and the sprite activation helpers)
+05B46C  file  stage/events            # (the wave sequence dispatch, round start, fade palettes and the scene step timers)
+05BAC0  file  scenes/ranking          # (drawing the cowboys' name digits and the transitions between them)
+05BBDC  file  video/palettes          # (the colour cycle phases, display list processing and the wave countdown sequences)
+05BF00  file  stage/events            # (loading stage object batches, moving them by speed and updating their speed fields)
+05C078  file  video/layers            # (scroll accumulators, rendering the tile layers and the wave command list)
+05C20A  file  video/palettes          # (layer priorities, palette fills, palette record decompression and palette bank clearing)
+05C370  file  stage/events            # (wave substate dispatch, sprite scroll timers and respawning the wave object batch)
+05C65E  file  video/texts             # (the display list countdown, text scroll position, text line building and the wave text displays)
+05C860  file  stage/events            # (the stage wave handlers: scroll speeds, enemy facing and the object batch reloads)
+05CB96  file  video/sprites           # (drawing the sprite pairs for the scroll layers and the sprite batch placement)
+05CCA4  file  stage/scroll            # (the camera's scroll bounds, text layer rows and position updates)
+05CEC0  file  scenes/bonus_stage      # (the bonus stage scene, its map cursors and the text layer sprite setup)
+05D322  file  stage/setup             # (the stage setup steps, bonus stage setup, palette loading and the map script steps)
+05D440  file  video/sprites           # (the sprite window scrolling actions and the sprite RAM batch clearing)
+05D4F0  file  video/palettes          # (loading the stage's colour palette into palette RAM)
+
 # ======== code labels ========
 
 # handlers an object's animation stream names (0130B4 "movea.l ($1c,A4), A6", 0130B8-0130BA a frame's two bytes, bit 5

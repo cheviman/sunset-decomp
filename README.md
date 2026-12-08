@@ -213,6 +213,17 @@ As of 30-11-2026:
       the tiles 1 MB, the sprites 2 MB, the samples 1 MB, the EEPROM 128 bytes), and **the 22 scenarios are the same
       as the reference in state, picture and sound, every frame** (`check_scenarios.py --video --sound`, with no
       `rom/` read by the game)
+- [x] The game in a window (`ports/sdl/main.c`, SDL 3, 08-12-2026; The Simpsons' window the model): the picture,
+      the stereo sound at the chips' rate and the keyboard and game controllers of the four players. With a script
+      it writes the headless game's hashes: `join.txt`'s 7,000 frames are the same in state, picture and sound
+- [x] The C in files by subject (08-12-2026), as the original's programmers would have kept it, not cut by
+      address: symbols.txt's `file` lines (a section of their own, "the C's files") put the 68000's 4,029 functions
+      in 47 files in eight folders, `system/` (boot, the frame, inputs, the test mode, the sound commands and their
+      editor), `video/`, `engine/`, `player/`, `enemies/`, `bosses/`, `objects/`, `stage/` and `scenes/`, from 190
+      stretches of consecutive functions; the sound program's 70 in five, `src/sound/main.c`, `commands.c`,
+      `chips.c`, `music.c` and `pcm.c` (sound_symbols.txt's `file` lines). Each file's header says what it holds.
+      The sound program's functions all have a name and a comment (sound_symbols.txt's `func` and `comment` lines,
+      63 of them new): no `sound_XXXX` is left
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
@@ -224,8 +235,8 @@ As of 30-11-2026:
       past the board's time), the Z80's bus (the program's 60 KB at 0000-EFFF with no bank, the RAM, the YM2151 at
       F800, the K053260 at FA00 with the 68000's ports, FC00), the two chips' samples and timers on their 3.579545
       MHz beside the Z80's 8 MHz, the frame's hashes and the stereo mix (the YM2151's two outputs left and right, the
-      K053260's at 0.7). The reset's ROM test adds up the whole program, so the board runs on the ROM set's image for
-      now. `ssriders_sound_run` plays it alone on the commands `kref --sound-commands` wrote, into a WAV. Command
+      K053260's at 0.7). The reset's ROM test adds up the whole program, code and all, so the board has its own reset
+      (`sound_reset`, which gives the sum, EA4E) and the game reads none of the code. `ssriders_sound_run` plays it alone on the commands `kref --sound-commands` wrote, into a WAV. Command
       FC's handler (the K053260's ROM sum) goes to sound_main when the 68000 writes FF to FA00 before the sum is
       done ("JP Z,$026D"), which starts the Z80's stack over: the board has its own sound_main
       (`runtime/sound_replaced.txt`), which runs the original up to the main loop's top and goes on with its loop
@@ -352,13 +363,42 @@ The decompiler, after the static analysis and with the data's assets in `assets/
 `py` build is slower), `cmake --build build/msvc --config Release --target ssriders_game` builds it, and `py
 tools/noise_report.py` counts what is left in it, then lists the calls `tools/register_calls.py` gives the core.
 
+## Playing
+
+`ssriders` is the game in a window (`ports/sdl/main.c`, SDL 3): the same game and board the headless runs check,
+with the picture, the stereo sound and the controls. It needs SDL 3: from the system, or on Windows the
+development package for Visual C++ (`SDL3-devel-3.4.x-VC.zip`) unpacked in `build/downloads/sdl3/`, whose library
+the build copies beside the executable. It opens no ROM set: it reads `assets/` (`--assets FOLDER`, or the folder
+beside the executable or up to three folders above it).
+
+```
+cmake --build build/frames --config Release --target ssriders
+build/frames/bin/ssriders
+```
+
+The cabinet has four players, each with a joystick, shoot and jump, a coin slot and a service button, and no
+start buttons (a coin and the shoot button bring a player in). The keyboard plays player 1: the arrows move, Z or
+left Ctrl shoots, X or left Alt jumps; 5, 6, 7 and 8 are the coins of players 1 to 4, F2 the test switch, F11 or
+Alt+Enter full screen, F3 smooth or sharp pixels, Escape quits. Game controllers are players 1 to 4 in the order
+they are plugged in: the pad or the left stick moves, A shoots, B jumps, Back is the coin.
+
+`--script FILE` plays a control script instead (`--fast` without waiting for the frames' time), and `--hashes`,
+`--video-hashes` and `--sound-hashes` write the headless game's hashes: `ssriders --script
+tests/controls/join.txt --fast` gives the same 7,000 frames as `ssriders_game_headless` in state, picture and
+sound.
+
 ## Layout
 
+- `src/` — the decompiled C, generated (never edited by hand): the 68000 program in `system/`, `video/`,
+  `engine/`, `player/`, `enemies/`, `bosses/`, `objects/`, `stage/` and `scenes/`, cut by symbols.txt's `file`
+  lines, with `game.h` and `table.c` (the code the board runs by address and the tables loaded by name); the Z80
+  sound program in `sound/`, cut by sound_symbols.txt's, with its tables in `tables.c`
 - `runtime/` — the board as the program sees it (`include/ssriders/`, `src/machine.c`), what the 68000's C runs on
   (`include/game/`, `src/game_program.c`), the assets' readers (`src/assets.c`, `assets_graphics.c`,
   `assets_sound.c`, `music.c`, `png.c`), the control scripts and the ROM set's reader (only the development tools,
   kref and `--assets-check`, open the ROM)
-- `ports/` — the programs that run the game: `headless`, with no screen, a script's controls and a hash a frame
+- `ports/` — the programs that run the game: `headless`, with no screen, a script's controls and a hash a frame,
+  and `sdl`, the game in a window with SDL 3
 - `tools/` — this game's profile and ROM set (`game_profile.py`, `ssriders_rom.py`) and the shims that run the
   shared core's tools
 - `tools/core/` — [arcade-decomp](https://github.com/cheviman/arcade-decomp), the core shared with the other

@@ -437,7 +437,34 @@ _Static_assert(sizeof(struct pcm_sound) == 0xE, "struct pcm_sound has the size o
 #define PCM_TRACK(address) ((const uint8_t *)sound_rom_at(address))
 #define CHANNEL_ADDRESS(n) (0xF000u + (n) * 0x80u)    /* the 13 of them, from 0 */
 
-/* sound_00.c: the sound program's functions, part 00 (in the order of their Z80 addresses) */
+/* chips.c: the YM2151's register writes, each after the chip's busy flag, and the voices' operators */
+void write_when_ready(uint8_t bc, uint16_t de, uint16_t hl, uint8_t a);
+void short_wait(void);
+void write_register_fast_release(uint16_t bc, uint16_t hl, uint16_t *p_de, uint8_t *p_a);
+void write_fm_register(uint8_t bc, uint16_t de, uint16_t hl, uint8_t a);
+uint16_t track_store_pair_after_run(uint16_t bc, uint16_t hl, uint8_t a);
+void write_byte_when_ready(uint16_t de, uint16_t hl, uint16_t *p_bc, uint8_t *p_a);
+void apply_next_voice_byte(uint16_t de, uint16_t hl, uint16_t *p_bc, uint8_t *p_a);
+uint8_t fm_voice_write_register(uint16_t bc, uint16_t de, uint16_t hl, uint8_t a);
+void advance_fm_voice_byte(uint16_t bc, uint16_t de, uint16_t hl, uint8_t a);
+uint8_t fm_chip_byte_write(uint16_t bc, uint16_t de, uint16_t hl, uint8_t a);
+void fm_voice_write_byte(uint16_t de, uint16_t hl, uint16_t *p_bc, uint8_t *p_a);
+void write_fm_chip_when_ready(uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void fm_write_when_ready(uint16_t de, uint16_t hl, uint16_t *p_bc, uint8_t *p_a);
+uint8_t write_when_chip_ready(uint16_t bc, uint16_t hl, uint8_t a);
+void wait_ready_and_write_value(uint8_t bc, uint16_t hl, uint16_t *p_de, uint8_t *p_a);
+void fm_operator_level_step(uint16_t hl, uint16_t *p_bc, uint16_t *p_de, uint8_t *p_a);
+uint16_t fm_write_register_and_clear(uint16_t bc, uint16_t hl, uint8_t a);
+
+/* commands.c: the 68000's sound commands: their dispatch and the starts of the music's and the effects' tracks */
+void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix);
+void silence_fm_channel(uint16_t hl, uint16_t *p_bc, uint16_t *p_de);
+uint16_t start_channel_track(uint8_t bc, uint16_t de, uint16_t channel, uint16_t channel_2);
+void init_channel_record(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix);
+void pcm_note_start(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_channel_2);
+void command_kind_plus_15(uint8_t bc, uint16_t de, uint16_t hl, uint8_t a);
+
+/* main.c: the program's frame: the reset, the interrupts, sound_main and its main loop, the silence of every channel */
 void sound_reset(void);
 void BOARD_ORIGINAL(sound_reset)(void);
 void sound_interrupt(void);
@@ -445,70 +472,51 @@ void sound_nmi(void);
 void sound_main(uint16_t *p_bc, uint16_t *p_de);
 void BOARD_ORIGINAL(sound_main)(uint16_t *p_bc, uint16_t *p_de);
 void stop_everything(uint16_t *p_bc, uint16_t *p_de);
-uint16_t sound_045E(void);
+uint16_t silence_all_channels(void);
 void sound_main_loop(void);
-void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix);
-void sound_0D36(uint16_t hl, uint16_t *p_bc, uint16_t *p_de);
-uint16_t sound_0DBA(uint8_t bc, uint16_t de, uint16_t channel, uint16_t channel_2);
-void sound_103E(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix);
-void sound_10CF(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_channel_2);
-void unreached_113b(uint8_t bc, uint16_t de, uint16_t hl, uint8_t a);
-void sound_113D(uint8_t bc, uint16_t de, uint16_t hl, uint8_t a);
-void sound_1168(void);
-void sound_1173(uint16_t bc, uint16_t hl, uint16_t *p_de, uint8_t *p_a);
-void sound_1186(uint8_t bc, uint16_t de, uint16_t hl, uint8_t a);
-uint16_t sound_1193(uint16_t bc, uint16_t hl, uint8_t a);
-void sound_11A4(uint16_t de, uint16_t hl, uint16_t *p_bc, uint8_t *p_a);
-void sound_11B7(uint16_t de, uint16_t hl, uint16_t *p_bc, uint8_t *p_a);
-uint8_t sound_11B8(uint16_t bc, uint16_t de, uint16_t hl, uint8_t a);
-void unreached_11c8(uint16_t bc, uint16_t de, uint16_t hl, uint8_t a);
-uint8_t sound_11C9(uint16_t bc, uint16_t de, uint16_t hl, uint8_t a);
-void sound_11E7(uint16_t de, uint16_t hl, uint16_t *p_bc, uint8_t *p_a);
-void sound_11F9(uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_1210(uint16_t de, uint16_t hl, uint16_t *p_bc, uint8_t *p_a);
-uint8_t sound_1223(uint16_t bc, uint16_t hl, uint8_t a);
-void sound_1231(uint8_t bc, uint16_t hl, uint16_t *p_de, uint8_t *p_a);
-void sound_124B(uint16_t hl, uint16_t *p_bc, uint16_t *p_de, uint8_t *p_a);
-uint16_t sound_126A(uint16_t bc, uint16_t hl, uint8_t a);
-uint16_t sound_127D(uint16_t de, uint16_t channel, uint16_t channel_2, uint8_t a);
-void unreached_144b(uint8_t bc, uint16_t de, uint16_t hl, uint16_t ix);
-void sound_1521(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
-void sound_15BC(uint16_t bc, uint16_t channel, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
-void sound_15C0(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_1AD6(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
-uint16_t sound_1B67(uint16_t bc, uint16_t de, uint16_t hl, uint16_t channel);
-void sound_1E7F(uint16_t channel, uint16_t *p_de, uint16_t *p_hl);
-void sound_1E9F(uint16_t channel, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
-void sound_1EC5(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_hl);
-void sound_1F58(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
-void sound_1F5C(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
-void sound_2477(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
-void sound_2523(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
-uint16_t sound_40BB(uint16_t de, uint16_t channel, uint16_t channel_2, uint16_t iy);
-void unreached_43c2(uint16_t hl, uint16_t ix, uint16_t iy);
-void sound_43F8(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_4409(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_440F(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_4475(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_hl);
-void sound_4480(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_hl);
-void sound_448F(uint8_t bc, uint16_t channel, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
-void sound_4495(uint8_t bc, uint16_t channel, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
-void sound_4521(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_4525(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_4583(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_4594(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_459A(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_46CF(uint16_t bc, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
-void sound_4709(uint16_t channel, uint16_t *p_bc, uint16_t *p_de);
-void sound_4CD3(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_4D1E(uint16_t de, uint16_t channel, uint16_t ix, uint16_t iy);
-uint16_t sound_4D22(uint16_t de, uint16_t channel, uint16_t ix, uint16_t iy);
-uint16_t sound_4D42(uint16_t hl, uint16_t channel, uint16_t iy);
-uint16_t sound_4E6C(uint16_t de, uint16_t channel, uint16_t channel_2, uint16_t iy);
-void sound_4F62(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
-void sound_4F82(uint16_t channel, uint16_t iy, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
-void sound_4F99(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-void sound_4FB3(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
-uint16_t sound_4FCD(uint16_t bc, uint16_t de, uint16_t channel, uint16_t channel_2, uint8_t a);
+
+/* music.c: the FM channels' tracks: their notes, commands, voices, volumes, pitch slides and random modulation */
+uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8_t a);
+void copy_fm_voice_release_rates(uint8_t bc, uint16_t de, uint16_t hl, uint16_t ix);
+void channel_next_note(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
+void sound_channel_note_on(uint16_t bc, uint16_t channel, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
+void scale_signed_difference(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void set_channel_operator_volume(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
+uint16_t load_fm_voice(uint16_t bc, uint16_t de, uint16_t hl, uint16_t channel);
+void advance_channel_pitch(uint16_t channel, uint16_t *p_de, uint16_t *p_hl);
+void random_modulation_step(uint16_t channel, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
+void next_track_delta(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_hl);
+void begin_slow_release(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
+void ramp_channel_value(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
+void set_fx_operator_level(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
+void apply_track_fm_voice(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
+
+/* pcm.c: the K053260's voices: their tracks, samples, and volume, pitch and pan shapes, and the PCM sound */
+uint16_t pcm_voice_update(uint16_t de, uint16_t channel, uint16_t channel_2, uint16_t iy);
+void voice_pitch_end_and_key_on(uint16_t hl, uint16_t ix, uint16_t iy);
+void voice_countdown(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void step_pcm_volume_shape(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void pcm_track_next_note(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void wait_channel_delay(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_hl);
+void advance_channel_step(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_hl);
+void pcm_pitch_shape_fetch(uint8_t bc, uint16_t channel, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
+void fm_track_read_step(uint8_t bc, uint16_t channel, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
+void pcm_voice_key_on(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void channel_delta_scale(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void channel_wait_step(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void pcm_advance_pan_shape(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void track_next_event(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void set_pcm_voice_pan(uint16_t bc, uint8_t a, uint16_t *p_de, uint16_t *p_hl);
+void pcm_load_sample(uint16_t channel, uint16_t *p_bc, uint16_t *p_de);
+void pcm_track_random_pitch_offset(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void pcm_sound_next_channel(uint16_t de, uint16_t channel, uint16_t ix, uint16_t iy);
+uint16_t pcm_sound_key_on(uint16_t de, uint16_t channel, uint16_t ix, uint16_t iy);
+uint16_t start_pcm_sound(uint16_t hl, uint16_t channel, uint16_t iy);
+uint16_t pcm_sound_update(uint16_t de, uint16_t channel, uint16_t channel_2, uint16_t iy);
+void pcm_set_pitch_shape(uint16_t channel, uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
+void pcm_apply_pitch_shape(uint16_t channel, uint16_t iy, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl);
+void set_pcm_volume_shape(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+void pcm_set_pan_shape(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_hl, uint8_t *p_a);
+uint16_t pcm_sample_voice_setup(uint16_t bc, uint16_t de, uint16_t channel, uint16_t channel_2, uint8_t a);
 
 #endif

@@ -19,6 +19,8 @@ comment sound_main Sets the stack, clears the RAM, sets the YM2151's timers up, 
 comment sound_main_loop A pass of the main loop: an NMI armed if a write to FC00 is due, two windows with interrupts on for the 68000's command, waits for the YM2151's timer B and starts it again; the counter at F694 (every 32 or 16 passes F696 and F697 one more, and 045E from 2F on), the tempo divider (F681, which sets F699 on its last pass) and the counter at F68D (up to 3A); runs the 8 YM2151 records (F000, F080 ... F380), the 4 K053260 ones (F400 ... F580) and the PCM sound record at F600; and moves the random bytes' pointer.
 02B5  func  stop_everything
 0B5E  func  sound_command
+comment sound_command Handles a command of the 68000: 0 stops everything (stop_everything); 01-71 start a sound, the music's or an effect's, on the channel its kind names (FM or PCM), unless one of a higher priority is playing there; 72-7F do nothing; FA clears the flag at F68E and FB sets it; FC waits and starts the program again (sound_main); FD and up are handled further on.
+comment stop_everything Stops every sound: keeps the K053260's ongoing loops, clears the channels' records and the music's state, keys every YM2151 channel off and silences its operators.
 
 # ======== the channel records ========
 # 13 records of 80h bytes from F000 (sound_main_loop 0860-0920): F000, F080 ... F380 the YM2151's channels 0-7 (127D),
@@ -173,3 +175,139 @@ B2DD  fill   1                           # after song 0D PCM 1's (B2DC)
 B8D9  fill   1                           # after song 0E PCM 2's (B8D8)
 C5F2  fill   2                           # after song 13 PCM 2's (C5F1)
 CEA5  fill   4                           # after song 15 PCM 1's (CEA4)
+
+# ======== the C's files ========
+# ADDRESS file NAME  # description: the functions from ADDRESS up to the next file line go to src/sound/NAME.c
+0000  file  main           # the program's frame: the reset, the interrupts, sound_main and its main loop, the silence of every channel
+0B5E  file  commands       # the 68000's sound commands: their dispatch and the starts of the music's and the effects' tracks
+113D  file  chips          # the YM2151's register writes, each after the chip's busy flag, and the voices' operators
+127D  file  music          # the FM channels' tracks: their notes, commands, voices, volumes, pitch slides and random modulation
+40BB  file  pcm            # the K053260's voices: their tracks, samples, and volume, pitch and pan shapes, and the PCM sound
+
+# ======== the functions' names and what they do (08-12-2026: drafted by a model from the C, checked against the round's rules) ========
+045E  func  silence_all_channels
+comment silence_all_channels Clears every channel's note and key state, re-sends the YM2151 voice registers and releases the FM voices and the PCM voices, silencing all channels; the main loop runs it every 32 or 16 passes.
+0D36  func  silence_fm_channel
+comment silence_fm_channel Silences an FM channel: sets the four operators' release values and clears the channel record so its track stops playing.
+0DBA  func  start_channel_track
+comment start_channel_track Starts a track on a channel: marks the channel active, stores the track pointer read from the given table entry, clears the channel's registers and the second channel's pan override, and returns the pointer just past the entry it read.
+103E  func  init_channel_record
+comment init_channel_record Initializes a channel record for a new track, clearing its state, setting its track pointer and flags, and issuing the play command when the channel is the first one.
+10CF  func  pcm_note_start
+comment pcm_note_start Starts a note on one of the effects' PCM channels, keeping the note and the sound's data in the channel and leaving it alone when the same note is already playing there.
+113B  func  command_kind_plus_15
+comment command_kind_plus_15 Unused: adds fifteen to the command kind taken from a record's first byte and runs straight into the shared routine that follows, so that routine handles the command under a kind fifteen higher.
+113D  func  write_when_ready
+comment write_when_ready Sends a byte to the sound chip and waits for its busy flag to clear before the next write, handing the call to the alternate handler while the chip is still busy.
+1168  func  short_wait
+comment short_wait Waits a fixed number of cycles and nothing else: a plain delay the sound program's routines call, touching no channel, voice, note, track, command or effect.
+1173  func  write_register_fast_release
+comment write_register_fast_release Steps to the next byte of the voice being loaded, waits for the YM2151 to be free, selects the register it was given, waits again and writes that byte with its release rate at the fastest (its low four bits set).
+1186  func  write_fm_register
+comment write_fm_register Waits for the FM chip's busy flag to clear, sends it a register number, waits again and then sends that register's value, the way the music's channels and effects are programmed.
+1193  func  track_store_pair_after_run
+comment track_store_pair_after_run It walks a track forward past its note and command bytes to the next duration byte, writes a value just before it and a second value on it, and hands back the pointer one byte earlier.
+11A4  func  write_byte_when_ready
+comment write_byte_when_ready Sends a byte to the sound chip only once it signals it is free, then puts the mark back so the next write can be made.
+11B7  func  apply_next_voice_byte
+comment apply_next_voice_byte Steps to the next byte of the FM voice a channel is loading and applies it, so the voice is written into the YM2151 one byte at a time.
+11B8  func  fm_voice_write_register
+comment fm_voice_write_register Writes one register of an FM voice to the YM2151, waiting for the chip to be ready, taking the register number and the voice's next byte, and keeping the register number for the next write.
+11C8  func  advance_fm_voice_byte
+comment advance_fm_voice_byte Unused: steps one byte further into an FM voice's definition, the byte the voice writer reads next while setting that voice up on the FM chip.
+11C9  func  fm_chip_byte_write
+comment fm_chip_byte_write Waits for the FM chip to be ready and then writes a byte to it, the step the FM voice loaders use when they set a music or effect voice's operators up.
+11E7  func  fm_voice_write_byte
+comment fm_voice_write_byte Waits until the FM chip is ready, then hands it one of an FM voice's settings and the next setting to change, stepping through the voice's bytes so an effect or a music channel can be given its voice.
+11F9  func  write_fm_chip_when_ready
+comment write_fm_chip_when_ready Waits for the FM sound chip to signal it is ready, then sends it the value held for it and refreshes the copy the driver keeps of that setting.
+1210  func  fm_write_when_ready
+comment fm_write_when_ready Waits until the FM chip is free, then writes a register number and a value to it, advancing the register number and the value it keeps for the caller.
+1223  func  write_when_chip_ready
+comment write_when_chip_ready Waits for the sound chip's ready flag to clear before each of two writes, sending the value it was given and then the value it had kept from the previous call, so a channel's stored pair of values stays in step with the chip.
+1231  func  wait_ready_and_write_value
+comment wait_ready_and_write_value Waits for the sound chip to signal it is ready, sends it the value held by the caller, then computes the next value from the track's data byte plus a fixed offset, caps it at 127 and stores it back to the polled location.
+124B  func  fm_operator_level_step
+comment fm_operator_level_step Adds the given step to an FM operator's stored level, clamped at its maximum, only when the mask says that operator takes it, writes the result to the chip and back to the copy, and advances the mask one operator per call.
+126A  func  fm_write_register_and_clear
+comment fm_write_register_and_clear Writes a YM2151 register and, when the caller's bitmask bit is set, clears the channel's pending flag.
+127D  func  run_fm_channel
+comment run_fm_channel Runs one pass of an FM channel: reads the next byte of the channel's track, playing it as a note (keying the voice and setting its pitch and volume) or carrying out the track's command (volume, pan, key on/off, or the track's end, which releases the voice).
+144B  func  copy_fm_voice_release_rates
+comment copy_fm_voice_release_rates Unused: copies an FM voice's four operator release rates into the sound channel's release-rate fields, exactly as the track command that carries them does.
+1521  func  channel_next_note
+comment channel_next_note Walks a channel's track to its next note, skipping rests, applying the length, loop and rewind bytes, and turning the note into the channel's pitch step.
+15BC  func  sound_channel_note_on
+comment sound_channel_note_on Marks the channel as playing and then starts its note, passing the note's arguments on to the routine that keys the voice.
+15C0  func  scale_signed_difference
+comment scale_signed_difference Computes the signed step a channel takes toward its target by multiplying the distance between its current and target values by a fraction, forcing a nonzero step and gating it on the channel's active flag.
+1AD6  func  set_channel_operator_volume
+comment set_channel_operator_volume Writes the channel's volume to the YM2151 operators the voice's algorithm's carrier mask selects, taking the value from the track's three bytes and the channel's state.
+1B67  func  load_fm_voice
+comment load_fm_voice Reads the voice number that follows the track's command byte and writes that FM voice's operator settings (connection, detune/multiple, attack, decay, release and total levels) into the record of the YM2151 channel the track plays on, so its notes sound with that voice.
+1E7F  func  advance_channel_pitch
+comment advance_channel_pitch Slides a channel's pitch by a fixed step every time the channel's interval expires, reloading that interval, which is how a track bends or wavers a note at its own rate.
+1E9F  func  random_modulation_step
+comment random_modulation_step Counts a channel's tick down and, when it runs out, sets the ticks from the given value and writes two random bytes, chosen by the channel's mask, into the channel's parameter, so the parameter drifts randomly.
+1EC5  func  next_track_delta
+comment next_track_delta Reads the next delta from a channel's track, skipping loop and repeat markers and stepping back on the end marker, then returns it with the delta multiplied by the channel's repeat count.
+1F58  func  begin_slow_release
+comment begin_slow_release Sets a channel's release attenuation step to its gentlest value and hands the effect command's arguments on to the release handler, so the voice fades out slowly.
+1F5C  func  ramp_channel_value
+comment ramp_channel_value Moves a channel's stored value one step toward a target value with a signed shift-and-add, clearing the channel's busy flag once it arrives.
+2477  func  set_fx_operator_level
+comment set_fx_operator_level It sets an effect's voice volume by writing the level to the FM operators the voice's algorithm routes to the output, taking the algorithm from the voice's data and the operators from the effect's carrier mask.
+2523  func  apply_track_fm_voice
+comment apply_track_fm_voice Reads the voice number a track's pointer names, looks it up in the effects' FM voice table and applies it to the effect's FM channel, writing the operators' settings to the chip and to the channel's record.
+40BB  func  pcm_voice_update
+comment pcm_voice_update Plays a K053260 voice's PCM track for one pass: it reads the track's next note or command (pitch, volume, pan, hold, release and the shapes they pick), keys the voice and writes its registers, and sends a voice in its effect mode to the PCM sound player.
+43C2  func  voice_pitch_end_and_key_on
+comment voice_pitch_end_and_key_on Unused: sets a K053260 voice's pitch and end from the two words after the pointer and keys that voice on the chip.
+43F8  func  voice_countdown
+comment voice_countdown Counts a voice's ticks down and, when they run out, reloads the count from the voice's step interval and moves the voice on to its next step.
+4409  func  step_pcm_volume_shape
+comment step_pcm_volume_shape Advances the volume shape of a PCM channel: it reads the shape byte the channel's volume pointer names and lets the shared shape reader turn it into the channel's volume.
+440F  func  pcm_track_next_note
+comment pcm_track_next_note Fetches the next event of a PCM channel's track, returning a note byte with its key-on bit set when the track gives a note, handling the track's loop markers and step-back byte otherwise, and handing the loop's state to the track command handler when the loop's count is reached.
+4475  func  wait_channel_delay
+comment wait_channel_delay Waits out a channel's delay, then continues processing that channel's track.
+4480  func  advance_channel_step
+comment advance_channel_step Counts down one channel's tick delay and, when it runs out, reloads the delay from the channel's own period and moves the channel on to the next step of its sequence.
+448F  func  pcm_pitch_shape_fetch
+comment pcm_pitch_shape_fetch Fetches the pitch shape a PCM voice is following and hands it to the routine that applies that shape to the voice's pitch.
+4495  func  fm_track_read_step
+comment fm_track_read_step Reads one step of an FM channel's track: a note (whose length the channel's tempo setting scales into the tick the note ends at) or a repeat command that keeps the channel counting its own loop, and moves the track position and counters along, releasing the note when the loop ends.
+4521  func  pcm_voice_key_on
+comment pcm_voice_key_on Marks a PCM channel as keyed on and starts its voice.
+4525  func  channel_delta_scale
+comment channel_delta_scale Scales the difference between a channel's two values by an 8-bit factor into a signed step, and clears the channel's flag when the two values match.
+4583  func  channel_wait_step
+comment channel_wait_step Counts down the wait a channel is serving and, when it runs out, reloads that wait from the channel's stored value and moves the channel on to its next step.
+4594  func  pcm_advance_pan_shape
+comment pcm_advance_pan_shape Takes the next step of a PCM channel's pan shape, so the sound's pan moves the way its track's shape says.
+459A  func  track_next_event
+comment track_next_event Reads the next event of a channel's track, handling a note (whose high nibble gives the volume step count and low nibble the pan), the volume-setting bytes, the repeat marker and the end mark, and returns the event's duration, volume step and pan along with the updated track pointer.
+46CF  func  set_pcm_voice_pan
+comment set_pcm_voice_pan Writes one PCM voice's pan into the K053260, updating only the left or right half of the pair (chosen by the sound program's flag) and keeping the program's own copy of the pan value.
+4709  func  pcm_load_sample
+comment pcm_load_sample Loads the PCM sample the argument picks from the sample table into a K053260 voice's record: its flags, length, start, bank, volume, hold, release and pan, plus the volume and pan shapes the sample points at, and sets the voices' keys from its reverse and KADPCM bits.
+4CD3  func  pcm_track_random_pitch_offset
+comment pcm_track_random_pitch_offset Computes a random modulation offset for a PCM channel by summing its stored values and the random bytes, clamping the sum and subtracting it from the base value.
+4D1E  func  pcm_sound_next_channel
+comment pcm_sound_next_channel Moves the PCM sound record's sound on to the next channel when the channel it was given is in use, and does nothing when that channel is free.
+4D22  func  pcm_sound_key_on
+comment pcm_sound_key_on Clears the PCM sound voice's key flag in the K053260, marks the record as playing and hands the sound's pitch to the routine that loads the voice's registers, so the record the PCM sound channel holds starts; a record whose voice is already playing goes to its release instead.
+4D42  func  start_pcm_sound
+comment start_pcm_sound Starts the PCM sound a fourteen-byte record describes on one of the K053260's four voices, taking its pitch and pitch shape, sample flags, length, start and bank, volume and volume shape, hold, release and pan, keying the voice on and clearing its release step counter.
+4E6C  func  pcm_sound_update
+comment pcm_sound_update Runs one tick of a PCM sound on its K053260 voice: counts the hold down, steps the release's attenuation and the volume, pitch and pan shapes, and writes the sound's pitch, length, start and volume to the voice, silencing it once its volume has run out.
+4F62  func  pcm_set_pitch_shape
+comment pcm_set_pitch_shape Sets a PCM channel's pitch shape from the shape table picked by the argument's low seven bits and applies the shape's first step to that voice's pitch.
+4F82  func  pcm_apply_pitch_shape
+comment pcm_apply_pitch_shape Steps a PCM sound's pitch shape and writes the voice's pitch as the record's base pitch plus the shape's offset.
+4F99  func  set_pcm_volume_shape
+comment set_pcm_volume_shape Picks a PCM channel's volume shape from the shape table by the low bits of its volume byte, keeps it in the channel and runs it one step, which sets the voice's volume from the shape.
+4FB3  func  pcm_set_pan_shape
+comment pcm_set_pan_shape Picks the pan shape a PCM voice's pan byte names, keeps its pointer in that voice's channel record and reads the shape's first value, so the voice's pan follows the shape.
+4FCD  func  pcm_sample_voice_setup
+comment pcm_sample_voice_setup Sets up a K053260 voice from a PCM sample's fields and writes that sample's pan for it.

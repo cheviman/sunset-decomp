@@ -90,6 +90,24 @@ if(SSRIDERS_DECOMPILED AND TARGET ssriders_sound)
 
 	add_executable(ssriders_game_headless ports/headless/main.c)
 	target_link_libraries(ssriders_game_headless PRIVATE ssriders_game ssriders_rom_set)
+
+	# The game in a window (ports/sdl): SDL 3 from the system, or on Windows the development package unpacked in
+	# build/downloads/sdl3, its library beside the executable. It opens no ROM set
+	set(SSRIDERS_SDL3_UNPACKED "")
+	if(WIN32)
+		file(GLOB SSRIDERS_SDL3_UNPACKED ${CMAKE_SOURCE_DIR}/build/downloads/sdl3/SDL3-*/cmake)
+	endif()
+	find_package(SDL3 CONFIG QUIET HINTS ${SSRIDERS_SDL3_UNPACKED})
+	if(SDL3_FOUND)
+		add_executable(ssriders WIN32 ports/sdl/main.c)
+		target_link_libraries(ssriders PRIVATE ssriders_game SDL3::SDL3)
+		if(WIN32)
+			add_custom_command(TARGET ssriders POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:ssriders>)
+		endif()
+	else()
+		message(STATUS "No SDL 3: the window port (ssriders) is not built")
+	endif()
 endif()
 
 find_package(Python3 COMPONENTS Interpreter)

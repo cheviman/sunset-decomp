@@ -1,7 +1,7 @@
 # KIND COUNT: tools/noise_report.py --save writes it
 goto 0
 control_variables 11
-sub_functions 59
+sub_functions 0
 unk_names 4706
 rom_names 72
 unk_fields 1125
@@ -20,13 +20,13 @@ copy_backs 228
 invalid_jump 3
 unknown_code 0
 raw_rom_addresses 169
-uncommented 65
+uncommented 0
 rom_reads 136
 rom_table_reads 0
-board_replaced 1
+board_replaced 2
 address_names 4886
 functions 4102
-lines 124829
+lines 125180
 casts 9373
 partial_writes 2234
 mixed_partial_writes 508
