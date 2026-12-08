@@ -3,7 +3,7 @@
  *    Description: the code the board runs by address (the vectors' handlers), the reset entry, and the tables the game loads by name
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -19,32 +19,32 @@ uint32_t memory_sp = 0x104E00u, r47 = 0u, r49 = 0u, r50 = 0u, r51 = 0u, r52 = 0u
 uint32_t *const game_context[] = { &memory_sp, &r47, &r49, &r50, &r51, &r52, &r64, &r65, &r66, &r67, &r69, &r70, &r72, &r73, &r74, &r75, &r76, &r78, &r79, &r80, &r82, &r83, &r84 };
 const size_t game_context_count = 23;
 
-/* How call_code() runs func_001EA4 from a slot that holds its address: with 0 for what it takes, and
-   what it hands back dropped. */
+/* How call_code() runs reset_and_setup_display_a from a slot that holds its address: with 0 for what it
+   takes, and what it hands back dropped. */
 static void call_001EA4(void)
 {
-	uint32_t d0 = 0, a5 = 0;
-	func_001EA4(&d0, &a5);
+	uint32_t out_d0 = 0, buffer = 0;
+	reset_and_setup_display_a(&out_d0, &buffer);
 }
 
-/* How call_code() runs func_001EBC from a slot that holds its address: with 0 for what it takes, and
-   what it hands back dropped. */
+/* How call_code() runs reset_and_setup_display_b from a slot that holds its address: with 0 for what it
+   takes, and what it hands back dropped. */
 static void call_001EBC(void)
 {
-	uint32_t d0 = 0, a5 = 0;
-	func_001EBC(&d0, &a5);
+	uint32_t out_d0 = 0, buffer = 0;
+	reset_and_setup_display_b(&out_d0, &buffer);
 }
 
 /* the handlers of the vectors (the reset, the exceptions, the interrupts), by address */
 const game_code_entry game_code[] =
 {
-	{ 0x001000u, func_001000 },
-	{ 0x001E90u, func_001E90 },
-	{ 0x001E9Au, func_001E9A },
+	{ 0x001000u, init_video_and_palette },
+	{ 0x001E90u, set_interrupt_mask_six },
+	{ 0x001E9Au, set_interrupt_mask_zero },
 	{ 0x001EA4u, call_001EA4 },
 	{ 0x001EBCu, call_001EBC },
-	{ 0x001ED4u, func_001ED4 },
-	{ 0x001EF2u, func_001EF2 },
+	{ 0x001ED4u, halt_forever },
+	{ 0x001EF2u, run_main_frame_loop },
 };
 
 const size_t game_code_count = 7;
@@ -52,7 +52,7 @@ const size_t game_code_count = 7;
 /* the code at the reset vector */
 void game_entry(void)
 {
-	func_001000();
+	init_video_and_palette();
 }
 
 const void *code_table_00158e_data;

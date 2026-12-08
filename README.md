@@ -150,16 +150,21 @@ As of 30-11-2026:
       calls (019A2C, 019A50) have no target: `invalid_jump()` (`UNKNOWN_JUMPS_STOP`). The handlers of TRAP #2 and #3,
       which start the game again at 001150, hand back A5, which nothing carries: `src/table.c` runs them with 0 for
       each register (`HANDLER_WRAPPERS`). The C is written (34 files and `table.c`, no goto) and builds with MSVC
-      without errors. The noise (`tools/noise_baseline.txt`, the sound program's C with it): 184 of 4,102 functions
-      clean (4.5 %), 20,579 names taken from a register, 7,032 uses of the carried registers' globals still named after
-      the register (8,027 with a global for each register), 2,234 partial writes of a variable (3,184), 4,706 `unk_` variables, 1,699 locals that hold a flag. The
+      without errors. The noise (`tools/noise_baseline.txt`, the sound program's C with it): 1,494 of 4,102 functions
+      clean (36.4 %; 184 before the names), 2,314 faithful (56.4 %), 2,847 names taken from a register (20,579 before
+      the names), 59 functions named after their address and 65 without a comment, 7,032 uses of the carried
+      registers' globals still named after the register (8,027 with a global for each register), 2,234 partial writes
+      of a variable (3,184), 4,706 `unk_` variables, 1,697 locals that hold a flag. The
       functions' names are symbols.txt's last section: a name for each of the 3,883 the C named after its address,
       the 14,068 parameters and results it named after a register (`param` lines) and a sentence on what each of the
       4,029 functions does (`comment` lines), drafted from the C by a local model a wave at a time from the functions
       that call nothing up (so each caller's draft had its callees' names), every answer checked against the round's
       rules (no register, address or `unk_` in them, a name of its own, `Unused:` for what nothing calls) and the
-      clashes drafted again. They read the C with its memory still named `unk_` and its objects untyped: the comments'
-      round has to check them. A `ref` of the assets to a function symbols.txt names keeps its address at the end of
+      clashes drafted again. They read the C with its memory still named `unk_` and its objects untyped: a review of
+      40 functions picked at random, by a model of another family, found 6 of them with a wrong name or comment (about
+      one in seven), drafted again from its findings (00BC6C, 018304 and 054A28 renamed, three comments), so the
+      comments' round has to check the rest. With them the 22 scenarios are the same as the reference in every frame;
+      5 more results written back before an early return, the C of update_boss_state written in another order. A `ref` of the assets to a function symbols.txt names keeps its address at the end of
       the name (`tools/data_assets.py` 0.5.1), as `runtime/src/assets.c` finds it. The runtime around it, TMNT's the model (`runtime/src/game_program.c`, in the
       `ssriders_game` library): the frames where the main loop waits (00157E) and the boot's wait for the test
       switch to be let go (00170E: `OTHER_FRAME_WAITS`, `ssriders/frame.h`), IRQ4 with the mask, RTE and the VBLANK

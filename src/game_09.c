@@ -3,7 +3,7 @@
  *    Description: the game's functions, part 09 (in the order of their 68000 addresses)
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -11,266 +11,287 @@
  */
 #include "game.h"
 
-void func_01DE72(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Handles the rider's platform landing state, clearing the landing flag and resetting velocity when the
+   platform is reached or the landing times out. */
+void rider_handle_platform_landing(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint8_t d7 = 0;
-	uint16_t d1 = 0;
-	uint32_t a4 = 0;
+	uint16_t y_position = 0;
+	uint32_t object = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
-	if (io_read8(a0 + 0x74u) == 0u)
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
+	if (io_read8(rider + 0x74u) == 0u)
 	{
-		if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+		if ((io_read8(rider + 0x16u) & 4u) == 0u)
 		{
 			return;
 		}
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-		*p_d4 &= ~0xFFu;
-		*p_d5 = (*p_d5 & ~0xFFFFu) | 0x640u;
-		r79 = *p_d5;
-		io_write16(a0 + 0x7Au, 0u);
-		io_write16(a0 + 0x7Eu, 0xFFC0u);
-		a4 = a0;
-		*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+		io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+		io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+		io_write8(rider + 0x96u, io_read8(rider + 0x96u) & ~4u);
+		*p_collision_tile &= ~0xFFu;
+		*p_y_distance = (*p_y_distance & ~0xFFFFu) | 0x640u;
+		r79 = *p_y_distance;
+		io_write16(rider + 0x7Au, 0u);
+		io_write16(rider + 0x7Eu, 0xFFC0u);
+		object = rider;
+		*p_x_position_result = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, object);
 		return;
 	}
-	if ((uint8_t)(io_read16(a0 + 0x50u) >> 4) != io_read8(a0 + 0x74u))
+	if ((uint8_t)(io_read16(rider + 0x50u) >> 4) != io_read8(rider + 0x74u))
 	{
 		return;
 	}
-	io_write8(a0 + 0x74u, 0u);
+	io_write8(rider + 0x74u, 0u);
 	d7 = 1u;
-	if (io_read16(a0 + 0x50u) < 0x100u)
+	if (io_read16(rider + 0x50u) < 0x100u)
 		d7 = 0u;
-	io_write8(a0 + 0x2Bu, d7);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	io_write8(rider + 0x2Bu, d7);
+	io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+	io_write8(rider + 0x96u, io_read8(rider + 0x96u) & ~4u);
+	if ((io_read8(rider + 0x16u) & 4u) == 0u)
 	{
 		return;
 	}
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	*p_d4 &= ~0xFFu;
-	*p_d5 = (*p_d5 & ~0xFFFFu) | 0x640u;
-	r79 = *p_d5;
-	io_write16(a0 + 0x7Au, 0u);
-	io_write16(a0 + 0x7Eu, 0xFFC0u);
-	a4 = a0;
-	*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+	io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+	io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+	io_write8(rider + 0x96u, io_read8(rider + 0x96u) & ~4u);
+	*p_collision_tile &= ~0xFFu;
+	*p_y_distance = (*p_y_distance & ~0xFFFFu) | 0x640u;
+	r79 = *p_y_distance;
+	io_write16(rider + 0x7Au, 0u);
+	io_write16(rider + 0x7Eu, 0xFFC0u);
+	object = rider;
+	*p_x_position_result = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, object);
 }
 
-void func_01DECC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks vertical proximity with a timer, then checks for a platform fall collision for the rider. */
+void rider_check_platform_fall_timed(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t extend = 0;
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t d6 = 0, ignored = 0;
 
-	func_01E780(a0, &ignored, &extend);
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_01DED6(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	check_vertical_proximity_with_timer(rider, &ignored, &extend);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	rider_check_platform_fall(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DED2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks vertical proximity for entry, then checks for a platform fall collision for the rider. */
+void rider_check_platform_fall_entry(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t extend = 0;
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t d6 = 0, ignored = 0;
 
-	func_01E7AC(a0, &ignored, &extend);
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_01DED6(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	check_vertical_proximity_entry(rider, &ignored, &extend);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	rider_check_platform_fall(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DED6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Clamps the rider's vertical position and checks for a sprite collision when falling, adjusting the
+   position and clearing velocities on a hit. */
+void rider_check_platform_fall(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t d6 = 0, y_position_2 = 0;
 
-	func_01CAE4(a0);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
-	if ((int8_t)io_read8(a0 + 0x7Cu) < 0)
+	clamp_object_y_position(rider);
+	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	if ((int8_t)io_read8(rider + 0x7Cu) < 0)
 	{
-		d6 = (uint16_t)d0;
+		d6 = (uint16_t)x_position;
 		r82 = d6;
-		d7 = d1;
-		func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		y_position_2 = y_position;
+		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &d6, &y_position_2, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry && (uint8_t)r76 != 5u)
 		{
-			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-			func_01CCD6(a0);
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write8(a0 + 6u, 8u);
-			io_write8(a0 + 0x86u, 8u);
-			io_write8(a0 + 0x106u, 8u);
+			io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+			clear_object_velocities(rider);
+			io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+			io_write8(rider + 6u, 8u);
+			io_write8(rider + 0x86u, 8u);
+			io_write8(rider + 0x106u, 8u);
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DF1A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a state twenty transition, and otherwise updates the rider's map direction and handles
+   platform landing or collision based on the jump counter. */
+void rider_update_state_transitions(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint32_t d6 = *p_d6;
-	uint16_t d1 = 0;
+	uint32_t x_position_result = *p_x_position_result;
+	uint16_t height = 0, y_position = 0;
 	uint32_t ignored = 0, ignored_2 = 0, left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller == 0u)
 	{
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-		switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 		{
 		case 0:
-			d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-			d1 = (uint16_t)(r67 & 0xFFFFu);
-			func_01DF42(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
+			x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+			height = (uint16_t)(r67 & 0xFFFFu);
+			check_platform_landing_type18(x_position, height, tile_number, rider, p_collision_tile, p_y_distance, &x_position_result, p_target_slot);
 			break;
 		case 1:
-			func_01DF7C(d0, d3, a0, p_d4, p_d5, &d6, p_a5);
+			check_collision_and_clear_state(x_position, tile_number, rider, p_collision_tile, p_y_distance, &x_position_result, p_target_slot);
 			break;
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-void func_01DF42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a platform under the object, applying a position offset and playing a sound on a hit, or
+   resetting the object to state seven on a miss. */
+void check_platform_landing_type18(uint16_t y_position, uint16_t height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
+	uint32_t tile_result = *p_tile_result;
 	uint32_t carry = 0, extend = 0;
-	uint8_t d7_2 = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint8_t sound_byte = 0;
+	uint32_t x_position = 0, y_position_2 = 0;
 
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = d4;
+	x_position = (uint16_t)y_position;
+	r82 = x_position;
+	y_position_2 = height;
+	check_sprite_collision(tile_number, object, 0u, &tile_result, p_y_distance, &x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = tile_result;
 	if (carry == 0u || (uint8_t)r76 == 5u)
 	{
-		io_write8(a0 + 0x2Au, 7u);
-		io_write8(a0 + 0x73u, 0u);
+		io_write8(object + 0x2Au, 7u);
+		io_write8(object + 0x73u, 0u);
 	}
 	else
 	{
-		d4 = (d4 & ~0xFFu) | (r76 & 0xFFu);
-		func_047070((uint8_t)d4, a0, *p_a5);
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(a0 + 0x13u, 0x12u);
-		io_write8(a0 + 0x16u, 0u);
-		d7_2 = 0x40u;
-		func_00B18C(d7_2, 0u);
+		tile_result = (tile_result & ~0xFFu) | (r76 & 0xFFu);
+		apply_offset_to_position((uint8_t)tile_result, object, *p_target_slot);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		io_write8(object + 0x13u, 0x12u);
+		io_write8(object + 0x16u, 0u);
+		sound_byte = 0x40u;
+		queue_or_play_sound(sound_byte, 0u);
 	}
-	*p_d4 = d4;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_tile_result = tile_result;
+	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-void func_01DF7C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a sprite collision with an offset, and if the object has a flag at offset 0x16, clears its
+   state and velocities. */
+void check_collision_and_clear_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t d6 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047064(d0, d1, d3, a0, 0u, p_d4, p_d5, &d6, p_a5);
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
 	{
-		io_write8(a0 + 0x2Au, 0u);
-		func_01CCD2(a0);
+		io_write8(object + 0x2Au, 0u);
+		clear_player_state_and_velocities(object);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01DF92(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks vertical proximity, updates map animations, then dispatches the rider's state transition or
+   behaviour. */
+void rider_dispatch_state_with_animations(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d3 = *p_d3;
-	uint16_t d1 = 0;
+	uint32_t x_position = *p_x_position;
+	uint32_t tile_number = *p_tile_number;
+	uint16_t y_position = 0;
 	uint32_t ignored = 0, left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller == 0u)
 	{
-		d0 = (d0 & ~0xFF00u) | (r65 & 0xFF00u);
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_0470E4((uint16_t)d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored, p_a5);
-		switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+		x_position = (x_position & ~0xFF00u) | (r65 & 0xFF00u);
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_map_animations((uint16_t)x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_result, &ignored, p_target_slot);
+		switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 		{
 		case 0:
-			func_01DFBA(a0);
+			start_object_state_transition(rider);
 			break;
 		case 1:
-			func_01DFCE(a0, &d0, &d3, p_d4, p_d5, p_d6, p_a5);
+			rider_dispatch_state(rider, &x_position, &tile_number, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
 			break;
 		}
 	}
-	*p_d0 = d0;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_x_position = x_position;
+	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-void func_01DFBA(uint32_t a0)
+/* Increments the object's state counter at offset 0x73, clears the sub-state at offset 0x75, and sets
+   the action flags at offsets 0x13 and 0x16. */
+void start_object_state_transition(uint32_t object)
 {
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 0x75u, 0u);
-	io_write8(a0 + 0x13u, 1u);
-	io_write8(a0 + 0x16u, 0u);
+	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	io_write8(object + 0x75u, 0u);
+	io_write8(object + 0x13u, 1u);
+	io_write8(object + 0x16u, 0u);
 }
 
-void func_01DFCE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the rider's behaviour based on its state byte, checking for collisions, resetting if
+   offscreen, or starting a wave batch. */
+void rider_dispatch_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t tile_number = *p_tile_number;
 
-	switch ((uint32_t)(int8_t)io_read8(a0 + 0x75u))
+	switch ((uint32_t)(int8_t)io_read8(rider + 0x75u))
 	{
 	case 2:
-		func_01DF7C((uint16_t)*p_d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		check_collision_and_clear_state((uint16_t)*p_x_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
 		break;
 	case 0:
-		func_01DFEE(a0);
+		reset_object_if_offscreen(rider);
 		break;
 	case 1:
-		func_01E026(a0, p_d0, &d3, p_d4, p_d5, p_d6, p_a5);
+		start_wave_batch(rider, p_x_position, &tile_number, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
 		break;
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-void func_01DFEE(uint32_t a0)
+/* Checks whether the object is within the visible screen area and resets its state and clears a movement
+   flag if it is offscreen. */
+void reset_object_if_offscreen(uint32_t object)
 {
 	uint32_t carry = 0;
 
-	carry = func_01E002(a0);
+	carry = check_object_screen_position(object);
 	if (carry == 0u)
 		return;
-	io_write8(a0 + 0x13u, 0x1Au);
-	io_write8(a0 + 0x16u, 0u);
-	io_write8(a0 + 0x75u, io_read8(a0 + 0x75u) + 1u);
+	io_write8(object + 0x13u, 0x1Au);
+	io_write8(object + 0x16u, 0u);
+	io_write8(object + 0x75u, io_read8(object + 0x75u) + 1u);
 }
 
-uint32_t func_01E002(uint32_t a0)
+/* Checks whether the object's screen position falls within the visible range and sets a status flag. */
+uint32_t check_object_screen_position(uint32_t object)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
 	uint16_t d0 = 0;
 	uint16_t t1 = 0;
 
-	d0 = (uint16_t)(io_read16(a0 + 0x54u) - 0x10u);
+	d0 = (uint16_t)(io_read16(object + 0x54u) - 0x10u);
 	if (d0 < 0xD0u)
 	{
-		t1 = io_read16(a0 + 0x50u);
+		t1 = io_read16(object + 0x50u);
 		d0 = (uint16_t)(t1 - 0x60u);
 		if (t1 >= 0x60u)
 		{
@@ -284,205 +305,215 @@ uint32_t func_01E002(uint32_t a0)
 	return carry;
 }
 
-void func_01E026(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* If the player's wave-pending flag is set, initialises the next wave batch of enemies with their speeds
+   and wave data, then clears the flag and increments the wave counter. */
+void start_wave_batch(uint32_t player, uint32_t *p_entity_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t y_position = *p_y_position;
 
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	if ((io_read8(player + 0x16u) & 4u) == 0u)
 		return;
-	func_01E956(a0, p_d0, &d3, p_d4, p_d5, p_d6, p_a5);
-	io_write8(a0 + 0x42u, 0u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	io_write8(a0 + 0x116u, io_read8(a0 + 0x116u) & ~4u);
-	io_write8(a0 + 0x75u, io_read8(a0 + 0x75u) + 1u);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	initialise_wave_batch_for_player(player, p_entity_result, &y_position, p_speed_x, p_speed_y, p_speed_z, p_extend);
+	io_write8(player + 0x42u, 0u);
+	io_write8(player + 0x16u, io_read8(player + 0x16u) & ~4u);
+	io_write8(player + 0x96u, io_read8(player + 0x96u) & ~4u);
+	io_write8(player + 0x116u, io_read8(player + 0x116u) & ~4u);
+	io_write8(player + 0x75u, io_read8(player + 0x75u) + 1u);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-void func_01E04E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks state twenty on the rider, then updates map direction and dispatches a platform or ground
+   landing check by the rider's sub-state. */
+void dispatch_rider_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d6 = *p_d6;
-	uint16_t d1 = 0;
+	uint32_t updated_x_position = *p_updated_x_position;
+	uint16_t height = 0, y_position = 0;
 	uint32_t ignored = 0, ignored_2 = 0, left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller == 0u)
 	{
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-		switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 		{
 		case 0:
-			d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-			d1 = (uint16_t)(r67 & 0xFFFFu);
-			func_01E076(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
+			x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+			height = (uint16_t)(r67 & 0xFFFFu);
+			check_platform_landing_type17(x_position, height, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 			break;
 		case 1:
-			func_01E0AC(d0, d3, a0, p_d4, p_d5, &d6, p_a5);
+			check_rider_landing_from_dispatch(x_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 			break;
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-void func_01E076(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a platform under the object, applying a position offset and playing a sound on a hit, or
+   resetting the object to state seven on a miss. */
+void check_platform_landing_type17(uint16_t y_position, uint16_t height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
+	uint32_t tile_result = *p_tile_result;
 	uint32_t carry = 0, extend = 0;
-	uint8_t d7_2 = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint8_t sound_byte = 0;
+	uint32_t x_position = 0, y_position_2 = 0;
 
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = d4;
+	x_position = (uint16_t)y_position;
+	r82 = x_position;
+	y_position_2 = height;
+	check_sprite_collision(tile_number, object, 0u, &tile_result, p_y_distance, &x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = tile_result;
 	if (carry == 0u || (uint8_t)r76 == 5u)
 	{
-		io_write8(a0 + 0x2Au, 7u);
-		io_write8(a0 + 0x73u, 0u);
+		io_write8(object + 0x2Au, 7u);
+		io_write8(object + 0x73u, 0u);
 	}
 	else
 	{
-		d4 = (d4 & ~0xFFu) | (r76 & 0xFFu);
-		func_047070((uint8_t)d4, a0, *p_a5);
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(a0 + 0x13u, 0x11u);
-		io_write8(a0 + 0x16u, 0u);
-		d7_2 = 0x40u;
-		func_00B18C(d7_2, 0u);
+		tile_result = (tile_result & ~0xFFu) | (r76 & 0xFFu);
+		apply_offset_to_position((uint8_t)tile_result, object, *p_target_slot);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		io_write8(object + 0x13u, 0x11u);
+		io_write8(object + 0x16u, 0u);
+		sound_byte = 0x40u;
+		queue_or_play_sound(sound_byte, 0u);
 	}
-	*p_d4 = d4;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_tile_result = tile_result;
+	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-void func_01E0AC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a ground collision under the rider and sets state seven when no solid ground is found,
+   otherwise applies the vertical offset. */
+void check_rider_landing_from_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint16_t y_position = 0;
+	uint32_t d6 = 0, ignored = 0, ignored_2 = 0, y_position_2 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047064(d0, d1, d3, a0, 0u, p_d4, p_d5, &ignored, &ignored_2);
-	d6 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	d6 = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
 	r82 = d6;
-	d7 = (uint16_t)r67;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	y_position_2 = (uint16_t)r67;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &d6, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
 	{
-		io_write8(a0 + 0x2Au, 7u);
-		io_write8(a0 + 0x73u, 0u);
+		io_write8(object + 0x2Au, 7u);
+		io_write8(object + 0x73u, 0u);
 	}
 	else
 	{
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		func_01DF7C(d0, d3, a0, p_d4, p_d5, &d6, p_a5);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		check_collision_and_clear_state(x_position, tile_number, object, p_collision_tile, p_y_distance, &d6, p_target_slot);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E0D8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Handles the rider's mounted physics by checking map and sprite collisions, applying vertical offsets,
+   and transitioning between ground and dismounted states based on the tile hit. */
+void handle_rider_mounted_physics(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d2 = 0;
-	uint32_t a4 = 0, d7 = 0, ignored = 0, left_caller = 0;
+	uint16_t first_y = 0, second_x = 0, y_position = 0;
+	uint32_t ignored = 0, left_caller = 0, object_2 = 0, y_position_2 = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(object, left_caller);
 	if (left_caller != 0u)
 		return;
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored);
-	if (io_read8(a0 + 0x73u) == 0u)
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	if (io_read8(object + 0x73u) == 0u)
 	{
-		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		r82 = *p_d6;
-		d7 = (uint16_t)r67;
-		func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		r82 = *p_updated_x_position;
+		y_position_2 = (uint16_t)r67;
+		check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry == 0u || (uint8_t)r76 == 5u)
 		{
-			func_01CCC4(a0);
+			reset_rider_state_to_seven(object);
 			return;
 		}
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(a0 + 0x13u, 3u);
-		io_write8(a0 + 0x16u, 0u);
-		io_write8(a0 + 6u, 0x20u);
-		io_write8(a0 + 0x86u, 0x20u);
-		io_write8(a0 + 0x106u, 0x20u);
-		io_write8(a0 + 3u, io_read8(a0 + 3u) | 0x30u);
-		*p_d4 = (*p_d4 & ~0xFFu) | 0x40u;
-		io_write8(a0 + 0x26u, *p_d4);
-		io_write8(a0 + 0xA6u, *p_d4);
-		io_write8(a0 + 0x126u, *p_d4);
-		*p_d4 = (*p_d4 & ~0xFFu) | (uint8_t)(0u - *p_d4);
-		*p_d5 = (*p_d5 & ~0xFFFFu) | io_read16(*p_a5 + 0x76u);
-		*p_d5 = (*p_d5 & ~0xFFFFu) | (uint16_t)(*p_d5 - io_read16(a0 + 0x76u));
-		r79 = *p_d5;
-		a4 = a0;
-		*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		io_write8(object + 0x13u, 3u);
+		io_write8(object + 0x16u, 0u);
+		io_write8(object + 6u, 0x20u);
+		io_write8(object + 0x86u, 0x20u);
+		io_write8(object + 0x106u, 0x20u);
+		io_write8(object + 3u, io_read8(object + 3u) | 0x30u);
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | 0x40u;
+		io_write8(object + 0x26u, *p_collision_tile);
+		io_write8(object + 0xA6u, *p_collision_tile);
+		io_write8(object + 0x126u, *p_collision_tile);
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | (uint8_t)(0u - *p_collision_tile);
+		*p_y_distance = (*p_y_distance & ~0xFFFFu) | io_read16(*p_target_slot + 0x76u);
+		*p_y_distance = (*p_y_distance & ~0xFFFFu) | (uint16_t)(*p_y_distance - io_read16(object + 0x76u));
+		r79 = *p_y_distance;
+		object_2 = object;
+		*p_updated_x_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, object_2);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)r70;
-	r82 = *p_d6;
-	d7 = (uint16_t)((d3 & ~0xFF00u) | (r74 & 0xFF00u));
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)r70;
+	r82 = *p_updated_x_position;
+	y_position_2 = (uint16_t)((tile_number & ~0xFF00u) | (r74 & 0xFF00u));
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
 	{
-		io_write8(a0 + 0x2Au, 6u);
-		func_01CCD2(a0);
+		io_write8(object + 0x2Au, 6u);
+		clear_player_state_and_velocities(object);
 		return;
 	}
 	if ((uint8_t)r76 == 3u)
 	{
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-		func_01CCE0(d0, d1, d2, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		first_y = (uint16_t)(r67 & 0xFFFFu);
+		second_x = (uint16_t)(r70 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		check_player_double_jump_collision(x_position, first_y, second_x, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	r82 = *p_d6;
-	d7 = (uint16_t)r67;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	r82 = *p_updated_x_position;
+	y_position_2 = (uint16_t)r67;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
 	{
-		func_01CCC4(a0);
+		reset_rider_state_to_seven(object);
 		return;
 	}
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
+	io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
 	switch ((uint32_t)(int8_t)r76)
 	{
 	case 5:
-		func_01CCC4(a0);
+		reset_rider_state_to_seven(object);
 		return;
 	case 3:
-		*p_d4 = (*p_d4 & ~0xFF00u) | (r76 & 0xFF00u);
-		func_01CD40((uint16_t)*p_d4, a0);
+		*p_collision_tile = (*p_collision_tile & ~0xFF00u) | (r76 & 0xFF00u);
+		set_object_state_by_bit((uint16_t)*p_collision_tile, object);
 		return;
 	case 1:
-		func_01CD42(a0);
+		toggle_object_state_four_three(object);
 		return;
 	case 2:
-		func_01CD5A(a0);
+		toggle_object_state_three_four(object);
 		return;
 	case 4:
-		func_01CD62(a0);
+		reset_player_state_for_rider(object);
 		return;
 	case 6:
-		func_01CD6C();
+		clear_rider_state_fields();
 		return;
 	case 0:
 	case 7:
@@ -493,232 +524,243 @@ void func_01E0D8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t
 	case 13:
 	case 14:
 	case 15:
-		func_01CD6E(a0);
+		reset_rider_state_and_velocities(object);
 		return;
 	case 8:
-		func_01E1CC();
+		skip_rider_physics_step();
 		return;
 	}
 }
 
-void func_01E1CC(void)
+/* Resets the state of the object to its initial values. */
+void skip_rider_physics_step(void)
 {
 }
 
-void func_01E1CE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Reads the rider's sub-state and dispatches the matching collision or state handler, saving back the
+   updated position and tile number. */
+void dispatch_rider_main_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d3 = *p_d3;
+	uint32_t x_position = *p_x_position;
+	uint32_t tile_number = *p_tile_number;
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d7 = 0;
+	uint16_t d7 = 0, y_position = 0;
 
-	d7 = (uint16_t)(int8_t)io_read8(a0 + 0x73u);
+	d7 = (uint16_t)(int8_t)io_read8(rider + 0x73u);
 	carry = (d7 >> 14) & 1u;
 	extend = carry;
 	switch ((uint32_t)(int16_t)((uint32_t)d7 << 2))
 	{
 	case 0:
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01E1F6(d1, a0, &d0, &d3, p_d4, p_d5, p_d6, p_a5);
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		process_rider_object_state(y_position, rider, &x_position, &tile_number, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
 	case 4:
-		func_01E2EA((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		update_rider_after_hit((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
 	case 8:
-		d0 = (d0 & ~0xFF00u) | (r65 & 0xFF00u);
-		func_01E350((uint16_t)d0, d3, a0, extend, p_d4, p_d5, p_d6, p_a5);
+		x_position = (x_position & ~0xFF00u) | (r65 & 0xFF00u);
+		resolve_object_map_collision((uint16_t)x_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
 	case 12:
-		d0 = (d0 & ~0xFF00u) | (r65 & 0xFF00u);
-		func_01E470((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (x_position & ~0xFF00u) | (r65 & 0xFF00u);
+		resolve_rider_landing_offset((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
 	case 16:
-		func_01E512((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		check_rider_fire_collision((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
 	}
-	*p_d0 = d0;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_x_position = x_position;
+	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-void func_01E1F6(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks the rider's map and sprite collisions, transitions its state based on the collision result and
+   object flags, and plays sound effects. */
+void process_rider_object_state(uint16_t y_position, uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d3 = *p_d3;
-	uint32_t d4 = *p_d4;
-	uint32_t d6 = *p_d6;
+	uint32_t x_position = *p_x_position;
+	uint32_t tile_number = *p_tile_number;
+	uint32_t collision_tile = *p_collision_tile;
+	uint32_t updated_x_position = *p_updated_x_position;
 	uint32_t carry = 0, extend = 0;
-	uint8_t d7_2 = 0;
+	uint8_t d7 = 0, sound_byte = 0;
 	uint16_t d7_3 = 0;
-	uint32_t d7 = 0, ignored = 0;
+	uint32_t d7_2 = 0, ignored = 0, y_position_2 = 0;
 
-	d0 = (d0 & ~0xFF00u) | (r65 & 0xFF00u);
-	func_047158((uint16_t)d0, d1, d3, a0, &d4, p_d5, &d6, &ignored);
-	d6 = (d6 & ~0xFFFFu) | (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = d4;
+	x_position = (x_position & ~0xFF00u) | (r65 & 0xFF00u);
+	update_rider_map_direction((uint16_t)x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &updated_x_position, &ignored);
+	updated_x_position = (updated_x_position & ~0xFFFFu) | (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	r82 = updated_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = collision_tile;
 	r82 = m68k_shift(M68K_ROXR, (uint8_t)r82, 1u, extend, 8);
-	if (io_read8(a0 + 0x42u) != 0u)
+	if (io_read8(object + 0x42u) != 0u)
 	{
-		func_01E956(a0, &d0, &d3, &d4, p_d5, &d6, p_a5);
-		io_write8(a0 + 0x42u, 0u);
+		initialise_wave_batch_for_player(object, &x_position, &tile_number, &collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+		io_write8(object + 0x42u, 0u);
 	}
-	io_write8(a0 + 0x60u, io_read8(a0 + 0x60u) & 0x3Fu);
-	d7_2 = io_read8(a0 + 0x6Fu) & 0xFu;
-	if (d7_2 == 3u)
+	io_write8(object + 0x60u, io_read8(object + 0x60u) & 0x3Fu);
+	d7 = io_read8(object + 0x6Fu) & 0xFu;
+	if (d7 == 3u)
 	{
-		d7_2 = 0x3Fu;
-		func_00B18C(d7_2, 0u);
-		io_write8(a0 + 0x2Au, 0x22u);
-		io_write8(a0 + 0x73u, 0u);
+		sound_byte = 0x3Fu;
+		queue_or_play_sound(sound_byte, 0u);
+		io_write8(object + 0x2Au, 0x22u);
+		io_write8(object + 0x73u, 0u);
 	}
-	else if ((uint8_t)r82 == 0u || d7_2 != 4u)
+	else if ((uint8_t)r82 == 0u || d7 != 4u)
 	{
-		if (d7_2 == 5u)
+		if (d7 == 5u)
 		{
-			d7_2 = 0x3Fu;
-			func_00B18C(d7_2, 0u);
-			io_write8(a0 + 0x2Au, 0x24u);
-			io_write8(a0 + 0x73u, 0u);
+			sound_byte = 0x3Fu;
+			queue_or_play_sound(sound_byte, 0u);
+			io_write8(object + 0x2Au, 0x24u);
+			io_write8(object + 0x73u, 0u);
 		}
 		else
 		{
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write8(a0 + 2u, io_read8(a0 + 2u) & ~8u);
-			func_01CCD6(a0);
-			d7_2 = 0u;
-			if ((io_read8(a0 + 0x6Fu) & 0x80u) == 0u)
-				d7_2++;
-			io_write8(a0 + 0x2Bu, d7_2);
-			io_write8(a0 + 0x75u, 0u);
-			d6 = (d6 & ~0xFFFFu) | (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-			r82 = d6;
-			d7 = d1;
-			func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-			r76 = d4;
+			io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+			io_write8(object + 2u, io_read8(object + 2u) & ~8u);
+			clear_object_velocities(object);
+			d7 = 0u;
+			if ((io_read8(object + 0x6Fu) & 0x80u) == 0u)
+				d7++;
+			io_write8(object + 0x2Bu, d7);
+			io_write8(object + 0x75u, 0u);
+			updated_x_position = (updated_x_position & ~0xFFFFu) | (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+			r82 = updated_x_position;
+			d7_2 = y_position;
+			check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &updated_x_position, &d7_2, p_target_slot, &carry, &extend);
+			r76 = collision_tile;
 			if (carry)
 			{
-				d7 = func_014526(d7);
-				if ((uint8_t)d7 >= 0x60u)
+				d7_2 = generate_random_seed(d7_2);
+				if ((uint8_t)d7_2 >= 0x60u)
 				{
-					d4 = (d4 & ~0xFFFFu) | (r76 & 0x400u);
-					d4 = (d4 & ~0xFFFFu) | ((uint16_t)d4 >> 8);
-					r76 = d4;
-					io_write8(a0 + 0x75u, d4);
-					d7_3 = io_read16(a0 + 0x54u);
+					collision_tile = (collision_tile & ~0xFFFFu) | (r76 & 0x400u);
+					collision_tile = (collision_tile & ~0xFFFFu) | ((uint16_t)collision_tile >> 8);
+					r76 = collision_tile;
+					io_write8(object + 0x75u, collision_tile);
+					d7_3 = io_read16(object + 0x54u);
 					carry = d7_3 < 0x18u;
 					extend = carry;
-					io_write8(a0 + 0x74u, m68k_shift(M68K_ROR, (uint16_t)(d7_3 - 0x18u), 4u, extend, 16));
+					io_write8(object + 0x74u, m68k_shift(M68K_ROR, (uint16_t)(d7_3 - 0x18u), 4u, extend, 16));
 				}
 			}
-			d7_2 = 0x3Fu;
-			func_00B18C(d7_2, 0u);
-			io_write8(a0 + 0x13u, 0x13u);
-			io_write8(a0 + 0x16u, 0u);
+			sound_byte = 0x3Fu;
+			queue_or_play_sound(sound_byte, 0u);
+			io_write8(object + 0x13u, 0x13u);
+			io_write8(object + 0x16u, 0u);
 		}
 	}
 	else
 	{
-		d7_2 = 0x3Fu;
-		func_00B18C(d7_2, 0u);
-		io_write8(a0 + 0x2Au, 0x23u);
-		io_write8(a0 + 0x73u, 0u);
+		sound_byte = 0x3Fu;
+		queue_or_play_sound(sound_byte, 0u);
+		io_write8(object + 0x2Au, 0x23u);
+		io_write8(object + 0x73u, 0u);
 	}
-	*p_d0 = d0;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_d4 = d4;
-	*p_d6 = d6;
+	*p_x_position = x_position;
+	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
+	*p_collision_tile = collision_tile;
+	*p_updated_x_position = updated_x_position;
 }
 
-void func_01E2EA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Updates the rider's map direction and, when the hit flag is set, clears it and either launches the
+   object toward a direction or sets up a knockback velocity. */
+void update_rider_after_hit(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
-	uint32_t a4 = 0;
+	uint16_t y_position = 0;
+	uint32_t object_2 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	if ((io_read8(object + 0x16u) & 4u) == 0u)
 	{
 		return;
 	}
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	if ((io_read8(a0 + 0x6Fu) & 0xFu) == 5u)
+	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+	io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+	if ((io_read8(object + 0x6Fu) & 0xFu) == 5u)
 	{
-		func_01E32A(a0, p_d5, p_d6);
+		launch_object_toward_direction(object, p_y_distance, p_updated_x_position);
 		return;
 	}
-	*p_d4 = (*p_d4 & ~0xFFu) | 0xF0u;
-	if (io_read8(a0 + 0x2Bu) != 0u)
-		*p_d4 = (*p_d4 & ~0xFFu) | (uint8_t)(0u - *p_d4);
-	*p_d5 = (*p_d5 & ~0xFFFFu) | 0x300u;
-	r79 = *p_d5;
-	io_write16(a0 + 0x7Au, 0u);
-	io_write16(a0 + 0x7Eu, 0xFFC0u);
-	a4 = a0;
-	*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+	*p_collision_tile = (*p_collision_tile & ~0xFFu) | 0xF0u;
+	if (io_read8(object + 0x2Bu) != 0u)
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | (uint8_t)(0u - *p_collision_tile);
+	*p_y_distance = (*p_y_distance & ~0xFFFFu) | 0x300u;
+	r79 = *p_y_distance;
+	io_write16(object + 0x7Au, 0u);
+	io_write16(object + 0x7Eu, 0xFFC0u);
+	object_2 = object;
+	*p_updated_x_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, object_2);
 }
 
-void func_01E32A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6)
+/* Clears the object's state, computes a direction vector from its facing flag at speed, and stores the
+   result. */
+void launch_object_toward_direction(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector)
 {
 	uint8_t d4 = 0;
-	uint16_t d5 = 0;
-	uint32_t a4 = 0;
+	uint16_t speed = 0;
+	uint32_t object_2 = 0;
 
-	io_write8(a0 + 0x75u, 0u);
+	io_write8(object + 0x75u, 0u);
 	d4 = 0xE0u;
-	if (io_read8(a0 + 0x2Bu) != 0u)
+	if (io_read8(object + 0x2Bu) != 0u)
 		d4 = (uint8_t)(0u - d4);
-	d5 = 0x640u;
+	speed = 0x640u;
 	r79 = 0x640u;
-	io_write16(a0 + 0x7Au, 0u);
-	io_write16(a0 + 0x7Eu, 0xFFC0u);
-	a4 = a0;
-	*p_d6 = func_014904(d4, d5, a4);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | d5;
+	io_write16(object + 0x7Au, 0u);
+	io_write16(object + 0x7Eu, 0xFFC0u);
+	object_2 = object;
+	*p_direction_vector = set_sprite_direction_vector(d4, speed, object_2);
+	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Resolves the object's collision with the map and sprites, clamping its position and bouncing it off
+   walls when it hits a solid tile. */
+void resolve_object_map_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_distance, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0;
-	uint32_t a4 = 0, d7 = 0;
+	uint32_t object_2 = 0, y_position = 0;
 	uint16_t stack = 0, saved_r76 = 0;
 
-	func_01CAE4(a0);
-	if ((int8_t)io_read8(a0 + 0x7Cu) >= 0)
+	clamp_object_y_position(object);
+	if ((int8_t)io_read8(object + 0x7Cu) >= 0)
 	{
-		func_01E45E(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		check_map_collision_direction(direction, tile_number, object, p_collision_tile, p_speed, p_distance, p_target_slot);
 		return;
 	}
-	if (io_read8(a0 + 0x75u) != 0u && io_read8(a0 + 0x74u) <= (uint8_t)m68k_shift(M68K_ROR, io_read16(a0 + 0x54u), 4u, extend, 16))
+	if (io_read8(object + 0x75u) != 0u && io_read8(object + 0x74u) <= (uint8_t)m68k_shift(M68K_ROR, io_read16(object + 0x54u), 4u, extend, 16))
 	{
-		*p_d6 = func_04719A(*p_d6, a0);
+		*p_distance = update_sprite_frame_counter(*p_distance, object);
 		return;
 	}
-	func_01E45E(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
-	if (unk_104300 == 4u && (int16_t)io_read16(a0 + 0x54u) < 0x10)
+	check_map_collision_direction(direction, tile_number, object, p_collision_tile, p_speed, p_distance, p_target_slot);
+	if (unk_104300 == 4u && (int16_t)io_read16(object + 0x54u) < 0x10)
 	{
-		io_write16(a0 + 0x54u, 0x10u);
-		func_01CCD6(a0);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x7Eu, 0xFFC0u);
-		*p_d4 &= ~0xFFu;
-		*p_d5 = (*p_d5 & ~0xFFFFu) | 0x240u;
-		r79 = *p_d5;
-		a4 = a0;
-		*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+		io_write16(object + 0x54u, 0x10u);
+		clear_object_velocities(object);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x7Eu, 0xFFC0u);
+		*p_collision_tile &= ~0xFFu;
+		*p_speed = (*p_speed & ~0xFFFFu) | 0x240u;
+		r79 = *p_speed;
+		object_2 = object;
+		*p_distance = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_speed, object_2);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
-	r82 = *p_d6;
-	d7 = palettes_00fff0_ADDRESS;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_distance = (*p_distance & ~0xFFFFu) | (uint16_t)direction;
+	r82 = *p_distance;
+	y_position = palettes_00fff0_ADDRESS;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_speed, p_distance, &y_position, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
 	{
 		return;
@@ -731,572 +773,611 @@ void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_
 		}
 		if ((uint8_t)r76 == 3u || (uint8_t)r76 == 6u)
 		{
-			io_write16(a0 + 0x78u, 0u);
+			io_write16(object + 0x78u, 0u);
 			saved_r76 = r76;
-			stack = (*p_d5 & ~0xFFu) | (r79 & 0xFFu);
-			*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
-			r82 = *p_d6;
-			d7 = 0xFFE8u;
-			func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-			if (carry && ((uint8_t)*p_d4 == 3u || (uint8_t)*p_d4 == 6u))
+			stack = (*p_speed & ~0xFFu) | (r79 & 0xFFu);
+			*p_distance = (*p_distance & ~0xFFFFu) | (uint16_t)direction;
+			r82 = *p_distance;
+			y_position = 0xFFE8u;
+			check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_speed, p_distance, &y_position, p_target_slot, &carry, &extend);
+			if (carry && ((uint8_t)*p_collision_tile == 3u || (uint8_t)*p_collision_tile == 6u))
 			{
-				*p_d4 = (int16_t)saved_r76;
-				r76 = *p_d4;
-				*p_d5 = (int16_t)stack;
-				r79 = *p_d5;
+				*p_collision_tile = (int16_t)saved_r76;
+				r76 = *p_collision_tile;
+				*p_speed = (int16_t)stack;
+				r79 = *p_speed;
 				return;
 			}
-			*p_d4 = (int16_t)saved_r76;
-			r76 = *p_d4;
-			*p_d5 = (int16_t)stack;
-			r79 = *p_d5;
+			*p_collision_tile = (int16_t)saved_r76;
+			r76 = *p_collision_tile;
+			*p_speed = (int16_t)stack;
+			r79 = *p_speed;
 		}
-		else if (io_read8(a0 + 0x75u) != 0u && (r76 & 0x400u) != 0u)
+		else if (io_read8(object + 0x75u) != 0u && (r76 & 0x400u) != 0u)
 		{
 			return;
 		}
 	}
 	if ((uint8_t)r76 != 4u)
 	{
-		if (io_read8(a0 + 0x2Au) != 0x20u)
+		if (io_read8(object + 0x2Au) != 0x20u)
 		{
-			io_write8(a0 + 0x13u, 0x18u);
-			io_write8(a0 + 0x16u, 0u);
+			io_write8(object + 0x13u, 0x18u);
+			io_write8(object + 0x16u, 0u);
 		}
 	}
 	else
 	{
-		io_write8(a0 + 0x13u, 0x14u);
-		io_write8(a0 + 0x16u, 0u);
+		io_write8(object + 0x13u, 0x14u);
+		io_write8(object + 0x16u, 0u);
 	}
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	func_01CCD6(a0);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write16(a0 + 0x7Eu, 0xFFC0u);
-	*p_d4 &= ~0xFFu;
-	*p_d5 = (*p_d5 & ~0xFFFFu) | 0x240u;
-	r79 = *p_d5;
-	a4 = a0;
-	*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+	io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_speed & ~0xFFu) | (r79 & 0xFFu)));
+	clear_object_velocities(object);
+	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+	io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	io_write16(object + 0x7Eu, 0xFFC0u);
+	*p_collision_tile &= ~0xFFu;
+	*p_speed = (*p_speed & ~0xFFFFu) | 0x240u;
+	r79 = *p_speed;
+	object_2 = object;
+	*p_distance = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_speed, object_2);
 }
 
-void func_01E45E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a map collision at the object's position and updates the facing direction bits based on the
+   result. */
+void check_map_collision_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint16_t d7 = 0;
+	uint16_t sprite_flags = 0;
 	uint32_t d6 = 0;
 
-	d6 = (uint16_t)d0;
+	d6 = (uint16_t)x_position;
 	r82 = d6;
-	d7 = 0xFFF0u;
-	func_04715C(d3, d7, a0, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	sprite_flags = 0xFFF0u;
+	update_map_collision_direction(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks the map collision, clamps the rider's height, and when the rider is below ground resolves a
+   platform collision to adjust the landing offset and clear its velocities. */
+void resolve_rider_landing_offset(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d5 = *p_d5;
+	uint32_t y_distance = *p_y_distance;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t d6 = 0, y_position = 0;
 	uint16_t stack = 0;
 
-	func_01E45E(d0, d3, a0, p_d4, &d5, &d6, p_a5);
-	func_01CAE4(a0);
-	if ((int8_t)io_read8(a0 + 0x7Cu) < 0)
+	check_map_collision_direction(x_position, tile_number, rider, p_collision_tile, &y_distance, &d6, p_target_slot);
+	clamp_object_y_position(rider);
+	if ((int8_t)io_read8(rider + 0x7Cu) < 0)
 	{
-		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
+		if (unk_104300 != 4u || (int16_t)io_read16(rider + 0x54u) >= 0x10)
 		{
-			d6 = (uint16_t)d0;
+			d6 = (uint16_t)x_position;
 			r82 = d6;
-			d7 = palettes_00fff0_ADDRESS;
-			func_047226(d3, a0, 0u, p_d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-			r76 = *p_d4;
+			y_position = palettes_00fff0_ADDRESS;
+			check_sprite_collision(tile_number, rider, 0u, p_collision_tile, &y_distance, &d6, &y_position, p_target_slot, &carry, &extend);
+			r76 = *p_collision_tile;
 			if (carry)
 			{
 				if ((uint8_t)r76 == 0xBu || (uint8_t)r76 == 0xCu)
 				{
-					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-					func_01CCD6(a0);
-					io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-					io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-					io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-					io_write16(a0 + 0x74u, 0x3Fu);
+					io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+					clear_object_velocities(rider);
+					io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+					io_write8(rider + 0x96u, io_read8(rider + 0x96u) & ~4u);
+					io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+					io_write16(rider + 0x74u, 0x3Fu);
 				}
 				else if ((uint8_t)r76 < 8u && (uint8_t)r76 != 5u)
 				{
 					if ((uint8_t)r76 == 3u || (uint8_t)r76 == 6u)
 					{
-						stack = (d5 & ~0xFFu) | (r79 & 0xFFu);
-						d6 = (uint16_t)d0;
+						stack = (y_distance & ~0xFFu) | (r79 & 0xFFu);
+						d6 = (uint16_t)x_position;
 						r82 = d6;
-						d7 = 0xFFE8u;
-						func_047226(d3, a0, 0u, p_d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-						r76 = *p_d4;
+						y_position = 0xFFE8u;
+						check_sprite_collision(tile_number, rider, 0u, p_collision_tile, &y_distance, &d6, &y_position, p_target_slot, &carry, &extend);
+						r76 = *p_collision_tile;
 						if (carry == 0u || ((uint8_t)r76 != 3u && (uint8_t)r76 != 6u))
 						{
-							d5 = (d5 & ~0xFFFFu) | stack;
-							r79 = d5;
-							io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-							func_01CCD6(a0);
-							io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-							io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-							io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-							io_write16(a0 + 0x74u, 0x3Fu);
+							y_distance = (y_distance & ~0xFFFFu) | stack;
+							r79 = y_distance;
+							io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+							clear_object_velocities(rider);
+							io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+							io_write8(rider + 0x96u, io_read8(rider + 0x96u) & ~4u);
+							io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+							io_write16(rider + 0x74u, 0x3Fu);
 						}
 						else
 						{
-							d5 = (d5 & ~0xFFFFu) | stack;
-							r79 = d5;
+							y_distance = (y_distance & ~0xFFFFu) | stack;
+							r79 = y_distance;
 						}
 					}
 					else
 					{
-						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-						func_01CCD6(a0);
-						io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-						io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-						io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-						io_write16(a0 + 0x74u, 0x3Fu);
+						io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+						clear_object_velocities(rider);
+						io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+						io_write8(rider + 0x96u, io_read8(rider + 0x96u) & ~4u);
+						io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+						io_write16(rider + 0x74u, 0x3Fu);
 					}
 				}
 			}
 		}
 		else
 		{
-			io_write16(a0 + 0x54u, 0x10u);
-			func_01CCD6(a0);
-			io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-			io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write16(a0 + 0x74u, 0x3Fu);
+			io_write16(rider + 0x54u, 0x10u);
+			clear_object_velocities(rider);
+			io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+			io_write8(rider + 0x96u, io_read8(rider + 0x96u) & ~4u);
+			io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+			io_write16(rider + 0x74u, 0x3Fu);
 		}
 	}
-	*p_d5 = d5;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_y_distance = y_distance;
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E512(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Merges the high byte of the x position from a saved register, checks the map collision for direction,
+   then runs a fire-timer collision check to detect hits and decrement the fire countdown. */
+void check_rider_fire_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	func_01E45E(d0, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-	*p_d6 = r84 & ~0xFFFFu;
-	func_01E516(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	check_map_collision_direction(x_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	*p_updated_x_position = r84 & ~0xFFFFu;
+	check_collision_update_fire_timer(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 }
 
-void func_01E516(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a collision, sets a visibility bit from a lookup table, decrements a timer, and clears the
+   object when the timer reaches zero. */
+void check_collision_update_fire_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t x_position_result = *p_x_position_result;
 	uint8_t d7 = 0;
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint16_t t1 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047064(d0, d1, d3, a0, 0u, p_d4, p_d5, &d6, p_a5);
-	d6 = LINKED(d6, io_read16(a0 + 0x74u));
-	d7 = (uint8_t)(uint16_t)d6;
-	d6 = LINKED(d6, (uint16_t)d6 >> 4);
-	d6 = LINKED(d6, (uint16_t)(d6 << 1));
-	d6 = LINKED(d6, bit_masks_01e57a[(uint16_t)d6 / 2u]);
-	if ((d6 & shl32(1u, (int)(d7 & 0xFu))) != 0u)
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &x_position_result, p_target_slot);
+	x_position_result = LINKED(x_position_result, io_read16(object + 0x74u));
+	d7 = (uint8_t)(uint16_t)x_position_result;
+	x_position_result = LINKED(x_position_result, (uint16_t)x_position_result >> 4);
+	x_position_result = LINKED(x_position_result, (uint16_t)(x_position_result << 1));
+	x_position_result = LINKED(x_position_result, bit_masks_01e57a[(uint16_t)x_position_result / 2u]);
+	if ((x_position_result & shl32(1u, (int)(d7 & 0xFu))) != 0u)
 	{
-		io_write8(a0 + 2u, io_read8(a0 + 2u) | 0x80u);
-		if (io_read8(a0 + 0x21u) != 1u)
-			io_write8(a0 + 0x82u, io_read8(a0 + 0x82u) | 0x80u);
+		io_write8(object + 2u, io_read8(object + 2u) | 0x80u);
+		if (io_read8(object + 0x21u) != 1u)
+			io_write8(object + 0x82u, io_read8(object + 0x82u) | 0x80u);
 	}
 	else
 	{
-		io_write8(a0 + 2u, io_read8(a0 + 2u) & 0x7Fu);
-		if (io_read8(a0 + 0x21u) != 1u)
-			io_write8(a0 + 0x82u, io_read8(a0 + 0x82u) & 0x7Fu);
+		io_write8(object + 2u, io_read8(object + 2u) & 0x7Fu);
+		if (io_read8(object + 0x21u) != 1u)
+			io_write8(object + 0x82u, io_read8(object + 0x82u) & 0x7Fu);
 	}
-	t1 = io_read16(a0 + 0x74u);
-	io_write16(a0 + 0x74u, t1 - 1u);
+	t1 = io_read16(object + 0x74u);
+	io_write16(object + 0x74u, t1 - 1u);
 	if (t1 == 0u)
 	{
-		io_write16(a0 + 2u, 0u);
-		io_write16(a0 + 0x60u, 0u);
-		io_write16(a0, 0u);
-		io_write16(a0 + 6u, 0u);
+		io_write16(object + 2u, 0u);
+		io_write16(object + 0x60u, 0u);
+		io_write16(object, 0u);
+		io_write16(object + 6u, 0u);
 	}
-	r82 = d6;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	r82 = x_position_result;
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-void func_01E582(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches a sprite-hit, ground-landing, fall-sound, animation-offset or fire-timer handler based on
+   the rider's sub-state byte. */
+void dispatch_rider_hit_type_a(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 
-	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+	switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 	{
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01E5AA(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		resolve_rider_hit_with_facing(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 1:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01E5EC(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		resolve_hit_landing(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 2:
-		func_01E618(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		trigger_rider_fall_sound(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 3:
-		func_01E63E(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		update_rider_animations_apply_offset(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 4:
-		func_01E65C(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		update_rider_animations_fire_timer(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-void func_01E5AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks the map collision to update facing direction, clears a movement bit, enqueues a wave command,
+   then resolves a sprite hit by applying its offset and adjusting the animation frame. */
+void resolve_rider_hit_with_facing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
+	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	func_047158(d0, d1, d3, a0, &d4, p_d5, &ignored, &ignored_2);
-	io_write8(a0 + 2u, io_read8(a0 + 2u) & ~8u);
-	func_0145BA(0u, a0);
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = d4;
+	update_rider_map_direction(x_position, y_position, tile_number, rider, &collision_tile, p_y_distance, &ignored, &ignored_2);
+	io_write8(rider + 2u, io_read8(rider + 2u) & ~8u);
+	push_wave_command(0u, rider);
+	updated_x_position = (uint16_t)x_position;
+	r82 = updated_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, rider, 0u, &collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = collision_tile;
 	if (carry)
 	{
-		d4 = (d4 & ~0xFFu) | (r76 & 0xFFu);
-		func_047070((uint8_t)d4, a0, *p_a5);
+		collision_tile = (collision_tile & ~0xFFu) | (r76 & 0xFFu);
+		apply_offset_to_position((uint8_t)collision_tile, rider, *p_target_slot);
 		if ((uint8_t)r76 != 0xBu)
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 2u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		func_01CCD6(a0);
+			io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 2u);
+		io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		clear_object_velocities(rider);
 	}
 	else
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x7Eu, 0xFFC0u);
+		io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+		io_write16(rider + 0x7Eu, 0xFFC0u);
 	}
-	*p_d4 = d4;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_collision_tile = collision_tile;
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-void func_01E5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Updates the rider's map direction, clamps the vertical position, and when the rider is below ground
+   checks a sprite collision to adjust the landing offset and clear velocities. */
+void resolve_hit_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t updated_x_position = 0, y_position_2 = 0;
 
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
-	func_01CAE4(a0);
-	if ((int16_t)io_read16(a0 + 0x7Cu) < 0)
+	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	clamp_object_y_position(rider);
+	if ((int16_t)io_read16(rider + 0x7Cu) < 0)
 	{
-		d6 = (uint16_t)d0;
-		r82 = d6;
-		d7 = d1;
-		func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		updated_x_position = (uint16_t)x_position;
+		r82 = updated_x_position;
+		y_position_2 = y_position;
+		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry)
 		{
-			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-			func_01CCD6(a0);
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
+			io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+			clear_object_velocities(rider);
+			io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-void func_01E618(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Sets the rider's state to falling, clears movement flags, advances the animation frame, plays a sound,
+   then checks for a sprite collision and applies any positional offset from the hit. */
+void trigger_rider_fall_sound(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint8_t d7 = 0;
-	uint16_t d1 = 0;
+	uint8_t sound_byte = 0;
+	uint16_t y_position = 0;
 	uint32_t d6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_0470E4(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2, &ignored_3);
-	io_write8(a0 + 0x13u, 0x15u);
-	io_write8(a0 + 0x16u, 0u);
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	d7 = 0x20u;
-	func_00B18C(d7, 0u);
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047064(d0, d1, d3, a0, 0u, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_animations(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2, &ignored_3);
+	io_write8(rider + 0x13u, 0x15u);
+	io_write8(rider + 0x16u, 0u);
+	io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+	sound_byte = 0x20u;
+	queue_or_play_sound(sound_byte, 0u);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	check_collision_apply_offset(x_position, y_position, tile_number, rider, 0u, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E63E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Updates the rider's map animations, advances the animation timer when a flag is set, and applies a
+   collision offset. */
+void update_rider_animations_apply_offset(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t d6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_0470E4(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2, &ignored_3);
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_animations(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2, &ignored_3);
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x74u, 0x3Fu);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x74u, 0x3Fu);
 	}
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047064(d0, d1, d3, a0, 0u, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	*p_result_flags = (*p_result_flags & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E65C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Updates the rider's map animations and checks for a collision to update a fire timer, clearing the
+   object when the timer expires. */
+void update_rider_animations_fire_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_0470E4(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2, &ignored_3);
-	*p_d6 = r84 & ~0xFFFFu;
-	func_01E516(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_animations(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2, &ignored_3);
+	*p_result_flags = r84 & ~0xFFFFu;
+	check_collision_update_fire_timer(x_position, tile_number, object, p_collision_tile, p_y_distance, p_result_flags, p_target_slot);
 }
 
-void func_01E668(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Like the sprite-hit dispatch but routes sub-state two to the animation set-state handler instead of
+   the fall-sound handler. */
+void dispatch_rider_hit_type_b(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 
-	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+	switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 	{
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01E5AA(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		resolve_rider_hit_with_facing(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 1:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01E5EC(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		resolve_hit_landing(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 3:
-		func_01E63E(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		update_rider_animations_apply_offset(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 4:
-		func_01E65C(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		update_rider_animations_fire_timer(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 2:
-		func_01E690(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		update_rider_animations_set_state(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-void func_01E690(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Updates the rider's map animations and sets the object's state bytes to a fixed value, advancing the
+   animation timer. */
+void update_rider_animations_set_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t d6 = 0, ignored = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_0470E4(d0, d1, d3, a0, p_d4, p_d5, &d6, &ignored, p_a5);
-	io_write8(a0 + 0x13u, 0x16u);
-	io_write8(a0 + 0x16u, 0u);
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 6u, 2u);
-	io_write8(a0 + 0x86u, 2u);
-	io_write8(a0 + 0x106u, 2u);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_animations(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &d6, &ignored, p_target_slot);
+	io_write8(object + 0x13u, 0x16u);
+	io_write8(object + 0x16u, 0u);
+	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	io_write8(object + 6u, 2u);
+	io_write8(object + 0x86u, 2u);
+	io_write8(object + 0x106u, 2u);
+	*p_result_flags = (*p_result_flags & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01E6B8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches map collision, platform landing, fire collision, enemy shot response or direction launch
+   based on the rider's sub-state byte. */
+void dispatch_rider_shot_hit_types(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d7 = 0;
+	uint16_t d7 = 0, y_position = 0;
 
-	d7 = (uint16_t)(int8_t)io_read8(a0 + 0x73u);
+	d7 = (uint16_t)(int8_t)io_read8(rider + 0x73u);
 	carry = (d7 >> 14) & 1u;
 	extend = carry;
 	switch ((uint32_t)(int16_t)((uint32_t)d7 << 2))
 	{
 	case 8:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		func_01E350(d0, d3, a0, extend, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		resolve_object_map_collision(x_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 12:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		func_01E470(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		resolve_rider_landing_offset(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 16:
-		func_01E512(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		check_rider_fire_collision(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01E6E0(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		apply_rider_shot_knockback(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 4:
-		func_01E744(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		update_rider_direction_launch_object(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-void func_01E6E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks whether the enemy's shot hits something, and if so randomly assigns a knockback direction and
+   speed to the enemy. */
+void apply_rider_shot_knockback(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_hit_y, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
+	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint8_t d7 = 0;
 	uint16_t d7_3 = 0;
-	uint32_t d6 = 0, d7_2 = 0;
+	uint32_t d7_2 = 0, hit_y = 0;
 
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 2u, io_read8(a0 + 2u) & ~8u);
-	func_0145BA(0u, a0);
-	func_01CCD6(a0);
+	io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+	io_write8(enemy + 2u, io_read8(enemy + 2u) & ~8u);
+	push_wave_command(0u, enemy);
+	clear_object_velocities(enemy);
 	d7 = 0u;
-	if ((io_read8(a0 + 0x6Fu) & 0x80u) == 0u)
+	if ((io_read8(enemy + 0x6Fu) & 0x80u) == 0u)
 		d7++;
-	io_write8(a0 + 0x2Bu, d7);
-	io_write8(a0 + 0x75u, 0u);
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7_2 = d1;
-	func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7_2, p_a5, &carry, &extend);
-	r76 = d4;
+	io_write8(enemy + 0x2Bu, d7);
+	io_write8(enemy + 0x75u, 0u);
+	hit_y = (uint16_t)x_position;
+	r82 = hit_y;
+	d7_2 = y_position;
+	check_sprite_collision(tile_number, enemy, 0u, &collision_tile, p_y_distance, &hit_y, &d7_2, p_target_slot, &carry, &extend);
+	r76 = collision_tile;
 	if (carry)
 	{
-		d7_2 = func_014526(d7_2);
+		d7_2 = generate_random_seed(d7_2);
 		if ((uint8_t)d7_2 >= 0x60u)
 		{
-			d4 = (d4 & ~0xFFFFu) | (r76 & 0x400u);
-			d4 = (d4 & ~0xFFFFu) | ((uint16_t)d4 >> 8);
-			r76 = d4;
-			io_write8(a0 + 0x75u, d4);
-			d7_3 = io_read16(a0 + 0x54u);
+			collision_tile = (collision_tile & ~0xFFFFu) | (r76 & 0x400u);
+			collision_tile = (collision_tile & ~0xFFFFu) | ((uint16_t)collision_tile >> 8);
+			r76 = collision_tile;
+			io_write8(enemy + 0x75u, collision_tile);
+			d7_3 = io_read16(enemy + 0x54u);
 			carry = d7_3 < 0x18u;
 			extend = carry;
-			io_write8(a0 + 0x74u, m68k_shift(M68K_ROR, (uint16_t)(d7_3 - 0x18u), 4u, extend, 16));
+			io_write8(enemy + 0x74u, m68k_shift(M68K_ROR, (uint16_t)(d7_3 - 0x18u), 4u, extend, 16));
 		}
 	}
-	io_write8(a0 + 0x13u, 0x17u);
-	io_write8(a0 + 0x16u, 0u);
-	*p_d4 = d4;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	io_write8(enemy + 0x13u, 0x17u);
+	io_write8(enemy + 0x16u, 0u);
+	*p_collision_tile = collision_tile;
+	*p_hit_y = (*p_hit_y & 0xFFFF0000u) | (hit_y & 0xFFFFu);
 }
 
-void func_01E744(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Updates the rider's map direction and, when a flag is set, clears it and launches the object toward
+   its facing direction. */
+void update_rider_direction_launch_object(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_result_flags, p_target_slot);
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-		func_01E32A(a0, p_d5, p_d6);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+		launch_object_toward_direction(object, p_y_distance, p_result_flags);
 	}
 }
 
-void func_01E768(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks the ground tile beneath the enemy and clears its velocities if the enemy lands on a solid
+   surface. */
+void check_enemy_ground_collision(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t y_position = 0, y_position_2 = 0;
 
-	d6 = d2;
-	r82 = d6;
-	d7 = (uint16_t)d3;
-	r74 = d3;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	y_position = x_position;
+	r82 = y_position;
+	y_position_2 = (uint16_t)tile_number;
+	r74 = tile_number;
+	check_sprite_collision(tile_number, enemy, 0u, p_collision_tile, p_y_distance, &y_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry && (uint8_t)r76 == 3u)
-		io_write16(a0 + 0x78u, 0u);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+		io_write16(enemy + 0x78u, 0u);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-void func_01E780(uint32_t a0, uint32_t *p_d6, uint32_t *p_extend)
+/* While the proximity-check flag is set, checks vertical proximity against four sprite zones, clears the
+   flag or enters a special state, and increments a timer byte. */
+void check_vertical_proximity_with_timer(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_extend)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t vertical_distance = *p_vertical_distance;
 	uint32_t extend = *p_extend;
 	uint32_t carry = 0;
 	uint8_t t1 = 0;
 
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
 	{
-		func_01E7C6(a0, &d6, &carry, &extend);
+		check_vertical_proximity_four_zones(object, &vertical_distance, &carry, &extend);
 		if (carry == 0u)
 		{
-			io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-			io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
+			io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+			io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
 		}
 		else
 		{
-			io_write8(a0 + 0x13u, 0x1Bu);
-			io_write8(a0 + 0x16u, 0u);
+			io_write8(object + 0x13u, 0x1Bu);
+			io_write8(object + 0x16u, 0u);
 		}
-		t1 = io_read8(a0 + 0x73u);
+		t1 = io_read8(object + 0x73u);
 		carry = (uint8_t)(t1 + 1u) < t1;
 		extend = carry;
-		io_write8(a0 + 0x73u, t1 + 1u);
+		io_write8(object + 0x73u, t1 + 1u);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_vertical_distance = (*p_vertical_distance & 0xFFFF0000u) | (vertical_distance & 0xFFFFu);
 	*p_extend = extend;
 }
 
-void func_01E7AC(uint32_t a0, uint32_t *p_d6, uint32_t *p_extend)
+/* Checks vertical proximity against four sprite zones and enters the special state when the object is
+   close enough vertically. */
+void check_vertical_proximity_entry(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_extend)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t vertical_distance = *p_vertical_distance;
 	uint32_t extend = *p_extend;
 	uint32_t carry = 0;
 
-	if (io_read8(a0 + 0x13u) != 0x1Bu)
+	if (io_read8(object + 0x13u) != 0x1Bu)
 	{
-		func_01E7C6(a0, &d6, &carry, &extend);
+		check_vertical_proximity_four_zones(object, &vertical_distance, &carry, &extend);
 		if (carry)
 		{
-			io_write8(a0 + 0x13u, 0x1Bu);
-			io_write8(a0 + 0x16u, 0u);
+			io_write8(object + 0x13u, 0x1Bu);
+			io_write8(object + 0x16u, 0u);
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_vertical_distance = (*p_vertical_distance & 0xFFFF0000u) | (vertical_distance & 0xFFFFu);
 	*p_extend = extend;
 }
 
-void func_01E7C6(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry, uint32_t *p_extend)
+/* Checks the object's vertical proximity against four sprite regions in sequence and returns the
+   distance and carry flags. */
+void check_vertical_proximity_four_zones(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_carry, uint32_t *p_extend)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t vertical_distance = *p_vertical_distance;
 	uint32_t carry = *p_carry;
 	uint32_t extend = *p_extend;
-	uint32_t a1 = 0;
+	uint32_t other_object = 0;
 
 	r49 = SPRITE_RAM + 0x1C80u;
-	a1 = SPRITE_RAM + 0x1C80u;
-	func_01E7EA(a0, a1, &d6, &carry, &extend);
+	other_object = SPRITE_RAM + 0x1C80u;
+	check_object_vertical_proximity(object, other_object, &vertical_distance, &carry, &extend);
 	if (carry == 0u)
 	{
 		r49 = SPRITE_RAM + 0x1F80u;
-		a1 = SPRITE_RAM + 0x1F80u;
-		func_01E7EA(a0, a1, &d6, &carry, &extend);
+		other_object = SPRITE_RAM + 0x1F80u;
+		check_object_vertical_proximity(object, other_object, &vertical_distance, &carry, &extend);
 		if (carry == 0u)
 		{
 			r49 = SPRITE_RAM + 0x2280u;
-			a1 = SPRITE_RAM + 0x2280u;
-			func_01E7EA(a0, a1, &d6, &carry, &extend);
+			other_object = SPRITE_RAM + 0x2280u;
+			check_object_vertical_proximity(object, other_object, &vertical_distance, &carry, &extend);
 			if (carry == 0u)
 			{
 				r49 = SPRITE_RAM + 0x2580u;
-				a1 = SPRITE_RAM + 0x2580u;
-				func_01E7EA(a0, a1, &d6, &carry, &extend);
+				other_object = SPRITE_RAM + 0x2580u;
+				check_object_vertical_proximity(object, other_object, &vertical_distance, &carry, &extend);
 			}
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_vertical_distance = (*p_vertical_distance & 0xFFFF0000u) | (vertical_distance & 0xFFFFu);
 	*p_carry = carry;
 	*p_extend = extend;
 }
 
-void func_01E7EA(uint32_t a0, uint32_t a1, uint32_t *p_d6, uint32_t *p_carry, uint32_t *p_extend)
+/* Computes the vertical distance between two objects and stores the distance and carry flags. */
+void check_object_vertical_proximity(uint32_t object, uint32_t other_object, uint32_t *p_vertical_distance, uint32_t *p_carry, uint32_t *p_extend)
 {
-	uint16_t d6 = (uint16_t)*p_d6;
+	uint16_t vertical_distance = (uint16_t)*p_vertical_distance;
 	uint32_t carry = *p_carry;
 	uint32_t extend = *p_extend;
 	uint32_t zero = 0, negative = 0, overflow = 0;
@@ -1304,99 +1385,104 @@ void func_01E7EA(uint32_t a0, uint32_t a1, uint32_t *p_d6, uint32_t *p_carry, ui
 
 	extend = (((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu) >> 4;
 	carry = 0u;
-	if (io_read8(a1 + 2u) != 0u)
+	if (io_read8(other_object + 2u) != 0u)
 	{
-		d6 = (uint16_t)(io_read16(a0 + 0x50u) - io_read16(a1 + 0x50u));
-		carry = (uint16_t)(d6 + 0x18u) < d6;
+		vertical_distance = (uint16_t)(io_read16(object + 0x50u) - io_read16(other_object + 0x50u));
+		carry = (uint16_t)(vertical_distance + 0x18u) < vertical_distance;
 		extend = carry;
-		d6 += 0x18u;
-		r82 = d6;
-		carry = d6 < 0x30u;
-		if (d6 < 0x30u)
+		vertical_distance += 0x18u;
+		r82 = vertical_distance;
+		carry = vertical_distance < 0x30u;
+		if (vertical_distance < 0x30u)
 		{
-			d6 = io_read16(a0 + 0x54u);
-			t1 = io_read16(a1 + 0x54u);
-			carry = d6 < t1;
+			vertical_distance = io_read16(object + 0x54u);
+			t1 = io_read16(other_object + 0x54u);
+			carry = vertical_distance < t1;
 			extend = carry;
-			d6 -= t1;
-			r82 = d6;
-			carry = d6 < 0x60u;
+			vertical_distance -= t1;
+			r82 = vertical_distance;
+			carry = vertical_distance < 0x60u;
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | d6;
+	*p_vertical_distance = (*p_vertical_distance & 0xFFFF0000u) | vertical_distance;
 	*p_carry = carry;
 	*p_extend = extend;
 }
 
-void func_01E814(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry)
+/* Checks the object's horizontal proximity against four sprite regions in sequence and returns the
+   distance and carry flags. */
+void check_horizontal_proximity_four_zones(uint32_t object, uint32_t *p_horizontal_distance, uint32_t *p_carry)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t horizontal_distance = *p_horizontal_distance;
 	uint32_t carry = *p_carry;
-	uint32_t a1 = 0;
+	uint32_t other_object = 0;
 
 	carry = 0u;
-	if (io_read16(a0 + 0xF4u) != 0u)
+	if (io_read16(object + 0xF4u) != 0u)
 	{
 		r49 = SPRITE_RAM + 0x1C80u;
-		a1 = SPRITE_RAM + 0x1C80u;
-		func_01E83E(a0, a1, &d6, &carry);
+		other_object = SPRITE_RAM + 0x1C80u;
+		check_object_horizontal_proximity(object, other_object, &horizontal_distance, &carry);
 		if (carry == 0u)
 		{
 			r49 = SPRITE_RAM + 0x1F80u;
-			a1 = SPRITE_RAM + 0x1F80u;
-			func_01E83E(a0, a1, &d6, &carry);
+			other_object = SPRITE_RAM + 0x1F80u;
+			check_object_horizontal_proximity(object, other_object, &horizontal_distance, &carry);
 			if (carry == 0u)
 			{
 				r49 = SPRITE_RAM + 0x2280u;
-				a1 = SPRITE_RAM + 0x2280u;
-				func_01E83E(a0, a1, &d6, &carry);
+				other_object = SPRITE_RAM + 0x2280u;
+				check_object_horizontal_proximity(object, other_object, &horizontal_distance, &carry);
 				if (carry == 0u)
 				{
 					r49 = SPRITE_RAM + 0x2580u;
-					a1 = SPRITE_RAM + 0x2580u;
-					func_01E83E(a0, a1, &d6, &carry);
+					other_object = SPRITE_RAM + 0x2580u;
+					check_object_horizontal_proximity(object, other_object, &horizontal_distance, &carry);
 				}
 			}
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_horizontal_distance = (*p_horizontal_distance & 0xFFFF0000u) | (horizontal_distance & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_01E83E(uint32_t a0, uint32_t a1, uint32_t *p_d6, uint32_t *p_carry)
+/* Computes the horizontal distance between two nearby objects and sets the object's byte at offset 0x2B. */
+void check_object_horizontal_proximity(uint32_t object, uint32_t other_object, uint32_t *p_horizontal_distance, uint32_t *p_carry)
 {
-	uint16_t d6 = (uint16_t)*p_d6;
+	uint16_t horizontal_distance = (uint16_t)*p_horizontal_distance;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint8_t d7_2 = 0;
 	uint16_t d7 = 0;
 
 	carry = 0u;
-	if (io_read8(a1 + 2u) != 0u && (io_read8(a1 + 0x60u) & 0x80u) != 0u)
+	if (io_read8(other_object + 2u) != 0u && (io_read8(other_object + 0x60u) & 0x80u) != 0u)
 	{
-		d6 = (uint16_t)(io_read16(a0 + 0x50u) - io_read16(a1 + 0x50u) + 0x24u);
-		r82 = d6;
-		carry = d6 < 0x48u;
-		if (d6 < 0x48u)
+		horizontal_distance = (uint16_t)(io_read16(object + 0x50u) - io_read16(other_object + 0x50u) + 0x24u);
+		r82 = horizontal_distance;
+		carry = horizontal_distance < 0x48u;
+		if (horizontal_distance < 0x48u)
 		{
-			d7 = (uint16_t)(io_read16(a0 + 0x54u) - io_read16(a1 + 0x54u) + 0x18u);
+			d7 = (uint16_t)(io_read16(object + 0x54u) - io_read16(other_object + 0x54u) + 0x18u);
 			carry = d7 < 0x30u;
 			if (d7 < 0x30u)
 			{
 				d7_2 = 0u;
-				if (d6 >= 0x24u)
+				if (horizontal_distance >= 0x24u)
 					d7_2++;
 				carry = 0u;
-				io_write8(a0 + 0x2Bu, d7_2);
+				io_write8(object + 0x2Bu, d7_2);
 				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 			}
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | d6;
+	*p_horizontal_distance = (*p_horizontal_distance & 0xFFFF0000u) | horizontal_distance;
 	*p_carry = carry;
 }
 
-void func_01E888(uint32_t a0, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry)
+/* Finds a free sprite slot for the object, using a global flag or the object's field to decide whether
+   to pick one directly or scan the four slots. */
+void find_free_sprite_slot(uint32_t object, uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
@@ -1406,123 +1492,127 @@ void func_01E888(uint32_t a0, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry)
 	else
 	{
 		carry = 0u;
-		if (io_read16(a0 + 0xF4u) == 0u)
+		if (io_read16(object + 0xF4u) == 0u)
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		else
-			func_01E898(p_d6, p_d7, &carry);
+			select_next_sprite_slot(p_slot_index, p_slot_offset, &carry);
 	}
 	*p_carry = carry;
 }
 
-void func_01E898(uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry)
+/* Checks four sprite slots for a free one and picks the first available, returning its index and offset. */
+void select_next_sprite_slot(uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint8_t d7 = 0;
-	uint32_t a1 = 0, d6 = 0, d7_2 = 0;
+	uint8_t flag_value = 0;
+	uint32_t other_object = 0, slot_index = 0, slot_offset = 0;
 
-	d6 = 0u;
+	slot_index = 0u;
 	r82 = 0u;
 	r84 = 0u;
-	d7 = 1u;
-	a1 = SPRITE_RAM + 0x1C80u;
-	func_01E8FE(d7, a1);
-	d7 = 2u;
-	a1 = SPRITE_RAM + 0x1F80u;
-	func_01E8FE(d7, a1);
-	d7 = 4u;
-	a1 = SPRITE_RAM + 0x2280u;
-	func_01E8FE(d7, a1);
-	d7_2 = 8u;
+	flag_value = 1u;
+	other_object = SPRITE_RAM + 0x1C80u;
+	set_object_proximity_flag(flag_value, other_object);
+	flag_value = 2u;
+	other_object = SPRITE_RAM + 0x1F80u;
+	set_object_proximity_flag(flag_value, other_object);
+	flag_value = 4u;
+	other_object = SPRITE_RAM + 0x2280u;
+	set_object_proximity_flag(flag_value, other_object);
+	slot_offset = 8u;
 	r49 = SPRITE_RAM + 0x2580u;
-	a1 = SPRITE_RAM + 0x2580u;
-	func_01E8FE((uint8_t)d7_2, a1);
-	d7_2 = func_014526(d7_2);
-	d7_2 = LINKED(d7_2, (uint16_t)d7_2 >> 5);
-	d7_2 = LINKED(d7_2, d7_2 & 3u);
-	if ((r82 & 0xFFu & shl32(1u, (int)((uint8_t)d7_2))) != 0u)
+	other_object = SPRITE_RAM + 0x2580u;
+	set_object_proximity_flag((uint8_t)slot_offset, other_object);
+	slot_offset = generate_random_seed(slot_offset);
+	slot_offset = LINKED(slot_offset, (uint16_t)slot_offset >> 5);
+	slot_offset = LINKED(slot_offset, slot_offset & 3u);
+	if ((r82 & 0xFFu & shl32(1u, (int)((uint8_t)slot_offset))) != 0u)
 	{
-		carry = (uint16_t)d7_2 >> 14;
-		d7_2 = LINKED(d7_2, (uint16_t)(d7_2 << 2));
-		r49 = ram_addresses_01e910[(uint16_t)d7_2 / 4u];
+		carry = (uint16_t)slot_offset >> 14;
+		slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
+		r49 = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	}
 	else
 	{
-		d7_2 = 0u;
+		slot_offset = 0u;
 		carry = r82 & 1u;
-		d6 = (uint8_t)r82 >> 1;
-		r82 = d6;
+		slot_index = (uint8_t)r82 >> 1;
+		r82 = slot_index;
 		if (carry)
 		{
-			carry = (uint16_t)d7_2 >> 14;
-			d7_2 = LINKED(d7_2, (uint16_t)(d7_2 << 2));
-			r49 = ram_addresses_01e910[(uint16_t)d7_2 / 4u];
+			carry = (uint16_t)slot_offset >> 14;
+			slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
+			r49 = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		}
 		else
 		{
-			d7_2 = (uint8_t)(d7_2 + 1u);
-			carry = d6 & 1u;
-			d6 = d6 >> 1;
-			r82 = d6;
+			slot_offset = (uint8_t)(slot_offset + 1u);
+			carry = slot_index & 1u;
+			slot_index = slot_index >> 1;
+			r82 = slot_index;
 			if (carry)
 			{
-				carry = (uint16_t)d7_2 >> 14;
-				d7_2 = LINKED(d7_2, (uint16_t)(d7_2 << 2));
-				r49 = ram_addresses_01e910[(uint16_t)d7_2 / 4u];
+				carry = (uint16_t)slot_offset >> 14;
+				slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
+				r49 = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
 				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 			}
 			else
 			{
-				d7_2 = (uint8_t)(d7_2 + 1u);
-				carry = d6 & 1u;
-				d6 = d6 >> 1;
-				r82 = d6;
+				slot_offset = (uint8_t)(slot_offset + 1u);
+				carry = slot_index & 1u;
+				slot_index = slot_index >> 1;
+				r82 = slot_index;
 				if (carry)
 				{
-					carry = (uint16_t)d7_2 >> 14;
-					d7_2 = LINKED(d7_2, (uint16_t)(d7_2 << 2));
-					r49 = ram_addresses_01e910[(uint16_t)d7_2 / 4u];
+					carry = (uint16_t)slot_offset >> 14;
+					slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
+					r49 = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
 					carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 				}
 				else
 				{
-					d7_2 = (uint8_t)(d7_2 + 1u);
-					carry = d6 & 1u;
-					r82 = d6 >> 1;
+					slot_offset = (uint8_t)(slot_offset + 1u);
+					carry = slot_index & 1u;
+					r82 = slot_index >> 1;
 					if (carry)
 					{
-						carry = (uint16_t)d7_2 >> 14;
-						d7_2 = LINKED(d7_2, (uint16_t)(d7_2 << 2));
-						r49 = ram_addresses_01e910[(uint16_t)d7_2 / 4u];
+						carry = (uint16_t)slot_offset >> 14;
+						slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
+						r49 = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
 						carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 					}
 				}
 			}
 		}
 	}
-	*p_d6 = d6;
-	*p_d7 = d7_2;
+	*p_slot_index = slot_index;
+	*p_slot_offset = slot_offset;
 	*p_carry = carry;
 }
 
-void func_01E8FE(uint8_t d7, uint32_t a1)
+/* Sets a flag on another object when it is active and within proximity. */
+void set_object_proximity_flag(uint8_t flag_value, uint32_t other_object)
 {
-	if (io_read8(a1 + 2u) != 0u && (io_read8(a1 + 0x60u) & 0x80u) != 0u)
-		r82 = (uint8_t)(r82 | d7);
+	if (io_read8(other_object + 2u) != 0u && (io_read8(other_object + 0x60u) & 0x80u) != 0u)
+		r82 = (uint8_t)(r82 | flag_value);
 }
 
-uint32_t func_01E920(uint32_t d7, uint32_t a0)
+/* Generates a random seed, masks it, and writes the result as the object's sprite attribute byte. */
+uint32_t randomize_sprite_attribute(uint32_t seed, uint32_t object)
 {
-	d7 = func_014526(d7);
-	d7 = d7 & ~0xCFu;
-	d7 = (d7 & ~0xFFu) | (uint8_t)(d7 + 0x10u);
-	io_write8(a0 + 0x72u, d7);
-	return d7;
+	seed = generate_random_seed(seed);
+	seed = seed & ~0xCFu;
+	seed = (seed & ~0xFFu) | (uint8_t)(seed + 0x10u);
+	io_write8(object + 0x72u, seed);
+	return seed;
 }
 
-uint32_t func_01E934(void)
+/* Checks whether the screen scroll position is within the valid range for gameplay. */
+uint32_t check_screen_scroll_position(void)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
 
@@ -1535,356 +1625,364 @@ uint32_t func_01E934(void)
 	return carry;
 }
 
-void func_01E956(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Selects a wave table based on the player's state and layer, then initialises the next batch of enemies
+   with their speeds and wave data. */
+void initialise_wave_batch_for_player(uint32_t player, uint32_t *p_entity_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t y_position = *p_y_position;
 	uint32_t extend = 0;
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
-	a6 = 0x1E9AEu;
-	if (io_read8(a0 + 0x42u) != 2u)
+	table_address = 0x1E9AEu;
+	if (io_read8(player + 0x42u) != 2u)
 	{
-		a6 = 0x1E9B6u;
-		if (io_read8(a0 + 0x42u) != 3u)
+		table_address = 0x1E9B6u;
+		if (io_read8(player + 0x42u) != 3u)
 		{
-			a6 = 0x1E9BEu;
+			table_address = 0x1E9BEu;
 			if (unk_104300 != 2u)
 			{
-				a6 = 0x1E9A6u;
-				if ((io_read8(a0 + 3u) & 0x20u) != 0u)
-					a6 = child_script_01e99e_ADDRESS;
+				table_address = 0x1E9A6u;
+				if ((io_read8(player + 3u) & 0x20u) != 0u)
+					table_address = child_script_01e99e_ADDRESS;
 			}
 		}
 	}
-	func_013D4C(a0, a6, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, p_a5, &extend);
-	*p_d0 = r64 & 0xFFu;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	initialise_wave_batch(player, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend, &extend);
+	*p_entity_result = r64 & 0xFFu;
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-void func_01E9C6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Decrements the rider's box timer, then runs the box handler with its table and code table for
+   collision and movement. */
+void rider_run_box_handler(uint32_t rider, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t a6 = 0;
+	uint32_t direction = *p_direction;
+	uint32_t position_data = 0;
 
-	if (io_read16(a0 + 0xF4u) != 0u)
-		io_write16(a0 + 0xF4u, io_read16(a0 + 0xF4u) - 1u);
-	a6 = box_01e9f2_ADDRESS;
-	*p_a5 = code_table_01e9fa_ADDRESS;
-	func_01E9DC(a0, a6, p_d0, &d3, p_d4, p_d5, p_d6, p_a5);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	if (io_read16(rider + 0xF4u) != 0u)
+		io_write16(rider + 0xF4u, io_read16(rider + 0xF4u) - 1u);
+	position_data = box_01e9f2_ADDRESS;
+	*p_target_slot_out = code_table_01e9fa_ADDRESS;
+	run_rider_state_dispatch(rider, position_data, p_speed, &direction, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
+	*p_direction = (*p_direction & 0xFFFF0000u) | (direction & 0xFFFFu);
 }
 
-void func_01E9DC(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Reads the rider's position fields, then dispatches the matching collision or state handler from a
+   lookup table indexed by the rider's state byte. */
+void run_rider_state_dispatch(uint32_t rider, uint32_t position_data, uint32_t *p_x_position, uint32_t *p_tile_data, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_handler_table)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d3 = *p_d3;
+	uint32_t x_position = *p_x_position;
+	uint32_t tile_data = *p_tile_data;
 	uint16_t d2 = 0;
 	uint32_t jump_target = 0;
 
-	d0 = (d0 & ~0xFFFFu) | mem_read16(a6);
-	r65 = d0;
-	a6 += 2u;
-	r67 = mem_read16(a6);
-	a6 += 2u;
-	d2 = mem_read16(a6);
+	x_position = (x_position & ~0xFFFFu) | mem_read16(position_data);
+	r65 = x_position;
+	position_data += 2u;
+	r67 = mem_read16(position_data);
+	position_data += 2u;
+	d2 = mem_read16(position_data);
 	r70 = d2;
-	d3 = (d3 & ~0xFFFFu) | mem_read16(a6 + 2u);
-	r74 = d3;
-	if (io_read8(a0 + 0x2Bu) != 0u)
+	tile_data = (tile_data & ~0xFFFFu) | mem_read16(position_data + 2u);
+	r74 = tile_data;
+	if (io_read8(rider + 0x2Bu) != 0u)
 		r70 = (uint16_t)(0u - d2);
-	jump_target = mem_read32(*p_a5 + (uint16_t)((uint32_t)io_read8(a0 + 0x2Au) << 2));
+	jump_target = mem_read32(*p_handler_table + (uint16_t)((uint32_t)io_read8(rider + 0x2Au) << 2));
 	switch (jump_target)
 	{
-	case func_01BDFC_ADDRESS:
-		func_01BDFC((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case update_rider_map_collisions_ADDRESS:
+		update_rider_map_collisions((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01BF10_ADDRESS:
-		func_01BF10((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case resolve_player_rider_collisions_ADDRESS:
+		resolve_player_rider_collisions((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01BFC8_ADDRESS:
-		func_01BFC8((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case handle_rider_downward_shooting_ADDRESS:
+		handle_rider_downward_shooting((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C084_ADDRESS:
-		func_01C084((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case handle_rider_upward_shooting_ADDRESS:
+		handle_rider_upward_shooting((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C140_ADDRESS:
-		func_01C140((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_collision_bounce_check_ADDRESS:
+		rider_collision_bounce_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C210_ADDRESS:
-		func_01C210((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_collision_direction_check_ADDRESS:
+		rider_collision_direction_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C258_ADDRESS:
-		func_01C258((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_collision_knockback_check_ADDRESS:
+		rider_collision_knockback_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C28E_ADDRESS:
-		func_01C28E((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_platform_jump_collision_check_ADDRESS:
+		rider_platform_jump_collision_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C35A_ADDRESS:
-		func_01C35A(a0, &d0, &d3, p_d4, p_d5, p_d6, p_a5);
+	case process_rider_physics_ADDRESS:
+		process_rider_physics(rider, &x_position, &tile_data, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C4FC_ADDRESS:
-		func_01C4FC();
+	case empty_placeholder_one_ADDRESS:
+		empty_placeholder_one();
 		break;
-	case func_01C4FE_ADDRESS:
-		func_01C4FE();
+	case empty_placeholder_two_ADDRESS:
+		empty_placeholder_two();
 		break;
-	case func_01C500_ADDRESS:
-		func_01C500((uint8_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_direction_action_ADDRESS:
+		dispatch_rider_direction_action((uint8_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C574_ADDRESS:
-		func_01C574((uint8_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_collision_action_ADDRESS:
+		dispatch_rider_collision_action((uint8_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C716_ADDRESS:
-		func_01C716((uint8_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_step_action_ADDRESS:
+		dispatch_rider_step_action((uint8_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C8C8_ADDRESS:
-		func_01C8C8((uint8_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_step_normal_ADDRESS:
+		rider_step_normal((uint8_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C8F4_ADDRESS:
-		func_01C8F4((uint8_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_step_knockback_check_ADDRESS:
+		rider_step_knockback_check((uint8_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01C96A_ADDRESS:
-		func_01C96A((uint8_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_step_recovery_ADDRESS:
+		rider_step_recovery((uint8_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01CA3C_ADDRESS:
-		func_01CA3C((uint8_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_post_step_action_ADDRESS:
+		dispatch_rider_post_step_action((uint8_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01CBD8_ADDRESS:
-		func_01CBD8((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case resolve_rider_map_sprite_hit_ADDRESS:
+		resolve_rider_map_sprite_hit((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01CD82_ADDRESS:
-		func_01CD82(d3, a0, &d0, p_d4, p_d5, p_d6, p_a5);
+	case resolve_rider_collision_state_ADDRESS:
+		resolve_rider_collision_state(tile_data, rider, &x_position, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01CFF2_ADDRESS:
-		func_01CFF2(d3, a0, &d0, p_d4, p_d5, p_d6, p_a5);
+	case update_rider_mounted_state_ADDRESS:
+		update_rider_mounted_state(tile_data, rider, &x_position, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01D21C_ADDRESS:
-		func_01D21C(d3, a0, &d0, p_d4, p_d5, p_d6, p_a5);
+	case update_rider_platform_state_ADDRESS:
+		update_rider_platform_state(tile_data, rider, &x_position, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01D366_ADDRESS:
-		func_01D366(d3, a0, &d0, p_d4, p_d5, p_d6, p_a5);
+	case check_rider_map_and_shoot_ADDRESS:
+		check_rider_map_and_shoot(tile_data, rider, &x_position, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01D4AE_ADDRESS:
-		func_01D4AE((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_step_jump_and_landing_ADDRESS:
+		rider_step_jump_and_landing((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01D63A_ADDRESS:
-		func_01D63A((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_dispatch_collision_substates_ADDRESS:
+		rider_dispatch_collision_substates((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01D6E8_ADDRESS:
-		func_01D6E8((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case enemy_state_collision_dispatch_ADDRESS:
+		enemy_state_collision_dispatch((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01D816_ADDRESS:
-		func_01D816((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_movement_and_bounce_ADDRESS:
+		rider_movement_and_bounce((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01D894_ADDRESS:
-		func_01D894((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_collision_dispatch_ADDRESS:
+		rider_collision_dispatch((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01DADE_ADDRESS:
-		func_01DADE((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_dispatch_platform_states_ADDRESS:
+		rider_dispatch_platform_states((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01DB96_ADDRESS:
-		func_01DB96((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_dispatch_jump_states_ADDRESS:
+		rider_dispatch_jump_states((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01DCCA_ADDRESS:
-		func_01DCCA((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_check_vertical_proximity_walk_ADDRESS:
+		rider_check_vertical_proximity_walk((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01DDA0_ADDRESS:
-		func_01DDA0((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_check_vertical_proximity_fall_ADDRESS:
+		rider_check_vertical_proximity_fall((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01DE08_ADDRESS:
-		func_01DE08((uint8_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_dispatch_platform_fall_ADDRESS:
+		rider_dispatch_platform_fall((uint8_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01DF1A_ADDRESS:
-		func_01DF1A((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_update_state_transitions_ADDRESS:
+		rider_update_state_transitions((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01DF92_ADDRESS:
-		func_01DF92(a0, &d0, &d3, p_d4, p_d5, p_d6, p_a5);
+	case rider_dispatch_state_with_animations_ADDRESS:
+		rider_dispatch_state_with_animations(rider, &x_position, &tile_data, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01E04E_ADDRESS:
-		func_01E04E((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_collision_check_ADDRESS:
+		dispatch_rider_collision_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01E0D8_ADDRESS:
-		func_01E0D8((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case handle_rider_mounted_physics_ADDRESS:
+		handle_rider_mounted_physics((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01E1CE_ADDRESS:
-		func_01E1CE(a0, &d0, &d3, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_main_state_ADDRESS:
+		dispatch_rider_main_state(rider, &x_position, &tile_data, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01E582_ADDRESS:
-		func_01E582((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_hit_type_a_ADDRESS:
+		dispatch_rider_hit_type_a((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01E668_ADDRESS:
-		func_01E668((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_hit_type_b_ADDRESS:
+		dispatch_rider_hit_type_b((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01E6B8_ADDRESS:
-		func_01E6B8((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_shot_hit_types_ADDRESS:
+		dispatch_rider_shot_hit_types((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01EA96_ADDRESS:
-		func_01EA96((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case handle_rider_platform_landing_ADDRESS:
+		handle_rider_platform_landing((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01ECEE_ADDRESS:
-		func_01ECEE(d3, a0, &d0, p_d4, p_d5, p_d6, p_a5);
+	case resolve_rider_sprite_collisions_ADDRESS:
+		resolve_rider_sprite_collisions(tile_data, rider, &x_position, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01EE92_ADDRESS:
-		func_01EE92(d3, a0, &d0, p_d4, p_d5, p_d6, p_a5);
+	case update_rider_surface_state_ADDRESS:
+		update_rider_surface_state(tile_data, rider, &x_position, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F070_ADDRESS:
-		func_01F070(d3, a0, &d0, p_d4, p_d5, p_d6, p_a5);
+	case rider_check_platform_landing_ADDRESS:
+		rider_check_platform_landing(tile_data, rider, &x_position, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F1B2_ADDRESS:
-		func_01F1B2(d3, a0, &d0, p_d4, p_d5, p_d6, p_a5);
+	case resolve_rider_platform_collision_ADDRESS:
+		resolve_rider_platform_collision(tile_data, rider, &x_position, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F2F2_ADDRESS:
-		func_01F2F2((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case resolve_state_landing_ADDRESS:
+		resolve_state_landing((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F4BE_ADDRESS:
-		func_01F4BE((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_ground_surface_check_ADDRESS:
+		rider_ground_surface_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F55E_ADDRESS:
-		func_01F55E((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_map_bounce_check_ADDRESS:
+		rider_map_bounce_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F66E_ADDRESS:
-		func_01F66E((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_map_stop_or_launch_ADDRESS:
+		rider_map_stop_or_launch((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F6DE_ADDRESS:
-		func_01F6DE((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_collision_state_dispatch_ADDRESS:
+		rider_collision_state_dispatch((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F930_ADDRESS:
-		func_01F930((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_state_update_ADDRESS:
+		dispatch_rider_state_update((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01F9E8_ADDRESS:
-		func_01F9E8((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_movement_state_dispatch_ADDRESS:
+		rider_movement_state_dispatch((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FB10_ADDRESS:
-		func_01FB10((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case check_rider_mounted_hit_ADDRESS:
+		check_rider_mounted_hit((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FB54_ADDRESS:
-		func_01FB54((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_dismount_on_platform_ADDRESS:
+		rider_dismount_on_platform((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FBC0_ADDRESS:
-		func_01FBC0((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_map_animations_update_ADDRESS:
+		rider_map_animations_update((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FC92_ADDRESS:
-		func_01FC92((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_landing_animations_ADDRESS:
+		rider_landing_animations((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FCF6_ADDRESS:
-		func_01FCF6((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_dismount_handler_ADDRESS:
+		rider_dismount_handler((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FDDE_ADDRESS:
-		func_01FDDE((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_landing_collision_check_ADDRESS:
+		rider_landing_collision_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FED8_ADDRESS:
-		func_01FED8(a0, &d0, &d3, p_d4, p_d5, p_d6, p_a5);
+	case rider_state_twenty_update_ADDRESS:
+		rider_state_twenty_update(rider, &x_position, &tile_data, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FF74_ADDRESS:
-		func_01FF74((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_walk_direction_check_ADDRESS:
+		rider_walk_direction_check((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_01FFCE_ADDRESS:
-		func_01FFCE((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_walk_landing_direction_ADDRESS:
+		rider_walk_landing_direction((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_02003A_ADDRESS:
-		func_02003A((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_multi_state_dispatch_ADDRESS:
+		rider_multi_state_dispatch((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_0203AA_ADDRESS:
-		func_0203AA((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_collision_state_ADDRESS:
+		dispatch_rider_collision_state((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_0204E4_ADDRESS:
-		func_0204E4((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case dispatch_rider_landing_state_ADDRESS:
+		dispatch_rider_landing_state((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_0205F4_ADDRESS:
-		func_0205F4((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_map_anim_sprite_collision_ADDRESS:
+		rider_map_anim_sprite_collision((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_0206A4_ADDRESS:
-		func_0206A4((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case check_rider_mounted_platform_ADDRESS:
+		check_rider_mounted_platform((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_020738_ADDRESS:
-		func_020738((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case check_rider_platform_collision_alt_ADDRESS:
+		check_rider_platform_collision_alt((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_0207E0_ADDRESS:
-		func_0207E0((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case resolve_rider_hit_dispatch_ADDRESS:
+		resolve_rider_hit_dispatch((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case func_020888_ADDRESS:
-		func_020888((uint16_t)d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case rider_map_movement_response_ADDRESS:
+		rider_map_movement_response((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
 	}
-	*p_d0 = d0;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_x_position = x_position;
+	*p_tile_data = (*p_tile_data & 0xFFFF0000u) | (tile_data & 0xFFFFu);
 }
 
-void func_01EA96(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Handles a rider's platform landing by checking map and sprite collisions, applying position offsets,
+   and transitioning the rider to the appropriate state based on what it hits. */
+void handle_rider_platform_landing(uint16_t x_position, uint32_t y_position, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y, uint32_t *p_target_object)
 {
-	uint32_t d4 = *p_d4;
-	uint32_t d6 = *p_d6;
+	uint32_t collision_tile = *p_collision_tile;
+	uint32_t updated_y = *p_updated_y;
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d2 = 0;
-	uint32_t d7 = 0, left_caller = 0;
+	uint16_t recheck_y = 0, x_position_2 = 0, y_position_2 = 0;
+	uint32_t d7 = 0, left_caller = 0, y_position_3 = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller == 0u)
 	{
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_0470E4(d0, d1, d3, a0, &d4, p_d5, &d6, &d7, p_a5);
-		if (io_read8(a0 + 0x73u) != 0u)
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position_2 = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_map_animations(x_position, y_position_2, y_position, rider, &collision_tile, p_y_distance, &updated_y, &d7, p_target_object);
+		if (io_read8(rider + 0x73u) != 0u)
 		{
-			d6 = (uint16_t)r70;
-			r82 = d6;
-			d7 = (uint16_t)((d3 & ~0xFF00u) | (r74 & 0xFF00u));
-			func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-			r76 = d4;
+			updated_y = (uint16_t)r70;
+			r82 = updated_y;
+			y_position_3 = (uint16_t)((y_position & ~0xFF00u) | (r74 & 0xFF00u));
+			check_sprite_collision(y_position, rider, 0u, &collision_tile, p_y_distance, &updated_y, &y_position_3, p_target_object, &carry, &extend);
+			r76 = collision_tile;
 			if (carry || (uint8_t)r76 == 1u || (uint8_t)r76 == 2u)
 			{
 				if ((uint8_t)r76 == 6u || (uint8_t)r76 == 3u)
 				{
-					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-					d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-					d1 = (uint16_t)(r67 & 0xFFFFu);
-					d2 = (uint16_t)(r70 & 0xFFFFu);
-					d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-					func_01EBA0(d0, d1, d2, d3, a0, &d4, p_d5, &d6, p_a5);
+					io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+					x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+					recheck_y = (uint16_t)(r67 & 0xFFFFu);
+					x_position_2 = (uint16_t)(r70 & 0xFFFFu);
+					y_position = (y_position & ~0xFF00u) | (r74 & 0xFF00u);
+					check_enemy_platform_landing(x_position, recheck_y, x_position_2, y_position, rider, &collision_tile, p_y_distance, &updated_y, p_target_object);
 				}
 				else
 				{
-					d6 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-					r82 = d6;
-					d7 = (uint16_t)r67;
-					func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-					r76 = d4;
+					updated_y = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+					r82 = updated_y;
+					y_position_3 = (uint16_t)r67;
+					check_sprite_collision(y_position, rider, 0u, &collision_tile, p_y_distance, &updated_y, &y_position_3, p_target_object, &carry, &extend);
+					r76 = collision_tile;
 					if (carry == 0u)
-						func_01EB88(a0);
+						reset_object_state_to_seven(rider);
 					else
 					{
-						d4 = (d4 & ~0xFFu) | (r76 & 0xFFu);
-						func_047070((uint8_t)d4, a0, *p_a5);
-						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-						func_01E814(a0, &d6, &carry);
+						collision_tile = (collision_tile & ~0xFFu) | (r76 & 0xFFu);
+						apply_offset_to_position((uint8_t)collision_tile, rider, *p_target_object);
+						io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+						check_horizontal_proximity_four_zones(rider, &updated_y, &carry);
 						if (carry)
-							func_01EB6E((uint8_t)d0, d3, a0, &d4, p_d5, &d6, p_a5);
+							check_ledge_and_set_state((uint8_t)x_position, y_position, rider, &collision_tile, p_y_distance, &updated_y, p_target_object);
 						else
 						{
 							switch ((uint32_t)(int8_t)r76)
 							{
 							case 5:
-								func_01EB88(a0);
+								reset_object_state_to_seven(rider);
 								break;
 							case 3:
-								d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-								d1 = (uint16_t)(r67 & 0xFFFFu);
-								d2 = (uint16_t)(r70 & 0xFFFFu);
-								d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-								func_01EBA0(d0, d1, d2, d3, a0, &d4, p_d5, &d6, p_a5);
+								x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+								recheck_y = (uint16_t)(r67 & 0xFFFFu);
+								x_position_2 = (uint16_t)(r70 & 0xFFFFu);
+								y_position = (y_position & ~0xFF00u) | (r74 & 0xFF00u);
+								check_enemy_platform_landing(x_position, recheck_y, x_position_2, y_position, rider, &collision_tile, p_y_distance, &updated_y, p_target_object);
 								break;
 							case 1:
-								func_01EBE4(a0);
+								set_player_state_from_flag_high(rider);
 								break;
 							case 2:
-								func_01EC02(a0);
+								set_player_state_from_flag_low(rider);
 								break;
 							case 4:
-								func_01EC0A(a0);
+								reset_player_state_for_platform(rider);
 								break;
 							case 6:
-								func_01EC16();
+								skip_rider_collision_step();
 								break;
 							case 0:
 							case 7:
@@ -1894,13 +1992,13 @@ void func_01EA96(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t
 							case 13:
 							case 14:
 							case 15:
-								func_01EC18(a0);
+								reset_sprite_state_and_velocities(rider);
 								break;
 							case 8:
-								func_01EC24(a0);
+								set_player_state_38(rider);
 								break;
 							case 10:
-								func_01EC30(a0, *p_a5);
+								set_player_state_11(rider, *p_target_object);
 								break;
 							}
 						}
@@ -1908,179 +2006,198 @@ void func_01EA96(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t
 				}
 			}
 			else
-				func_01EB94(a0);
+				set_player_state_six(rider);
 		}
 		else
 		{
-			d7 = func_01E920(d7, a0);
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write8(a0 + 0x13u, 2u);
-			io_write8(a0 + 0x16u, 0u);
-			d7 = func_014526(d7);
-			io_write8(a0 + 0x72u, ((uint8_t)d7 >> 4) + 8u);
+			d7 = randomize_sprite_attribute(d7, rider);
+			io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+			io_write8(rider + 0x13u, 2u);
+			io_write8(rider + 0x16u, 0u);
+			d7 = generate_random_seed(d7);
+			io_write8(rider + 0x72u, ((uint8_t)d7 >> 4) + 8u);
 		}
 	}
-	*p_d4 = d4;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_collision_tile = collision_tile;
+	*p_updated_y = (*p_updated_y & 0xFFFF0000u) | (updated_y & 0xFFFFu);
 }
 
-void func_01EB6E(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a ledge ahead and toggles the object's secondary state and sets state five if clear, or
+   state twenty-four if a ledge is found. */
+void check_ledge_and_set_state(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t x_position_result = *p_x_position_result;
 	uint32_t carry = 0;
 
-	func_01EC4C(d0, d3, a0, p_d4, p_d5, &d6, p_a5, &carry);
+	check_ledge_ahead(x_position, tile_number, object, p_collision_tile, p_y_distance, &x_position_result, p_target_slot, &carry);
 	if (carry == 0u)
 	{
-		io_write8(a0 + 0x2Bu, io_read8(a0 + 0x2Bu) ^ 1u);
-		io_write8(a0 + 0x2Au, 5u);
-		func_01CCD2(a0);
+		io_write8(object + 0x2Bu, io_read8(object + 0x2Bu) ^ 1u);
+		io_write8(object + 0x2Au, 5u);
+		clear_player_state_and_velocities(object);
 	}
 	else
 	{
-		io_write8(a0 + 0x2Au, 0x18u);
-		func_01CCD2(a0);
+		io_write8(object + 0x2Au, 0x18u);
+		clear_player_state_and_velocities(object);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-void func_01EB88(uint32_t a0)
+/* Sets the object's state byte to seven and clears its state counter and all velocities. */
+void reset_object_state_to_seven(uint32_t object)
 {
-	io_write8(a0 + 0x2Au, 7u);
-	func_01CCD2(a0);
+	io_write8(object + 0x2Au, 7u);
+	clear_player_state_and_velocities(object);
 }
 
-void func_01EB94(uint32_t a0)
+/* Sets the player's state byte to 6 and resets the state counter and velocities. */
+void set_player_state_six(uint32_t player)
 {
-	io_write8(a0 + 0x2Au, 6u);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 6u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01EBA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks whether the enemy lands on a platform or wall, and transitions the enemy to the appropriate
+   state based on what it hits. */
+void check_enemy_platform_landing(uint16_t recheck_x, uint16_t recheck_y, uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_hit_y, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t hit_y = 0, y_position = 0;
 
-	d6 = d2;
-	r82 = d6;
-	d7 = (uint16_t)(d3 + 0x48u);
-	r74 = d3;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	hit_y = x_position;
+	r82 = hit_y;
+	y_position = (uint16_t)(tile_number + 0x48u);
+	r74 = tile_number;
+	check_sprite_collision(tile_number, enemy, 0u, p_collision_tile, p_y_distance, &hit_y, &y_position, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || ((uint8_t)r76 != 6u && (uint8_t)r76 != 3u))
 	{
-		io_write8(a0 + 0x2Au, 5u);
-		func_01CCD2(a0);
+		io_write8(enemy + 0x2Au, 5u);
+		clear_player_state_and_velocities(enemy);
 	}
 	else
 	{
-		d6 = (uint16_t)d0;
-		r82 = d6;
-		d7 = d1;
-		r74 = d3;
-		func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		hit_y = (uint16_t)recheck_x;
+		r82 = hit_y;
+		y_position = recheck_y;
+		r74 = tile_number;
+		check_sprite_collision(tile_number, enemy, 0u, p_collision_tile, p_y_distance, &hit_y, &y_position, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry == 0u || (uint8_t)r76 == 5u)
-			func_01EB88(a0);
+			reset_object_state_to_seven(enemy);
 		else
 		{
-			io_write8(a0 + 0x2Bu, io_read8(a0 + 0x2Bu) ^ 1u);
-			func_01EC18(a0);
+			io_write8(enemy + 0x2Bu, io_read8(enemy + 0x2Bu) ^ 1u);
+			reset_sprite_state_and_velocities(enemy);
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_hit_y = (*p_hit_y & 0xFFFF0000u) | (hit_y & 0xFFFFu);
 }
 
-void func_01EBE2(uint32_t a0)
+/* Sets the player's state byte to 5 and resets the state counter and velocities. */
+void set_player_state_five(uint32_t player)
 {
-	io_write8(a0 + 0x2Au, 5u);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 5u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01EBE4(uint32_t a0)
+/* Sets the player's state to 4 when the flag byte is non-zero, otherwise to 3, then resets the state
+   counter and velocities. */
+void set_player_state_from_flag_high(uint32_t player)
 {
-	if (io_read8(a0 + 0x2Bu) != 0u)
+	if (io_read8(player + 0x2Bu) != 0u)
 	{
-		io_write8(a0 + 0x2Au, 4u);
-		func_01CCD2(a0);
+		io_write8(player + 0x2Au, 4u);
+		clear_player_state_and_velocities(player);
 		return;
 	}
-	io_write8(a0 + 0x2Au, 3u);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 3u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01EC02(uint32_t a0)
+/* Sets the player's state to 3 when the flag byte is non-zero, otherwise to 4, then resets the state
+   counter and velocities. */
+void set_player_state_from_flag_low(uint32_t player)
 {
-	if (io_read8(a0 + 0x2Bu) != 0u)
+	if (io_read8(player + 0x2Bu) != 0u)
 	{
-		io_write8(a0 + 0x2Au, 3u);
-		func_01CCD2(a0);
+		io_write8(player + 0x2Au, 3u);
+		clear_player_state_and_velocities(player);
 		return;
 	}
-	io_write8(a0 + 0x2Au, 4u);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 4u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01EC0A(uint32_t a0)
+/* Sets the player's state byte to 2 and resets the state counter and velocities. */
+void reset_player_state_for_platform(uint32_t player)
 {
-	io_write8(a0 + 0x2Au, 2u);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 2u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01EC16(void)
+/* An empty handler that does nothing. */
+void skip_rider_collision_step(void)
 {
 }
 
-void func_01EC18(uint32_t a0)
+/* Sets the player's state byte to 1 and resets the state counter and velocities. */
+void reset_sprite_state_and_velocities(uint32_t player)
 {
-	io_write8(a0 + 0x2Au, 1u);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 1u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01EC24(uint32_t a0)
+/* Sets the player's state to 38 and clears its state counter and velocities. */
+void set_player_state_38(uint32_t player)
 {
-	io_write8(a0 + 0x2Au, 0x26u);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 0x26u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01EC30(uint32_t a0, uint32_t a5)
+/* Copies fields from a source object into the player, sets the player's state to 11, and clears its
+   state counter and velocities. */
+void set_player_state_11(uint32_t player, uint32_t source)
 {
-	io_write32(a0 + 0xC0u, a5);
-	io_write16(a0 + 0x52u, io_read16(a5 + 0x52u));
-	io_write16(a0 + 0x56u, io_read16(a5 + 0x56u));
-	io_write8(a0 + 0x2Au, 0xBu);
-	func_01CCD2(a0);
+	io_write32(player + 0xC0u, source);
+	io_write16(player + 0x52u, io_read16(source + 0x52u));
+	io_write16(player + 0x56u, io_read16(source + 0x56u));
+	io_write8(player + 0x2Au, 0xBu);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01EC4C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry)
+/* Checks for a ledge or obstacle ahead of the object based on its facing state and flips direction if
+   needed. */
+void check_ledge_ahead(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_carry)
 {
-	uint32_t d4 = *p_d4;
-	uint32_t d6 = *p_d6;
+	uint32_t collision_tile = *p_collision_tile;
+	uint32_t y_position = *p_y_position;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint16_t d0_2 = 0, d1 = 0;
-	uint32_t d7 = 0;
+	uint16_t d0 = 0, d1 = 0;
+	uint32_t d7 = 0, y_position_2 = 0;
 
 	if ((uint8_t)r76 == 1u)
 	{
-		d6 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
 		d7 = (uint16_t)r67;
-		d0_2 = 0x18u;
+		d0 = 0x18u;
 		r65 = 0x18u;
 		d1 = 0x18u;
 		r67 = 0x18u;
-		if (io_read8(a0 + 0x2Bu) != 0u)
+		if (io_read8(object + 0x2Bu) != 0u)
 		{
-			d0_2 = (uint16_t)(0u - d0_2);
-			r65 = d0_2;
+			d0 = (uint16_t)(0u - d0);
+			r65 = d0;
 			d1 = (uint16_t)(0u - d1);
 			r67 = d1;
 		}
-		d6 = (uint16_t)(d6 + d0_2);
-		r82 = d6;
+		y_position = (uint16_t)(y_position + d0);
+		r82 = y_position;
 		d7 = (uint16_t)(d7 + d1);
-		func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = d4;
+		check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_position, &d7, p_target_slot, &carry, &extend);
+		r76 = collision_tile;
 		if (carry)
 		{
 			carry = (uint8_t)r76 == 0u;
@@ -2092,24 +2209,24 @@ void func_01EC4C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t 
 	}
 	else if ((uint8_t)r76 == 2u)
 	{
-		d6 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
 		d7 = (uint16_t)r67;
-		d0_2 = 0x18u;
+		d0 = 0x18u;
 		r65 = 0x18u;
 		d1 = 0xFFE8u;
 		r67 = 0xFFE8u;
-		if (io_read8(a0 + 0x2Bu) != 0u)
+		if (io_read8(object + 0x2Bu) != 0u)
 		{
-			d0_2 = (uint16_t)(0u - d0_2);
-			r65 = d0_2;
+			d0 = (uint16_t)(0u - d0);
+			r65 = d0;
 			d1 = (uint16_t)(0u - d1);
 			r67 = d1;
 		}
-		d6 = (uint16_t)(d6 + d0_2);
-		r82 = d6;
+		y_position = (uint16_t)(y_position + d0);
+		r82 = y_position;
 		d7 = (uint16_t)(d7 + d1);
-		func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = d4;
+		check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_position, &d7, p_target_slot, &carry, &extend);
+		r76 = collision_tile;
 		if (carry)
 		{
 			carry = (uint8_t)r76 < 2u;
@@ -2121,19 +2238,19 @@ void func_01EC4C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t 
 	}
 	else if ((uint8_t)r76 == 4u || (uint8_t)r76 != 6u)
 	{
-		d6 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d7 = (uint16_t)r67;
-		d0_2 = 0x18u;
+		y_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position_2 = (uint16_t)r67;
+		d0 = 0x18u;
 		r65 = 0x18u;
-		if (io_read8(a0 + 0x2Bu) != 0u)
+		if (io_read8(object + 0x2Bu) != 0u)
 		{
-			d0_2 = (uint16_t)(0u - d0_2);
-			r65 = d0_2;
+			d0 = (uint16_t)(0u - d0);
+			r65 = d0;
 		}
-		d6 = (uint16_t)(d6 + d0_2);
-		r82 = d6;
-		func_047226(d3, a0, 0u, &d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = d4;
+		y_position = (uint16_t)(y_position + d0);
+		r82 = y_position;
+		check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_position, &y_position_2, p_target_slot, &carry, &extend);
+		r76 = collision_tile;
 		if (carry)
 		{
 			carry = (uint8_t)r76 < 0u;
@@ -2157,129 +2274,131 @@ void func_01EC4C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t 
 	}
 	else
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-	*p_d4 = d4;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_collision_tile = collision_tile;
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_01ECEE(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Resolves the object's sprite and map collisions each frame, adjusting its state and position through
+   platform landings, ledges, and state transitions. */
+void resolve_rider_sprite_collisions(uint32_t tile_number, uint32_t object, uint32_t *p_updated_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d2 = 0, d7_2 = 0;
-	uint32_t a4 = 0, d7 = 0, ignored = 0, ignored_2 = 0, left_caller = 0;
+	uint16_t d7 = 0, recheck_y = 0, x_position = 0, y_position = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, left_caller = 0, y_position_2 = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(object, left_caller);
 	if (left_caller != 0u)
 		return;
-	*p_d0 = (*p_d0 & ~0xFF00u) | (r65 & 0xFF00u);
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_0470E4((uint16_t)*p_d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored, &ignored_2);
-	if (io_read8(a0 + 0x73u) == 0u)
+	*p_updated_x_position = (*p_updated_x_position & ~0xFF00u) | (r65 & 0xFF00u);
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_animations((uint16_t)*p_updated_x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_y_position, &ignored, &ignored_2);
+	if (io_read8(object + 0x73u) == 0u)
 	{
 		if ((unk_104302 & 0x80u) != 0u)
-			io_write8(a0 + 0x2Bu, 1u);
-		else if (io_read16(a0 + 0xF4u) != 0u)
+			io_write8(object + 0x2Bu, 1u);
+		else if (io_read16(object + 0xF4u) != 0u)
 		{
-			if ((int16_t)io_read16(a0 + 0x50u) < 0 || io_read16(a0 + 0x50u) < 0x61u)
-				io_write8(a0 + 0x2Bu, 1u);
-			else if (io_read16(a0 + 0x50u) < 0x70u)
-				io_write8(a0 + 0x72u, 1u);
-			else if (io_read16(a0 + 0x50u) >= 0x190u)
+			if ((int16_t)io_read16(object + 0x50u) < 0 || io_read16(object + 0x50u) < 0x61u)
+				io_write8(object + 0x2Bu, 1u);
+			else if (io_read16(object + 0x50u) < 0x70u)
+				io_write8(object + 0x72u, 1u);
+			else if (io_read16(object + 0x50u) >= 0x190u)
 			{
-				if (io_read16(a0 + 0x50u) >= 0x1C0u)
-					io_write8(a0 + 0x2Bu, 0u);
+				if (io_read16(object + 0x50u) >= 0x1C0u)
+					io_write8(object + 0x2Bu, 0u);
 				else
-					io_write8(a0 + 0x72u, 1u);
+					io_write8(object + 0x72u, 1u);
 			}
 		}
-		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		r82 = *p_d6;
-		d7 = (uint16_t)r67;
-		func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		*p_updated_y_position = (*p_updated_y_position & ~0xFFFFu) | (uint16_t)((*p_updated_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		r82 = *p_updated_y_position;
+		y_position_2 = (uint16_t)r67;
+		check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_y_position, &y_position_2, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry == 0u || (uint8_t)r76 == 5u)
 		{
-			func_01EB88(a0);
+			reset_object_state_to_seven(object);
 			return;
 		}
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		if (io_read8(a0 + 0x13u) != 3u)
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		if (io_read8(object + 0x13u) != 3u)
 		{
-			io_write8(a0 + 0x13u, 3u);
-			io_write8(a0 + 0x16u, 0u);
+			io_write8(object + 0x13u, 3u);
+			io_write8(object + 0x16u, 0u);
 		}
-		*p_d4 = (*p_d4 & ~0xFFu) | io_read8(a0 + 0x26u);
-		if (io_read8(a0 + 0x2Bu) != 0u)
-			*p_d4 = (*p_d4 & ~0xFFu) | (uint8_t)(0u - *p_d4);
-		a4 = a0;
-		*p_d5 = (*p_d5 & ~0xFFFFu) | io_read16(a4 + 0x76u);
-		r79 = *p_d5;
-		*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | io_read8(object + 0x26u);
+		if (io_read8(object + 0x2Bu) != 0u)
+			*p_collision_tile = (*p_collision_tile & ~0xFFu) | (uint8_t)(0u - *p_collision_tile);
+		a4 = object;
+		*p_y_distance = (*p_y_distance & ~0xFFFFu) | io_read16(a4 + 0x76u);
+		r79 = *p_y_distance;
+		*p_updated_y_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, a4);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)r70;
-	r82 = *p_d6;
-	d7 = (uint16_t)((d3 & ~0xFF00u) | (r74 & 0xFF00u));
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_updated_y_position = (*p_updated_y_position & ~0xFFFFu) | (uint16_t)r70;
+	r82 = *p_updated_y_position;
+	y_position_2 = (uint16_t)((tile_number & ~0xFF00u) | (r74 & 0xFF00u));
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_y_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u && (uint8_t)r76 != 1u && (uint8_t)r76 != 2u)
 	{
-		func_01EB94(a0);
+		set_player_state_six(object);
 		return;
 	}
 	if ((uint8_t)r76 == 6u || (uint8_t)r76 == 3u)
 	{
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		*p_d0 = (*p_d0 & ~0xFF00u) | (r65 & 0xFF00u);
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-		func_01EBA0((uint16_t)*p_d0, d1, d2, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		*p_updated_x_position = (*p_updated_x_position & ~0xFF00u) | (r65 & 0xFF00u);
+		recheck_y = (uint16_t)(r67 & 0xFFFFu);
+		x_position = (uint16_t)(r70 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		check_enemy_platform_landing((uint16_t)*p_updated_x_position, recheck_y, x_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_y_position, p_target_slot);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	r82 = *p_d6;
-	d7 = (uint16_t)r67;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_updated_y_position = (*p_updated_y_position & ~0xFFFFu) | (uint16_t)((*p_updated_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	r82 = *p_updated_y_position;
+	y_position_2 = (uint16_t)r67;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_y_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
 	{
-		func_01EB88(a0);
+		reset_object_state_to_seven(object);
 		return;
 	}
-	*p_d4 = (*p_d4 & ~0xFFu) | (r76 & 0xFFu);
-	func_047070((uint8_t)*p_d4, a0, *p_a5);
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	func_01E814(a0, p_d6, &carry);
+	*p_collision_tile = (*p_collision_tile & ~0xFFu) | (r76 & 0xFFu);
+	apply_offset_to_position((uint8_t)*p_collision_tile, object, *p_target_slot);
+	io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+	check_horizontal_proximity_four_zones(object, p_updated_y_position, &carry);
 	if (carry)
 	{
-		func_01EB6E((uint8_t)*p_d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		check_ledge_and_set_state((uint8_t)*p_updated_x_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_y_position, p_target_slot);
 		return;
 	}
-	d7_2 = (uint16_t)(int8_t)r76;
-	carry = (d7_2 >> 14) & 1u;
-	d7_2 = (uint16_t)((uint32_t)d7_2 << 2);
-	switch ((uint32_t)(int16_t)d7_2)
+	d7 = (uint16_t)(int8_t)r76;
+	carry = (d7 >> 14) & 1u;
+	d7 = (uint16_t)((uint32_t)d7 << 2);
+	switch ((uint32_t)(int16_t)d7)
 	{
 	case 20:
-		func_01EB94(a0);
+		set_player_state_six(object);
 		return;
 	case 12:
-		func_01EBE2(a0);
+		set_player_state_five(object);
 		return;
 	case 4:
-		func_01EBE4(a0);
+		set_player_state_from_flag_high(object);
 		return;
 	case 8:
-		func_01EC02(a0);
+		set_player_state_from_flag_low(object);
 		return;
 	case 16:
-		func_01EC0A(a0);
+		reset_player_state_for_platform(object);
 		return;
 	case 24:
-		func_01EC16();
+		skip_rider_collision_step();
 		return;
 	case 28:
 	case 32:
@@ -2287,206 +2406,212 @@ void func_01ECEE(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint3
 	case 52:
 	case 56:
 	case 60:
-		func_01EC18(a0);
+		reset_sprite_state_and_velocities(object);
 		return;
 	case 40:
-		func_01EC30(a0, *p_a5);
+		set_player_state_11(object, *p_target_slot);
 		return;
 	case 0:
 	case 44:
 	case 48:
-		func_01EE24(d7_2, a0, carry, p_d0, p_d6);
+		check_enemy_layer_and_face(d7, object, carry, p_updated_x_position, p_updated_y_position);
 		return;
 	}
 }
 
-void func_01EE24(uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6)
+/* Finds a sprite slot, randomizes the enemy's attribute, and decides whether the enemy should face
+   toward the player or go offscreen based on layer comparison. */
+void check_enemy_layer_and_face(uint32_t slot_offset, uint32_t enemy, uint32_t carry, uint32_t *p_facing, uint32_t *p_sprite_attribute)
 {
-	uint32_t a1 = 0;
+	uint32_t target_object = 0;
 	uint8_t t1 = 0;
 
-	func_01E888(a0, p_d6, &d7, &carry);
+	find_free_sprite_slot(enemy, p_sprite_attribute, &slot_offset, &carry);
 	if (carry == 0u)
 	{
 		return;
 	}
-	if (io_read8(a0 + 0x72u) != 0u)
+	if (io_read8(enemy + 0x72u) != 0u)
 	{
-		t1 = io_read8(a0 + 0x72u);
-		io_write8(a0 + 0x72u, t1 - 1u);
+		t1 = io_read8(enemy + 0x72u);
+		io_write8(enemy + 0x72u, t1 - 1u);
 		if (t1 != 1u)
 		{
 			return;
 		}
 	}
-	func_01E920(d7, a0);
-	*p_d6 = (*p_d6 & ~0xFFu) | io_read8(r49 + 3u);
-	*p_d6 = (*p_d6 & ~0xFFu) | ((uint8_t)*p_d6 >> 4);
-	r82 = *p_d6 & 3u;
-	a1 = r49;
-	func_01EE54(a0, a1, p_d0, p_d6);
+	randomize_sprite_attribute(slot_offset, enemy);
+	*p_sprite_attribute = (*p_sprite_attribute & ~0xFFu) | io_read8(r49 + 3u);
+	*p_sprite_attribute = (*p_sprite_attribute & ~0xFFu) | ((uint8_t)*p_sprite_attribute >> 4);
+	r82 = *p_sprite_attribute & 3u;
+	target_object = r49;
+	update_object_facing(enemy, target_object, p_facing, p_sprite_attribute);
 }
 
-void func_01EE54(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d6)
+/* Decides whether the object should face left or right toward a target, using the target's distance and
+   a timer, and stores the facing direction. */
+void update_object_facing(uint32_t object, uint32_t target_object, uint32_t *p_facing, uint32_t *p_distance)
 {
-	uint32_t d0 = *p_d0;
-	uint16_t d6 = (uint16_t)*p_d6;
+	uint32_t facing = *p_facing;
+	uint16_t distance = (uint16_t)*p_distance;
 
-	if (io_read8(a0 + 0xF3u) == 0u)
+	if (io_read8(object + 0xF3u) == 0u)
 	{
-		d0 = 0u;
+		facing = 0u;
 		r65 = 0u;
 		if ((unk_104302 & 0x80u) != 0u)
-			d0 = (uint8_t)(d0 + 1u);
-		else if (io_read16(a0 + 0xF4u) == 0u)
+			facing = (uint8_t)(facing + 1u);
+		else if (io_read16(object + 0xF4u) == 0u)
 		{
-			io_write8(a0 + 0xF3u, 1u);
-			if (io_read16(a0 + 0x50u) < 0x120u)
-				d0 = (uint8_t)(d0 + 1u);
+			io_write8(object + 0xF3u, 1u);
+			if (io_read16(object + 0x50u) < 0x120u)
+				facing = (uint8_t)(facing + 1u);
 		}
 		else
 		{
-			d6 = io_read16(a1 + 0x50u);
-			r82 = d6;
-			if (d6 < io_read16(a0 + 0x50u))
-				d0 = (uint8_t)(d0 + 1u);
+			distance = io_read16(target_object + 0x50u);
+			r82 = distance;
+			if (distance < io_read16(object + 0x50u))
+				facing = (uint8_t)(facing + 1u);
 		}
-		io_write8(a0 + 0x2Bu, d0);
+		io_write8(object + 0x2Bu, facing);
 	}
-	io_write8(a0 + 0x73u, 0u);
-	*p_d0 = d0;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | d6;
+	io_write8(object + 0x73u, 0u);
+	*p_facing = facing;
+	*p_distance = (*p_distance & 0xFFFF0000u) | distance;
 }
 
-void func_01EE92(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks the collisions below and around the rider each frame and sets a new state from the surface it
+   lands on. */
+void update_rider_surface_state(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_surface_type, uint32_t *p_speed, uint32_t *p_y_position, uint32_t *p_source_object)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d7_2 = 0;
-	uint32_t a4 = 0, d7 = 0, ignored = 0, ignored_2 = 0, left_caller = 0;
+	uint16_t d7 = 0, y_position = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, left_caller = 0, y_position_3 = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	*p_d0 = (*p_d0 & ~0xFF00u) | (r65 & 0xFF00u);
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_0470E4((uint16_t)*p_d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored, &ignored_2);
-	if (io_read8(a0 + 0x73u) == 0u)
+	*p_x_position = (*p_x_position & ~0xFF00u) | (r65 & 0xFF00u);
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_animations((uint16_t)*p_x_position, y_position, tile_number, rider, p_surface_type, p_speed, p_y_position, &ignored, &ignored_2);
+	if (io_read8(rider + 0x73u) == 0u)
 	{
 		if ((unk_104302 & 0x80u) != 0u)
-			io_write8(a0 + 0x2Bu, 1u);
-		else if (io_read16(a0 + 0xF4u) != 0u)
+			io_write8(rider + 0x2Bu, 1u);
+		else if (io_read16(rider + 0xF4u) != 0u)
 		{
-			if ((int16_t)io_read16(a0 + 0x50u) < 0 || io_read16(a0 + 0x50u) < 0x61u)
-				io_write8(a0 + 0x2Bu, 1u);
-			else if (io_read16(a0 + 0x50u) < 0x70u)
-				io_write8(a0 + 0x72u, 1u);
-			else if (io_read16(a0 + 0x50u) >= 0x190u)
+			if ((int16_t)io_read16(rider + 0x50u) < 0 || io_read16(rider + 0x50u) < 0x61u)
+				io_write8(rider + 0x2Bu, 1u);
+			else if (io_read16(rider + 0x50u) < 0x70u)
+				io_write8(rider + 0x72u, 1u);
+			else if (io_read16(rider + 0x50u) >= 0x190u)
 			{
-				if (io_read16(a0 + 0x50u) >= 0x1C0u)
-					io_write8(a0 + 0x2Bu, 0u);
+				if (io_read16(rider + 0x50u) >= 0x1C0u)
+					io_write8(rider + 0x2Bu, 0u);
 				else
-					io_write8(a0 + 0x72u, 1u);
+					io_write8(rider + 0x72u, 1u);
 			}
 		}
-		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		r82 = *p_d6;
-		d7 = (uint16_t)r67;
-		func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)((*p_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		r82 = *p_y_position;
+		y_position_3 = (uint16_t)r67;
+		check_sprite_collision(tile_number, rider, 0u, p_surface_type, p_speed, p_y_position, &y_position_3, p_source_object, &carry, &extend);
+		r76 = *p_surface_type;
 		if (carry == 0u || (uint8_t)r76 == 5u)
 		{
-			func_01EB88(a0);
+			reset_object_state_to_seven(rider);
 			return;
 		}
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		if (io_read8(a0 + 0x13u) != 4u)
+		io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+		io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_speed & ~0xFFu) | (r79 & 0xFFu)));
+		if (io_read8(rider + 0x13u) != 4u)
 		{
-			io_write8(a0 + 0x13u, 4u);
-			io_write8(a0 + 0x16u, 0u);
+			io_write8(rider + 0x13u, 4u);
+			io_write8(rider + 0x16u, 0u);
 		}
-		*p_d4 = (*p_d4 & ~0xFFu) | io_read8(a0 + 0x26u);
-		if (io_read8(a0 + 0x2Bu) != 0u)
-			*p_d4 = (*p_d4 & ~0xFFu) | (uint8_t)(0u - *p_d4);
-		a4 = a0;
-		*p_d5 = (*p_d5 & ~0xFFFFu) | io_read16(a4 + 0x76u);
-		r79 = *p_d5;
-		*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+		*p_surface_type = (*p_surface_type & ~0xFFu) | io_read8(rider + 0x26u);
+		if (io_read8(rider + 0x2Bu) != 0u)
+			*p_surface_type = (*p_surface_type & ~0xFFu) | (uint8_t)(0u - *p_surface_type);
+		a4 = rider;
+		*p_speed = (*p_speed & ~0xFFFFu) | io_read16(a4 + 0x76u);
+		r79 = *p_speed;
+		*p_y_position = set_sprite_direction_vector((uint8_t)*p_surface_type, (uint16_t)*p_speed, a4);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)r70;
-	r82 = *p_d6;
-	d7 = (uint16_t)((d3 & ~0xFF00u) | (r74 & 0xFF00u));
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)r70;
+	r82 = *p_y_position;
+	y_position_3 = (uint16_t)((tile_number & ~0xFF00u) | (r74 & 0xFF00u));
+	check_sprite_collision(tile_number, rider, 0u, p_surface_type, p_speed, p_y_position, &y_position_3, p_source_object, &carry, &extend);
+	r76 = *p_surface_type;
 	if (carry == 0u && (uint8_t)r76 != 1u && (uint8_t)r76 != 2u)
 	{
-		io_write8(a0 + 0x2Au, 6u);
-		func_01CCD2(a0);
+		io_write8(rider + 0x2Au, 6u);
+		clear_player_state_and_velocities(rider);
 		return;
 	}
 	if ((uint8_t)r76 == 6u || (uint8_t)r76 == 3u)
 	{
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)r70;
-		r82 = *p_d6;
-		d7 = (uint16_t)(((d3 & ~0xFF00u) | (r74 & 0xFF00u)) + 0x48u);
-		func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_speed & ~0xFFu) | (r79 & 0xFFu)));
+		*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)r70;
+		r82 = *p_y_position;
+		y_position_3 = (uint16_t)(((tile_number & ~0xFF00u) | (r74 & 0xFF00u)) + 0x48u);
+		check_sprite_collision(tile_number, rider, 0u, p_surface_type, p_speed, p_y_position, &y_position_3, p_source_object, &carry, &extend);
+		r76 = *p_surface_type;
 		if (carry == 0u || ((uint8_t)r76 != 6u && (uint8_t)r76 != 3u))
 		{
-			io_write8(a0 + 0x2Au, 0x16u);
-			func_01CCD2(a0);
+			io_write8(rider + 0x2Au, 0x16u);
+			clear_player_state_and_velocities(rider);
 			return;
 		}
-		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		r82 = *p_d6;
-		d7 = (uint16_t)r67;
-		func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)((*p_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		r82 = *p_y_position;
+		y_position_3 = (uint16_t)r67;
+		check_sprite_collision(tile_number, rider, 0u, p_surface_type, p_speed, p_y_position, &y_position_3, p_source_object, &carry, &extend);
+		r76 = *p_surface_type;
 		if (carry == 0u || (uint8_t)r76 == 5u)
 		{
-			func_01EB88(a0);
+			reset_object_state_to_seven(rider);
 			return;
 		}
-		io_write8(a0 + 0x2Bu, io_read8(a0 + 0x2Bu) ^ 1u);
-		io_write8(a0 + 0x2Au, 2u);
-		func_01CCD2(a0);
+		io_write8(rider + 0x2Bu, io_read8(rider + 0x2Bu) ^ 1u);
+		io_write8(rider + 0x2Au, 2u);
+		clear_player_state_and_velocities(rider);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	r82 = *p_d6;
-	d7 = (uint16_t)r67;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)((*p_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	r82 = *p_y_position;
+	y_position_3 = (uint16_t)r67;
+	check_sprite_collision(tile_number, rider, 0u, p_surface_type, p_speed, p_y_position, &y_position_3, p_source_object, &carry, &extend);
+	r76 = *p_surface_type;
 	if (carry == 0u)
 	{
-		func_01EB88(a0);
+		reset_object_state_to_seven(rider);
 		return;
 	}
-	*p_d4 = (*p_d4 & ~0xFFu) | (r76 & 0xFFu);
-	func_047070((uint8_t)*p_d4, a0, *p_a5);
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	func_01E814(a0, p_d6, &carry);
+	*p_surface_type = (*p_surface_type & ~0xFFu) | (r76 & 0xFFu);
+	apply_offset_to_position((uint8_t)*p_surface_type, rider, *p_source_object);
+	io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_speed & ~0xFFu) | (r79 & 0xFFu)));
+	check_horizontal_proximity_four_zones(rider, p_y_position, &carry);
 	if (carry)
 	{
-		func_01EB6E((uint8_t)*p_d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		check_ledge_and_set_state((uint8_t)*p_x_position, tile_number, rider, p_surface_type, p_speed, p_y_position, p_source_object);
 		return;
 	}
-	d7_2 = (uint16_t)(int8_t)r76;
-	carry = (d7_2 >> 14) & 1u;
-	d7_2 = (uint16_t)((uint32_t)d7_2 << 2);
-	switch ((uint32_t)(int16_t)d7_2)
+	d7 = (uint16_t)(int8_t)r76;
+	carry = (d7 >> 14) & 1u;
+	d7 = (uint16_t)((uint32_t)d7 << 2);
+	switch ((uint32_t)(int16_t)d7)
 	{
 	case 20:
-		func_01EB88(a0);
+		reset_object_state_to_seven(rider);
 		return;
 	case 4:
-		func_01EBE4(a0);
+		set_player_state_from_flag_high(rider);
 		return;
 	case 8:
-		func_01EC02(a0);
+		set_player_state_from_flag_low(rider);
 		return;
 	case 0:
 	case 28:
@@ -2496,190 +2621,195 @@ void func_01EE92(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint3
 	case 52:
 	case 56:
 	case 60:
-		func_01EC18(a0);
+		reset_sprite_state_and_velocities(rider);
 		return;
 	case 32:
-		func_01EC24(a0);
+		set_player_state_38(rider);
 		return;
 	case 40:
-		func_01EC30(a0, *p_a5);
+		set_player_state_11(rider, *p_source_object);
 		return;
 	case 12:
 	case 24:
-		func_01F032(a0);
+		set_player_state_22(rider);
 		return;
 	case 16:
-		func_01F034(d7_2, a0, carry, p_d0, p_d6);
+		spawn_from_parts_with_delay(d7, rider, carry, p_x_position, p_y_position);
 		return;
 	}
 }
 
-void func_01F032(uint32_t a0)
+/* Sets the player's state to 22 and clears its state counter and velocities. */
+void set_player_state_22(uint32_t player)
 {
-	io_write8(a0 + 0x2Au, 0x16u);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 0x16u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01F034(uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6)
+/* Finds a free sprite slot for the object, optionally waits for a countdown at offset 0x72, then
+   randomizes the sprite attribute and updates the object's facing. */
+void spawn_from_parts_with_delay(uint32_t slot_offset, uint32_t object, uint32_t carry, uint32_t *p_facing, uint32_t *p_sprite_index)
 {
-	uint32_t d6 = *p_d6;
-	uint32_t a1 = 0;
+	uint32_t sprite_index = *p_sprite_index;
+	uint32_t target_object = 0;
 	uint8_t t1 = 0;
 
-	func_01E888(a0, &d6, &d7, &carry);
+	find_free_sprite_slot(object, &sprite_index, &slot_offset, &carry);
 	if (carry)
 	{
-		if (io_read8(a0 + 0x72u) == 0u)
+		if (io_read8(object + 0x72u) == 0u)
 		{
-			func_01E920(d7, a0);
-			d6 = (d6 & ~0xFFu) | io_read8(r49 + 3u);
-			d6 = (d6 & ~0xFFu) | ((uint8_t)d6 >> 4);
-			d6 = d6 & ~0xFCu;
-			if ((uint8_t)d6 == ((io_read8(a0 + 3u) >> 4) & 3u))
+			randomize_sprite_attribute(slot_offset, object);
+			sprite_index = (sprite_index & ~0xFFu) | io_read8(r49 + 3u);
+			sprite_index = (sprite_index & ~0xFFu) | ((uint8_t)sprite_index >> 4);
+			sprite_index = sprite_index & ~0xFCu;
+			if ((uint8_t)sprite_index == ((io_read8(object + 3u) >> 4) & 3u))
 			{
-				a1 = r49;
-				r82 = d6;
-				*p_d6 = d6;
-				func_01EE54(a0, a1, p_d0, p_d6);
+				target_object = r49;
+				r82 = sprite_index;
+				*p_sprite_index = sprite_index;
+				update_object_facing(object, target_object, p_facing, p_sprite_index);
 				return;
 			}
-			a1 = r49;
-			r82 = d6;
-			*p_d6 = d6;
-			func_01EE54(a0, a1, p_d0, p_d6);
+			target_object = r49;
+			r82 = sprite_index;
+			*p_sprite_index = sprite_index;
+			update_object_facing(object, target_object, p_facing, p_sprite_index);
 			return;
 		}
-		t1 = io_read8(a0 + 0x72u);
-		io_write8(a0 + 0x72u, t1 - 1u);
+		t1 = io_read8(object + 0x72u);
+		io_write8(object + 0x72u, t1 - 1u);
 		if (t1 == 1u)
 		{
-			func_01E920(d7, a0);
-			d6 = (d6 & ~0xFFu) | io_read8(r49 + 3u);
-			d6 = (d6 & ~0xFFu) | ((uint8_t)d6 >> 4);
-			d6 = d6 & ~0xFCu;
-			if ((uint8_t)d6 == ((io_read8(a0 + 3u) >> 4) & 3u))
+			randomize_sprite_attribute(slot_offset, object);
+			sprite_index = (sprite_index & ~0xFFu) | io_read8(r49 + 3u);
+			sprite_index = (sprite_index & ~0xFFu) | ((uint8_t)sprite_index >> 4);
+			sprite_index = sprite_index & ~0xFCu;
+			if ((uint8_t)sprite_index == ((io_read8(object + 3u) >> 4) & 3u))
 			{
-				a1 = r49;
-				r82 = d6;
-				*p_d6 = d6;
-				func_01EE54(a0, a1, p_d0, p_d6);
+				target_object = r49;
+				r82 = sprite_index;
+				*p_sprite_index = sprite_index;
+				update_object_facing(object, target_object, p_facing, p_sprite_index);
 				return;
 			}
-			a1 = r49;
-			r82 = d6;
-			*p_d6 = d6;
-			func_01EE54(a0, a1, p_d0, p_d6);
+			target_object = r49;
+			r82 = sprite_index;
+			*p_sprite_index = sprite_index;
+			update_object_facing(object, target_object, p_facing, p_sprite_index);
 			return;
 		}
 	}
-	*p_d6 = d6;
+	*p_sprite_index = sprite_index;
 }
 
-void func_01F070(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a platform landing under a rider, updating its animation and position, and transitions it
+   to the appropriate state based on what it hits. */
+void rider_check_platform_landing(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d2 = 0, d7_2 = 0;
-	uint32_t a4 = 0, d7 = 0, ignored = 0, ignored_2 = 0, left_caller = 0;
+	uint16_t d7 = 0, recheck_y = 0, x_position = 0, y_position = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, left_caller = 0, y_position_3 = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	*p_d0 = (*p_d0 & ~0xFF00u) | (r65 & 0xFF00u);
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_0470E4((uint16_t)*p_d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored, &ignored_2);
-	if (io_read8(a0 + 0x73u) == 0u)
+	*p_x_position = (*p_x_position & ~0xFF00u) | (r65 & 0xFF00u);
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_animations((uint16_t)*p_x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, &ignored, &ignored_2);
+	if (io_read8(rider + 0x73u) == 0u)
 	{
 		if ((unk_104302 & 0x80u) != 0u)
-			io_write8(a0 + 0x2Bu, 1u);
-		else if (io_read16(a0 + 0xF4u) != 0u)
+			io_write8(rider + 0x2Bu, 1u);
+		else if (io_read16(rider + 0xF4u) != 0u)
 		{
-			if ((int16_t)io_read16(a0 + 0x50u) < 0 || io_read16(a0 + 0x50u) < 0x61u)
-				io_write8(a0 + 0x2Bu, 1u);
-			else if (io_read16(a0 + 0x50u) < 0x70u)
-				io_write8(a0 + 0x72u, 1u);
-			else if (io_read16(a0 + 0x50u) >= 0x190u)
+			if ((int16_t)io_read16(rider + 0x50u) < 0 || io_read16(rider + 0x50u) < 0x61u)
+				io_write8(rider + 0x2Bu, 1u);
+			else if (io_read16(rider + 0x50u) < 0x70u)
+				io_write8(rider + 0x72u, 1u);
+			else if (io_read16(rider + 0x50u) >= 0x190u)
 			{
-				if (io_read16(a0 + 0x50u) >= 0x1C0u)
-					io_write8(a0 + 0x2Bu, 0u);
+				if (io_read16(rider + 0x50u) >= 0x1C0u)
+					io_write8(rider + 0x2Bu, 0u);
 				else
-					io_write8(a0 + 0x72u, 1u);
+					io_write8(rider + 0x72u, 1u);
 			}
 		}
-		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		r82 = *p_d6;
-		d7 = (uint16_t)r67;
-		func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)((*p_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		r82 = *p_y_position;
+		y_position_3 = (uint16_t)r67;
+		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position_3, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry == 0u || (uint8_t)r76 == 5u)
 		{
-			func_01EB88(a0);
+			reset_object_state_to_seven(rider);
 			return;
 		}
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		if (io_read8(a0 + 0x13u) != 3u)
+		io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+		io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		if (io_read8(rider + 0x13u) != 3u)
 		{
-			io_write8(a0 + 0x13u, 3u);
-			io_write8(a0 + 0x16u, 0u);
+			io_write8(rider + 0x13u, 3u);
+			io_write8(rider + 0x16u, 0u);
 		}
-		*p_d4 = (*p_d4 & ~0xFFu) | 0x20u;
-		if (io_read8(a0 + 0x2Bu) != 0u)
-			*p_d4 = (*p_d4 & ~0xFFu) | (uint8_t)(0u - *p_d4);
-		a4 = a0;
-		*p_d5 = (*p_d5 & ~0xFFFFu) | io_read16(a4 + 0x76u);
-		r79 = *p_d5;
-		*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | 0x20u;
+		if (io_read8(rider + 0x2Bu) != 0u)
+			*p_collision_tile = (*p_collision_tile & ~0xFFu) | (uint8_t)(0u - *p_collision_tile);
+		a4 = rider;
+		*p_y_distance = (*p_y_distance & ~0xFFFFu) | io_read16(a4 + 0x76u);
+		r79 = *p_y_distance;
+		*p_y_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, a4);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)r70;
-	r82 = *p_d6;
-	d7 = (uint16_t)((d3 & ~0xFF00u) | (r74 & 0xFF00u));
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)r70;
+	r82 = *p_y_position;
+	y_position_3 = (uint16_t)((tile_number & ~0xFF00u) | (r74 & 0xFF00u));
+	check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position_3, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry)
 	{
-		func_01E814(a0, p_d6, &carry);
+		check_horizontal_proximity_four_zones(rider, p_y_position, &carry);
 		if (carry)
 		{
-			func_01EB6E((uint8_t)*p_d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+			check_ledge_and_set_state((uint8_t)*p_x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 			return;
 		}
 		if ((uint8_t)r76 == 3u)
 		{
-			*p_d0 = (*p_d0 & ~0xFF00u) | (r65 & 0xFF00u);
-			d1 = (uint16_t)(r67 & 0xFFFFu);
-			d2 = (uint16_t)(r70 & 0xFFFFu);
-			d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-			func_01EBA0((uint16_t)*p_d0, d1, d2, d3, a0, p_d4, p_d5, p_d6, p_a5);
+			*p_x_position = (*p_x_position & ~0xFF00u) | (r65 & 0xFF00u);
+			recheck_y = (uint16_t)(r67 & 0xFFFFu);
+			x_position = (uint16_t)(r70 & 0xFFFFu);
+			tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+			check_enemy_platform_landing((uint16_t)*p_x_position, recheck_y, x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 			return;
 		}
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	r82 = *p_d6;
-	d7 = (uint16_t)r67;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)((*p_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	r82 = *p_y_position;
+	y_position_3 = (uint16_t)r67;
+	check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position_3, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
 	{
-		func_01EB88(a0);
+		reset_object_state_to_seven(rider);
 		return;
 	}
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	d7_2 = (uint16_t)((uint32_t)(int8_t)r76 << 2);
-	switch ((uint32_t)(int16_t)d7_2)
+	io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+	d7 = (uint16_t)((uint32_t)(int8_t)r76 << 2);
+	switch ((uint32_t)(int16_t)d7)
 	{
 	case 20:
-		func_01EB88(a0);
+		reset_object_state_to_seven(rider);
 		return;
 	case 12:
-		func_01EBE2(a0);
+		set_player_state_five(rider);
 		return;
 	case 16:
-		func_01EC0A(a0);
+		reset_player_state_for_platform(rider);
 		return;
 	case 24:
-		func_01EC16();
+		skip_rider_collision_step();
 		return;
 	case 0:
 	case 28:
@@ -2689,156 +2819,162 @@ void func_01F070(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint3
 	case 52:
 	case 56:
 	case 60:
-		func_01EC18(a0);
+		reset_sprite_state_and_velocities(rider);
 		return;
 	case 32:
-		func_01EC24(a0);
+		set_player_state_38(rider);
 		return;
 	case 40:
-		func_01EC30(a0, *p_a5);
+		set_player_state_11(rider, *p_target_slot);
 		return;
 	case 4:
-		func_01F194(d7_2, a0, p_d0, p_d6);
+		check_enemy_state_and_set_sprite(d7, rider, p_x_position, p_y_position);
 		return;
 	case 8:
-		func_01F1AA(d7_2, a0, p_d0, p_d6);
+		check_enemy_state_set_sprite_inv(d7, rider, p_x_position, p_y_position);
 		return;
 	}
 }
 
-void func_01F194(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6)
+/* Checks the enemy's state byte; if inactive it sets state 4 and resets, otherwise it resolves the
+   enemy's layer priority and facing. */
+void check_enemy_state_and_set_sprite(uint16_t sprite_attribute, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	uint32_t carry = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 0x2Bu) == 0u)
+	if (io_read8(enemy + 0x2Bu) == 0u)
 	{
-		func_01EE24(d7, a0, carry, p_d0, p_d6);
+		check_enemy_layer_and_face(sprite_attribute, enemy, carry, p_offscreen_flag, p_slot_offset);
 		return;
 	}
-	io_write8(a0 + 0x2Au, 4u);
-	func_01CCD2(a0);
+	io_write8(enemy + 0x2Au, 4u);
+	clear_player_state_and_velocities(enemy);
 }
 
-void func_01F1AA(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6)
+/* Checks the enemy's state byte inverted; if inactive it sets state 4 and resets, otherwise it resolves
+   the enemy's layer priority and facing. */
+void check_enemy_state_set_sprite_inv(uint16_t sprite_attribute, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	uint32_t carry = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 0x2Bu) != 0u)
+	if (io_read8(enemy + 0x2Bu) != 0u)
 	{
-		func_01EE24(d7, a0, carry, p_d0, p_d6);
+		check_enemy_layer_and_face(sprite_attribute, enemy, carry, p_offscreen_flag, p_slot_offset);
 		return;
 	}
-	io_write8(a0 + 0x2Au, 4u);
-	func_01CCD2(a0);
+	io_write8(enemy + 0x2Au, 4u);
+	clear_player_state_and_velocities(enemy);
 }
 
-void func_01F1B2(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Resolves the rider's collision with a platform or surface, updating animations and handling landing,
+   bouncing, or state transitions based on the collision type. */
+void resolve_rider_platform_collision(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d2 = 0, d7_2 = 0;
-	uint32_t a4 = 0, d7 = 0, ignored = 0, ignored_2 = 0, left_caller = 0;
+	uint16_t d7 = 0, recheck_y = 0, x_position = 0, y_position = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, left_caller = 0, y_position_2 = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	*p_d0 = (*p_d0 & ~0xFF00u) | (r65 & 0xFF00u);
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_0470E4((uint16_t)*p_d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored_2, &ignored);
-	if (io_read8(a0 + 0x73u) == 0u)
+	*p_x_position = (*p_x_position & ~0xFF00u) | (r65 & 0xFF00u);
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_animations((uint16_t)*p_x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, &ignored_2, &ignored);
+	if (io_read8(rider + 0x73u) == 0u)
 	{
 		if ((unk_104302 & 0x80u) != 0u)
-			io_write8(a0 + 0x2Bu, 1u);
-		else if (io_read16(a0 + 0xF4u) != 0u)
+			io_write8(rider + 0x2Bu, 1u);
+		else if (io_read16(rider + 0xF4u) != 0u)
 		{
-			if ((int16_t)io_read16(a0 + 0x50u) < 0 || io_read16(a0 + 0x50u) < 0x61u)
-				io_write8(a0 + 0x2Bu, 1u);
-			else if (io_read16(a0 + 0x50u) < 0x70u)
-				io_write8(a0 + 0x72u, 1u);
-			else if (io_read16(a0 + 0x50u) >= 0x190u)
+			if ((int16_t)io_read16(rider + 0x50u) < 0 || io_read16(rider + 0x50u) < 0x61u)
+				io_write8(rider + 0x2Bu, 1u);
+			else if (io_read16(rider + 0x50u) < 0x70u)
+				io_write8(rider + 0x72u, 1u);
+			else if (io_read16(rider + 0x50u) >= 0x190u)
 			{
-				if (io_read16(a0 + 0x50u) >= 0x1C0u)
-					io_write8(a0 + 0x2Bu, 0u);
+				if (io_read16(rider + 0x50u) >= 0x1C0u)
+					io_write8(rider + 0x2Bu, 0u);
 				else
-					io_write8(a0 + 0x72u, 1u);
+					io_write8(rider + 0x72u, 1u);
 			}
 		}
-		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		r82 = *p_d6;
-		d7 = (uint16_t)r67;
-		func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)((*p_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		r82 = *p_updated_x_position;
+		y_position_2 = (uint16_t)r67;
+		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, p_updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry == 0u || (uint8_t)r76 == 5u)
 		{
-			func_01EB88(a0);
+			reset_object_state_to_seven(rider);
 			return;
 		}
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		if (io_read8(a0 + 0x13u) != 3u)
+		io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+		io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		if (io_read8(rider + 0x13u) != 3u)
 		{
-			io_write8(a0 + 0x13u, 3u);
-			io_write8(a0 + 0x16u, 0u);
+			io_write8(rider + 0x13u, 3u);
+			io_write8(rider + 0x16u, 0u);
 		}
-		*p_d4 = (*p_d4 & ~0xFFu) | 0x60u;
-		if (io_read8(a0 + 0x2Bu) != 0u)
-			*p_d4 = (*p_d4 & ~0xFFu) | (uint8_t)(0u - *p_d4);
-		a4 = a0;
-		*p_d5 = (*p_d5 & ~0xFFFFu) | io_read16(a4 + 0x76u);
-		r79 = *p_d5;
-		*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | 0x60u;
+		if (io_read8(rider + 0x2Bu) != 0u)
+			*p_collision_tile = (*p_collision_tile & ~0xFFu) | (uint8_t)(0u - *p_collision_tile);
+		a4 = rider;
+		*p_y_distance = (*p_y_distance & ~0xFFFFu) | io_read16(a4 + 0x76u);
+		r79 = *p_y_distance;
+		*p_updated_x_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, a4);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)r70;
-	r82 = *p_d6;
-	d7 = (uint16_t)((d3 & ~0xFF00u) | (r74 & 0xFF00u));
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, &ignored, &carry, &extend);
-	if (carry && (uint8_t)*p_d4 == 3u)
+	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)r70;
+	r82 = *p_updated_x_position;
+	y_position_2 = (uint16_t)((tile_number & ~0xFF00u) | (r74 & 0xFF00u));
+	check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, p_updated_x_position, &y_position_2, &ignored, &carry, &extend);
+	if (carry && (uint8_t)*p_collision_tile == 3u)
 	{
-		*p_d0 = (*p_d0 & ~0xFF00u) | (r65 & 0xFF00u);
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-		func_01EBA0((uint16_t)*p_d0, d1, d2, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		*p_x_position = (*p_x_position & ~0xFF00u) | (r65 & 0xFF00u);
+		recheck_y = (uint16_t)(r67 & 0xFFFFu);
+		x_position = (uint16_t)(r70 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		check_enemy_platform_landing((uint16_t)*p_x_position, recheck_y, x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((*p_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	r82 = *p_d6;
-	d7 = (uint16_t)r67;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)((*p_x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	r82 = *p_updated_x_position;
+	y_position_2 = (uint16_t)r67;
+	check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, p_updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
 	{
-		func_01EB88(a0);
+		reset_object_state_to_seven(rider);
 		return;
 	}
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	func_01E814(a0, p_d6, &carry);
+	io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+	check_horizontal_proximity_four_zones(rider, p_updated_x_position, &carry);
 	if (carry)
 	{
-		func_01EB6E((uint8_t)*p_d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		check_ledge_and_set_state((uint8_t)*p_x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
-	d7_2 = (uint16_t)((uint32_t)(int8_t)r76 << 2);
-	switch ((uint32_t)(int16_t)d7_2)
+	d7 = (uint16_t)((uint32_t)(int8_t)r76 << 2);
+	switch ((uint32_t)(int16_t)d7)
 	{
 	case 20:
-		func_01EB88(a0);
+		reset_object_state_to_seven(rider);
 		return;
 	case 12:
-		*p_d0 = (*p_d0 & ~0xFF00u) | (r65 & 0xFF00u);
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-		func_01EBA0((uint16_t)*p_d0, d1, d2, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		*p_x_position = (*p_x_position & ~0xFF00u) | (r65 & 0xFF00u);
+		recheck_y = (uint16_t)(r67 & 0xFFFFu);
+		x_position = (uint16_t)(r70 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		check_enemy_platform_landing((uint16_t)*p_x_position, recheck_y, x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 16:
-		func_01EC0A(a0);
+		reset_player_state_for_platform(rider);
 		return;
 	case 24:
-		func_01EC16();
+		skip_rider_collision_step();
 		return;
 	case 0:
 	case 28:
@@ -2848,298 +2984,312 @@ void func_01F1B2(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint3
 	case 52:
 	case 56:
 	case 60:
-		func_01EC18(a0);
+		reset_sprite_state_and_velocities(rider);
 		return;
 	case 32:
-		func_01EC24(a0);
+		set_player_state_38(rider);
 		return;
 	case 40:
-		func_01EC30(a0, *p_a5);
+		set_player_state_11(rider, *p_target_slot);
 		return;
 	case 4:
-		func_01F2D6(d7_2, a0, p_d0, p_d6);
+		check_enemy_layer_before_spawn(d7, rider, p_x_position, p_updated_x_position);
 		return;
 	case 8:
-		func_01F2E8(d7_2, a0, p_d0, p_d6);
+		spawn_enemy_with_layer_check(d7, rider, p_x_position, p_updated_x_position);
 		return;
 	}
 }
 
-void func_01F2D6(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6)
+/* Checks the enemy's layer flag and either clears its state or delegates to check_enemy_layer_and_face
+   to set facing and sprite attribute. */
+void check_enemy_layer_before_spawn(uint16_t layer_slot, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute)
 {
 	uint32_t carry = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 0x2Bu) != 0u)
+	if (io_read8(enemy + 0x2Bu) != 0u)
 	{
-		func_01EE24(d7, a0, carry, p_d0, p_d6);
+		check_enemy_layer_and_face(layer_slot, enemy, carry, p_facing, p_sprite_attribute);
 		return;
 	}
-	io_write8(a0 + 0x2Au, 3u);
-	func_01CCD2(a0);
+	io_write8(enemy + 0x2Au, 3u);
+	clear_player_state_and_velocities(enemy);
 }
 
-void func_01F2E8(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6)
+/* Inverse layer check to the previous function: clears the enemy's state when the layer flag is set,
+   otherwise delegates to check_enemy_layer_and_face. */
+void spawn_enemy_with_layer_check(uint16_t layer_slot, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute)
 {
 	uint32_t carry = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 0x2Bu) != 0u)
+	if (io_read8(enemy + 0x2Bu) != 0u)
 	{
-		io_write8(a0 + 0x2Au, 3u);
-		func_01CCD2(a0);
+		io_write8(enemy + 0x2Au, 3u);
+		clear_player_state_and_velocities(enemy);
 		return;
 	}
-	func_01EE24(d7, a0, carry, p_d0, p_d6);
+	check_enemy_layer_and_face(layer_slot, enemy, carry, p_facing, p_sprite_attribute);
 }
 
-void func_01F2F2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Resolves the rider's ground landing based on a sub-state, updating map direction and dispatching to
+   bounce, snap, or tile landing handlers accordingly. */
+void resolve_state_landing(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
-	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 	{
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F31E(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		check_sprite_bounce_ledge(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 1:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F37A(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		snap_enemy_to_ground(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 2:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F43C(d0, d1, d3, a0, 0u, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		check_object_tile_landing(x_position, y_position, tile_number, rider, 0u, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-void func_01F31E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a sprite collision, sets state seven if nothing or type five is hit, otherwise increments a
+   counter and bounces the object off a ledge. */
+void check_sprite_bounce_ledge(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d2 = 0;
-	uint32_t d7 = 0;
+	uint16_t x_position_2 = 0;
+	uint32_t y_position_2 = 0;
 
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
-	r82 = *p_d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	*p_x_position_result = (*p_x_position_result & ~0xFFFFu) | (uint16_t)x_position;
+	r82 = *p_x_position_result;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_x_position_result, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
 	{
-		func_01EB88(a0);
+		reset_object_state_to_seven(object);
 		return;
 	}
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	io_write8(a0 + 0x13u, 7u);
-	d2 = (uint16_t)(r70 & 0xFFFFu);
-	d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-	func_01F342(d2, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+	io_write8(object + 0x13u, 7u);
+	x_position_2 = (uint16_t)(r70 & 0xFFFFu);
+	tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+	bounce_off_ledge(x_position_2, tile_number, object, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
 }
 
-void func_01F342(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Detects a ledge ahead and bounces the object away by setting a new direction vector with high speed. */
+void bounce_off_ledge(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_direction, uint32_t *p_collision_speed, uint32_t *p_result_vector, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
-	uint32_t d5 = *p_d5;
+	uint32_t collision_direction = *p_collision_direction;
+	uint32_t collision_speed = *p_collision_speed;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t d6 = 0, y_position = 0;
 
-	io_write8(a0 + 0x16u, 0u);
-	d6 = d2;
+	io_write8(object + 0x16u, 0u);
+	d6 = x_position;
 	r82 = d6;
-	d7 = (uint16_t)(d3 + 0x28u);
-	func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
+	y_position = (uint16_t)(tile_number + 0x28u);
+	check_sprite_collision(tile_number, object, 0u, &collision_direction, &collision_speed, &d6, &y_position, p_target_slot, &carry, &extend);
 	if (carry)
 	{
-		d4 = (d4 & ~0xFFu) | 8u;
-		if (io_read8(a0 + 0x2Bu) != 0u)
-			d4 = (d4 & ~0xFFu) | (uint8_t)(0u - d4);
-		d5 = (d5 & ~0xFFFFu) | 0x640u;
-		r79 = d5;
-		d6 = func_020172((uint8_t)d4, (uint16_t)d5, a0);
+		collision_direction = (collision_direction & ~0xFFu) | 8u;
+		if (io_read8(object + 0x2Bu) != 0u)
+			collision_direction = (collision_direction & ~0xFFu) | (uint8_t)(0u - collision_direction);
+		collision_speed = (collision_speed & ~0xFFFFu) | 0x640u;
+		r79 = collision_speed;
+		d6 = set_object_direction_vector((uint8_t)collision_direction, (uint16_t)collision_speed, object);
 	}
 	else
 	{
-		d4 = (d4 & ~0xFFu) | 8u;
-		if (io_read8(a0 + 0x2Bu) != 0u)
-			d4 = (d4 & ~0xFFu) | (uint8_t)(0u - d4);
-		d5 = (d5 & ~0xFFFFu) | 0x540u;
-		r79 = d5;
-		d6 = func_020172((uint8_t)d4, (uint16_t)d5, a0);
+		collision_direction = (collision_direction & ~0xFFu) | 8u;
+		if (io_read8(object + 0x2Bu) != 0u)
+			collision_direction = (collision_direction & ~0xFFu) | (uint8_t)(0u - collision_direction);
+		collision_speed = (collision_speed & ~0xFFFFu) | 0x540u;
+		r79 = collision_speed;
+		d6 = set_object_direction_vector((uint8_t)collision_direction, (uint16_t)collision_speed, object);
 	}
-	*p_d4 = d4;
-	*p_d5 = d5;
-	*p_d6 = d6;
+	*p_collision_direction = collision_direction;
+	*p_collision_speed = collision_speed;
+	*p_result_vector = d6;
 }
 
-void func_01F37A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Clamps the enemy's vertical position, checks the ground tile beneath it, then checks for a sprite
+   collision to snap it onto a surface and land it, or sets state 32. */
+void snap_enemy_to_ground(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t collision_tile = *p_collision_tile;
+	uint32_t y_distance = *p_y_distance;
+	uint32_t screen_y = *p_screen_y;
 	uint32_t carry = 0, extend = 0;
-	uint16_t d2 = 0;
-	uint32_t d7 = 0;
+	uint16_t x_position_2 = 0;
+	uint32_t y_position_2 = 0;
 	uint16_t stack = 0;
 
-	func_01CAE4(a0);
-	if ((int16_t)io_read16(a0 + 0x7Cu) < 0)
+	clamp_object_y_position(enemy);
+	if ((int16_t)io_read16(enemy + 0x7Cu) < 0)
 	{
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-		func_01E768(d2, d3, a0, &d4, &d5, &d6, p_a5);
-		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
+		x_position_2 = (uint16_t)(r70 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		check_enemy_ground_collision(x_position_2, tile_number, enemy, &collision_tile, &y_distance, &screen_y, p_target_slot);
+		if (unk_104300 != 4u || (int16_t)io_read16(enemy + 0x54u) >= 0x10)
 		{
-			d6 = (uint16_t)d0;
-			r82 = d6;
-			d7 = d1;
-			func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-			r76 = d4;
+			screen_y = (uint16_t)x_position;
+			r82 = screen_y;
+			y_position_2 = y_position;
+			check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, &screen_y, &y_position_2, p_target_slot, &carry, &extend);
+			r76 = collision_tile;
 			if (carry && (uint8_t)r76 != 5u)
 			{
 				if ((uint8_t)r76 == 6u || (uint8_t)r76 == 3u)
 				{
-					stack = (d5 & ~0xFFu) | (r79 & 0xFFu);
-					d6 = (uint16_t)d0;
-					r82 = d6;
-					d7 = (uint16_t)(d1 - 8u);
-					func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-					r76 = d4;
+					stack = (y_distance & ~0xFFu) | (r79 & 0xFFu);
+					screen_y = (uint16_t)x_position;
+					r82 = screen_y;
+					y_position_2 = (uint16_t)(y_position - 8u);
+					check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, &screen_y, &y_position_2, p_target_slot, &carry, &extend);
+					r76 = collision_tile;
 					if (carry == 0u || ((uint8_t)r76 != 6u && (uint8_t)r76 != 3u))
 					{
-						d5 = (d5 & ~0xFFFFu) | stack;
-						r79 = d5;
-						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-						func_01CCD6(a0);
-						io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-						io_write8(a0 + 0x102u, io_read8(a0 + 0x102u) | 0x40u);
+						y_distance = (y_distance & ~0xFFFFu) | stack;
+						r79 = y_distance;
+						io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+						clear_object_velocities(enemy);
+						io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+						io_write8(enemy + 0x102u, io_read8(enemy + 0x102u) | 0x40u);
 					}
 					else
 					{
-						d5 = (d5 & ~0xFFFFu) | stack;
-						r79 = d5;
+						y_distance = (y_distance & ~0xFFFFu) | stack;
+						r79 = y_distance;
 					}
 				}
 				else
 				{
-					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-					func_01CCD6(a0);
-					io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-					io_write8(a0 + 0x102u, io_read8(a0 + 0x102u) | 0x40u);
+					io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+					clear_object_velocities(enemy);
+					io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+					io_write8(enemy + 0x102u, io_read8(enemy + 0x102u) | 0x40u);
 				}
 			}
 		}
 		else
-			func_01F3A8(a0);
+			set_player_state_32(enemy);
 	}
-	else if (io_read16(a0 + 0x7Cu) == 0u)
+	else if (io_read16(enemy + 0x7Cu) == 0u)
 	{
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-		func_01E768(d2, d3, a0, &d4, &d5, &d6, p_a5);
-		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
+		io_write8(enemy + 0x16u, io_read8(enemy + 0x16u) & ~4u);
+		x_position_2 = (uint16_t)(r70 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		check_enemy_ground_collision(x_position_2, tile_number, enemy, &collision_tile, &y_distance, &screen_y, p_target_slot);
+		if (unk_104300 != 4u || (int16_t)io_read16(enemy + 0x54u) >= 0x10)
 		{
-			d6 = (uint16_t)d0;
-			r82 = d6;
-			d7 = d1;
-			func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-			r76 = d4;
+			screen_y = (uint16_t)x_position;
+			r82 = screen_y;
+			y_position_2 = y_position;
+			check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, &screen_y, &y_position_2, p_target_slot, &carry, &extend);
+			r76 = collision_tile;
 			if (carry && (uint8_t)r76 != 5u)
 			{
 				if ((uint8_t)r76 == 6u || (uint8_t)r76 == 3u)
 				{
-					stack = (d5 & ~0xFFu) | (r79 & 0xFFu);
-					d6 = (uint16_t)d0;
-					r82 = d6;
-					d7 = (uint16_t)(d1 - 8u);
-					func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-					r76 = d4;
+					stack = (y_distance & ~0xFFu) | (r79 & 0xFFu);
+					screen_y = (uint16_t)x_position;
+					r82 = screen_y;
+					y_position_2 = (uint16_t)(y_position - 8u);
+					check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, &screen_y, &y_position_2, p_target_slot, &carry, &extend);
+					r76 = collision_tile;
 					if (carry == 0u || ((uint8_t)r76 != 6u && (uint8_t)r76 != 3u))
 					{
-						d5 = (d5 & ~0xFFFFu) | stack;
-						r79 = d5;
-						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-						func_01CCD6(a0);
-						io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-						io_write8(a0 + 0x102u, io_read8(a0 + 0x102u) | 0x40u);
+						y_distance = (y_distance & ~0xFFFFu) | stack;
+						r79 = y_distance;
+						io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+						clear_object_velocities(enemy);
+						io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+						io_write8(enemy + 0x102u, io_read8(enemy + 0x102u) | 0x40u);
 					}
 					else
 					{
-						d5 = (d5 & ~0xFFFFu) | stack;
-						r79 = d5;
+						y_distance = (y_distance & ~0xFFFFu) | stack;
+						r79 = y_distance;
 					}
 				}
 				else
 				{
-					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-					func_01CCD6(a0);
-					io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-					io_write8(a0 + 0x102u, io_read8(a0 + 0x102u) | 0x40u);
+					io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+					clear_object_velocities(enemy);
+					io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+					io_write8(enemy + 0x102u, io_read8(enemy + 0x102u) | 0x40u);
 				}
 			}
 		}
 		else
-			func_01F3A8(a0);
+			set_player_state_32(enemy);
 	}
-	*p_d4 = d4;
-	*p_d5 = d5;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_collision_tile = collision_tile;
+	*p_y_distance = y_distance;
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
-void func_01F3A8(uint32_t a0)
+/* Sets up the player's facing direction, clears animation and flag bits, sets the state to 32, and
+   clears velocities. */
+void set_player_state_32(uint32_t player)
 {
 	uint8_t d7 = 0;
 
-	io_write16(a0 + 0x54u, 0x10u);
-	io_write8(a0 + 2u, io_read8(a0 + 2u) | 0x20u);
-	io_write8(a0 + 0x60u, io_read8(a0 + 0x60u) & 0x3Fu);
-	io_write8(a0 + 0x61u, io_read8(a0 + 0x61u) & ~0xFu);
-	d7 = io_read8(a0 + 0x26u);
-	if (io_read8(a0 + 0x2Bu) != 0u)
+	io_write16(player + 0x54u, 0x10u);
+	io_write8(player + 2u, io_read8(player + 2u) | 0x20u);
+	io_write8(player + 0x60u, io_read8(player + 0x60u) & 0x3Fu);
+	io_write8(player + 0x61u, io_read8(player + 0x61u) & ~0xFu);
+	d7 = io_read8(player + 0x26u);
+	if (io_read8(player + 0x2Bu) != 0u)
 		d7 = (uint8_t)(0u - d7);
-	io_write8(a0 + 0x6Fu, (d7 & ~0xFu) | 1u);
-	io_write8(a0 + 0x2Au, 0x20u);
-	func_01CCD2(a0);
+	io_write8(player + 0x6Fu, (d7 & ~0xFu) | 1u);
+	io_write8(player + 0x2Au, 0x20u);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01F43C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a tile collision under the object and sets its state to match the surface type hit. */
+void check_object_tile_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t result_x_position = 0, y_position_2 = 0;
 
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, sr_system, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	result_x_position = (uint16_t)x_position;
+	r82 = result_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, sr_system, p_collision_tile, p_y_distance, &result_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
-		func_01EB88(a0);
+		reset_object_state_to_seven(object);
 	else
 	{
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
 		switch ((uint32_t)(int8_t)r76)
 		{
 		case 5:
-			func_01EB88(a0);
+			reset_object_state_to_seven(object);
 			break;
 		case 8:
-			func_01EC24(a0);
+			set_player_state_38(object);
 			break;
 		case 10:
-			func_01EC30(a0, *p_a5);
+			set_player_state_11(object, *p_target_slot);
 			break;
 		case 0:
 		case 1:
@@ -3153,631 +3303,669 @@ void func_01F43C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint8_t sr_
 		case 13:
 		case 14:
 		case 15:
-			func_01F4A0(a0);
+			set_player_state_14(object);
 			break;
 		case 4:
-			func_01F4AC(a0);
+			set_player_state_15(object);
 			break;
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_result_x_position = (*p_result_x_position & 0xFFFF0000u) | (result_x_position & 0xFFFFu);
 }
 
-void func_01F4A0(uint32_t a0)
+/* Sets the player's state to 14 and clears its state counter and velocities. */
+void set_player_state_14(uint32_t player)
 {
-	io_write8(a0 + 0x2Au, 0xEu);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 0xEu);
+	clear_player_state_and_velocities(player);
 }
 
-void func_01F4AC(uint32_t a0)
+/* Sets the player's state to 15 and clears its state counter and velocities. */
+void set_player_state_15(uint32_t player)
 {
-	io_write8(a0 + 0x2Au, 0xFu);
-	func_01CCD2(a0);
+	io_write8(player + 0x2Au, 0xFu);
+	clear_player_state_and_velocities(player);
 }
 
-void unreached_01f4b8(uint16_t d5, uint32_t a0)
+/* Unused: Subtracts an amount from the object's word at offset 0x54. */
+void unreached_01f4b8(uint16_t amount, uint32_t object)
 {
-	mem_write16(a0 + 0x54u, mem_read16(a0 + 0x54u) - d5);
+	mem_write16(object + 0x54u, mem_read16(object + 0x54u) - amount);
 }
 
-void func_01F4BE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks the rider's map direction and collision type, then dispatches to tile landing, surface bounce,
+   or drift snap. */
+void rider_ground_surface_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
-	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
+	switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 	{
 	case 2:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F43C(d0, d1, d3, a0, 0u, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		check_object_tile_landing(x_position, y_position, tile_number, rider, 0u, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F4EA(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		bounce_object_off_surface(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 1:
-		func_01F516(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		snap_enemy_drift_to_ground(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	}
 }
 
-void func_01F4EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Bounces the object away from the surface it collided with, setting a new direction vector and
+   velocity. */
+void bounce_object_off_surface(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t collision_tile = *p_collision_tile;
+	uint32_t y_distance = *p_y_distance;
+	uint32_t result_x_position = *p_result_x_position;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d7 = 0;
+	uint32_t y_position_2 = 0;
 
-	d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = d4;
+	result_x_position = (result_x_position & ~0xFFFFu) | (uint16_t)x_position;
+	r82 = result_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, &collision_tile, &y_distance, &result_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
-		func_01EB88(a0);
+		reset_object_state_to_seven(object);
 	else
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(a0 + 0x13u, 0xFu);
-		io_write8(a0 + 0x16u, 0u);
-		d4 = (d4 & ~0xFFu) | 8u;
-		if (io_read8(a0 + 0x2Bu) != 0u)
-			d4 = (d4 & ~0xFFu) | (uint8_t)(0u - d4);
-		d5 = (d5 & ~0xFFFFu) | 0x640u;
-		r79 = d5;
-		d6 = func_020172((uint8_t)d4, (uint16_t)d5, a0);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		io_write8(object + 0x13u, 0xFu);
+		io_write8(object + 0x16u, 0u);
+		collision_tile = (collision_tile & ~0xFFu) | 8u;
+		if (io_read8(object + 0x2Bu) != 0u)
+			collision_tile = (collision_tile & ~0xFFu) | (uint8_t)(0u - collision_tile);
+		y_distance = (y_distance & ~0xFFFFu) | 0x640u;
+		r79 = y_distance;
+		result_x_position = set_object_direction_vector((uint8_t)collision_tile, (uint16_t)y_distance, object);
 	}
-	*p_d4 = d4;
-	*p_d5 = d5;
-	*p_d6 = d6;
+	*p_collision_tile = collision_tile;
+	*p_y_distance = y_distance;
+	*p_result_x_position = result_x_position;
 }
 
-void func_01F516(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Applies the object's drift, then snaps the enemy to the ground beneath it and updates the screen Y. */
+void snap_enemy_drift_to_ground(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot)
 {
-	uint32_t d6 = *p_d6;
-	uint16_t d1 = 0;
+	uint32_t screen_y = *p_screen_y;
+	uint16_t y_position = 0;
 
-	func_01F51E(a0);
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_01F37A(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	update_object_drift(object);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	snap_enemy_to_ground(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &screen_y, p_target_slot);
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
-void func_01F51E(uint32_t a0)
+/* Adds a velocity to the object's position each frame, choosing between two speed pairs based on a
+   facing or state flag. */
+void update_object_drift(uint32_t object)
 {
-	if ((io_read8(a0 + 0x102u) & 0x40u) != 0u)
+	if ((io_read8(object + 0x102u) & 0x40u) != 0u)
 		return;
-	if ((io_read8(a0 + 3u) & 0x20u) == 0u)
+	if ((io_read8(object + 3u) & 0x20u) == 0u)
 	{
-		io_write16(a0 + 0x108u, io_read16(a0 + 0x108u) + unk_104112);
-		io_write16(a0 + 0x10Cu, io_read16(a0 + 0x10Cu) + (0u - unk_104110));
+		io_write16(object + 0x108u, io_read16(object + 0x108u) + unk_104112);
+		io_write16(object + 0x10Cu, io_read16(object + 0x10Cu) + (0u - unk_104110));
 		return;
 	}
-	io_write16(a0 + 0x108u, io_read16(a0 + 0x108u) + unk_104116);
-	io_write16(a0 + 0x10Cu, io_read16(a0 + 0x10Cu) + (0u - unk_104114));
+	io_write16(object + 0x108u, io_read16(object + 0x108u) + unk_104116);
+	io_write16(object + 0x10Cu, io_read16(object + 0x10Cu) + (0u - unk_104114));
 }
 
-void func_01F55E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks the rider's map direction, then bounces from a wall, checks tile landing, or checks vertical
+   landing based on the surface type. */
+void rider_map_bounce_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(object, left_caller);
 	if (left_caller != 0u)
 		return;
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
-	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	switch ((uint32_t)(int8_t)io_read8(object + 0x73u))
 	{
 	case 2:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F43C(d0, d1, d3, a0, 0u, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		check_object_tile_landing(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F58A(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		bounce_object_from_wall(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 1:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F5EC(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		check_enemy_vertical_landing(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-void func_01F58A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Bounces the object from a wall collision, choosing the bounce direction and speed based on the
+   object's facing and a game state flag. */
+void bounce_object_from_wall(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t collision_tile = *p_collision_tile;
+	uint32_t y_distance = *p_y_distance;
+	uint32_t result_x_position = *p_result_x_position;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d7 = 0;
+	uint32_t y_position_2 = 0;
 
-	d6 = (d6 & ~0xFFFFu) | (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = d4;
+	result_x_position = (result_x_position & ~0xFFFFu) | (uint16_t)x_position;
+	r82 = result_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, &collision_tile, &y_distance, &result_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
-		func_01EB88(a0);
+		reset_object_state_to_seven(object);
 	else
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(a0 + 0x13u, 8u);
-		io_write8(a0 + 0x16u, 0u);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		io_write8(object + 0x13u, 8u);
+		io_write8(object + 0x16u, 0u);
 		if (unk_104300 != 5u || unk_105856 == 0u)
 		{
-			d4 = (d4 & ~0xFFu) | 0xCu;
-			if (io_read8(a0 + 0x2Bu) != 0u)
-				d4 = (d4 & ~0xFFu) | (uint8_t)(0u - d4);
-			d5 = (d5 & ~0xFFFFu) | 0x380u;
-			r79 = d5;
-			d6 = func_020172((uint8_t)d4, (uint16_t)d5, a0);
+			collision_tile = (collision_tile & ~0xFFu) | 0xCu;
+			if (io_read8(object + 0x2Bu) != 0u)
+				collision_tile = (collision_tile & ~0xFFu) | (uint8_t)(0u - collision_tile);
+			y_distance = (y_distance & ~0xFFFFu) | 0x380u;
+			r79 = y_distance;
+			result_x_position = set_object_direction_vector((uint8_t)collision_tile, (uint16_t)y_distance, object);
 		}
 		else
 		{
-			d4 = (d4 & ~0xFFu) | 0x10u;
-			if (io_read8(a0 + 0x2Bu) != 0u)
-				d4 = (d4 & ~0xFFu) | (uint8_t)(0u - d4);
-			d5 = (d5 & ~0xFFFFu) | 0x640u;
-			r79 = d5;
-			d6 = func_020172((uint8_t)d4, (uint16_t)d5, a0);
+			collision_tile = (collision_tile & ~0xFFu) | 0x10u;
+			if (io_read8(object + 0x2Bu) != 0u)
+				collision_tile = (collision_tile & ~0xFFu) | (uint8_t)(0u - collision_tile);
+			y_distance = (y_distance & ~0xFFFFu) | 0x640u;
+			r79 = y_distance;
+			result_x_position = set_object_direction_vector((uint8_t)collision_tile, (uint16_t)y_distance, object);
 		}
 	}
-	*p_d4 = d4;
-	*p_d5 = d5;
-	*p_d6 = d6;
+	*p_collision_tile = collision_tile;
+	*p_y_distance = y_distance;
+	*p_result_x_position = result_x_position;
 }
 
-void func_01F5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Clamps the enemy's vertical position, checks the ground below and the sprite at its position, and
+   lands it by clearing velocities and advancing its state when no obstacle is found. */
+void check_enemy_vertical_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_target, uint32_t *p_target_slot)
 {
-	uint32_t d4 = *p_d4;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t collision_tile = *p_collision_tile;
+	uint32_t y_distance = *p_y_distance;
+	uint32_t y_target = *p_y_target;
 	uint32_t carry = 0, extend = 0;
-	uint16_t d2 = 0;
-	uint32_t d7 = 0;
+	uint16_t x_position_2 = 0;
+	uint32_t y_position_2 = 0;
 	uint16_t stack = 0;
 
-	func_01CAE4(a0);
-	if ((int16_t)io_read16(a0 + 0x7Cu) < 0)
+	clamp_object_y_position(enemy);
+	if ((int16_t)io_read16(enemy + 0x7Cu) < 0)
 	{
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-		func_01E768(d2, d3, a0, &d4, &d5, &d6, p_a5);
-		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
+		x_position_2 = (uint16_t)(r70 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		check_enemy_ground_collision(x_position_2, tile_number, enemy, &collision_tile, &y_distance, &y_target, p_target_slot);
+		if (unk_104300 != 4u || (int16_t)io_read16(enemy + 0x54u) >= 0x10)
 		{
-			d6 = (uint16_t)d0;
-			r82 = d6;
-			d7 = d1;
-			func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-			r76 = d4;
+			y_target = (uint16_t)x_position;
+			r82 = y_target;
+			y_position_2 = y_position;
+			check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, &y_target, &y_position_2, p_target_slot, &carry, &extend);
+			r76 = collision_tile;
 			if (carry && (uint8_t)r76 != 5u)
 			{
 				if ((uint8_t)r76 == 6u || (uint8_t)r76 == 3u)
 				{
-					stack = (d5 & ~0xFFu) | (r79 & 0xFFu);
-					d6 = (uint16_t)d0;
-					r82 = d6;
-					d7 = (uint16_t)(d1 - 8u);
-					func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-					r76 = d4;
+					stack = (y_distance & ~0xFFu) | (r79 & 0xFFu);
+					y_target = (uint16_t)x_position;
+					r82 = y_target;
+					y_position_2 = (uint16_t)(y_position - 8u);
+					check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, &y_target, &y_position_2, p_target_slot, &carry, &extend);
+					r76 = collision_tile;
 					if (carry == 0u || ((uint8_t)r76 != 6u && (uint8_t)r76 != 3u))
 					{
-						d5 = (d5 & ~0xFFFFu) | stack;
-						r79 = d5;
-						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-						func_01CCD6(a0);
-						io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
+						y_distance = (y_distance & ~0xFFFFu) | stack;
+						r79 = y_distance;
+						io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+						clear_object_velocities(enemy);
+						io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
 					}
 					else
 					{
-						d5 = (d5 & ~0xFFFFu) | stack;
-						r79 = d5;
+						y_distance = (y_distance & ~0xFFFFu) | stack;
+						r79 = y_distance;
 					}
 				}
 				else
 				{
-					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-					func_01CCD6(a0);
-					io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
+					io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+					clear_object_velocities(enemy);
+					io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
 				}
 			}
 		}
 		else
-			func_01F3A8(a0);
+			set_player_state_32(enemy);
 	}
-	else if (io_read16(a0 + 0x7Cu) == 0u)
+	else if (io_read16(enemy + 0x7Cu) == 0u)
 	{
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-		func_01E768(d2, d3, a0, &d4, &d5, &d6, p_a5);
-		if (unk_104300 != 4u || (int16_t)io_read16(a0 + 0x54u) >= 0x10)
+		io_write8(enemy + 0x16u, io_read8(enemy + 0x16u) & ~4u);
+		x_position_2 = (uint16_t)(r70 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		check_enemy_ground_collision(x_position_2, tile_number, enemy, &collision_tile, &y_distance, &y_target, p_target_slot);
+		if (unk_104300 != 4u || (int16_t)io_read16(enemy + 0x54u) >= 0x10)
 		{
-			d6 = (uint16_t)d0;
-			r82 = d6;
-			d7 = d1;
-			func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-			r76 = d4;
+			y_target = (uint16_t)x_position;
+			r82 = y_target;
+			y_position_2 = y_position;
+			check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, &y_target, &y_position_2, p_target_slot, &carry, &extend);
+			r76 = collision_tile;
 			if (carry && (uint8_t)r76 != 5u)
 			{
 				if ((uint8_t)r76 == 6u || (uint8_t)r76 == 3u)
 				{
-					stack = (d5 & ~0xFFu) | (r79 & 0xFFu);
-					d6 = (uint16_t)d0;
-					r82 = d6;
-					d7 = (uint16_t)(d1 - 8u);
-					func_047226(d3, a0, 0u, &d4, &d5, &d6, &d7, p_a5, &carry, &extend);
-					r76 = d4;
+					stack = (y_distance & ~0xFFu) | (r79 & 0xFFu);
+					y_target = (uint16_t)x_position;
+					r82 = y_target;
+					y_position_2 = (uint16_t)(y_position - 8u);
+					check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, &y_target, &y_position_2, p_target_slot, &carry, &extend);
+					r76 = collision_tile;
 					if (carry == 0u || ((uint8_t)r76 != 6u && (uint8_t)r76 != 3u))
 					{
-						d5 = (d5 & ~0xFFFFu) | stack;
-						r79 = d5;
-						io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-						func_01CCD6(a0);
-						io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
+						y_distance = (y_distance & ~0xFFFFu) | stack;
+						r79 = y_distance;
+						io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+						clear_object_velocities(enemy);
+						io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
 					}
 					else
 					{
-						d5 = (d5 & ~0xFFFFu) | stack;
-						r79 = d5;
+						y_distance = (y_distance & ~0xFFFFu) | stack;
+						r79 = y_distance;
 					}
 				}
 				else
 				{
-					io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((d5 & ~0xFFu) | (r79 & 0xFFu)));
-					func_01CCD6(a0);
-					io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
+					io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((y_distance & ~0xFFu) | (r79 & 0xFFu)));
+					clear_object_velocities(enemy);
+					io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
 				}
 			}
 		}
 		else
-			func_01F3A8(a0);
+			set_player_state_32(enemy);
 	}
-	*p_d4 = d4;
-	*p_d5 = d5;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_collision_tile = collision_tile;
+	*p_y_distance = y_distance;
+	*p_y_target = (*p_y_target & 0xFFFF0000u) | (y_target & 0xFFFFu);
 }
 
-void func_01F66E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks the rider's map direction, then stops on ground, launches upward, or checks tile landing based
+   on the surface type. */
+void rider_map_stop_or_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot)
 {
-	uint32_t d6 = *p_d6;
-	uint16_t d1 = 0;
+	uint32_t screen_y = *p_screen_y;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(object, left_caller);
 	if (left_caller == 0u)
 	{
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_047158(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
-		switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &screen_y, p_target_slot);
+		switch ((uint32_t)(int8_t)io_read8(object + 0x73u))
 		{
 		case 2:
-			d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-			d1 = (uint16_t)(r67 & 0xFFFFu);
-			func_01F43C(d0, d1, d3, a0, 0u, p_d4, p_d5, &d6, p_a5);
+			x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+			y_position = (uint16_t)(r67 & 0xFFFFu);
+			check_object_tile_landing(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &screen_y, p_target_slot);
 			break;
 		case 0:
-			func_01F69A(a0);
+			launch_object_upward(object);
 			break;
 		case 1:
-			d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-			d1 = (uint16_t)(r67 & 0xFFFFu);
-			func_01F6B6(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
+			x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+			y_position = (uint16_t)(r67 & 0xFFFFu);
+			check_object_ground_stop(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &screen_y, p_target_slot);
 			break;
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
-void func_01F69A(uint32_t a0)
+/* Launches the object upward by setting its state, clearing velocities, and giving it a negative
+   vertical speed. */
+void launch_object_upward(uint32_t object)
 {
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 0x13u, 9u);
-	io_write8(a0 + 0x16u, 0u);
-	func_01CCD6(a0);
-	io_write16(a0 + 0x7Eu, 0xFFC0u);
+	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	io_write8(object + 0x13u, 9u);
+	io_write8(object + 0x16u, 0u);
+	clear_object_velocities(object);
+	io_write16(object + 0x7Eu, 0xFFC0u);
 }
 
-void func_01F6B6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for ground below the object and stops it by clearing velocities and advancing its animation
+   counter. */
+void check_object_ground_stop(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t result_x_position = 0, y_position_2 = 0;
 
-	func_01CAE4(a0);
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	clamp_object_y_position(object);
+	result_x_position = (uint16_t)x_position;
+	r82 = result_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &result_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry && (uint8_t)r76 != 5u)
 	{
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		func_01CCD6(a0);
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		clear_object_velocities(object);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_result_x_position = (*p_result_x_position & 0xFFFF0000u) | (result_x_position & 0xFFFFu);
 }
 
-void func_01F6DE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the rider's collision state to head bump, body bump, overhead obstacle, ceiling hit,
+   vertical launch, fall, or map-sprite collision handling. */
+void rider_collision_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+	switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 	{
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F718(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		rider_check_head_bump(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 1:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F75A(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		rider_check_body_bump(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 2:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		func_01F7BC(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		rider_check_overhead_obstacle(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 3:
-		*p_d6 = func_01F7F6(*p_d6, a0);
+		*p_x_position_out = update_object_frame_direction(*p_x_position_out, rider);
 		return;
 	case 4:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		func_01F814(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		check_object_ceiling_hit(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 5:
-		func_01F83E(a0, p_d5, p_d6);
+		launch_object_vertical(rider, p_y_distance, p_x_position_out);
 		return;
 	case 6:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F864(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_vertical_fall(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 7:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F8BC(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_map_sprite_collision(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	}
 }
 
-void func_01F718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a sprite collision above the rider and either sets state seven or advances the rider's
+   state and resets its animation. */
+void rider_check_head_bump(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, screen_y = 0, y_position_2 = 0;
 
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	screen_y = (uint16_t)x_position;
+	r82 = screen_y;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &screen_y, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
-		func_01EB88(a0);
+		reset_object_state_to_seven(object);
 	else
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(a0 + 0x13u, 0xAu);
-		io_write8(a0 + 0x16u, 0u);
-		io_write8(a0 + 6u, 0x10u);
-		io_write8(a0 + 0x86u, 0x10u);
-		io_write8(a0 + 0x106u, 0x10u);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		io_write8(object + 0x13u, 0xAu);
+		io_write8(object + 0x16u, 0u);
+		io_write8(object + 6u, 0x10u);
+		io_write8(object + 0x86u, 0x10u);
+		io_write8(object + 0x106u, 0x10u);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
-void func_01F75A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a sprite collision on the rider's body and either kills it or deflects it upward with a new
+   direction vector. */
+void rider_check_body_bump(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t a4 = 0, d7 = 0, ignored = 0;
+	uint32_t ignored = 0, object_2 = 0, y_position_2 = 0;
 
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored);
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
-	r82 = *p_d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)x_position;
+	r82 = *p_updated_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
 	{
-		io_write8(a0 + 0x102u, io_read8(a0 + 0x102u) | 0x40u);
-		io_write8(a0 + 0x2Au, 7u);
-		func_01CCD2(a0);
+		io_write8(object + 0x102u, io_read8(object + 0x102u) | 0x40u);
+		io_write8(object + 0x2Au, 7u);
+		clear_player_state_and_velocities(object);
 		return;
 	}
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+	if ((io_read8(object + 0x16u) & 4u) == 0u)
 	{
 		return;
 	}
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	*p_d4 &= ~0xFFu;
-	func_01CCD6(a0);
-	*p_d5 = (*p_d5 & ~0xFFFFu) | 0x480u;
-	r79 = *p_d5;
-	a4 = a0;
-	*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+	io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+	*p_collision_tile &= ~0xFFu;
+	clear_object_velocities(object);
+	*p_y_distance = (*p_y_distance & ~0xFFFFu) | 0x480u;
+	r79 = *p_y_distance;
+	object_2 = object;
+	*p_updated_x_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, object_2);
 }
 
-void func_01F7BC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a sprite collision overhead at two heights and advances the rider's state with upward
+   velocity when blocked. */
+void rider_check_overhead_obstacle(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint16_t y_position = 0;
+	uint32_t ignored = 0, ignored_2 = 0, screen_y = 0, y_position_2 = 0;
 
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = 0x38u;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	screen_y = (uint16_t)x_position;
+	r82 = screen_y;
+	y_position_2 = 0x38u;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &screen_y, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 3u)
 	{
-		d6 = (uint16_t)d0;
-		r82 = d6;
-		d7 = 0x18u;
-		func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		screen_y = (uint16_t)x_position;
+		r82 = screen_y;
+		y_position_2 = 0x18u;
+		check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &screen_y, &y_position_2, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry && (uint8_t)r76 != 3u)
 		{
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write16(a0 + 0x7Eu, 0xFFC0u);
+			io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+			io_write16(object + 0x7Eu, 0xFFC0u);
 		}
 	}
 	else
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x7Eu, 0xFFC0u);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x7Eu, 0xFFC0u);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
-uint32_t func_01F7F6(uint32_t count, uint32_t a0)
+/* Counts down the object's frame counter and, when its direction is negative, advances the frame and
+   clears a facing bit. */
+uint32_t update_object_frame_direction(uint32_t count, uint32_t object)
 {
-	count = func_04719A(count, a0);
-	if ((int8_t)io_read8(a0 + 0x7Cu) < 0)
+	count = update_sprite_frame_counter(count, object);
+	if ((int8_t)io_read8(object + 0x7Cu) < 0)
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
 	}
 	return count;
 }
 
-void func_01F814(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a ceiling collision above the object, stopping it and clearing a movement flag when hit. */
+void check_object_ceiling_hit(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint32_t result_x_position = 0, y_position = 0;
 
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = 0x18u;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	result_x_position = (uint16_t)x_position;
+	r82 = result_x_position;
+	y_position = 0x18u;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &result_x_position, &y_position, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry)
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		func_01CCD6(a0);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		clear_object_velocities(object);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_result_x_position = (*p_result_x_position & 0xFFFF0000u) | (result_x_position & 0xFFFFu);
 }
 
-void func_01F83E(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6)
+/* Launches the object upward by setting its speed and direction vector when a flag is set, clearing that
+   flag and incrementing a counter. */
+void launch_object_vertical(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector)
 {
-	uint16_t d5 = (uint16_t)*p_d5;
-	uint8_t d4 = 0;
-	uint16_t d5_2 = 0;
+	uint16_t speed = (uint16_t)*p_speed;
+	uint8_t direction = 0;
 
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	if ((io_read8(object + 0x16u) & 4u) == 0u)
 		return;
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	d4 = 0u;
-	d5_2 = 0x4C0u;
+	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+	io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+	direction = 0u;
+	speed = 0x4C0u;
 	r79 = 0x4C0u;
-	*p_d6 = func_020172(d4, d5_2, a0);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | d5_2;
+	*p_direction_vector = set_object_direction_vector(direction, speed, object);
+	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-void func_01F864(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Clamps the rider's vertical position, updates the sprite animation frame when above ground, otherwise
+   checks for map and sprite collisions and handles landing or falling through. */
+void update_rider_vertical_fall(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	func_01CAE4(a0);
-	if ((int8_t)io_read8(a0 + 0x7Cu) >= 0)
-		d6 = func_04719A(d6, a0);
+	clamp_object_y_position(object);
+	if ((int8_t)io_read8(object + 0x7Cu) >= 0)
+		updated_x_position = update_sprite_frame_counter(updated_x_position, object);
 	else
 	{
-		func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-		io_write8(a0 + 6u, 8u);
-		io_write8(a0 + 0x86u, 8u);
-		io_write8(a0 + 0x106u, 8u);
-		d6 = (uint16_t)d0;
-		r82 = d6;
-		d7 = d1;
-		func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		io_write8(object + 6u, 8u);
+		io_write8(object + 0x86u, 8u);
+		io_write8(object + 0x106u, 8u);
+		updated_x_position = (uint16_t)x_position;
+		r82 = updated_x_position;
+		y_position_2 = y_position;
+		check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry && (uint8_t)r76 != 5u)
 		{
-			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-			func_01CCD6(a0);
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-			io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
+			io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+			clear_object_velocities(object);
+			io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+			io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+			io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks map and sprite collisions for the rider, sets state seven when no collision, and applies a
+   state transition based on the collision tile type when the rider is in a special collision mode. */
+void update_rider_map_sprite_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	updated_x_position = (uint16_t)x_position;
+	r82 = updated_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
-		func_01EB88(a0);
-	else if ((io_read8(a0 + 0x16u) & 4u) != 0u)
+		reset_object_state_to_seven(object);
+	else if ((io_read8(object + 0x16u) & 4u) != 0u)
 	{
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
 		switch ((uint32_t)(int8_t)r76)
 		{
 		case 5:
-			func_01EB88(a0);
+			reset_object_state_to_seven(object);
 			break;
 		case 3:
-			func_01EBE2(a0);
+			set_player_state_five(object);
 			break;
 		case 1:
-			func_01EBE4(a0);
+			set_player_state_from_flag_high(object);
 			break;
 		case 2:
-			func_01EC02(a0);
+			set_player_state_from_flag_low(object);
 			break;
 		case 4:
-			func_01EC0A(a0);
+			reset_player_state_for_platform(object);
 			break;
 		case 6:
-			func_01EC16();
+			skip_rider_collision_step();
 			break;
 		case 0:
 		case 7:
@@ -3788,317 +3976,340 @@ void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p
 		case 13:
 		case 14:
 		case 15:
-			func_01EC18(a0);
+			reset_sprite_state_and_velocities(object);
 			break;
 		case 8:
-			func_01EC24(a0);
+			set_player_state_38(object);
 			break;
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-void func_01F930(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for state twenty on the rider, then dispatches to the handler for its current state (walk,
+   fall, drift, ceiling, launch). */
+void dispatch_rider_state_update(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	switch ((uint32_t)(int8_t)io_read8(a0 + 0x73u))
+	switch ((uint32_t)(int8_t)io_read8(rider + 0x73u))
 	{
 	case 6:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F864(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_vertical_fall(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
 		return;
 	case 7:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F8BC(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_map_sprite_collision(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
 		return;
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01F96A(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_walk_on_collision(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
 		return;
 	case 1:
-		func_01F9AC(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		rider_drift_body_bump(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
 		return;
 	case 2:
-		func_01F9B8(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		rider_drift_overhead_check(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
 		return;
 	case 3:
-		*p_d6 = func_01F9C4(*p_d6, a0);
+		*p_target_slot = update_object_drift_and_direction(*p_target_slot, rider);
 		return;
 	case 4:
-		func_01F9D0(d0, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		check_object_ceiling_drift(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
 		return;
 	case 5:
-		func_01F9DC(a0, p_d5, p_d6);
+		update_enemy_drift_and_launch(rider, p_y_distance, p_target_slot);
 		return;
 	}
 }
 
-void func_01F96A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks map and sprite collisions for the rider, sets state seven when no collision or the tile is type
+   five, otherwise advances the counter, moves the rider, and sets the walk animation. */
+void update_rider_walk_on_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	updated_x_position = (uint16_t)x_position;
+	r82 = updated_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
-		func_01EB88(a0);
+		reset_object_state_to_seven(object);
 	else
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(a0 + 0x13u, 0x10u);
-		io_write8(a0 + 0x16u, 0u);
-		io_write8(a0 + 6u, 0x10u);
-		io_write8(a0 + 0x86u, 0x10u);
-		io_write8(a0 + 0x106u, 0x10u);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		io_write8(object + 0x13u, 0x10u);
+		io_write8(object + 0x16u, 0u);
+		io_write8(object + 6u, 0x10u);
+		io_write8(object + 0x86u, 0x10u);
+		io_write8(object + 0x106u, 0x10u);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-void func_01F9AC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Applies the rider's drift then checks for a body collision at the updated position. */
+void rider_drift_body_bump(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 
-	func_01F51E(a0);
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_01F75A(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+	update_object_drift(rider);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	rider_check_body_bump(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 }
 
-void func_01F9B8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
-{
-	uint32_t d6 = 0;
-
-	func_01F51E(a0);
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	func_01F7BC(d0, d3, a0, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-}
-
-uint32_t func_01F9C4(uint32_t count, uint32_t a0)
-{
-	func_01F51E(a0);
-	return func_01F7F6(count, a0);
-}
-
-void func_01F9D0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Applies the rider's drift then checks for an overhead obstacle, updating the low word of the output
+   position. */
+void rider_drift_overhead_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
 	uint32_t d6 = 0;
 
-	func_01F51E(a0);
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	func_01F814(d0, d3, a0, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	update_object_drift(rider);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	rider_check_overhead_obstacle(x_position, tile_number, rider, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	*p_x_position_out = (*p_x_position_out & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01F9DC(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6)
+/* Applies drift to the object's position and then updates its frame direction. */
+uint32_t update_object_drift_and_direction(uint32_t count, uint32_t object)
 {
-	uint32_t d5 = *p_d5;
-
-	func_01F51E(a0);
-	func_01F83E(a0, &d5, p_d6);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	update_object_drift(object);
+	return update_object_frame_direction(count, object);
 }
 
-void func_01F9E8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Applies the object's drift movement and then checks for a ceiling collision above it, returning the
+   collision tile and distance. */
+void check_object_ceiling_drift(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
+{
+	uint32_t d6 = 0;
+
+	update_object_drift(object);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	check_object_ceiling_hit(x_position, tile_number, object, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (d6 & 0xFFFFu);
+}
+
+/* Updates the enemy's drift position and then launches it vertically if the launch flag is set, carrying
+   back the speed and direction. */
+void update_enemy_drift_and_launch(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction_vector)
+{
+	uint32_t speed = *p_speed;
+
+	update_object_drift(enemy);
+	launch_object_vertical(enemy, &speed, p_direction_vector);
+	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
+}
+
+/* Dispatches the rider's movement state to run-on-collision, dismount landing, fall and landing, or
+   platform landing. */
+void rider_movement_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d1 = 0, d7 = 0;
+	uint16_t d7 = 0, y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	d7 = (uint16_t)(int8_t)io_read8(a0 + 0x73u);
+	d7 = (uint16_t)(int8_t)io_read8(rider + 0x73u);
 	carry = (d7 >> 14) & 1u;
 	extend = carry;
 	switch ((uint32_t)(int16_t)((uint32_t)d7 << 2))
 	{
 	case 0:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01FA12(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		update_rider_run_on_collision(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 4:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01FA54(d0, d1, d3, a0, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		check_rider_dismount_landing(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 8:
-		d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		d1 = (uint16_t)(r67 & 0xFFFFu);
-		func_01FAA8(d0, d1, d3, a0, extend, p_d4, p_d5, p_d6, p_a5);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		y_position = (uint16_t)(r67 & 0xFFFFu);
+		check_rider_fall_and_landing(x_position, y_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	case 12:
-		func_01FB06(d0, d3, a0, 0u, p_d4, p_d5, p_d6, p_a5);
+		check_rider_surface_landing(x_position, tile_number, rider, 0u, p_collision_tile, p_y_distance, p_x_position_out, p_target_slot);
 		return;
 	}
 }
 
-void func_01FA12(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks map and sprite collisions for the rider, sets state seven when no collision or the tile is type
+   five, otherwise advances the counter, moves the rider, and sets the run animation. */
+void update_rider_run_on_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-	d6 = (uint16_t)d0;
-	r82 = d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	updated_x_position = (uint16_t)x_position;
+	r82 = updated_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
-		func_01EB88(a0);
+		reset_object_state_to_seven(object);
 	else
 	{
-		io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(a0 + 0x13u, 0xBu);
-		io_write8(a0 + 0x16u, 0u);
-		io_write8(a0 + 6u, 0x10u);
-		io_write8(a0 + 0x86u, 0x10u);
-		io_write8(a0 + 0x106u, 0x10u);
+		io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		io_write8(object + 0x13u, 0xBu);
+		io_write8(object + 0x16u, 0u);
+		io_write8(object + 6u, 0x10u);
+		io_write8(object + 0x86u, 0x10u);
+		io_write8(object + 0x106u, 0x10u);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-void func_01FA54(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a sprite collision at the rider's position and, on a hit, clears its state and begins a
+   dismount animation. */
+void check_rider_dismount_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_out)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t d7_2 = 0;
-	uint32_t d7 = 0, ignored = 0;
+	uint16_t d7 = 0;
+	uint32_t ignored = 0, y_position_2 = 0;
 
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored);
-	*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)d0;
-	r82 = *p_d6;
-	d7 = d1;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)x_position;
+	r82 = *p_updated_x_position;
+	y_position_2 = y_position;
+	check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, p_updated_x_position, &y_position_2, p_carry_out, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u || (uint8_t)r76 == 5u)
 	{
-		func_01EB88(a0);
+		reset_object_state_to_seven(rider);
 		return;
 	}
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+	if ((io_read8(rider + 0x16u) & 4u) == 0u)
 	{
 		return;
 	}
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	d7_2 = io_read16(a0 + 0x54u);
-	carry = d7_2 < 0x10u;
+	io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+	io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+	io_write8(rider + 0x96u, io_read8(rider + 0x96u) & ~4u);
+	d7 = io_read16(rider + 0x54u);
+	carry = d7 < 0x10u;
 	extend = carry;
-	io_write8(a0 + 0x74u, m68k_shift(M68K_ROR, (uint16_t)(d7_2 - 0x10u), 4u, extend, 16));
-	*p_d4 &= ~0xFFu;
-	*p_d5 = (*p_d5 & ~0xFFFFu) | 0x480u;
-	r79 = *p_d5;
-	*p_d6 = func_020172((uint8_t)*p_d4, (uint16_t)*p_d5, a0);
+	io_write8(rider + 0x74u, m68k_shift(M68K_ROR, (uint16_t)(d7 - 0x10u), 4u, extend, 16));
+	*p_collision_tile &= ~0xFFu;
+	*p_y_distance = (*p_y_distance & ~0xFFFFu) | 0x480u;
+	r79 = *p_y_distance;
+	*p_updated_x_position = set_object_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, rider);
 }
 
-void func_01FAA8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Clamps the rider's vertical position and checks for a sprite or map collision, clearing velocities and
+   starting a fall when one is found. */
+void check_rider_fall_and_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_out)
 {
 	uint32_t carry = 0;
-	uint32_t d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	func_01CAE4(a0);
-	if ((int8_t)io_read8(a0 + 0x7Cu) >= 0)
-		func_047158(d0, d1, d3, a0, p_d4, p_d5, &d6, p_a5);
-	else if (io_read8(a0 + 0x74u) <= (uint8_t)m68k_shift(M68K_ROR, io_read16(a0 + 0x54u), 4u, extend, 16))
-		d6 = func_04719A(d6, a0);
+	clamp_object_y_position(rider);
+	if ((int8_t)io_read8(rider + 0x7Cu) >= 0)
+		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, p_carry_out);
+	else if (io_read8(rider + 0x74u) <= (uint8_t)m68k_shift(M68K_ROR, io_read16(rider + 0x54u), 4u, extend, 16))
+		updated_x_position = update_sprite_frame_counter(updated_x_position, rider);
 	else
 	{
-		func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-		d6 = (uint16_t)d0;
-		r82 = d6;
-		d7 = d1;
-		func_047226(d3, a0, 0u, p_d4, p_d5, &d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		updated_x_position = (uint16_t)x_position;
+		r82 = updated_x_position;
+		y_position_2 = y_position;
+		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_carry_out, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry && (uint8_t)r76 != 5u)
 		{
-			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-			func_01CCD6(a0);
-			io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-			io_write8(a0 + 6u, 0x20u);
-			io_write8(a0 + 0x86u, 0x20u);
-			io_write8(a0 + 0x106u, 0x20u);
+			io_write16(rider + 0x54u, io_read16(rider + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+			clear_object_velocities(rider);
+			io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+			io_write8(rider + 6u, 0x20u);
+			io_write8(rider + 0x86u, 0x20u);
+			io_write8(rider + 0x106u, 0x20u);
 		}
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-void func_01FB06(uint16_t d0, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks for a tile landing under the rider and sets its state to match the surface type hit. */
+void check_rider_surface_landing(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint16_t d1 = 0;
+	uint16_t y_position = 0;
 	uint32_t d6 = 0, ignored = 0, ignored_2 = 0;
 
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_047158(d0, d1, d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	d1 = (uint16_t)(r67 & 0xFFFFu);
-	func_01F43C(d0, d1, d3, a0, sr_system, p_d4, p_d5, &d6, p_a5);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	y_position = (uint16_t)(r67 & 0xFFFFu);
+	check_object_tile_landing(x_position, y_position, tile_number, rider, sr_system, p_collision_tile, p_y_distance, &d6, p_target_slot);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_01FB10(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Checks whether the rider is hit while mounted, clearing the rider's state and velocities or beginning
+   a dismount animation. */
+void check_rider_mounted_hit(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t d1 = 0;
-	uint32_t a4 = 0, d7 = 0, ignored = 0, left_caller = 0;
+	uint32_t ignored = 0, left_caller = 0, object = 0, y_position = 0;
 
 	d1 = 0x20u;
 	left_caller = 0u;
-	left_caller = func_047098(a0, left_caller);
+	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 	{
 		r67 = d1;
 		return;
 	}
-	d0 = (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-	func_0470E4(d0, d1, d3, a0, p_d4, p_d5, p_d6, &ignored, p_a5);
-	if (io_read8(a0 + 0x73u) != 0u)
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+	update_rider_map_animations(x_position, d1, tile_number, rider, p_collision_tile, p_speed, p_updated_x_position, &ignored, p_target_slot);
+	if (io_read8(rider + 0x73u) != 0u)
 	{
-		*p_d6 = (*p_d6 & ~0xFFFFu) | (uint16_t)((d0 & ~0xFF00u) | (r65 & 0xFF00u));
-		r82 = *p_d6;
-		d7 = d1;
-		func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-		r76 = *p_d4;
+		*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
+		r82 = *p_updated_x_position;
+		y_position = d1;
+		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_speed, p_updated_x_position, &y_position, p_target_slot, &carry, &extend);
+		r76 = *p_collision_tile;
 		if (carry == 0u)
 		{
 			r67 = d1;
 			return;
 		}
-		io_write8(a0 + 0x2Au, 0x10u);
+		io_write8(rider + 0x2Au, 0x10u);
 		r67 = d1;
-		func_01CCD2(a0);
+		clear_player_state_and_velocities(rider);
 		return;
 	}
-	io_write8(a0 + 0x73u, io_read8(a0 + 0x73u) + 1u);
-	io_write8(a0 + 0x13u, 0x1Bu);
-	io_write8(a0 + 0x16u, 0u);
-	*p_d4 &= ~0xFFu;
-	io_write16(a0 + 0x7Au, 0u);
-	io_write16(a0 + 0x7Eu, 0u);
-	io_write8(a0 + 0x2Bu, 0u);
-	io_write8(a0 + 0x27u, *p_d4);
-	*p_d5 = 0x140u;
-	r79 = *p_d5;
-	a4 = a0;
+	io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
+	io_write8(rider + 0x13u, 0x1Bu);
+	io_write8(rider + 0x16u, 0u);
+	*p_collision_tile &= ~0xFFu;
+	io_write16(rider + 0x7Au, 0u);
+	io_write16(rider + 0x7Eu, 0u);
+	io_write8(rider + 0x2Bu, 0u);
+	io_write8(rider + 0x27u, *p_collision_tile);
+	*p_speed = 0x140u;
+	r79 = *p_speed;
+	object = rider;
 	r67 = d1;
-	*p_d6 = func_014904((uint8_t)*p_d4, (uint16_t)*p_d5, a4);
+	*p_updated_x_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_speed, object);
 }

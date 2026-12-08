@@ -3,7 +3,7 @@
  *    Description: the game's functions, part 32 (in the order of their 68000 addresses)
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -11,31 +11,37 @@
  */
 #include "game.h"
 
-void func_05AE0A(uint16_t d7)
+/* Writes an OR-combined wave value into the buffer at the current pointer and flags the buffer as dirty. */
+void queue_or_wave_data(uint16_t wave_value)
 {
-	d7 |= 0x1500u;
-	func_002666(d7);
+	wave_value |= 0x1500u;
+	advance_wave_buffer(wave_value);
 	unk_1060AC = 1u;
 }
 
+/* Unused: Writes a fixed wave value into the buffer, flags the buffer as dirty, and sets a second dirty
+   flag. */
 void unreached_05ae1e(void)
 {
-	uint16_t d7 = 0;
+	uint16_t value = 0;
 
-	d7 = 0x1513u;
-	func_002666(d7);
+	value = 0x1513u;
+	advance_wave_buffer(value);
 	unk_1060AC = 1u;
 	unk_1061AB = 1u;
 }
 
-void func_05AE3A(uint16_t d7)
+/* Adds a sound command to the wave buffer and flags that a wave sound is pending. */
+void play_wave_sound(uint16_t sound_number)
 {
-	d7 |= 0x1600u;
-	func_002666(d7);
+	sound_number |= 0x1600u;
+	advance_wave_buffer(sound_number);
 	unk_1060AC = 1u;
 }
 
-void func_05AE4E(uint16_t count)
+/* Clears the scroll layer tile RAM by writing zero values across rows of tile data and resetting the
+   tracking variables. */
+void clear_scroll_layer_tiles(uint16_t count)
 {
 	uint8_t d0 = 0, d2 = 0;
 	uint32_t a3 = 0, a4 = 0;
@@ -73,7 +79,8 @@ void func_05AE4E(uint16_t count)
 	r51 = a3;
 }
 
-uint32_t func_05AEC2(void)
+/* Fills 31 blocks of tile RAM with a repeating colour pattern of two alternating pixel values. */
+uint32_t init_tile_ram_pattern(void)
 {
 	uint16_t count = 0;
 	uint32_t a6 = 0, d1 = 0, d2 = 0;
@@ -151,27 +158,29 @@ uint32_t func_05AEC2(void)
 	return a6;
 }
 
-void func_05AF22(uint32_t *p_count, uint32_t *p_a6)
+/* Copies a graphics data table from ROM into work RAM in interleaved row blocks and stores the table
+   pointers. */
+void load_graphics_table(uint32_t *p_count, uint32_t *p_source_address)
 {
 	uint16_t count_2 = 0;
-	uint32_t a4 = 0, a6 = 0, count = 0;
+	uint32_t a4 = 0, count = 0, source_address = 0;
 	uint16_t t1 = 0, t2 = 0;
 
 	a4 = data_05d4fe;
 	count_2 = 0x1Bu;
-	a6 = 0x5D502u;
+	source_address = 0x5D502u;
 	do
 	{
 		count = 0x23u;
 		do
 		{
-			mem_write8(a4, DATA8(a6));
-			a6++;
+			mem_write8(a4, DATA8(source_address));
+			source_address++;
 			a4++;
-			mem_write8(a4, DATA8(a6));
+			mem_write8(a4, DATA8(source_address));
 			t1 = count - 1u;
 			count = t1;
-			a6++;
+			source_address++;
 			a4++;
 		} while (t1 != 0xFFFFu);
 		t2 = count_2 - 1u;
@@ -184,174 +193,194 @@ void func_05AF22(uint32_t *p_count, uint32_t *p_a6)
 	r65 = count;
 	r67 = count_2;
 	*p_count = count;
-	*p_a6 = a6;
+	*p_source_address = source_address;
 }
 
-void func_05AF46(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Raises the interrupt mask, stops sound, computes a block checksum and sends wave parameters and wave
+   table data to the sound CPU, then restores the interrupt mask and video mode. */
+void send_wave_intro_data(uint32_t *p_command_byte, uint32_t *p_data_pointer, uint32_t *p_next_state)
 {
 	uint32_t carry = 0;
-	uint8_t a2 = 0, a3 = 0;
-	uint32_t a1 = 0, d6 = 0;
+	uint8_t parameter_four = 0, parameter_three = 0;
+	uint32_t a1 = 0, d6 = 0, data_table = 0;
 
-	func_001E90();
+	set_interrupt_mask_six();
 	unk_1040A1 &= ~4u;
 	io_write8(TILES_603A00, unk_1040A1);
-	func_01977A();
+	send_sound_stop_command();
 	a1 = unk_106400_ADDRESS;
-	func_019902(&d6, &a1);
-	a2 = (uint8_t)(r50 & 0xFFu);
-	a3 = (uint8_t)(r51 & 0xFFu);
-	func_0198AA((uint8_t)d6, 0u, (uint8_t)a1, a2, a3);
-	func_01989E();
+	compute_block_checksum(&d6, &a1);
+	parameter_three = (uint8_t)(r50 & 0xFFu);
+	parameter_four = (uint8_t)(r51 & 0xFFu);
+	send_sound_wave_parameters((uint8_t)d6, 0u, (uint8_t)a1, parameter_three, parameter_four);
+	wait_for_vblank_status();
 	r52 = 0x5AF9Cu;
-	a1 = unk_106400_ADDRESS;
-	func_01996A(a1);
-	func_01989E();
-	*p_a6 = 0x5AFAEu;
-	func_0197DE(p_d0, p_a5, &carry);
-	func_001E9A();
+	data_table = unk_106400_ADDRESS;
+	send_sound_wave_table(data_table);
+	wait_for_vblank_status();
+	*p_next_state = 0x5AFAEu;
+	send_sound_wave_data(p_command_byte, p_data_pointer, &carry);
+	set_interrupt_mask_zero();
 	unk_1040A1 |= 4u;
 	io_write8(TILES_603A00, unk_1040A1);
 	unk_104136 = 0u;
 }
 
-void func_05AFCA(uint16_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Raises the supervisor interrupt mask, clears a flag, stores the command id, and calls the wave command
+   processing routine with the protection word and the command stream. */
+void run_wave_command_handler(uint16_t command_id, uint32_t *p_command_stream, uint32_t *p_table_address, uint32_t *p_result)
 {
-	uint16_t d7_2 = 0;
-	uint32_t a0 = 0;
+	uint16_t test_mode = 0;
+	uint32_t test_page_address = 0;
 
-	func_001E90();
+	set_interrupt_mask_six();
 	unk_1040A1 &= ~4u;
 	io_write8(TILES_603A00, unk_1040A1);
-	unk_105A0A = d7;
+	unk_105A0A = command_id;
 	unk_1058FC = 0u;
-	d7_2 = io_read16(PROTECTION_1C0800);
-	a0 = func_05AFFE_ADDRESS;
-	func_019578(d7_2, a0, p_d0, p_a5, p_a6);
+	test_mode = io_read16(PROTECTION_1C0800);
+	test_page_address = set_scroll_priority_ADDRESS;
+	read_dip_switches_for_test(test_mode, test_page_address, p_command_stream, p_table_address, p_result);
 }
 
-void func_05AFFE(uint8_t d7, uint32_t carry)
+/* Stores a priority value and updates the K053251 layer priority register, optionally incrementing the
+   value. */
+void set_scroll_priority(uint8_t priority, uint32_t carry)
 {
 	if (carry)
-		d7++;
-	unk_106200 = d7;
-	func_001E9A();
+		priority++;
+	unk_106200 = priority;
+	set_interrupt_mask_zero();
 	unk_1040A1 |= 4u;
 	io_write8(TILES_603A00, unk_1040A1);
 	unk_104136 = 0u;
 }
 
-void func_05B024(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Runs the wave setup initialisation and then calls dispatch_wave_command to process the current wave
+   command. */
+void dispatch_wave_setup_phase(uint32_t *p_command_stream, uint32_t *p_table_address, uint32_t *p_result)
 {
 	if (1u)
-		func_001EA4(p_d0, p_a5);
-	func_05B026(p_d0, p_a5, p_a6);
+		reset_and_setup_display_a(p_command_stream, p_table_address);
+	dispatch_wave_command_phase(p_command_stream, p_table_address, p_result);
 }
 
-void func_05B026(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Runs the wave command pre-check and then calls dispatch_wave_command to process the current wave
+   command. */
+void dispatch_wave_command_phase(uint32_t *p_command_stream, uint32_t *p_table_address, uint32_t *p_result)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
 	if (1u)
-		func_001EBC(p_d0, p_a5);
-	func_05B028(p_d0, &ignored, &ignored_2, &ignored_3, p_a5, p_a6);
+		reset_and_setup_display_b(p_command_stream, p_table_address);
+	dispatch_wave_command(p_command_stream, &ignored, &ignored_2, &ignored_3, p_table_address, p_result);
 }
 
-void func_05B028(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6)
+/* Looks up the wave command from the current command index and dispatches to the matching sub-handler
+   for spawning, counting, or sprite management. */
+void dispatch_wave_command(uint32_t *p_command_stream, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address, uint32_t *p_result)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t wave_state = *p_wave_state;
 	uint32_t a6 = 0;
 
 	a6 = TABLE32(code_table_05b03e, (uint32_t)(int16_t)((uint32_t)(int8_t)unk_10400B << 2));
 	switch (a6)
 	{
-	case func_05B05E_ADDRESS:
-		a6 = func_05B05E(a6);
+	case spawn_wave_boss_group_ADDRESS:
+		a6 = spawn_wave_boss_group(a6);
 		break;
-	case func_05B0AA_ADDRESS:
-		func_05B0AA(p_d0, &d3, p_d4, p_d5, p_a5, &a6);
+	case spawn_wave_from_table_ADDRESS:
+		spawn_wave_from_table(p_command_stream, &wave_state, p_speed_x, p_speed_y, p_table_address, &a6);
 		break;
-	case func_05B0D2_ADDRESS:
-		func_05B0D2();
+	case advance_wave_editor_frame_ADDRESS:
+		advance_wave_editor_frame();
 		break;
-	case func_05B0DA_ADDRESS:
-		func_05B0DA();
+	case check_object_and_increment_ADDRESS:
+		check_object_and_increment();
 		break;
-	case func_05B0F0_ADDRESS:
-		func_05B0F0();
+	case update_wave_sprite_counter_ADDRESS:
+		update_wave_sprite_counter();
 		break;
-	case func_05B146_ADDRESS:
-		func_05B146();
+	case check_enemy_state_seven_ADDRESS:
+		check_enemy_state_seven();
 		break;
-	case func_05B15C_ADDRESS:
-		func_05B15C();
+	case reset_sprite_states_ADDRESS:
+		reset_sprite_states();
 		break;
-	case func_05B192_ADDRESS:
-		func_05B192();
+	case clear_ready_sprite_flag_ADDRESS:
+		clear_ready_sprite_flag();
 		break;
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
+	*p_result = a6;
 }
 
-uint32_t func_05B05E(uint32_t a6)
+/* Resets the wave-spawn flag, clears four sprite RAM slots at fixed offsets, increments the stage
+   counter and plays a sound command. */
+uint32_t spawn_wave_boss_group(uint32_t unused_data)
 {
-	uint8_t d7 = 0;
-	uint32_t a1 = 0;
+	uint8_t sound_byte = 0;
+	uint32_t object = 0;
 
 	unk_106157 = 1u;
-	a1 = SPRITE_RAM + 0x1C80u;
-	func_05B096(a1);
-	a1 = SPRITE_RAM + 0x1F80u;
-	func_05B096(a1);
-	a1 = SPRITE_RAM + 0x2280u;
-	func_05B096(a1);
+	object = SPRITE_RAM + 0x1C80u;
+	set_object_sprite_config(object);
+	object = SPRITE_RAM + 0x1F80u;
+	set_object_sprite_config(object);
+	object = SPRITE_RAM + 0x2280u;
+	set_object_sprite_config(object);
 	r49 = SPRITE_RAM + 0x2580u;
-	a1 = SPRITE_RAM + 0x2580u;
-	func_05B096(a1);
+	object = SPRITE_RAM + 0x2580u;
+	set_object_sprite_config(object);
 	unk_10400B++;
-	d7 = 0x8Du;
-	return func_00B18C(d7, a6);
+	sound_byte = 0x8Du;
+	return queue_or_play_sound(sound_byte, unused_data);
 }
 
-void func_05B096(uint32_t a1)
+/* Sets the object's sprite configuration bytes to fixed values when the object's active flag is set. */
+void set_object_sprite_config(uint32_t object)
 {
-	if (io_read8(a1 + 2u) != 0u)
+	if (io_read8(object + 2u) != 0u)
 	{
-		io_write8(a1 + 0x31u, 5u);
-		io_write8(a1 + 0x35u, 0x1Au);
+		io_write8(object + 0x31u, 5u);
+		io_write8(object + 0x35u, 0x1Au);
 	}
 }
 
-void func_05B0AA(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6)
+/* Reads the wave entity table, and when it is non-zero spawns a wave of enemies from it, increments the
+   stage counter and stores the updated spawn data; when zero, clears the wave-spawn flag. */
+void spawn_wave_from_table(uint32_t *p_wave_index, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address, uint32_t *p_command_stream)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t spawn_data = *p_spawn_data;
 	uint32_t extend = 0;
 	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
 	a4 = unk_10615C;
-	*p_d0 = a4;
-	r64 = *p_d0;
-	r65 = *p_d0;
+	*p_wave_index = a4;
+	r64 = *p_wave_index;
+	r65 = *p_wave_index;
 	if (a4 == 0u)
 	{
 		unk_106157 = 0u;
 		r52 = a4;
 		return;
 	}
-	*p_a6 = child_script_05b0ca_ADDRESS;
-	func_013D4E(a4, p_d0, &d3, p_d4, p_d5, &ignored, &ignored_2, &ignored_3, p_a5, p_a6, &extend);
+	*p_command_stream = child_script_05b0ca_ADDRESS;
+	spawn_wave_from_entity(a4, p_wave_index, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, p_command_stream, &extend);
 	unk_10400B++;
 	r52 = a4;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
-void func_05B0D2(void)
+/* Increments the global frame counter used to track game timing. */
+void advance_wave_editor_frame(void)
 {
 	unk_10400B++;
 }
 
-void func_05B0DA(void)
+/* Increments the frame counter when the current object's state byte equals three, then stores the object
+   pointer. */
+void check_object_and_increment(void)
 {
 	uint32_t a1 = 0;
 
@@ -361,13 +390,15 @@ void func_05B0DA(void)
 	r49 = a1;
 }
 
-void func_05B0F0(void)
+/* Finds an idle sprite slot and advances the wave sprite's animation counter, resetting the wave state
+   when no slot is found. */
+void update_wave_sprite_counter(void)
 {
 	uint32_t zero = 0;
-	uint32_t a1 = 0;
+	uint32_t sprite_slot = 0;
 
-	func_05B110(&a1, &zero);
-	r49 = a1;
+	find_idle_sprite_slot(&sprite_slot, &zero);
+	r49 = sprite_slot;
 	if (zero)
 	{
 		unk_106157 = 0u;
@@ -379,45 +410,51 @@ void func_05B0F0(void)
 	unk_10400B++;
 }
 
-void func_05B110(uint32_t *p_a1, uint32_t *p_zero)
+/* Searches four sprite RAM slots in order and stores the first idle one found, or the last slot if all
+   are busy. */
+void find_idle_sprite_slot(uint32_t *p_sprite_slot, uint32_t *p_zero)
 {
 	uint32_t zero = *p_zero;
 	uint32_t a1 = 0;
 
 	a1 = SPRITE_RAM + 0x1F80u;
-	zero = func_05B13A(a1);
+	zero = is_object_idle(a1);
 	if (zero)
 	{
 		a1 = SPRITE_RAM + 0x1C80u;
-		zero = func_05B13A(a1);
+		zero = is_object_idle(a1);
 		if (zero)
 		{
 			a1 = SPRITE_RAM + 0x2280u;
-			zero = func_05B13A(a1);
+			zero = is_object_idle(a1);
 			if (zero)
 			{
 				a1 = SPRITE_RAM + 0x2580u;
-				zero = func_05B13A(a1);
+				zero = is_object_idle(a1);
 			}
 		}
 	}
-	*p_a1 = a1;
+	*p_sprite_slot = a1;
 	*p_zero = zero;
 }
 
-uint32_t func_05B13A(uint32_t a1)
+/* Returns whether the object is idle by checking that its active flag is zero or its secondary state is
+   zero. */
+uint32_t is_object_idle(uint32_t object)
 {
 	uint32_t zero = 0;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a1 + 2u);
+	t1 = io_read8(object + 2u);
 	zero = t1 == 0u;
 	if (t1 != 0u)
-		zero = io_read8(a1 + 0xC1u) == 0u;
+		zero = io_read8(object + 0xC1u) == 0u;
 	return zero;
 }
 
-void func_05B146(void)
+/* Increments a counter when the enemy at the stored address has state byte equal to 7, then stores that
+   address. */
+void check_enemy_state_seven(void)
 {
 	uint32_t a1 = 0;
 
@@ -427,51 +464,55 @@ void func_05B146(void)
 	r49 = a1;
 }
 
-void func_05B15C(void)
+/* Resets the state byte at offset 0x35 for four sprite slots and increments a sprite reset counter. */
+void reset_sprite_states(void)
 {
-	uint32_t a1 = 0;
+	uint32_t enemy = 0;
 
-	a1 = SPRITE_RAM + 0x1C80u;
-	func_05B184(a1);
-	a1 = SPRITE_RAM + 0x1F80u;
-	func_05B184(a1);
-	a1 = SPRITE_RAM + 0x2280u;
-	func_05B184(a1);
+	enemy = SPRITE_RAM + 0x1C80u;
+	set_enemy_state_byte_35(enemy);
+	enemy = SPRITE_RAM + 0x1F80u;
+	set_enemy_state_byte_35(enemy);
+	enemy = SPRITE_RAM + 0x2280u;
+	set_enemy_state_byte_35(enemy);
 	r49 = SPRITE_RAM + 0x2580u;
-	a1 = SPRITE_RAM + 0x2580u;
-	func_05B184(a1);
+	enemy = SPRITE_RAM + 0x2580u;
+	set_enemy_state_byte_35(enemy);
 	unk_10400B++;
 }
 
-void func_05B184(uint32_t a1)
+/* Sets the enemy's byte at offset 0x35 to 0x23 when the enemy's state byte at offset 2 is not zero. */
+void set_enemy_state_byte_35(uint32_t enemy)
 {
-	if (io_read8(a1 + 2u) != 0u)
-		io_write8(a1 + 0x35u, 0x23u);
+	if (io_read8(enemy + 2u) != 0u)
+		io_write8(enemy + 0x35u, 0x23u);
 }
 
-void func_05B192(void)
+/* Scans four sprite slots for one whose threshold byte is still below the ready mark, leaving it
+   selected, or clears the ready flag if all are ready. */
+void clear_ready_sprite_flag(void)
 {
 	uint32_t carry = 0;
-	uint32_t a1 = 0;
+	uint32_t enemy = 0;
 
 	r49 = SPRITE_RAM + 0x1C80u;
-	a1 = SPRITE_RAM + 0x1C80u;
-	carry = func_05B1C2(a1);
+	enemy = SPRITE_RAM + 0x1C80u;
+	carry = check_enemy_below_threshold(enemy);
 	if (carry == 0u)
 	{
 		r49 = SPRITE_RAM + 0x1F80u;
-		a1 = SPRITE_RAM + 0x1F80u;
-		carry = func_05B1C2(a1);
+		enemy = SPRITE_RAM + 0x1F80u;
+		carry = check_enemy_below_threshold(enemy);
 		if (carry == 0u)
 		{
 			r49 = SPRITE_RAM + 0x2280u;
-			a1 = SPRITE_RAM + 0x2280u;
-			carry = func_05B1C2(a1);
+			enemy = SPRITE_RAM + 0x2280u;
+			carry = check_enemy_below_threshold(enemy);
 			if (carry == 0u)
 			{
 				r49 = SPRITE_RAM + 0x2580u;
-				a1 = SPRITE_RAM + 0x2580u;
-				carry = func_05B1C2(a1);
+				enemy = SPRITE_RAM + 0x2580u;
+				carry = check_enemy_below_threshold(enemy);
 				if (carry == 0u)
 					unk_106157 = 0u;
 			}
@@ -479,54 +520,58 @@ void func_05B192(void)
 	}
 }
 
-uint32_t func_05B1C2(uint32_t a1)
+/* Returns whether the enemy's byte at offset 0x35 is below 0x28, but only when the enemy's state byte at
+   offset 2 is nonzero. */
+uint32_t check_enemy_below_threshold(uint32_t enemy)
 {
 	uint32_t carry = 0;
 
 	carry = 0u;
-	if (io_read8(a1 + 2u) != 0u)
-		carry = io_read8(a1 + 0x35u) < 0x28u;
+	if (io_read8(enemy + 2u) != 0u)
+		carry = io_read8(enemy + 0x35u) < 0x28u;
 	return carry;
 }
 
-void func_05B1D0(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5)
+/* During the boss fight it dispatches the wave-spawning sub-state; when the game state equals 2 it
+   checks player input and forces the decrement phase if a button is pressed. */
+void update_boss_wave_state(uint32_t *p_wave_entity, uint32_t *p_spawn_delay, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_table)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t d4 = *p_d4;
-	uint8_t d7 = 0;
-	uint32_t d2 = 0;
+	uint32_t spawn_delay = *p_spawn_delay;
+	uint32_t speed_x = *p_speed_x;
+	uint8_t sound_byte = 0;
+	uint32_t input_flags = 0;
 
 	if (unk_106157 != 2u)
 	{
 		switch ((uint32_t)(int8_t)unk_10400B)
 		{
 		case 0:
-			func_05B22A(p_d0, &d3, &d4, p_d5, p_a5);
+			spawn_boss_wave_group(p_wave_entity, &spawn_delay, &speed_x, p_speed_y, p_wave_table);
 			break;
 		case 1:
-			func_05B2B6(p_d0, &d3, &d4, p_d5, p_a5);
+			update_boss_wave_spawner(p_wave_entity, &spawn_delay, &speed_x, p_speed_y, p_wave_table);
 			break;
 		case 2:
-			func_05B366();
+			countdown_wave_spawn_timer();
 			break;
 		case 3:
-			func_05B380();
+			trigger_boss_spawn_sound();
 			break;
 		case 4:
-			func_05B3A4();
+			decrement_global_counter();
 			break;
 		}
 	}
 	else
 	{
-		func_003EC2(&d2, &d3);
-		d4 = (d4 & ~0xFFu) | (r76 & 0xFFu);
-		if ((uint8_t)r67 != 0u || (uint8_t)d2 != 0u || (uint8_t)d3 != 0u || (uint8_t)d4 != 0u)
+		update_player23_input_flags(&input_flags, &spawn_delay);
+		speed_x = (speed_x & ~0xFFu) | (r76 & 0xFFu);
+		if ((uint8_t)r67 != 0u || (uint8_t)input_flags != 0u || (uint8_t)spawn_delay != 0u || (uint8_t)speed_x != 0u)
 		{
 			if (unk_10400B < 4u)
 			{
-				d7 = 0xFEu;
-				func_00B18C(d7, 0u);
+				sound_byte = 0xFEu;
+				queue_or_play_sound(sound_byte, 0u);
 				unk_10400A = 0x70u;
 				unk_10400B = 4u;
 			}
@@ -536,91 +581,97 @@ void func_05B1D0(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5,
 			switch ((uint32_t)(int8_t)unk_10400B)
 			{
 			case 0:
-				func_05B22A(p_d0, &d3, &d4, p_d5, p_a5);
+				spawn_boss_wave_group(p_wave_entity, &spawn_delay, &speed_x, p_speed_y, p_wave_table);
 				break;
 			case 1:
-				func_05B2B6(p_d0, &d3, &d4, p_d5, p_a5);
+				update_boss_wave_spawner(p_wave_entity, &spawn_delay, &speed_x, p_speed_y, p_wave_table);
 				break;
 			case 2:
-				func_05B366();
+				countdown_wave_spawn_timer();
 				break;
 			case 3:
-				func_05B380();
+				trigger_boss_spawn_sound();
 				break;
 			case 4:
-				func_05B3A4();
+				decrement_global_counter();
 				break;
 			}
 		}
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_d4 = d4;
+	*p_spawn_delay = (*p_spawn_delay & 0xFFFF0000u) | (spawn_delay & 0xFFFFu);
+	*p_speed_x = speed_x;
 }
 
-void func_05B22A(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5)
+/* Activates the four boss sprites, spawns the first wave of enemies from the wave entity, sets a spawn
+   delay, and plays a sound. */
+void spawn_boss_wave_group(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t spawn_data = *p_spawn_data;
 	uint32_t extend = 0;
-	uint8_t d7 = 0;
-	uint32_t a1 = 0, a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint8_t sound_byte = 0;
+	uint32_t a4 = 0, a6 = 0, enemy = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
 	unk_106157 = 1u;
-	a1 = SPRITE_RAM + 0x1C80u;
-	func_05B2A2(a1);
-	a1 = SPRITE_RAM + 0x1F80u;
-	func_05B2A2(a1);
-	a1 = SPRITE_RAM + 0x2280u;
-	func_05B2A2(a1);
+	enemy = SPRITE_RAM + 0x1C80u;
+	set_enemy_state_to_five(enemy);
+	enemy = SPRITE_RAM + 0x1F80u;
+	set_enemy_state_to_five(enemy);
+	enemy = SPRITE_RAM + 0x2280u;
+	set_enemy_state_to_five(enemy);
 	r49 = SPRITE_RAM + 0x2580u;
-	a1 = SPRITE_RAM + 0x2580u;
-	func_05B2A2(a1);
+	enemy = SPRITE_RAM + 0x2580u;
+	set_enemy_state_to_five(enemy);
 	unk_10400A = 1u;
 	unk_106185 = 0u;
 	unk_10400B++;
 	a4 = unk_10615C;
-	*p_d0 = a4;
+	*p_wave_entity = a4;
 	if (a4 == 0u)
 	{
 		unk_106157 = 0u;
 		return;
 	}
 	a6 = 0x5B356u;
-	func_013D4E(a4, p_d0, &d3, p_d4, p_d5, &ignored, &ignored_2, &ignored_3, p_a5, &a6, &extend);
+	spawn_wave_from_entity(a4, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &a6, &extend);
 	unk_10400C = 0x14u;
-	d7 = 0x8Bu;
-	func_00B18C(d7, a6);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	sound_byte = 0x8Bu;
+	queue_or_play_sound(sound_byte, a6);
+	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
-void func_05B2A2(uint32_t a1)
+/* Sets the enemy's state byte at offset 0x31 to 5 and its byte at offset 0x35 to 0x5B when the enemy is
+   active. */
+void set_enemy_state_to_five(uint32_t enemy)
 {
-	if (io_read8(a1 + 2u) != 0u)
+	if (io_read8(enemy + 2u) != 0u)
 	{
-		io_write8(a1 + 0x31u, 5u);
-		io_write8(a1 + 0x35u, 0x5Bu);
+		io_write8(enemy + 0x31u, 5u);
+		io_write8(enemy + 0x35u, 0x5Bu);
 	}
 }
 
-void func_05B2B6(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5)
+/* Counts down the spawn delay, spawns the next boss wave when it expires, and cycles through three wave
+   groups before advancing the boss phase counter. */
+void update_boss_wave_spawner(uint32_t *p_command_stream, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t wave_state = *p_wave_state;
 	uint32_t extend = 0;
-	uint32_t a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 	uint8_t t1 = 0;
 
-	func_05B30E(p_d0, &d3, p_d4, p_d5, p_a5);
+	spawn_boss_delayed_wave(p_command_stream, &wave_state, p_speed_x, p_speed_y, p_table_address);
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
 	{
 		a4 = unk_10615C;
-		*p_d0 = a4;
+		*p_command_stream = a4;
 		if (a4 == 0u)
 			unk_106157 = 0u;
 		else
 		{
-			a6 = child_script_05b34e_ADDRESS;
-			func_013D4E(a4, p_d0, &d3, p_d4, p_d5, &ignored, &ignored_2, &ignored_3, p_a5, &a6, &extend);
+			table_address = child_script_05b34e_ADDRESS;
+			spawn_wave_from_entity(a4, p_command_stream, &wave_state, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address, &extend);
 			unk_10400A = 0x20u;
 			unk_106185++;
 			if (unk_106185 == 3u)
@@ -632,14 +683,16 @@ void func_05B2B6(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5,
 			}
 		}
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
-void func_05B30E(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5)
+/* Counts down a spawn delay and when it reaches one, spawns the next wave of enemies from the wave
+   entity. */
+void spawn_boss_delayed_wave(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t spawn_data = *p_spawn_data;
 	uint32_t extend = 0;
-	uint32_t a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t entity = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 	uint8_t t1 = 0;
 
 	if (unk_10400C == 0u)
@@ -648,15 +701,16 @@ void func_05B30E(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5,
 	unk_10400C = t1 - 1u;
 	if (t1 != 1u)
 		return;
-	a4 = unk_10615C;
-	a6 = 0x5B35Eu;
-	func_013D4E(a4, p_d0, &d3, p_d4, p_d5, &ignored, &ignored_2, &ignored_3, p_a5, &a6, &extend);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	entity = unk_10615C;
+	table_address = 0x5B35Eu;
+	spawn_wave_from_entity(entity, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address, &extend);
+	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
+/* Unused: Counts down a spawn delay and when it reaches one, plays a sound. */
 void unreached_05b332(void)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint8_t t1 = 0;
 
 	if (unk_10400C != 0u)
@@ -665,41 +719,44 @@ void unreached_05b332(void)
 		unk_10400C = t1 - 1u;
 		if (t1 == 1u)
 		{
-			d7 = 0x8Bu;
-			func_00B18C(d7, 0u);
+			sound_byte = 0x8Bu;
+			queue_or_play_sound(sound_byte, 0u);
 		}
 	}
 }
 
-void func_05B366(void)
+/* Counts down a spawn timer and when it reaches one, plays a sound and increments a wave counter. */
+void countdown_wave_spawn_timer(void)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint8_t t1 = 0;
 
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
 	{
-		d7 = 0x68u;
-		func_00B18C(d7, 0u);
+		sound_byte = 0x68u;
+		queue_or_play_sound(sound_byte, 0u);
 		unk_10400B++;
 	}
 }
 
-void func_05B380(void)
+/* When a boss spawn flag is set, plays a sound and resets the spawn timer and wave counter. */
+void trigger_boss_spawn_sound(void)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
 	if (unk_106185 != 0u)
 	{
-		d7 = 0xFEu;
-		func_00B18C(d7, 0u);
+		sound_byte = 0xFEu;
+		queue_or_play_sound(sound_byte, 0u);
 		unk_10400A = 0x70u;
 		unk_10400B = 4u;
 	}
 }
 
-void func_05B3A4(void)
+/* Decrements a global counter and clears a separate flag variable when the counter reaches 1. */
+void decrement_global_counter(void)
 {
 	uint8_t t1 = 0;
 
@@ -709,74 +766,82 @@ void func_05B3A4(void)
 		unk_106157 = 0u;
 }
 
-void func_05B3B4(void)
+/* Activates the boss sprites with offset values in phase zero or clears the active sprite flag in phase
+   one, based on the current boss phase counter. */
+void process_boss_group_state(void)
 {
 	switch ((uint32_t)(int8_t)unk_10400B)
 	{
 	case 0:
-		func_05B3D2();
+		activate_boss_with_offset();
 		return;
 	case 1:
-		func_05B422();
+		clear_active_sprite_flag();
 		return;
 	}
 }
 
-void func_05B3D2(void)
+/* Sets the four boss sprites to an active state with offset-based values, increments the wave counter,
+   and plays a sound. */
+void activate_boss_with_offset(void)
 {
-	uint8_t d7 = 0;
-	uint32_t a1 = 0;
+	uint8_t sound_byte = 0;
+	uint32_t enemy = 0;
 
-	a1 = SPRITE_RAM + 0x1C80u;
-	func_05B402(a1);
-	a1 = SPRITE_RAM + 0x1F80u;
-	func_05B402(a1);
-	a1 = SPRITE_RAM + 0x2280u;
-	func_05B402(a1);
+	enemy = SPRITE_RAM + 0x1C80u;
+	set_enemy_state_with_offset(enemy);
+	enemy = SPRITE_RAM + 0x1F80u;
+	set_enemy_state_with_offset(enemy);
+	enemy = SPRITE_RAM + 0x2280u;
+	set_enemy_state_with_offset(enemy);
 	r49 = SPRITE_RAM + 0x2580u;
-	a1 = SPRITE_RAM + 0x2580u;
-	func_05B402(a1);
+	enemy = SPRITE_RAM + 0x2580u;
+	set_enemy_state_with_offset(enemy);
 	unk_10400B++;
-	d7 = 0x95u;
-	func_00B18C(d7, 0u);
+	sound_byte = 0x95u;
+	queue_or_play_sound(sound_byte, 0u);
 }
 
-void func_05B402(uint32_t a1)
+/* Sets the enemy's state byte at offset 0x31 to 5 and its byte at offset 0x35 to 0x3C or 0x3F depending
+   on whether the byte at offset 0xC1 is zero. */
+void set_enemy_state_with_offset(uint32_t enemy)
 {
 	uint8_t d0 = 0;
 
-	if (io_read8(a1 + 2u) == 0u)
+	if (io_read8(enemy + 2u) == 0u)
 		return;
 	d0 = 0x3Cu;
-	if (io_read8(a1 + 0xC1u) == 0u)
+	if (io_read8(enemy + 0xC1u) == 0u)
 		d0 = 0x3Fu;
-	io_write8(a1 + 0x31u, 5u);
-	io_write8(a1 + 0x35u, d0);
+	io_write8(enemy + 0x31u, 5u);
+	io_write8(enemy + 0x35u, d0);
 }
 
-void func_05B422(void)
+/* Scans four sprite slots for one that is not yet active, leaving it selected, or clears the active flag
+   if all are active. */
+void clear_active_sprite_flag(void)
 {
 	uint32_t carry = 0;
-	uint32_t a1 = 0;
+	uint32_t object = 0;
 
 	r49 = SPRITE_RAM + 0x1C80u;
-	a1 = SPRITE_RAM + 0x1C80u;
-	carry = func_05B452(a1);
+	object = SPRITE_RAM + 0x1C80u;
+	carry = check_sprite_active(object);
 	if (carry == 0u)
 	{
 		r49 = SPRITE_RAM + 0x1F80u;
-		a1 = SPRITE_RAM + 0x1F80u;
-		carry = func_05B452(a1);
+		object = SPRITE_RAM + 0x1F80u;
+		carry = check_sprite_active(object);
 		if (carry == 0u)
 		{
 			r49 = SPRITE_RAM + 0x2280u;
-			a1 = SPRITE_RAM + 0x2280u;
-			carry = func_05B452(a1);
+			object = SPRITE_RAM + 0x2280u;
+			carry = check_sprite_active(object);
 			if (carry == 0u)
 			{
 				r49 = SPRITE_RAM + 0x2580u;
-				a1 = SPRITE_RAM + 0x2580u;
-				carry = func_05B452(a1);
+				object = SPRITE_RAM + 0x2580u;
+				carry = check_sprite_active(object);
 				if (carry == 0u)
 					unk_106157 = 0u;
 			}
@@ -784,15 +849,16 @@ void func_05B422(void)
 	}
 }
 
-uint32_t func_05B452(uint32_t a1)
+/* Checks whether the sprite object is active and its sprite slot is still available. */
+uint32_t check_sprite_active(uint32_t object)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
 	uint8_t t1 = 0;
 
 	carry = 0u;
-	if (io_read8(a1 + 2u) == 0u)
+	if (io_read8(object + 2u) == 0u)
 		return carry;
-	t1 = io_read8(a1 + 0x35u);
+	t1 = io_read8(object + 0x35u);
 	carry = t1 < 0x28u;
 	if (t1 != 0x28u)
 	{
@@ -803,12 +869,14 @@ uint32_t func_05B452(uint32_t a1)
 	return carry;
 }
 
-void func_05B46C(void)
+/* Dispatches the current wave state handler by index, then updates the scroll accumulators and active
+   sprite objects. */
+void dispatch_wave_sequence(void)
 {
 	switch ((uint32_t)(int8_t)unk_10400B)
 	{
 	case 0:
-		func_05B656();
+		play_round_start_sequence();
 		break;
 	case 1:
 	case 12:
@@ -825,7 +893,7 @@ void func_05B46C(void)
 	case 88:
 	case 96:
 	case 104:
-		func_05B81E();
+		queue_wave_six_and_advance();
 		break;
 	case 2:
 	case 13:
@@ -842,7 +910,7 @@ void func_05B46C(void)
 	case 89:
 	case 97:
 	case 105:
-		func_05B68E();
+		reset_timer_if_stopped();
 		break;
 	case 3:
 	case 14:
@@ -859,7 +927,7 @@ void func_05B46C(void)
 	case 90:
 	case 98:
 	case 106:
-		func_05B832();
+		advance_boss_palette_phase();
 		break;
 	case 4:
 	case 15:
@@ -876,25 +944,25 @@ void func_05B46C(void)
 	case 91:
 	case 99:
 	case 107:
-		func_05B868();
+		play_wave_completion_sound();
 		break;
 	case 5:
-		func_05B6DA();
+		load_wave_fade_palette();
 		break;
 	case 6:
-		func_05B6F6();
+		flush_sprites_and_set_delay();
 		break;
 	case 7:
-		func_05B70E();
+		start_wave_scene();
 		break;
 	case 8:
-		func_05B758();
+		advance_boss_countdown_timer();
 		break;
 	case 9:
-		func_05B7BC();
+		start_picture_script_step();
 		break;
 	case 10:
-		func_05B7D8();
+		advance_wave_step_or_reset();
 		break;
 	case 11:
 	case 18:
@@ -904,135 +972,138 @@ void func_05B46C(void)
 	case 77:
 	case 87:
 	case 95:
-		func_05B800();
+		advance_wave_timer();
 		break;
 	case 16:
-		func_05B880();
+		start_wave_timer();
 		break;
 	case 17:
-		func_05B8AC();
+		tick_wave_timer();
 		break;
 	case 23:
-		func_05B8D0();
+		set_explosion_sprite_position();
 		break;
 	case 29:
-		func_05B8E8();
+		play_stage_clear_sound();
 		break;
 	case 35:
 	case 74:
 	case 82:
 	case 92:
-		func_05B90A();
+		advance_explosion_animation_step();
 		break;
 	case 36:
-		func_05B91A();
+		advance_wave_step_and_sound();
 		break;
 	case 41:
 	case 68:
-		func_05B944();
+		reset_explosion_frames();
 		break;
 	case 42:
 	case 69:
-		func_05B922();
+		run_wave_sequence_step();
 		break;
 	case 47:
-		func_05B962();
+		set_explosion_sprite_colors();
 		break;
 	case 48:
-		func_05B98E();
+		update_wave_countdown();
 		break;
 	case 53:
-		func_05B9A6();
+		set_explosion_sprite_size();
 		break;
 	case 54:
-		func_05B7FA();
+		run_wave_substate();
 		break;
 	case 59:
-		func_05BA02();
+		set_explosion_animation_delay();
 		break;
 	case 60:
-		func_05BA1A();
+		start_second_script_step();
 		break;
 	case 61:
-		func_05BA36();
+		advance_wave_step_or_fade();
 		break;
 	case 62:
-		func_05BAC0();
+		draw_steve_name_digits();
 		break;
 	case 75:
-		func_05BA5C();
+		run_wave_step_one();
 		break;
 	case 76:
-		func_05BAEA();
+		draw_billy_name_digits();
 		break;
 	case 83:
-		func_05BA8E();
+		advance_wave_sequence_two();
 		break;
 	case 84:
-		func_05BB14();
+		draw_bob_name_digits();
 		break;
 	case 85:
-		func_05BB3E();
+		show_bob_name_transition();
 		break;
 	case 86:
-		func_05BB74();
+		flush_sprites_and_set_short_delay();
 		break;
 	case 93:
-		func_05BB8C();
+		advance_wave_sequence_three();
 		break;
 	case 94:
-		func_05BBB2();
+		draw_cormano_name_digits();
 		break;
 	case 100:
-		func_05BBDC();
+		start_colour_cycle_phase();
 		break;
 	case 101:
-		func_05BC10();
+		tick_wave_display_sequence();
 		break;
 	case 102:
-		func_05BCB4();
+		process_display_list_and_clear_sprites();
 		break;
 	case 103:
-		func_05BD24();
+		end_colour_cycle_phase();
 		break;
 	case 108:
-		func_05BD42();
+		init_scroll_layer_pointers();
 		break;
 	case 109:
-		func_05BD8A();
+		advance_boss_countdown_phase();
 		break;
 	case 110:
-		func_05BDCC();
+		advance_boss_name_phase();
 		break;
 	case 111:
-		func_05BE0E();
+		play_countdown_and_advance_wave();
 		break;
 	case 112:
-		func_05BE50();
+		play_countdown_and_advance_wave_variant();
 		break;
 	case 113:
-		func_05BE90();
+		countdown_and_remove_palette_entry();
 		break;
 	}
-	func_05C078();
-	func_05BF3C();
+	update_scroll_accumulators();
+	update_active_sprite_objects();
 }
 
-void func_05B656(void)
+/* Plays the round-start sound, sets the animation table, plays wave sound zero, and increments the game
+   state counter. */
+void play_round_start_sequence(void)
 {
-	uint8_t d7 = 0;
-	uint16_t d7_2 = 0;
+	uint8_t sound_byte = 0;
+	uint16_t sound_number = 0;
 
-	d7 = 0x5Cu;
-	func_00B18C(d7, 0u);
+	sound_byte = 0x5Cu;
+	queue_or_play_sound(sound_byte, 0u);
 	unk_10615C = object_frames_07086e_ADDRESS;
 	unk_106157 = 1u;
-	d7_2 = 0u;
-	func_05AE3A(d7_2);
+	sound_number = 0u;
+	play_wave_sound(sound_number);
 	unk_10400B++;
 }
 
-void func_05B68E(void)
+/* Resets the timer counter and advances the phase when the timer is not running. */
+void reset_timer_if_stopped(void)
 {
 	if (unk_104136 == 0u)
 	{
@@ -1041,43 +1112,48 @@ void func_05B68E(void)
 	}
 }
 
+/* Unused: Copies the next palette record, writes the palette index and a protection register value,
+   queues a wave data word, and advances the boss sub-state when the palette cycle completes. */
 void unreached_05b6a4(void)
 {
 	uint32_t carry = 0;
-	uint16_t d7_2 = 0;
+	uint16_t wave_value = 0;
 	uint32_t d7 = 0;
 
 	d7 = unk_106157;
-	func_05BED0(&d7, &carry);
+	copy_next_palette_record(&d7, &carry);
 	if (carry == 0u)
 	{
 		d7 = (d7 & ~0xFFu) | unk_106157;
 		unk_105A0A = d7;
 		unk_1058FC = 0x6007u;
-		d7_2 = io_read16(PROTECTION_1C0800);
-		func_05AE0A(d7_2);
+		wave_value = io_read16(PROTECTION_1C0800);
+		queue_or_wave_data(wave_value);
 		unk_10400B++;
 	}
 }
 
-void func_05B6DA(void)
+/* Decodes the fade palette entries into video RAM when the wave is not active. */
+void load_wave_fade_palette(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
 	if (unk_1060AC == 0u)
 	{
-		a6 = fade_06d83a_ADDRESS;
-		func_00CCA0(a6, &ignored, &ignored_2, &ignored_3, &ignored_4);
+		entry_list = fade_06d83a_ADDRESS;
+		decode_palette_entries(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
 		unk_10400B++;
 	}
 }
 
-void func_05B6F6(void)
+/* Flushes the sprite RAM buffer and, when it was pending, sets a delay counter to fifty-six and advances
+   the scene step. */
+void flush_sprites_and_set_delay(void)
 {
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	func_00CD40(&ignored, &ignored_2, &ignored_3, &carry);
+	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
 	if (carry)
 	{
 		unk_10400A = 0x38u;
@@ -1085,17 +1161,19 @@ void func_05B6F6(void)
 	}
 }
 
-void func_05B70E(void)
+/* Counts down to the end of the wave and then starts the wave scene, setting up the scroll lists and
+   playing a sound. */
+void start_wave_scene(void)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint8_t t1 = 0;
 
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
 	{
-		d7 = 0x93u;
-		func_00B1AA(d7, 0u);
+		sound_byte = 0x93u;
+		play_sound_if_enabled(sound_byte, 0u);
 		unk_1040F8 = 0xFFFCCC00u;
 		unk_104100 = 0xFFFCCC00u;
 		AT32(unk_106032, -2) = scroll_list_07039e_ADDRESS;
@@ -1105,11 +1183,13 @@ void func_05B70E(void)
 	}
 }
 
-void func_05B758(void)
+/* Renders the scroll tile layers and counts down a frame timer; when it expires it clears the scroll
+   positions and text pointers, reloads the timer, and advances the boss sub-state. */
+void advance_boss_countdown_timer(void)
 {
 	uint8_t t1 = 0;
 
-	func_05C0F4();
+	render_scroll_tile_layers();
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
@@ -1123,6 +1203,7 @@ void func_05B758(void)
 	}
 }
 
+/* Unused: Clears a sprite's attribute word when the sprite's priority or flip flag is set. */
 void unreached_05b78e(void)
 {
 	uint32_t a1 = 0;
@@ -1132,40 +1213,46 @@ void unreached_05b78e(void)
 		io_write16(a1 + 0x78u, 0xFF00u);
 }
 
+/* Unused: Clears the sprite attribute words at the start of sprite RAM and at offset 0x80. */
 void unreached_05b7a2(void)
 {
-	uint32_t a1 = 0;
+	uint32_t object = 0;
 
-	a1 = 0x180000u;
-	func_05B7B0(a1);
-	a1 = SPRITE_RAM + 0x80u;
-	func_05B7B0(a1);
+	object = 0x180000u;
+	clear_sprite_if_inactive(object);
+	object = SPRITE_RAM + 0x80u;
+	clear_sprite_if_inactive(object);
 }
 
-void func_05B7B0(uint32_t a1)
+/* Clears the sprite's attribute word when the object's active flag is zero. */
+void clear_sprite_if_inactive(uint32_t object)
 {
-	if (io_read8(a1 + 0x17u) == 0u)
-		io_write16(a1 + 0x78u, 0u);
+	if (io_read8(object + 0x17u) == 0u)
+		io_write16(object + 0x78u, 0u);
 }
 
-void func_05B7BC(void)
+/* Decrements the wave step counter and, when it reaches one, parses the next command from the first
+   picture script and advances the step index. */
+void start_picture_script_step(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t command_stream = 0, ignored = 0, ignored_2 = 0;
 	uint8_t t1 = 0;
 
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
 	{
-		a6 = picture_script_06fc9c_ADDRESS;
-		func_00C75C(&ignored, &ignored_2, &a6);
+		command_stream = picture_script_06fc9c_ADDRESS;
+		parse_map_block_command(&ignored, &ignored_2, &command_stream);
 		unk_10400B++;
 	}
 }
 
-void func_05B7D8(void)
+/* Executes the next map command and, when the wave is not active, resets the step counter to restart the
+   wave sequence. */
+void advance_wave_step_or_reset(void)
 {
-	func_00C7BC();
+	execute_next_map_command();
 	if ((uint8_t)unk_105900 == 0u)
 	{
 		unk_10400A = 0x1Cu;
@@ -1173,15 +1260,17 @@ void func_05B7D8(void)
 	}
 }
 
-void func_05B7FA(void)
+/* Dispatches the current wave sub-state handler and then triggers the wave sound effect. */
+void run_wave_substate(void)
 {
-	func_05C370();
-	func_05B800();
+	dispatch_wave_substate();
+	advance_wave_timer();
 }
 
-void func_05B800(void)
+/* Counts down to the end of the wave and then increments the wave counter and plays a wave sound. */
+void advance_wave_timer(void)
 {
-	uint16_t d7 = 0;
+	uint16_t sound_number = 0;
 	uint8_t t1 = 0;
 
 	t1 = unk_10400A;
@@ -1189,56 +1278,62 @@ void func_05B800(void)
 	if (t1 == 1u)
 	{
 		unk_106157++;
-		d7 = 0u;
-		func_05AE3A(d7);
+		sound_number = 0u;
+		play_wave_sound(sound_number);
 		unk_10400B++;
 	}
 }
 
-void func_05B81E(void)
+/* When no scene transition is pending, queues the wave value six into the wave buffer and advances the
+   scene step. */
+void queue_wave_six_and_advance(void)
 {
-	uint16_t d7 = 0;
+	uint16_t value = 0;
 
 	if (unk_1060AC != 0u || unk_104136 != 0u)
 		return;
 	unk_104136++;
-	d7 = 6u;
-	func_002666(d7);
+	value = 6u;
+	advance_wave_buffer(value);
 	unk_10400B++;
 }
 
-void func_05B832(void)
+/* Copies the next palette record, writes the palette index and a protection register value, queues a
+   wave data word, and advances the boss sub-state when the palette cycle completes. */
+void advance_boss_palette_phase(void)
 {
 	uint32_t carry = 0;
-	uint16_t d7_2 = 0;
+	uint16_t wave_value = 0;
 	uint32_t d7 = 0;
 
 	d7 = unk_106157;
-	func_05BED0(&d7, &carry);
+	copy_next_palette_record(&d7, &carry);
 	if (carry == 0u)
 	{
 		d7 = (d7 & ~0xFFu) | unk_106157;
 		unk_105A0A = d7;
 		unk_1058FC = 0x6007u;
-		d7_2 = io_read16(PROTECTION_1C0800);
-		func_05AE0A(d7_2);
+		wave_value = io_read16(PROTECTION_1C0800);
+		queue_or_wave_data(wave_value);
 		unk_10400B++;
 	}
 }
 
-void func_05B868(void)
+/* Plays wave sound number one when the wave is not active, signalling the wave is done. */
+void play_wave_completion_sound(void)
 {
-	uint16_t d7 = 0;
+	uint16_t sound_number = 0;
 
 	if (unk_1060AC == 0u)
 	{
-		d7 = 1u;
-		func_05AE3A(d7);
+		sound_number = 1u;
+		play_wave_sound(sound_number);
 		unk_10400B++;
 	}
 }
 
-void func_05B880(void)
+/* Starts the wave countdown timer and advances the phase when no wave is already running. */
+void start_wave_timer(void)
 {
 	if (unk_1060AC == 0u)
 	{
@@ -1249,7 +1344,8 @@ void func_05B880(void)
 	}
 }
 
-void func_05B8AC(void)
+/* Decrements the wave countdown timer and resets it when it reaches zero, advancing the phase. */
+void tick_wave_timer(void)
 {
 	uint8_t t1 = 0;
 
@@ -1264,7 +1360,8 @@ void func_05B8AC(void)
 	}
 }
 
-void func_05B8D0(void)
+/* Sets the explosion sprite's position and advances the animation step when no input is held. */
+void set_explosion_sprite_position(void)
 {
 	if (unk_1060AC == 0u)
 	{
@@ -1273,54 +1370,61 @@ void func_05B8D0(void)
 	}
 }
 
-void func_05B8E8(void)
+/* Plays the stage-clear sound and sets the timer when the stage-clear condition is not already active. */
+void play_stage_clear_sound(void)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
 	if (unk_1060AC == 0u)
 	{
-		d7 = 0x5Au;
-		func_00B18C(d7, 0u);
+		sound_byte = 0x5Au;
+		queue_or_play_sound(sound_byte, 0u);
 		unk_10400A = 0xB4u;
 		unk_10400B++;
 	}
 }
 
-void func_05B90A(void)
+/* Increments the explosion animation step counter when no input is held. */
+void advance_explosion_animation_step(void)
 {
 	if (unk_1060AC == 0u)
 		unk_10400B++;
 }
 
-void func_05B91A(void)
+/* Executes the next map command and triggers a wave sound effect. */
+void advance_wave_step_and_sound(void)
 {
-	func_00C7BC();
-	func_05B934();
+	execute_next_map_command();
+	start_wave_sound();
 }
 
-void func_05B922(void)
+/* Executes the next map command, runs the wave command list for palette and priority changes, then
+   triggers a wave sound. */
+void run_wave_sequence_step(void)
 {
-	uint32_t a6 = 0;
+	uint32_t command_list = 0;
 
-	func_00C7BC();
-	a6 = sequence_steps_05b928_ADDRESS;
-	func_05C152(a6);
-	func_05B934();
+	execute_next_map_command();
+	command_list = sequence_steps_05b928_ADDRESS;
+	run_wave_command_list(command_list);
+	start_wave_sound();
 }
 
-void func_05B934(void)
+/* Plays a wave sound and advances the wave step when the wave is not already active. */
+void start_wave_sound(void)
 {
-	uint16_t d7 = 0;
+	uint16_t sound_number = 0;
 
 	if ((uint8_t)unk_105900 != 0u)
 		return;
 	unk_106157++;
-	d7 = 0u;
-	func_05AE3A(d7);
+	sound_number = 0u;
+	play_wave_sound(sound_number);
 	unk_10400B++;
 }
 
-void func_05B944(void)
+/* Resets the explosion animation to the start and sets its frame count when no input is held. */
+void reset_explosion_frames(void)
 {
 	if (unk_1060AC == 0u)
 	{
@@ -1330,7 +1434,8 @@ void func_05B944(void)
 	}
 }
 
-void func_05B962(void)
+/* Sets the explosion sprite's colour palette entries and animation parameters when no input is held. */
+void set_explosion_sprite_colors(void)
 {
 	if (unk_1060AC == 0u)
 	{
@@ -1341,9 +1446,11 @@ void func_05B962(void)
 	}
 }
 
-void func_05B98E(void)
+/* Decrements the wave countdown timer and, when it reaches zero, resets wave state, plays a wave sound,
+   and advances the wave step. */
+void update_wave_countdown(void)
 {
-	uint16_t d7 = 0;
+	uint16_t sound_number = 0;
 	uint8_t t1 = 0;
 
 	t1 = unk_10400A;
@@ -1353,12 +1460,14 @@ void func_05B98E(void)
 	unk_1040F8 = 0u;
 	unk_104100 = 0u;
 	unk_106157++;
-	d7 = 0u;
-	func_05AE3A(d7);
+	sound_number = 0u;
+	play_wave_sound(sound_number);
 	unk_10400B++;
 }
 
-void func_05B9A6(void)
+/* Sets the explosion sprite's size, position, and tile data in sprite RAM and advances its animation
+   step. */
+void set_explosion_sprite_size(void)
 {
 	if (unk_1060AC == 0u)
 	{
@@ -1377,7 +1486,8 @@ void func_05B9A6(void)
 	}
 }
 
-void func_05BA02(void)
+/* Sets the explosion animation's delay counter and advances the animation step when no input is held. */
+void set_explosion_animation_delay(void)
 {
 	if (unk_1060AC == 0u)
 	{
@@ -1386,136 +1496,154 @@ void func_05BA02(void)
 	}
 }
 
-void func_05BA1A(void)
+/* Decrements the wave step counter and, when it reaches one, parses the next command from the second
+   picture script and advances the step index. */
+void start_second_script_step(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t command_stream = 0, ignored = 0, ignored_2 = 0;
 	uint8_t t1 = 0;
 
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
 	{
-		a6 = picture_script_06fcee_ADDRESS;
-		func_00C75C(&ignored, &ignored_2, &a6);
+		command_stream = picture_script_06fcee_ADDRESS;
+		parse_map_block_command(&ignored, &ignored_2, &command_stream);
 		unk_10400B++;
 	}
 }
 
-void func_05BA36(void)
+/* Executes the next map command and, when the wave is not active, decompresses a palette fade and
+   advances the step index. */
+void advance_wave_step_or_fade(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source = 0;
 
-	func_00C7BC();
+	execute_next_map_command();
 	if ((uint8_t)unk_105900 == 0u)
 	{
-		a6 = fade_06ee64_ADDRESS;
-		func_05C292(a6, &ignored, &ignored_2, &ignored_3, &ignored_4);
+		source = fade_06ee64_ADDRESS;
+		decompress_palette_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
 		unk_10400B++;
 	}
 }
 
-void func_05BA5C(void)
+/* Executes the next map command, runs the wave command list, and decompresses palette records when no
+   wave flag is set. */
+void run_wave_step_one(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t command_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source = 0;
 
-	func_00C7BC();
-	a6 = sequence_steps_05ba62_ADDRESS;
-	func_05C152(a6);
+	execute_next_map_command();
+	command_list = sequence_steps_05ba62_ADDRESS;
+	run_wave_command_list(command_list);
 	if ((uint8_t)unk_105900 == 0u)
 	{
-		a6 = fade_06ee7a_ADDRESS;
-		func_05C292(a6, &ignored, &ignored_2, &ignored_3, &ignored_4);
+		source = fade_06ee7a_ADDRESS;
+		decompress_palette_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
 		unk_10400B++;
 	}
 }
 
-void func_05BA8E(void)
+/* Executes the next map command, runs a second wave command list, and decompresses palette records when
+   no wave flag is set. */
+void advance_wave_sequence_two(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t command_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source = 0;
 
-	func_00C7BC();
-	a6 = sequence_steps_05ba94_ADDRESS;
-	func_05C152(a6);
+	execute_next_map_command();
+	command_list = sequence_steps_05ba94_ADDRESS;
+	run_wave_command_list(command_list);
 	if ((uint8_t)unk_105900 == 0u)
 	{
-		a6 = fade_06eea2_ADDRESS;
-		func_05C292(a6, &ignored, &ignored_2, &ignored_3, &ignored_4);
+		source = fade_06eea2_ADDRESS;
+		decompress_palette_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
 		unk_10400B++;
 	}
 }
 
-void func_05BAC0(void)
+/* Flushes sprite RAM and draws Steve's name text as digit sprites when the flush completes, then sets
+   the timer. */
+void draw_steve_name_digits(void)
 {
 	uint32_t carry = 0;
-	uint32_t a5 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t data_stream = 0, data_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	func_00CD40(&ignored, &ignored_2, &ignored_3, &carry);
+	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
 	if (carry)
 	{
-		a6 = steve_name_text_ADDRESS;
-		a5 = font_0091b0_ADDRESS;
-		func_00901E(a5, &ignored_4, &a6);
+		data_stream = steve_name_text_ADDRESS;
+		data_table = font_0091b0_ADDRESS;
+		draw_sprite_digits(data_table, &ignored_4, &data_stream);
 		unk_10400A = 0xB4u;
 		unk_10400B++;
 	}
 }
 
-void func_05BAEA(void)
+/* Flushes sprite RAM and draws Billy's name text as digit sprites when the flush completes, then sets
+   the timer. */
+void draw_billy_name_digits(void)
 {
 	uint32_t carry = 0;
-	uint32_t a5 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t data_stream = 0, data_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	func_00CD40(&ignored, &ignored_2, &ignored_3, &carry);
+	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
 	if (carry)
 	{
-		a6 = billy_name_text_ADDRESS;
-		a5 = font_0091b0_ADDRESS;
-		func_00901E(a5, &ignored_4, &a6);
+		data_stream = billy_name_text_ADDRESS;
+		data_table = font_0091b0_ADDRESS;
+		draw_sprite_digits(data_table, &ignored_4, &data_stream);
 		unk_10400A = 0xB4u;
 		unk_10400B++;
 	}
 }
 
-void func_05BB14(void)
+/* Flushes sprite RAM and draws Bob's name text as digit sprites when the flush completes, then sets the
+   timer. */
+void draw_bob_name_digits(void)
 {
 	uint32_t carry = 0;
-	uint32_t a5 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t data_stream = 0, data_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	func_00CD40(&ignored, &ignored_2, &ignored_3, &carry);
+	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
 	if (carry)
 	{
-		a6 = bob_name_text_ADDRESS;
-		a5 = font_0091b0_ADDRESS;
-		func_00901E(a5, &ignored_4, &a6);
+		data_stream = bob_name_text_ADDRESS;
+		data_table = font_0091b0_ADDRESS;
+		draw_sprite_digits(data_table, &ignored_4, &data_stream);
 		unk_10400A = 0xB4u;
 		unk_10400B++;
 	}
 }
 
-void func_05BB3E(void)
+/* Decrements the transition timer and, when it expires, draws the Bob name text, decompresses a palette,
+   and advances the wave step. */
+void show_bob_name_transition(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
+	uint32_t data_stream = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, source = 0;
 	uint8_t t1 = 0;
 
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
 	{
-		a6 = bob_name_text_ADDRESS;
-		func_00934A(&ignored, &a6);
-		a6 = fade_06ebbc_ADDRESS;
-		func_05C292(a6, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
+		data_stream = bob_name_text_ADDRESS;
+		clear_sprites_to_terminator(&ignored, &data_stream);
+		source = fade_06ebbc_ADDRESS;
+		decompress_palette_records(source, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
 		unk_10400B++;
 		unk_10400A = 0x1Eu;
 	}
 }
 
-void func_05BB74(void)
+/* Flushes the sprite RAM buffer and, when it was pending, sets a delay counter to thirty and advances
+   the scene step. */
+void flush_sprites_and_set_short_delay(void)
 {
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	func_00CD40(&ignored, &ignored_2, &ignored_3, &carry);
+	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
 	if (carry)
 	{
 		unk_10400A = 0x1Eu;
@@ -1523,63 +1651,71 @@ void func_05BB74(void)
 	}
 }
 
-void func_05BB8C(void)
+/* Executes the next map command and decompresses palette records when no wave flag is set, without
+   running a wave command list. */
+void advance_wave_sequence_three(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source = 0;
 
-	func_00C7BC();
+	execute_next_map_command();
 	if ((uint8_t)unk_105900 == 0u)
 	{
-		a6 = fade_06eeca_ADDRESS;
-		func_05C292(a6, &ignored, &ignored_2, &ignored_3, &ignored_4);
+		source = fade_06eeca_ADDRESS;
+		decompress_palette_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
 		unk_10400B++;
 	}
 }
 
-void func_05BBB2(void)
+/* Flushes sprite RAM and draws Cormano's name text as digit sprites when the flush completes, then sets
+   the timer. */
+void draw_cormano_name_digits(void)
 {
 	uint32_t carry = 0;
-	uint32_t a5 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t data_stream = 0, data_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	func_00CD40(&ignored, &ignored_2, &ignored_3, &carry);
+	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
 	if (carry)
 	{
-		a6 = cormano_name_text_ADDRESS;
-		a5 = font_0091b0_ADDRESS;
-		func_00901E(a5, &ignored_4, &a6);
+		data_stream = cormano_name_text_ADDRESS;
+		data_table = font_0091b0_ADDRESS;
+		draw_sprite_digits(data_table, &ignored_4, &data_stream);
 		unk_10400A = 0xB4u;
 		unk_10400B++;
 	}
 }
 
-void func_05BBDC(void)
+/* Builds the palette lookup table from colour cycles and sets the transition timer, extending it when a
+   long-phase flag is set. */
+void start_colour_cycle_phase(void)
 {
-	uint32_t a6 = 0;
+	uint32_t entry_list = 0;
 
 	if (unk_1060AC != 0u)
 		return;
-	a6 = colour_cycles_010f70_ADDRESS;
-	func_00CDE0(a6);
+	entry_list = colour_cycles_010f70_ADDRESS;
+	build_palette_lookup_table(entry_list);
 	unk_10400A = 0x78u;
 	if (unk_104160 != 0u)
 		unk_10400A = 0xF0u;
 	unk_10400B++;
 }
 
-void func_05BC10(void)
+/* Processes the display list, decrements the wave countdown, and when it expires loads a new object
+   batch and positions sprite pairs for the next wave. */
+void tick_wave_display_sequence(void)
 {
-	uint32_t a3 = 0, ignored = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_3 = 0, object_table = 0;
 	uint8_t t1 = 0;
 
-	func_00CEA4(0u);
+	process_display_list(0u);
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
 	{
 		unk_104100 = 0x6D40u;
 		unk_10400A = 0x96u;
-		a3 = object_list_070ce2_ADDRESS;
-		func_05BF00(a3, &ignored, &ignored_3);
+		object_table = object_list_070ce2_ADDRESS;
+		load_stage_object_batch_setup(object_table, &ignored, &ignored_3);
 		io_write16(SPRITES_180078, 0xFEB8u);
 		io_write8(SPRITES_18000F, 0x10u);
 		io_write16(SPRITES_1800F8, 0xFEB8u);
@@ -1608,11 +1744,13 @@ void func_05BC10(void)
 	}
 }
 
-void func_05BCB4(void)
+/* Processes the display list, decrements the delay counter, and when it reaches one clears sprite
+   attribute words and resets the scene state. */
+void process_display_list_and_clear_sprites(void)
 {
 	uint8_t t1 = 0;
 
-	func_00CEA4(0u);
+	process_display_list(0u);
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 != 1u)
@@ -1641,29 +1779,32 @@ void func_05BCB4(void)
 	unk_10400B++;
 }
 
-void func_05BD24(void)
+/* Processes the display list, decrements the phase timer, and when it expires removes the palette lookup
+   entry, plays a wave sound, and advances the wave step. */
+void end_colour_cycle_phase(void)
 {
-	uint16_t d7 = 0;
-	uint32_t a6 = 0;
+	uint16_t sound_number = 0;
+	uint32_t entry_list = 0;
 	uint16_t t1 = 0;
 	uint32_t unk_10400C_halfword = 0;
 
-	func_00CEA4(0u);
+	process_display_list(0u);
 	t1 = (((uint32_t)unk_10400C << 8u) | unk_10400D);
 	unk_10400C_halfword = t1 - 1u;
 	unk_10400C = (uint8_t)(unk_10400C_halfword >> 8u);
 	unk_10400D = (uint8_t)unk_10400C_halfword;
 	if (t1 != 1u)
 		return;
-	a6 = colour_cycles_010f70_ADDRESS;
-	func_00CE6A(a6);
+	entry_list = colour_cycles_010f70_ADDRESS;
+	remove_palette_lookup_entry(entry_list);
 	unk_106157++;
-	d7 = 0u;
-	func_05AE3A(d7);
+	sound_number = 0u;
+	play_wave_sound(sound_number);
 	unk_10400B++;
 }
 
-void func_05BD42(void)
+/* Sets up the scroll layer pointers and initial values when the layer is not yet active. */
+void init_scroll_layer_pointers(void)
 {
 	if (unk_1060AC == 0u)
 	{
@@ -1677,12 +1818,15 @@ void func_05BD42(void)
 	}
 }
 
-void func_05BD8A(void)
+/* Plays the countdown beep, renders the scroll tile layers, and counts down a frame timer; when it
+   expires it sets the scroll position and text pointer to the stage name and advances the boss
+   sub-state. */
+void advance_boss_countdown_phase(void)
 {
 	uint8_t t1 = 0;
 
-	func_05BEB4();
-	func_05C0F4();
+	play_countdown_beep();
+	render_scroll_tile_layers();
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
@@ -1696,12 +1840,14 @@ void func_05BD8A(void)
 	}
 }
 
-void func_05BDCC(void)
+/* Plays the countdown beep, renders the scroll tile layers, and counts down a timer; when it expires it
+   sets the scroll and text pointer to the tally name text and advances the boss sub-state. */
+void advance_boss_name_phase(void)
 {
 	uint8_t t1 = 0;
 
-	func_05BEB4();
-	func_05C0F4();
+	play_countdown_beep();
+	render_scroll_tile_layers();
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
@@ -1715,12 +1861,14 @@ void func_05BDCC(void)
 	}
 }
 
-void func_05BE0E(void)
+/* Plays the countdown beep, renders the tile layers, and when the wave timer reaches one, reloads the
+   timer, advances the wave counter, and resets the group speed fields. */
+void play_countdown_and_advance_wave(void)
 {
 	uint8_t t1 = 0;
 
-	func_05BEB4();
-	func_05C0F4();
+	play_countdown_beep();
+	render_scroll_tile_layers();
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
@@ -1734,12 +1882,14 @@ void func_05BE0E(void)
 	}
 }
 
-void func_05BE50(void)
+/* Plays the countdown beep, renders the tile layers, and when the wave timer reaches one, reloads the
+   timer with a different speed offset, advances the wave counter, and resets the group speed fields. */
+void play_countdown_and_advance_wave_variant(void)
 {
 	uint8_t t1 = 0;
 
-	func_05BEB4();
-	func_05C0F4();
+	play_countdown_beep();
+	render_scroll_tile_layers();
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 == 1u)
@@ -1753,97 +1903,108 @@ void func_05BE50(void)
 	}
 }
 
-void func_05BE90(void)
+/* Plays the countdown beep, renders the tile layers, and when the wave timer reaches one, removes a
+   palette lookup entry and clears the associated flag. */
+void countdown_and_remove_palette_entry(void)
 {
-	uint32_t a6 = 0;
+	uint32_t entry_list = 0;
 	uint8_t t1 = 0;
 
-	func_05BEB4();
-	func_05C0F4();
+	play_countdown_beep();
+	render_scroll_tile_layers();
 	t1 = unk_10400A;
 	unk_10400A = t1 - 1u;
 	if (t1 != 1u)
 		return;
-	a6 = colour_cycles_010f70_ADDRESS;
-	func_00CE6A(a6);
+	entry_list = colour_cycles_010f70_ADDRESS;
+	remove_palette_lookup_entry(entry_list);
 	unk_106157 = 0u;
 }
 
-void func_05BEB4(void)
+/* Decrements the countdown timer and, when it reaches one, plays a sound and reloads the timer to
+   continue the countdown. */
+void play_countdown_beep(void)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint8_t t1 = 0;
 
 	t1 = unk_10400C;
 	unk_10400C = t1 - 1u;
 	if (t1 == 1u)
 	{
-		d7 = 0x69u;
-		func_00B18C(d7, 0u);
+		sound_byte = 0x69u;
+		queue_or_play_sound(sound_byte, 0u);
 		unk_10400C = 0x24u;
 	}
 }
 
-void func_05BED0(uint32_t *p_d7, uint32_t *p_carry)
+/* Copies the next palette record from the palette table into palette RAM, cycling through four records. */
+void copy_next_palette_record(uint32_t *p_palette_record_index, uint32_t *p_carry)
 {
-	uint16_t d7 = (uint16_t)*p_d7;
+	uint16_t palette_record_index = (uint16_t)*p_palette_record_index;
 	uint32_t carry = *p_carry;
-	uint32_t a6 = 0, d7_2 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t a6 = 0, d7 = 0, ignored = 0, ignored_2 = 0;
 
-	a6 = palette_table_06d6c0[d7 & 0x3FFFu];
-	d7_2 = (uint16_t)(int8_t)unk_105800 * 6u;
+	a6 = palette_table_06d6c0[palette_record_index & 0x3FFFu];
+	d7 = (uint16_t)(int8_t)unk_105800 * 6u;
 	unk_105800++;
-	a6 += (int16_t)d7_2;
-	func_00D04E(a6, &ignored, &d7_2, &ignored_2);
+	a6 += (int16_t)d7;
+	copy_palette_from_record(a6, &ignored, &d7, &ignored_2);
 	carry = unk_105800 < 4u;
-	*p_d7 = d7_2;
+	*p_palette_record_index = d7;
 	*p_carry = carry;
 }
 
-void func_05BF00(uint32_t a3, uint32_t *p_a5, uint32_t *p_a6)
+/* Sets the sprite RAM base address and object count, then calls load_stage_object_batch to load the
+   stage objects from the given table. */
+void load_stage_object_batch_setup(uint32_t object_table, uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
-	uint32_t a4 = 0;
+	uint32_t object_ram_base = 0;
 
-	a4 = 0x180000u;
+	object_ram_base = 0x180000u;
 	r84 = 1u;
 	r52 = 0x180000u;
 	r82 = 1u;
-	func_05BF08(a3, a4, p_a5, p_a6);
+	load_stage_object_batch(object_table, object_ram_base, p_speed_result, p_data_pointer);
 }
 
-void func_05BF08(uint32_t a3, uint32_t a4, uint32_t *p_a5, uint32_t *p_a6)
+/* Loads a batch of stage objects from a table, writing their positions and speeds into sprite RAM and
+   advancing the object pointer. */
+void load_stage_object_batch(uint32_t object_table, uint32_t object_ram_base, uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
-	uint32_t a0 = 0, count = 0;
+	uint32_t count = 0, object = 0;
 	uint16_t t1 = 0;
 
-	count = mem_read16(a3);
-	a3 += 2u;
+	count = mem_read16(object_table);
+	object_table += 2u;
 	do
 	{
-		mem_write16(((a4 & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x50u, mem_read16(a3));
-		a3 += 2u;
-		mem_write16(((a4 & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x54u, mem_read16(a3));
-		mem_write8(((a4 & ~0xFFFFu) | (r52 & 0xFFFFu)) + 2u, 1u);
-		a3 += 2u;
-		*p_a6 = mem_read32(a3);
-		a4 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-		a3 += 4u;
-		func_05BFBC(a4, &count, p_a6);
-		mem_write8(((a4 & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u, r82);
+		mem_write16(((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x50u, mem_read16(object_table));
+		object_table += 2u;
+		mem_write16(((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x54u, mem_read16(object_table));
+		mem_write8(((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 2u, 1u);
+		object_table += 2u;
+		*p_data_pointer = mem_read32(object_table);
+		object_ram_base = (object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu);
+		object_table += 4u;
+		load_stage_object_entry(object_ram_base, &count, p_data_pointer);
+		mem_write8(((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u, r82);
 		r82 = (uint8_t)(r82 + 1u);
-		a0 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-		*p_a5 = func_05C02A(a0);
-		a4 = ((a4 & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x80u;
-		r52 = a4;
-		if (a4 >= SPRITE_RAM + 0x1C80u)
+		object = (object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu);
+		*p_speed_result = update_object_speed_fields(object);
+		object_ram_base = ((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x80u;
+		r52 = object_ram_base;
+		if (object_ram_base >= SPRITE_RAM + 0x1C80u)
 			break;
 		t1 = count - 1u;
 		count = t1;
 	} while (t1 != 0xFFFFu);
-	r51 = a3;
+	r51 = object_table;
 }
 
-void func_05BF3C(void)
+/* Iterates over all sprite RAM slots and for each active object applies its group speed offset, moves it
+   by its speed, ticks its spawn timer, and updates its speed fields. */
+void update_active_sprite_objects(void)
 {
 	uint32_t a0 = 0, ignored = 0;
 
@@ -1852,16 +2013,18 @@ void func_05BF3C(void)
 	{
 		if (io_read8(a0 + 2u) != 0u)
 		{
-			func_014346(ignored, a0);
-			func_05BF64(a0);
-			func_05BFB0(a0);
-			func_05C02A(a0);
+			apply_group_speed_offset(ignored, a0);
+			move_object_by_speed(a0);
+			tick_object_spawn_timer(a0);
+			update_object_speed_fields(a0);
 		}
 		a0 += 0x80u;
 	} while (a0 < SPRITE_RAM + 0x1C80u);
 }
 
-void func_05BF64(uint32_t a0)
+/* Moves an object by its speed values each frame, using a slower tick when the object is active, and
+   updates its position. */
+void move_object_by_speed(uint32_t object)
 {
 	uint16_t d6 = 0;
 	uint32_t d7 = 0;
@@ -1869,72 +2032,76 @@ void func_05BF64(uint32_t a0)
 	uint32_t t2 = 0, t3 = 0;
 
 	d6 = 1u;
-	if (io_read8(a0 + 0x2Au) == 0u)
+	if (io_read8(object + 0x2Au) == 0u)
 	{
-		io_write16(a0 + 0x78u, io_read16(a0 + 0x78u) + io_read16(a0 + 0x7Au));
-		io_write16(a0 + 0x7Cu, io_read16(a0 + 0x7Cu) + io_read16(a0 + 0x7Eu));
+		io_write16(object + 0x78u, io_read16(object + 0x78u) + io_read16(object + 0x7Au));
+		io_write16(object + 0x7Cu, io_read16(object + 0x7Cu) + io_read16(object + 0x7Eu));
 	}
 	else
 	{
 		d6 = 0xAu;
-		t1 = io_read8(a0 + 0x32u);
-		io_write8(a0 + 0x32u, t1 - 1u);
+		t1 = io_read8(object + 0x32u);
+		io_write8(object + 0x32u, t1 - 1u);
 		if (t1 == 1u)
 		{
-			io_write8(a0 + 0x32u, 0xAu);
-			io_write16(a0 + 0x78u, io_read16(a0 + 0x78u) + io_read16(a0 + 0x7Au));
-			io_write16(a0 + 0x7Cu, io_read16(a0 + 0x7Cu) + io_read16(a0 + 0x7Eu));
-			d7 = (int16_t)io_read16(a0 + 0x78u);
+			io_write8(object + 0x32u, 0xAu);
+			io_write16(object + 0x78u, io_read16(object + 0x78u) + io_read16(object + 0x7Au));
+			io_write16(object + 0x7Cu, io_read16(object + 0x7Cu) + io_read16(object + 0x7Eu));
+			d7 = (int16_t)io_read16(object + 0x78u);
 			d7 = d6 == 0u ? d7 : m68k_divs(d7, d6);
 			if (d6 == 0u)
-				func_001ED4();
-			t2 = io_read32(a0 + 0x50u) + ((uint32_t)(int16_t)d7 << 8);
-			io_write16(a0 + 0x52u, t2);
-			io_write16(a0 + 0x50u, t2 >> 16);
-			d7 = (int16_t)io_read16(a0 + 0x7Cu);
+				halt_forever();
+			t2 = io_read32(object + 0x50u) + ((uint32_t)(int16_t)d7 << 8);
+			io_write16(object + 0x52u, t2);
+			io_write16(object + 0x50u, t2 >> 16);
+			d7 = (int16_t)io_read16(object + 0x7Cu);
 			d7 = d6 == 0u ? d7 : m68k_divs(d7, d6);
 			if (d6 == 0u)
-				func_001ED4();
-			t3 = io_read32(a0 + 0x54u) + ((uint32_t)(int16_t)d7 << 8);
-			io_write16(a0 + 0x56u, t3);
-			io_write16(a0 + 0x54u, t3 >> 16);
+				halt_forever();
+			t3 = io_read32(object + 0x54u) + ((uint32_t)(int16_t)d7 << 8);
+			io_write16(object + 0x56u, t3);
+			io_write16(object + 0x54u, t3 >> 16);
 			return;
 		}
 	}
-	d7 = (int16_t)io_read16(a0 + 0x78u);
+	d7 = (int16_t)io_read16(object + 0x78u);
 	d7 = d6 == 0u ? d7 : m68k_divs(d7, d6);
 	if (d6 == 0u)
-		func_001ED4();
-	t2 = io_read32(a0 + 0x50u) + ((uint32_t)(int16_t)d7 << 8);
-	io_write16(a0 + 0x52u, t2);
-	io_write16(a0 + 0x50u, t2 >> 16);
-	d7 = (int16_t)io_read16(a0 + 0x7Cu);
+		halt_forever();
+	t2 = io_read32(object + 0x50u) + ((uint32_t)(int16_t)d7 << 8);
+	io_write16(object + 0x52u, t2);
+	io_write16(object + 0x50u, t2 >> 16);
+	d7 = (int16_t)io_read16(object + 0x7Cu);
 	d7 = d6 == 0u ? d7 : m68k_divs(d7, d6);
 	if (d6 == 0u)
-		func_001ED4();
-	t3 = io_read32(a0 + 0x54u) + ((uint32_t)(int16_t)d7 << 8);
-	io_write16(a0 + 0x56u, t3);
-	io_write16(a0 + 0x54u, t3 >> 16);
+		halt_forever();
+	t3 = io_read32(object + 0x54u) + ((uint32_t)(int16_t)d7 << 8);
+	io_write16(object + 0x56u, t3);
+	io_write16(object + 0x54u, t3 >> 16);
 }
 
-void func_05BFB0(uint32_t a0)
+/* Decrements the object's spawn timer and loads the next stage object entry from the data table when the
+   timer reaches one. */
+void tick_object_spawn_timer(uint32_t object)
 {
-	uint32_t a4 = 0, a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, object_2 = 0;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x17u);
-	io_write8(a0 + 0x17u, t1 - 1u);
+	t1 = io_read8(object + 0x17u);
+	io_write8(object + 0x17u, t1 - 1u);
 	if (t1 != 1u)
 		return;
-	a6 = io_read32(a0 + 0x1Cu);
-	a4 = a0;
-	func_05BFBC(a4, &ignored, &a6);
+	data_pointer = io_read32(object + 0x1Cu);
+	object_2 = object;
+	load_stage_object_entry(object_2, &ignored, &data_pointer);
 }
 
-void func_05BFBC(uint32_t a4, uint32_t *p_d7, uint32_t *p_a6)
+/* Reads one entry from the stage data table, writing its flags and position into the object and
+   optionally playing a sound. */
+void load_stage_object_entry(uint32_t object, uint32_t *p_sound_number, uint32_t *p_data_pointer)
 {
-	uint16_t d7 = (uint16_t)*p_d7;
-	uint32_t a6 = *p_a6;
+	uint16_t sound_number = (uint16_t)*p_sound_number;
+	uint32_t data_pointer = *p_data_pointer;
 	uint8_t d0 = 0, d1 = 0, d2 = 0;
 	uint32_t a5 = 0;
 	uint32_t stack = 0;
@@ -1942,88 +2109,94 @@ void func_05BFBC(uint32_t a4, uint32_t *p_d7, uint32_t *p_a6)
 
 	for (;;)
 	{
-		d0 = mem_read8(a6);
-		a6++;
-		d1 = mem_read8(a6);
-		a6++;
+		d0 = mem_read8(data_pointer);
+		data_pointer++;
+		d1 = mem_read8(data_pointer);
+		data_pointer++;
 		if ((d0 & 0x40u) == 0u)
 			break;
-		a6 = mem_read32(a6);
+		data_pointer = mem_read32(data_pointer);
 	}
 	if ((d0 & 0x20u) != 0u)
 	{
-		d7 = mem_read16(a6);
-		stack = a6 + 2u;
-		func_00B18C((uint8_t)d7, a6);
-		a6 = stack;
+		sound_number = mem_read16(data_pointer);
+		stack = data_pointer + 2u;
+		queue_or_play_sound((uint8_t)sound_number, data_pointer);
+		data_pointer = stack;
 	}
-	io_write8(a4 + 0x16u, d0);
-	io_write8(a4 + 0x17u, d1);
+	io_write8(object + 0x16u, d0);
+	io_write8(object + 0x17u, d1);
 	if ((d0 & 0x80u) == 0u)
 	{
-		a5 = unk_10615C + (int16_t)((uint32_t)mem_read16(a6) << 3);
+		a5 = unk_10615C + (int16_t)((uint32_t)mem_read16(data_pointer) << 3);
 		t1 = a5;
 		a5++;
-		io_write8(a4, mem_read8(t1));
+		io_write8(object, mem_read8(t1));
 		t2 = a5;
 		a5++;
 		d2 = mem_read8(t2);
-		a6 += 2u;
+		data_pointer += 2u;
 		if (d2 == 0x20u)
-			io_write8(a4 + 0xFu, d2);
-		io_write16(a4 + 4u, mem_read16(a5));
+			io_write8(object + 0xFu, d2);
+		io_write16(object + 4u, mem_read16(a5));
 		a5 += 2u;
-		io_write16(a4 + 0x18u, mem_read16(a5));
+		io_write16(object + 0x18u, mem_read16(a5));
 		a5 += 2u;
-		io_write16(a4 + 0x58u, (int8_t)mem_read8(a5));
-		io_write16(a4 + 0x5Au, (int8_t)mem_read8(a5 + 1u));
-		io_write32(a4 + 0x1Cu, a6);
+		io_write16(object + 0x58u, (int8_t)mem_read8(a5));
+		io_write16(object + 0x5Au, (int8_t)mem_read8(a5 + 1u));
+		io_write32(object + 0x1Cu, data_pointer);
 	}
 	r64 = d0;
 	r67 = d1;
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | d7;
-	*p_a6 = a6;
+	*p_sound_number = (*p_sound_number & 0xFFFF0000u) | sound_number;
+	*p_data_pointer = data_pointer;
 }
 
-uint32_t func_05C02A(uint32_t a0)
+/* Reads the object's speed fields, scales them by the object's speed byte, and writes the combined
+   results back into the object. */
+uint32_t update_object_speed_fields(uint32_t object)
 {
 	uint16_t d2 = 0;
 	uint32_t a5 = 0, d3 = 0;
 
 	a5 = scale_table_ADDRESS;
-	d2 = scale_table[io_read8(a0 + 0xFu)];
-	io_write16(a0 + 0x10u, d2);
-	io_write16(a0 + 0x14u, d2);
-	d2 = io_read16(a0 + 0x50u);
-	d3 = io_read16(a0 + 0x58u);
+	d2 = scale_table[io_read8(object + 0xFu)];
+	io_write16(object + 0x10u, d2);
+	io_write16(object + 0x14u, d2);
+	d2 = io_read16(object + 0x50u);
+	d3 = io_read16(object + 0x58u);
 	r74 = d3;
-	d3 = func_05C066(d3, a0);
-	io_write16(a0 + 0xCu, d2 + ((d3 & ~0xFF00u) | (r74 & 0xFF00u)));
-	d2 = io_read16(a0 + 0x54u);
-	d3 = io_read16(a0 + 0x5Au);
+	d3 = scale_speed_by_object_speed(d3, object);
+	io_write16(object + 0xCu, d2 + ((d3 & ~0xFF00u) | (r74 & 0xFF00u)));
+	d2 = io_read16(object + 0x54u);
+	d3 = io_read16(object + 0x5Au);
 	r74 = d3;
-	d3 = func_05C066(d3, a0);
+	d3 = scale_speed_by_object_speed(d3, object);
 	d2 += (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-	io_write16(a0 + 8u, d2);
+	io_write16(object + 8u, d2);
 	r70 = d2;
 	return a5;
 }
 
-uint32_t func_05C066(uint32_t d3, uint32_t a0)
+/* Scales a speed value by the object's byte at offset 0xF, storing the result and the raw value for
+   later use. */
+uint32_t scale_speed_by_object_speed(uint32_t speed, uint32_t object)
 {
 	uint16_t d4 = 0;
 
-	d4 = io_read8(a0 + 0xFu);
+	d4 = io_read8(object + 0xFu);
 	if (d4 != 0x20u)
 	{
-		d3 = ((uint32_t)(int16_t)((d3 & ~0xFF00u) | (r74 & 0xFF00u)) * d4) >> 5;
-		r74 = d3;
+		speed = ((uint32_t)(int16_t)((speed & ~0xFF00u) | (r74 & 0xFF00u)) * d4) >> 5;
+		r74 = speed;
 	}
 	r76 = d4;
-	return d3;
+	return speed;
 }
 
-uint32_t func_05C078(void)
+/* Accumulates the scroll positions and speeds for the scroll layers, then ticks the camera and updates
+   the scroll accumulators for the next frame. */
+uint32_t update_scroll_accumulators(void)
 {
 	uint32_t d0 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
@@ -2035,89 +2208,97 @@ uint32_t func_05C078(void)
 	unk_106164 += (uint32_t)(int16_t)unk_10612C << 8;
 	unk_106126 += (uint32_t)(int16_t)unk_10612E << 8;
 	unk_106168 += (uint32_t)(int16_t)unk_106130 << 8;
-	func_04E530(&ignored, &ignored_2, &ignored_3);
-	func_04E7B0(&d0, &ignored_2);
+	tick_scroll_camera_position(&ignored, &ignored_2, &ignored_3);
+	update_scroll_accumulator_pair(&d0, &ignored_2);
 	return d0;
 }
 
-void func_05C0F4(void)
+/* Loads the background tile layer and then draws the next tile layer if its scroll position is visible
+   on screen. */
+void render_scroll_tile_layers(void)
 {
-	uint32_t a2 = 0, a5 = 0, d0 = 0;
+	uint32_t scroll_pointer = 0, scroll_position = 0, table_pointer = 0;
 
-	func_05C10A();
-	a2 = unk_106036_ADDRESS;
-	d0 = unk_10601A;
-	a5 = unk_104100_ADDRESS;
-	func_05C11C(d0, a2, a5);
+	load_background_layer();
+	table_pointer = unk_106036_ADDRESS;
+	scroll_position = unk_10601A;
+	scroll_pointer = unk_104100_ADDRESS;
+	load_tile_layer_if_visible(scroll_position, table_pointer, scroll_pointer);
 }
 
-void func_05C10A(void)
+/* Loads the background tile layer record from the stage table and draws it if the layer is visible on
+   screen. */
+void load_background_layer(void)
 {
-	uint32_t a2 = 0, a5 = 0, d0 = 0;
+	uint32_t scroll_pointer = 0, scroll_position = 0, table_pointer = 0;
 
-	a2 = unk_106032_ADDRESS;
-	d0 = unk_106012;
-	a5 = unk_1040F8_ADDRESS;
-	func_05C11C(d0, a2, a5);
+	table_pointer = unk_106032_ADDRESS;
+	scroll_position = unk_106012;
+	scroll_pointer = unk_1040F8_ADDRESS;
+	load_tile_layer_if_visible(scroll_position, table_pointer, scroll_pointer);
 }
 
-void func_05C11C(uint32_t d0, uint32_t a2, uint32_t a5)
+/* Reads a tile layer record from a table and, if the layer's scroll position is on screen, fills the
+   tile RAM layers with its data. */
+void load_tile_layer_if_visible(uint32_t scroll_position, uint32_t table_pointer, uint32_t scroll_pointer)
 {
-	uint16_t count = 0, d2 = 0, d3 = 0;
-	uint32_t a1 = 0, a4 = 0, a5_2 = 0, a6 = 0, d0_2 = 0, d1 = 0;
+	uint16_t count = 0, row_stride = 0, rows_per_plane = 0;
+	uint32_t a1 = 0, a4 = 0, command_stream = 0, d1 = 0, source_data = 0, tile_ram_limit = 0;
 
-	a1 = mem_read32(a2);
+	a1 = mem_read32(table_pointer);
 	d1 = mem_read32(a1);
 	a1 += 4u;
 	if (d1 == 0xFFFFFFFFu)
 		return;
-	if ((int16_t)mem_read16(a5) < 0)
+	if ((int16_t)mem_read16(scroll_pointer) < 0)
 	{
-		if (d0 <= d1)
+		if (scroll_position <= d1)
 		{
 			a4 = mem_read32(a1);
 			a1 += 4u;
-			d0_2 = mem_read32(a1);
+			tile_ram_limit = mem_read32(a1);
 			a1 += 4u;
-			a5_2 = mem_read32(a1);
+			source_data = mem_read32(a1);
 			a1 += 4u;
-			d2 = mem_read8(a1);
+			rows_per_plane = mem_read8(a1);
 			a1++;
 			count = mem_read8(a1);
 			a1++;
-			d3 = mem_read16(a1);
+			row_stride = mem_read16(a1);
 			a1 += 2u;
-			a6 = mem_read32(a1);
-			mem_write32(a2, a1 + 4u);
+			command_stream = mem_read32(a1);
+			mem_write32(table_pointer, a1 + 4u);
 			r52 = a4;
 			r67 = 0u;
-			func_05A666(d0_2, count, d2, d3, a4, a5_2, a6);
+			fill_tile_ram_layers(tile_ram_limit, count, rows_per_plane, row_stride, a4, source_data, command_stream);
 		}
 	}
-	else if (d1 <= d0)
+	else if (d1 <= scroll_position)
 	{
 		a4 = mem_read32(a1);
 		a1 += 4u;
-		d0_2 = mem_read32(a1);
+		tile_ram_limit = mem_read32(a1);
 		a1 += 4u;
-		a5_2 = mem_read32(a1);
+		source_data = mem_read32(a1);
 		a1 += 4u;
-		d2 = mem_read8(a1);
+		rows_per_plane = mem_read8(a1);
 		a1++;
 		count = mem_read8(a1);
 		a1++;
-		d3 = mem_read16(a1);
+		row_stride = mem_read16(a1);
 		a1 += 2u;
-		a6 = mem_read32(a1);
-		mem_write32(a2, a1 + 4u);
+		command_stream = mem_read32(a1);
+		mem_write32(table_pointer, a1 + 4u);
 		r52 = a4;
 		r67 = 0u;
-		func_05A666(d0_2, count, d2, d3, a4, a5_2, a6);
+		fill_tile_ram_layers(tile_ram_limit, count, rows_per_plane, row_stride, a4, source_data, command_stream);
 		return;
 	}
 }
 
-void func_05C152(uint32_t a6)
+/* Steps through a list of wave commands, executing each one (set priority, fill palette, or play a
+   sound) when the countdown reaches one. */
+void run_wave_command_list(uint32_t command_list)
 {
 	uint16_t d0 = 0;
 	uint8_t t1 = 0;
@@ -2127,29 +2308,29 @@ void func_05C152(uint32_t a6)
 	unk_10400C = t1 - 1u;
 	if (t1 == 1u)
 	{
-		a6 += unk_10400D * 6u;
-		d0 = mem_read16(a6);
-		a6 += 2u;
+		command_list += unk_10400D * 6u;
+		d0 = mem_read16(command_list);
+		command_list += 2u;
 		if (d0 != 0xFFFFu)
 		{
 			unk_10400C = (uint8_t)d0;
-			jump_target = mem_read32(a6);
+			jump_target = mem_read32(command_list);
 			switch (jump_target)
 			{
-			case func_05C20A_ADDRESS:
-				func_05C20A();
+			case set_priority_layer_four_ADDRESS:
+				set_priority_layer_four();
 				break;
-			case func_05C21C_ADDRESS:
-				func_05C21C();
+			case fill_palette_with_black_ADDRESS:
+				fill_palette_with_black();
 				break;
-			case func_05C236_ADDRESS:
-				func_05C236();
+			case set_priority_layer_four_alt_ADDRESS:
+				set_priority_layer_four_alt();
 				break;
-			case func_05C248_ADDRESS:
-				func_05C248();
+			case fill_palette_with_white_ADDRESS:
+				fill_palette_with_white();
 				break;
-			case func_05C262_ADDRESS:
-				func_05C262();
+			case set_priority_layer_four_max_ADDRESS:
+				set_priority_layer_four_max();
 				break;
 			}
 			unk_10400D++;
@@ -2157,47 +2338,53 @@ void func_05C152(uint32_t a6)
 	}
 }
 
-void func_05C20A(void)
+/* Sets the K053251 priority register to layer 4 with value 0x25. */
+void set_priority_layer_four(void)
 {
 	io_write8(PRIORITY_5C0713, 4u);
 	io_write8(PRIORITY_5C0715, 0x25u);
 }
 
-uint32_t func_05C21C(void)
+/* Fills a range of palette entries with black and sets the video layer priorities. */
+uint32_t fill_palette_with_black(void)
 {
-	uint32_t a4 = 0, d6 = 0;
+	uint32_t a4 = 0, colour = 0;
 
-	d6 = 0u;
-	a4 = func_05C274(d6);
+	colour = 0u;
+	a4 = fill_palette_range(colour);
 	io_write8(PRIORITY_5C0713, 0xCu);
 	io_write8(PRIORITY_5C0715, 0x36u);
 	return a4;
 }
 
-void func_05C236(void)
+/* Sets the K053251 priority register to layer 4 with value 0x36. */
+void set_priority_layer_four_alt(void)
 {
 	io_write8(PRIORITY_5C0713, 4u);
 	io_write8(PRIORITY_5C0715, 0x36u);
 }
 
-uint32_t func_05C248(void)
+/* Fills a range of palette entries with white and sets the video layer priorities. */
+uint32_t fill_palette_with_white(void)
 {
-	uint32_t a4 = 0, d6 = 0;
+	uint32_t a4 = 0, colour = 0;
 
-	d6 = 0x7FFF7FFFu;
-	a4 = func_05C274(d6);
+	colour = 0x7FFF7FFFu;
+	a4 = fill_palette_range(colour);
 	io_write8(PRIORITY_5C0713, 0xCu);
 	io_write8(PRIORITY_5C0715, 0x36u);
 	return a4;
 }
 
-void func_05C262(void)
+/* Sets the K053251 priority register to layer 4 with value 0x3F. */
+void set_priority_layer_four_max(void)
 {
 	io_write8(PRIORITY_5C0713, 4u);
 	io_write8(PRIORITY_5C0715, 0x3Fu);
 }
 
-uint32_t func_05C274(uint32_t d6)
+/* Fills 31 consecutive palette entries starting at offset 0xC00 with the given colour value. */
+uint32_t fill_palette_range(uint32_t colour)
 {
 	uint16_t count = 0;
 	uint32_t a4 = 0;
@@ -2207,21 +2394,21 @@ uint32_t func_05C274(uint32_t d6)
 	count = 0x1Fu;
 	do
 	{
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		t1 = count - 1u;
 		count = t1;
 		a4 += 4u;
@@ -2229,47 +2416,49 @@ uint32_t func_05C274(uint32_t d6)
 	return a4;
 }
 
-void func_05C292(uint32_t a6, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Reads compressed palette records from the source, expands each entry into multiple palette RAM writes,
+   and returns the updated offsets and address. */
+void decompress_palette_records(uint32_t source, uint32_t *p_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_ram_address)
 {
 	uint16_t count = (uint16_t)*p_count;
-	uint16_t d5 = (uint16_t)*p_d5;
-	uint32_t a5 = *p_a5;
+	uint16_t palette_offset = (uint16_t)*p_palette_offset;
+	uint32_t palette_ram_address = *p_palette_ram_address;
 	uint32_t carry = 0, extend = 0;
 	uint16_t count_2 = 0, d1 = 0, d4 = 0, d7 = 0;
-	uint32_t a3 = 0, a4 = 0, a6_2 = 0, d6 = 0;
+	uint32_t a3 = 0, a4 = 0, a6 = 0, result = 0;
 	uint16_t t1 = 0, t8 = 0, t9 = 0;
 	uint32_t t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0;
 
-	d6 = func_05C340(d6);
-	t1 = mem_read16(a6);
+	result = clear_palette_banks(result);
+	t1 = mem_read16(source);
 	count_2 = t1;
-	a6 += 2u;
+	source += 2u;
 	if (t1 != 0u)
 	{
 		carry = count_2 == 0u;
 		extend = carry;
 		count_2--;
-		d1 = mem_read16(a6);
+		d1 = mem_read16(source);
 		r67 = d1;
 		unk_105802 = m68k_shift(M68K_LSL, 1u, d1 & 0x3Fu, extend, 16);
-		a3 = a6 + 2u;
+		a3 = source + 2u;
 		a4 = 0x105300u;
 		do
 		{
-			func_05C312(&a3, &a5);
-			a6_2 = mem_read32(a3);
-			mem_write32(a4, a5);
+			read_palette_record_entry(&a3, &palette_ram_address);
+			a6 = mem_read32(a3);
+			mem_write32(a4, palette_ram_address);
 			count = 0xFu;
 			a3 += 4u;
 			a4 += 4u;
 			do
 			{
-				d6 = mem_read16(a6_2);
-				r82 = d6;
-				d5 = mem_read16(a5);
-				r79 = d5;
-				d7 = (d6 << 8) & 0x1F00u;
-				d4 = ((uint32_t)d5 << 8) & 0x1F00u;
+				result = mem_read16(a6);
+				r82 = result;
+				palette_offset = mem_read16(palette_ram_address);
+				r79 = palette_offset;
+				d7 = (result << 8) & 0x1F00u;
+				d4 = ((uint32_t)palette_offset << 8) & 0x1F00u;
 				t2 = a4;
 				a4 += 2u;
 				mem_write16(t2, d4);
@@ -2278,8 +2467,8 @@ void func_05C292(uint32_t a6, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6,
 				t3 = a4;
 				a4 += 2u;
 				mem_write16(t3, m68k_shift(M68K_ASR, (uint16_t)(d7 - d4), d1 & 0x3Fu, extend, 16));
-				d7 = (d6 << 3) & 0x1F00u;
-				d4 = ((uint32_t)d5 << 3) & 0x1F00u;
+				d7 = (result << 3) & 0x1F00u;
+				d4 = ((uint32_t)palette_offset << 3) & 0x1F00u;
 				t4 = a4;
 				a4 += 2u;
 				mem_write16(t4, d4);
@@ -2288,8 +2477,8 @@ void func_05C292(uint32_t a6, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6,
 				t5 = a4;
 				a4 += 2u;
 				mem_write16(t5, m68k_shift(M68K_ASR, (uint16_t)(d7 - d4), d1 & 0x3Fu, extend, 16));
-				d7 = (d6 >> 2) & 0x1F00u;
-				d4 = (d5 >> 2) & 0x1F00u;
+				d7 = (result >> 2) & 0x1F00u;
+				d4 = (palette_offset >> 2) & 0x1F00u;
 				r76 = d4;
 				t6 = a4;
 				a4 += 2u;
@@ -2302,32 +2491,36 @@ void func_05C292(uint32_t a6, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6,
 				t8 = count - 1u;
 				count = t8;
 				r74 = count;
-				a6_2 += 2u;
-				a5 += 2u;
+				a6 += 2u;
+				palette_ram_address += 2u;
 			} while (t8 != 0xFFFFu);
 			t9 = count_2 - 1u;
 			count_2 = t9;
 		} while (t9 != 0xFFFFu);
 	}
 	*p_count = (*p_count & 0xFFFF0000u) | count;
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | d5;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_a5 = a5;
+	*p_palette_offset = (*p_palette_offset & 0xFFFF0000u) | palette_offset;
+	*p_result = (*p_result & 0xFFFF0000u) | (result & 0xFFFFu);
+	*p_palette_ram_address = palette_ram_address;
 }
 
-void func_05C312(uint32_t *p_a3, uint32_t *p_a5)
+/* Reads a palette record entry, stores the raw word, sets the palette mode, and computes the K053245
+   palette RAM address from the record's colour bank and the protection word. */
+void read_palette_record_entry(uint32_t *p_record_pointer, uint32_t *p_palette_ram_address)
 {
-	uint32_t a3 = *p_a3;
+	uint32_t record_pointer = *p_record_pointer;
 
-	*p_a5 = TABLE32(palette_banks_05c358, (mem_read16(a3) & 0x700u) >> 6);
-	unk_105A0A = mem_read16(a3);
+	*p_palette_ram_address = TABLE32(palette_banks_05c358, (mem_read16(record_pointer) & 0x700u) >> 6);
+	unk_105A0A = mem_read16(record_pointer);
 	unk_1058FC = 0x6007u;
-	*p_a5 += (int16_t)((uint32_t)io_read16(PROTECTION_1C0800) << 5);
-	a3 += 2u;
-	*p_a3 = a3;
+	*p_palette_ram_address += (int16_t)((uint32_t)io_read16(PROTECTION_1C0800) << 5);
+	record_pointer += 2u;
+	*p_record_pointer = record_pointer;
 }
 
-uint32_t func_05C340(uint32_t count)
+/* Clears a block of palette RAM entries starting at the palette bank base, writing zero words at each
+   entry until the requested count is reached. */
+uint32_t clear_palette_banks(uint32_t count)
 {
 	uint32_t a4 = 0, d7 = 0;
 	uint16_t t1 = 0;
@@ -2346,26 +2539,30 @@ uint32_t func_05C340(uint32_t count)
 	return count;
 }
 
-void func_05C370(void)
+/* Dispatches to the current wave sub-state handler: sprite scroll timer, wave respawn, sprite position
+   reset, or a no-op. */
+void dispatch_wave_substate(void)
 {
 	switch ((uint32_t)(int8_t)unk_10400D)
 	{
 	case 0:
-		func_05C396();
+		tick_sprite_scroll_timer();
 		return;
 	case 1:
-		func_05C3B4();
+		respawn_wave_object_batch();
 		return;
 	case 2:
-		func_05C424();
+		reset_sprite_positions();
 		return;
 	case 3:
-		func_05C454();
+		empty_handler_placeholder();
 		return;
 	}
 }
 
-void func_05C396(void)
+/* Decrements the sprite scroll timer and, when it expires, hides two sprite layers and increments the
+   scroll phase counter. */
+void tick_sprite_scroll_timer(void)
 {
 	uint8_t t1 = 0;
 
@@ -2379,9 +2576,11 @@ void func_05C396(void)
 	}
 }
 
-void func_05C3B4(void)
+/* When the wave spawn counter drops below a threshold, clears several sprite slots, loads a new batch of
+   stage objects, resets their positions and scroll offsets, and increments the wave counter. */
+void respawn_wave_object_batch(void)
 {
-	uint32_t a3 = 0, a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0, object_table = 0;
 
 	a6 = SPRITE_RAM + 0x180u;
 	if ((int16_t)io_read16(SPRITES_1801D4) <= 0x70)
@@ -2392,12 +2591,12 @@ void func_05C3B4(void)
 		io_write16(a6 + 0xF8u, 0u);
 		io_write16(a6 + 0xFEu, 0u);
 		io_write16(a6 + 0xFCu, 0u);
-		a3 = object_list_070c3c_ADDRESS;
+		object_table = object_list_070c3c_ADDRESS;
 		io_write16(a6 + 0x40u, io_read16(a6 + 0x50u));
 		a4 = a6;
 		r52 = a4;
 		r82 = 4u;
-		func_05BF08(a3, a4, &ignored, &ignored_2);
+		load_stage_object_batch(object_table, a4, &ignored, &ignored_2);
 		io_write16(SPRITES_1801D4, 0x70u);
 		io_write16(SPRITES_180254, 0x70u);
 		io_write16(SPRITES_1801D0, io_read16(SPRITES_1801C0));
@@ -2410,14 +2609,16 @@ void func_05C3B4(void)
 	}
 }
 
-void func_05C424(void)
+/* Resets sprite position and offset fields to default values and increments a frame counter, unless the
+   sprite is already past a threshold. */
+void reset_sprite_positions(void)
 {
 	uint32_t a6 = 0;
 
 	a6 = SPRITE_RAM + 0x180u;
 	if ((int16_t)io_read16(SPRITES_1801D4) > 0x70)
 	{
-		func_05C454();
+		empty_handler_placeholder();
 		return;
 	}
 	io_write16(a6 + 0x54u, 0x70u);
@@ -2429,9 +2630,10 @@ void func_05C424(void)
 	io_write16(a6 + 0xFEu, 0u);
 	io_write16(a6 + 0xFCu, 0u);
 	unk_10400D++;
-	func_05C454();
+	empty_handler_placeholder();
 }
 
-void func_05C454(void)
+/* This handler holds no code at all, so it leaves the game state exactly as it was. */
+void empty_handler_placeholder(void)
 {
 }

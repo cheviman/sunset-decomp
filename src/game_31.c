@@ -3,7 +3,7 @@
  *    Description: the game's functions, part 31 (in the order of their 68000 addresses)
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -11,227 +11,252 @@
  */
 #include "game.h"
 
-void func_058894(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* Loads the horse rider's sprites, spawns the next wave if needed, then sets its facing direction and
+   speed based on a position comparison. */
+void horse_rider_face_direction(uint32_t horse_rider, uint32_t *p_position_x, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d1 = *p_d1;
-	uint32_t d5 = *p_d5;
+	uint32_t position_x = *p_position_x;
+	uint32_t speed_byte = *p_speed_byte;
+	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 	uint32_t a1 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0;
 
-	if (io_read8(a0 + 0x2Cu) == 0u)
+	if (io_read8(horse_rider + 0x2Cu) == 0u)
 	{
-		func_0552D6(a0, &ignored, &d5, &ignored_2, &ignored_3, &ignored_4);
-		d0 = 0x11u;
-		func_055240(a0, &d0, &d1, p_d3, p_d4, &ignored_5, &ignored_6, &ignored_2, &ignored_3, p_a6, &carry);
+		horse_rider_load_sprites(horse_rider, &ignored, &sprite_count, &ignored_2, &ignored_3, &ignored_4);
+		position_x = 0x11u;
+		boss_spawn_next_wave(horse_rider, &position_x, &speed_byte, p_sprite_index, p_sprite_attributes, &ignored_5, &ignored_6, &ignored_2, &ignored_3, p_object_slot, &carry);
 	}
 	a1 = unk_10615C;
-	d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x50u);
-	io_write8(a0 + 0xBu, 0u);
-	d1 = (d1 & ~0xFFu) | 0x40u;
-	if (mem_read16(a1 + 0x50u) <= (uint16_t)d0)
+	position_x = (position_x & ~0xFFFFu) | io_read16(horse_rider + 0x50u);
+	io_write8(horse_rider + 0xBu, 0u);
+	speed_byte = (speed_byte & ~0xFFu) | 0x40u;
+	if (mem_read16(a1 + 0x50u) <= (uint16_t)position_x)
 	{
-		d1 = (d1 & ~0xFFu) | (uint8_t)(0u - d1);
-		io_write8(a0 + 0xBu, 0x10u);
+		speed_byte = (speed_byte & ~0xFFu) | (uint8_t)(0u - speed_byte);
+		io_write8(horse_rider + 0xBu, 0x10u);
 	}
-	io_write8(a0 + 0x26u, d1);
-	io_write8(a0 + 0xCCu, d1);
-	io_write8(a0 + 0xCDu, io_read8(a0 + 0xCDu) + 1u);
-	*p_d0 = d0;
-	*p_d1 = d1;
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	io_write8(horse_rider + 0x26u, speed_byte);
+	io_write8(horse_rider + 0xCCu, speed_byte);
+	io_write8(horse_rider + 0xCDu, io_read8(horse_rider + 0xCDu) + 1u);
+	*p_position_x = position_x;
+	*p_speed_byte = speed_byte;
+	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
-void func_0588D6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* Spawns a horse rider's boss group when the rider's state is zero, loads its sprites, and increments
+   the animation counter. */
+void spawn_horse_rider_group(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_a, uint32_t *p_count_b, uint32_t *p_animation_state, uint32_t *p_source_data)
 {
-	uint32_t d5 = *p_d5;
+	uint32_t animation_state = *p_animation_state;
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
 
-	if (io_read8(a0 + 0x17u) != 0u)
+	if (io_read8(horse_rider + 0x17u) != 0u)
 		return;
-	func_0552D6(a0, &ignored, &d5, &ignored_2, &ignored_3, p_a6);
-	*p_d0 = 0x6E0000u;
+	horse_rider_load_sprites(horse_rider, &ignored, &animation_state, &ignored_2, &ignored_3, p_source_data);
+	*p_sprite_index = 0x6E0000u;
 	r65 = 0x6E0000u;
-	func_055532(a0, p_d0, p_d1, p_d3, p_d4, &ignored_4, &ignored_5, &ignored_2, &ignored_3, p_a6, &carry);
-	io_write8(a0 + 0xCDu, io_read8(a0 + 0xCDu) + 1u);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	boss_group_spawn_with_direction(horse_rider, p_sprite_index, p_sprite_flags, p_count_a, p_count_b, &ignored_4, &ignored_5, &ignored_2, &ignored_3, p_source_data, &carry);
+	io_write8(horse_rider + 0xCDu, io_read8(horse_rider + 0xCDu) + 1u);
+	*p_animation_state = (*p_animation_state & 0xFFFF0000u) | (animation_state & 0xFFFFu);
 }
 
-uint32_t func_0588F4(uint32_t a0)
+/* Advances the boss's phase timer, resets its countdown if a phase flag is set, and increments the
+   boss's sub-frame counter. */
+uint32_t advance_boss_phase(uint32_t boss)
 {
 	uint32_t d0 = 0;
 
-	d0 = func_05876A(a0);
-	if (io_read8(a0 + 0xC1u) != 0u)
-		io_write8(a0 + 0x34u, 0x40u);
-	io_write8(a0 + 0xCDu, io_read8(a0 + 0xCDu) + 1u);
+	d0 = advance_boss_phase_timer(boss);
+	if (io_read8(boss + 0xC1u) != 0u)
+		io_write8(boss + 0x34u, 0x40u);
+	io_write8(boss + 0xCDu, io_read8(boss + 0xCDu) + 1u);
 	return d0;
 }
 
-void func_05890A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* Counts down an entity's spawn timer and, when it reaches one, spawns a wave of children from a child
+   script and advances the timer. */
+void spawn_child_wave_on_timer(uint32_t entity, uint32_t *p_spawn_count, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_next_script)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t wave_state = *p_wave_state;
 	uint32_t extend = 0;
-	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t entity_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 	uint8_t t1 = 0;
 
-	if (io_read8(a0 + 0xC1u) == 0u)
-		io_write8(a0 + 0xCDu, io_read8(a0 + 0xCDu) + 1u);
+	if (io_read8(entity + 0xC1u) == 0u)
+		io_write8(entity + 0xCDu, io_read8(entity + 0xCDu) + 1u);
 	else
 	{
-		t1 = io_read8(a0 + 0x34u);
-		io_write8(a0 + 0x34u, t1 - 1u);
+		t1 = io_read8(entity + 0x34u);
+		io_write8(entity + 0x34u, t1 - 1u);
 		if (t1 == 1u)
 		{
-			a4 = unk_10615C;
-			*p_a6 = child_script_05892e_ADDRESS;
-			func_013D4E(a4, p_d0, &d3, p_d4, p_d5, &ignored, &ignored_2, &ignored_3, &ignored_4, p_a6, &extend);
-			io_write8(a0 + 0xCDu, io_read8(a0 + 0xCDu) + 1u);
+			entity_2 = unk_10615C;
+			*p_next_script = child_script_05892e_ADDRESS;
+			spawn_wave_from_entity(entity_2, p_spawn_count, &wave_state, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, &ignored_4, p_next_script, &extend);
+			io_write8(entity + 0xCDu, io_read8(entity + 0xCDu) + 1u);
 		}
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
-void func_058936(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* When the rider's state is four, sets the direction byte to the charge value and plays the charge sound
+   with a mirrored follow-up group. */
+void horse_rider_charge_sound_on_state(uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot)
 {
-	uint32_t d5 = *p_d5;
-	uint8_t d7 = 0;
+	uint32_t sprite_count = *p_sprite_count;
+	uint8_t sound_number = 0;
 
 	if (unk_106158 == 0u || mem_read8(unk_106158 + 0x31u) != 4u)
 		return;
-	*p_d0 = (*p_d0 & ~0xFFu) | 0x42u;
-	d7 = 0x44u;
-	func_058966(d7, a0, p_d0, p_d1, p_d3, p_d4, &d5, p_a6);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	*p_direction_byte = (*p_direction_byte & ~0xFFu) | 0x42u;
+	sound_number = 0x44u;
+	horse_rider_play_sound_charge(sound_number, horse_rider, p_direction_byte, p_speed_byte, p_sprite_index, p_sprite_attributes, &sprite_count, p_object_slot);
+	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
-void func_058958(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* Decrements the horse rider's timer and, when it reaches one, sets the direction byte to the charge
+   value and plays the charge sound with a mirrored follow-up group. */
+void horse_rider_charge_sound_on_timer(uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot)
 {
-	uint32_t d5 = *p_d5;
-	uint8_t d7 = 0;
+	uint32_t sprite_count = *p_sprite_count;
+	uint8_t sound_number = 0;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x34u);
-	io_write8(a0 + 0x34u, t1 - 1u);
+	t1 = io_read8(horse_rider + 0x34u);
+	io_write8(horse_rider + 0x34u, t1 - 1u);
 	if (t1 != 1u)
 		return;
-	*p_d0 = (*p_d0 & ~0xFFu) | 0x48u;
-	d7 = 0x46u;
-	func_058966(d7, a0, p_d0, p_d1, p_d3, p_d4, &d5, p_a6);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	*p_direction_byte = (*p_direction_byte & ~0xFFu) | 0x48u;
+	sound_number = 0x46u;
+	horse_rider_play_sound_charge(sound_number, horse_rider, p_direction_byte, p_speed_byte, p_sprite_index, p_sprite_attributes, &sprite_count, p_object_slot);
+	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
-void func_058966(uint8_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* Plays a sound command, loads the horse rider's sprites, and spawns a mirrored follow-up boss group
+   when the charge flag is set. */
+void horse_rider_play_sound_charge(uint8_t sound_number, uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d5 = *p_d5;
+	uint32_t direction_byte = *p_direction_byte;
+	uint32_t sprite_count = *p_sprite_count;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	io_write8(a0 + 0x34u, d0);
-	if (io_read8(a0 + 0xC1u) != 0u)
+	io_write8(horse_rider + 0x34u, direction_byte);
+	if (io_read8(horse_rider + 0xC1u) != 0u)
 	{
-		func_00B18C(d7, *p_a6);
-		func_0552D6(a0, &d0, &d5, &ignored, &ignored_2, &ignored_3);
-		d0 = (d0 & ~0xFFFFu) | 0x756Bu;
-		func_055234(a0, &d0, p_d1, p_d3, p_d4, &ignored_4, &ignored, p_a6);
+		queue_or_play_sound(sound_number, *p_object_slot);
+		horse_rider_load_sprites(horse_rider, &direction_byte, &sprite_count, &ignored, &ignored_2, &ignored_3);
+		direction_byte = (direction_byte & ~0xFFFFu) | 0x756Bu;
+		boss_spawn_followup_mirrored(horse_rider, &direction_byte, p_speed_byte, p_sprite_index, p_sprite_attributes, &ignored_4, &ignored, p_object_slot);
 	}
-	io_write8(a0 + 0xCDu, io_read8(a0 + 0xCDu) + 1u);
-	*p_d0 = d0;
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	io_write8(horse_rider + 0xCDu, io_read8(horse_rider + 0xCDu) + 1u);
+	*p_direction_byte = direction_byte;
+	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
-void func_05898C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* Decrements the horse rider's spawn timer and, when it reaches one, resets it and spawns the rider's
+   boss group. */
+void tick_horse_rider_spawn_timer(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_a, uint32_t *p_count_b, uint32_t *p_animation_state, uint32_t *p_source_data)
 {
-	uint32_t d5 = *p_d5;
+	uint32_t animation_state = *p_animation_state;
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x34u);
-	io_write8(a0 + 0x34u, t1 - 1u);
+	t1 = io_read8(horse_rider + 0x34u);
+	io_write8(horse_rider + 0x34u, t1 - 1u);
 	if (t1 != 1u)
 		return;
-	io_write8(a0 + 0x34u, 0x40u);
-	func_0552D6(a0, &ignored, &d5, &ignored_2, &ignored_3, p_a6);
-	*p_d0 = 0x6E0000u;
+	io_write8(horse_rider + 0x34u, 0x40u);
+	horse_rider_load_sprites(horse_rider, &ignored, &animation_state, &ignored_2, &ignored_3, p_source_data);
+	*p_sprite_index = 0x6E0000u;
 	r65 = 0x6E0000u;
-	func_055532(a0, p_d0, p_d1, p_d3, p_d4, &ignored_4, &ignored_5, &ignored_2, &ignored_3, p_a6, &carry);
-	io_write8(a0 + 0xCDu, io_read8(a0 + 0xCDu) + 1u);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	boss_group_spawn_with_direction(horse_rider, p_sprite_index, p_sprite_flags, p_count_a, p_count_b, &ignored_4, &ignored_5, &ignored_2, &ignored_3, p_source_data, &carry);
+	io_write8(horse_rider + 0xCDu, io_read8(horse_rider + 0xCDu) + 1u);
+	*p_animation_state = (*p_animation_state & 0xFFFF0000u) | (animation_state & 0xFFFFu);
 }
 
-void func_0589B0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* Decrements the horse rider's countdown timer and when it reaches one, loads sprites and spawns the
+   next wave, setting a flag on the level data if present. */
+void horse_rider_countdown_spawn(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot)
 {
-	uint32_t d5 = *p_d5;
+	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x34u);
-	io_write8(a0 + 0x34u, t1 - 1u);
+	t1 = io_read8(horse_rider + 0x34u);
+	io_write8(horse_rider + 0x34u, t1 - 1u);
 	if (t1 == 1u)
 	{
 		if (unk_10615C != 0u)
 			mem_write8(unk_10615C + 0x40u, 1u);
-		func_0552D6(a0, &ignored, &d5, &ignored_2, &ignored_3, &ignored_4);
-		if (io_read8(a0 + 0x20u) >= 2u)
+		horse_rider_load_sprites(horse_rider, &ignored, &sprite_count, &ignored_2, &ignored_3, &ignored_4);
+		if (io_read8(horse_rider + 0x20u) >= 2u)
 		{
-			*p_d0 = 0x13u;
-			func_055240(a0, p_d0, p_d1, p_d3, p_d4, &ignored_5, &ignored_6, &ignored_2, &ignored_3, p_a6, &carry);
-			io_write8(a0 + 0xCDu, 0x16u);
+			*p_state_byte = 0x13u;
+			boss_spawn_next_wave(horse_rider, p_state_byte, p_speed_byte, p_sprite_index, p_sprite_attributes, &ignored_5, &ignored_6, &ignored_2, &ignored_3, p_object_slot, &carry);
+			io_write8(horse_rider + 0xCDu, 0x16u);
 		}
 		else
 		{
-			*p_d0 = 0x12u;
-			func_055240(a0, p_d0, p_d1, p_d3, p_d4, &ignored_5, &ignored_6, &ignored_2, &ignored_3, p_a6, &carry);
-			io_write8(a0 + 0xCDu, io_read8(a0 + 0xCDu) + 1u);
+			*p_state_byte = 0x12u;
+			boss_spawn_next_wave(horse_rider, p_state_byte, p_speed_byte, p_sprite_index, p_sprite_attributes, &ignored_5, &ignored_6, &ignored_2, &ignored_3, p_object_slot, &carry);
+			io_write8(horse_rider + 0xCDu, io_read8(horse_rider + 0xCDu) + 1u);
 		}
 	}
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
-void func_0589E6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6)
+/* Loads the horse rider's sprites and spawns the next wave unless the rider is already busy, then resets
+   the spawn counter. */
+void horse_rider_spawn_next_wave(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot)
 {
-	uint32_t d5 = *p_d5;
+	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0;
 
-	if (io_read8(a0 + 0x17u) != 0u)
+	if (io_read8(horse_rider + 0x17u) != 0u)
 		return;
-	func_0552D6(a0, &ignored, &d5, &ignored_2, &ignored_3, &ignored_4);
-	*p_d0 = 0x13u;
-	func_055240(a0, p_d0, p_d1, p_d3, p_d4, &ignored_5, &ignored_6, &ignored_2, &ignored_3, p_a6, &carry);
-	io_write8(a0 + 0xCDu, 0x16u);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	horse_rider_load_sprites(horse_rider, &ignored, &sprite_count, &ignored_2, &ignored_3, &ignored_4);
+	*p_state_byte = 0x13u;
+	boss_spawn_next_wave(horse_rider, p_state_byte, p_speed_byte, p_sprite_index, p_sprite_attributes, &ignored_5, &ignored_6, &ignored_2, &ignored_3, p_object_slot, &carry);
+	io_write8(horse_rider + 0xCDu, 0x16u);
+	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
-void func_058A02(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6)
+/* Spawns the boss on its first activation by clearing its active flag and calling
+   boss_spawn_with_facing, then optionally plays a sound and sets its animation state. */
+void spawn_boss_on_first_activation(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sound_data)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	if (io_read8(a0 + 0x17u) == 0u)
+	if (io_read8(boss + 0x17u) == 0u)
 	{
-		io_write8(a0 + 0x2Cu, 0u);
-		func_0501E6(a0, p_d0, p_d1, p_d3, p_d4, &ignored, &ignored_2, &ignored_3, &ignored_4, p_a6);
-		if (io_read8(a0 + 0xC1u) != 0u)
+		io_write8(boss + 0x2Cu, 0u);
+		boss_spawn_with_facing(boss, p_spawn_flags, p_sprite_index, p_sprite_attributes, p_sprite_count, &ignored, &ignored_2, &ignored_3, &ignored_4, p_sound_data);
+		if (io_read8(boss + 0xC1u) != 0u)
 		{
-			d7 = 0x84u;
-			*p_a6 = func_00B18C(d7, *p_a6);
+			sound_byte = 0x84u;
+			*p_sound_data = queue_or_play_sound(sound_byte, *p_sound_data);
 			unk_105830 += 2u;
-			io_write8(a0 + 0x75u, 0xCu);
+			io_write8(boss + 0x75u, 0xCu);
 		}
-		io_write8(a0 + 0xCDu, 6u);
-		func_058768();
+		io_write8(boss + 0xCDu, 6u);
+		skip_boss_state_noop();
 	}
 }
 
-void func_058A16(void)
+/* Empty function that does nothing. */
+void skip_mount_update(void)
 {
 }
 
-void func_058A18(uint32_t count, uint32_t d1, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d7, uint32_t a5)
+/* Loops over all boss projectiles, updating each one's sprite, position, size and scroll offset,
+   removing off-screen or expired ones. */
+void update_boss_projectiles(uint32_t count, uint32_t priority_flags, uint32_t sprite_index, uint32_t sprite_flags, uint32_t base_y, uint32_t final_y, uint32_t unused)
 {
 	uint32_t carry = 0;
 	uint16_t d0 = 0;
@@ -251,78 +276,78 @@ void func_058A18(uint32_t count, uint32_t d1, uint32_t d3, uint32_t d4, uint32_t
 			{
 				if (io_read8(a0 + 0x22u) != 0u)
 				{
-					func_055862(a0, &ignored, &d5, &ignored_2, &d7);
+					update_single_projectile_position(a0, &ignored, &base_y, &ignored_2, &final_y);
 					t1 = io_read8(a0 + 0x72u);
-					d1 = (d1 & ~0xFFu) | t1;
+					priority_flags = (priority_flags & ~0xFFu) | t1;
 					if (t1 == 0u)
-						d1 = (d1 & ~0xFFu) | io_read8(a0 + 0x38u);
-					d1 = (d1 & ~0xFFu) | (uint8_t)(d1 << 5);
-					r67 = (r67 & ~0xFFu) | (d1 & 0xFFu);
-					io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | d1);
+						priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+					priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
+					r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
+					io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
 				}
 				else
 				{
-					func_058BBE(count, &d1, &d3, &d4, &d5, &d7, &a0, &a5);
+					dispatch_boss_projectile(count, &priority_flags, &sprite_index, &sprite_flags, &base_y, &final_y, &a0, &unused);
 					if (io_read8(a0 + 2u) != 0u)
 					{
-						func_058B24(a0, &d3, &d4);
+						load_next_boss_sprite_frame(a0, &sprite_index, &sprite_flags);
 						io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
 						io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-						func_058BA2(a0);
-						func_014346(d7, a0);
-						d7 = func_01431C(a0);
+						scale_object_size(a0);
+						apply_group_speed_offset(final_y, a0);
+						final_y = update_entity_scroll_position(a0);
 						d0 = io_read16(a0 + 0x50u);
 						if (io_read16(a0 + 0x78u) == 0u || (d0 >= 0x60 && d0 <= 0x18F))
 						{
 							if (io_read16(a0 + 0x7Cu) == 0u)
 							{
-								func_055862(a0, &ignored, &d5, &ignored_2, &d7);
+								update_single_projectile_position(a0, &ignored, &base_y, &ignored_2, &final_y);
 								t1 = io_read8(a0 + 0x72u);
-								d1 = (d1 & ~0xFFu) | t1;
+								priority_flags = (priority_flags & ~0xFFu) | t1;
 								if (t1 == 0u)
-									d1 = (d1 & ~0xFFu) | io_read8(a0 + 0x38u);
-								d1 = (d1 & ~0xFFu) | (uint8_t)(d1 << 5);
-								r67 = (r67 & ~0xFFu) | (d1 & 0xFFu);
-								io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | d1);
+									priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+								priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
+								r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
+								io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
 							}
 							else if ((int16_t)io_read16(a0 + 0x7Cu) < 0)
 							{
 								if (io_read16(a0 + 0x54u) < 0x10u)
-									func_058AE6(a0, &ignored, &d1, &carry);
+									clear_object_records(a0, &ignored, &priority_flags, &carry);
 								else
 								{
-									func_055862(a0, &ignored, &d5, &ignored_2, &d7);
+									update_single_projectile_position(a0, &ignored, &base_y, &ignored_2, &final_y);
 									t1 = io_read8(a0 + 0x72u);
-									d1 = (d1 & ~0xFFu) | t1;
+									priority_flags = (priority_flags & ~0xFFu) | t1;
 									if (t1 == 0u)
-										d1 = (d1 & ~0xFFu) | io_read8(a0 + 0x38u);
-									d1 = (d1 & ~0xFFu) | (uint8_t)(d1 << 5);
-									r67 = (r67 & ~0xFFu) | (d1 & 0xFFu);
-									io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | d1);
+										priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+									priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
+									r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
+									io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
 								}
 							}
 							else if (io_read16(a0 + 0x54u) >= 0xF0u)
-								func_058AE6(a0, &ignored, &d1, &carry);
+								clear_object_records(a0, &ignored, &priority_flags, &carry);
 							else
 							{
-								func_055862(a0, &ignored, &d5, &ignored_2, &d7);
+								update_single_projectile_position(a0, &ignored, &base_y, &ignored_2, &final_y);
 								t1 = io_read8(a0 + 0x72u);
-								d1 = (d1 & ~0xFFu) | t1;
+								priority_flags = (priority_flags & ~0xFFu) | t1;
 								if (t1 == 0u)
-									d1 = (d1 & ~0xFFu) | io_read8(a0 + 0x38u);
-								d1 = (d1 & ~0xFFu) | (uint8_t)(d1 << 5);
-								r67 = (r67 & ~0xFFu) | (d1 & 0xFFu);
-								io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | d1);
+									priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+								priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
+								r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
+								io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
 							}
 						}
 						else
-							func_058AE6(a0, &ignored, &d1, &carry);
+							clear_object_records(a0, &ignored, &priority_flags, &carry);
 					}
 				}
 			}
 			else
 			{
-				func_059764(a0, &ignored, &d5, &ignored_2, &d7, &ignored_3, &carry);
+				update_timed_boss_projectile(a0, &ignored, &base_y, &ignored_2, &final_y, &ignored_3, &carry);
 				if (carry)
 				{
 					io_write16(a0, 0u);
@@ -334,12 +359,12 @@ void func_058A18(uint32_t count, uint32_t d1, uint32_t d3, uint32_t d4, uint32_t
 				else
 				{
 					t1 = io_read8(a0 + 0x72u);
-					d1 = (d1 & ~0xFFu) | t1;
+					priority_flags = (priority_flags & ~0xFFu) | t1;
 					if (t1 == 0u)
-						d1 = (d1 & ~0xFFu) | io_read8(a0 + 0x38u);
-					d1 = (d1 & ~0xFFu) | (uint8_t)(d1 << 5);
-					r67 = (r67 & ~0xFFu) | (d1 & 0xFFu);
-					io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | d1);
+						priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+					priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
+					r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
+					io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
 				}
 			}
 			count = stack;
@@ -350,15 +375,17 @@ void func_058A18(uint32_t count, uint32_t d1, uint32_t d3, uint32_t d4, uint32_t
 	} while (t2 != 0xFFFFu);
 }
 
-void func_058AE6(uint32_t a0, uint32_t *p_d0, uint32_t *p_count, uint32_t *p_carry)
+/* Clears a chain of object records, reads a pointer from offset 0x44 of the first record, and returns
+   the remaining count and a carry flag. */
+void clear_object_records(uint32_t object, uint32_t *p_pointer, uint32_t *p_count, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t a1 = 0, a2 = 0, count = 0;
 	uint8_t t1 = 0;
 	uint16_t t2 = 0;
 
-	a2 = a0;
-	count = io_read8(a0 + 0x21u);
+	a2 = object;
+	count = io_read8(object + 0x21u);
 	count = (uint8_t)(count - 1u);
 	do
 	{
@@ -367,10 +394,10 @@ void func_058AE6(uint32_t a0, uint32_t *p_d0, uint32_t *p_count, uint32_t *p_car
 		io_write16(a2 + 0x60u, 0u);
 		io_write16(a2 + 6u, 0u);
 		io_write8(a2 + 0x22u, 0u);
-		a1 = io_read32(a0 + 0x44u);
+		a1 = io_read32(object + 0x44u);
 		carry = 0u;
-		*p_d0 = a1;
-		r65 = *p_d0;
+		*p_pointer = a1;
+		r65 = *p_pointer;
 		if (a1 != 0u)
 		{
 			t1 = mem_read8(a1 + 0x16u);
@@ -387,133 +414,144 @@ void func_058AE6(uint32_t a0, uint32_t *p_d0, uint32_t *p_count, uint32_t *p_car
 	*p_carry = carry;
 }
 
-uint32_t func_058B1C(uint32_t a0)
+/* Returns whether bit 0 of the object's byte at offset 0x60 is clear. */
+uint32_t check_object_bit_clear(uint32_t object)
 {
 	uint32_t zero = 0;
 
-	zero = (io_read8(a0 + 0x60u) & 1u) == 0u;
+	zero = (io_read8(object + 0x60u) & 1u) == 0u;
 	return zero;
 }
 
-void func_058B24(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4)
+/* Decrements the boss's sprite timer and, when it reaches zero, loads the next sprite command data to
+   update the boss's attributes and position. */
+void load_next_boss_sprite_frame(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t a1 = 0;
+	uint32_t sprite_index = *p_sprite_index;
+	uint32_t sprite_data_source = 0;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x17u);
-	io_write8(a0 + 0x17u, t1 - 1u);
+	t1 = io_read8(boss + 0x17u);
+	io_write8(boss + 0x17u, t1 - 1u);
 	if (t1 != 1u)
 	{
-		io_write8(a0 + 0x1Bu, 0u);
+		io_write8(boss + 0x1Bu, 0u);
 		return;
 	}
-	a1 = io_read32(a0 + 0x1Cu);
-	func_058B2E(a0, a1, &d3, p_d4);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	sprite_data_source = io_read32(boss + 0x1Cu);
+	load_boss_sprite_data(boss, sprite_data_source, &sprite_index, p_sprite_flags);
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
-void func_058B2E(uint32_t a0, uint32_t a1, uint32_t *p_d3, uint32_t *p_d4)
+/* Reads a sprite command stream from the source data to configure the boss's attributes, speed, and
+   position, returning the new sprite index and flags. */
+void load_boss_sprite_data(uint32_t boss_object, uint32_t sprite_data_source, uint32_t *p_updated_sprite_index, uint32_t *p_sprite_flags)
 {
-	uint16_t d3 = (uint16_t)*p_d3;
-	uint8_t d0 = 0, d1 = 0, d3_2 = 0;
+	uint16_t updated_sprite_index = (uint16_t)*p_updated_sprite_index;
+	uint8_t d0 = 0, d1 = 0, d3 = 0;
 	uint16_t d0_2 = 0;
-	uint32_t a5 = 0, a6 = 0, d3_3 = 0;
+	uint32_t a6 = 0, d3_2 = 0, sprite_data = 0;
 
 	for (;;)
 	{
-		d0 = mem_read8(a1);
-		a1++;
-		d1 = mem_read8(a1);
-		a1++;
+		d0 = mem_read8(sprite_data_source);
+		sprite_data_source++;
+		d1 = mem_read8(sprite_data_source);
+		sprite_data_source++;
 		if (d0 == 0xFFu)
 		{
-			io_write8(a0 + 0x1Bu, 0xFFu);
+			io_write8(boss_object + 0x1Bu, 0xFFu);
 			r67 = d1;
 			return;
 		}
 		if (d0 != 0x80u)
 			break;
-		a1 = mem_read32(a1);
+		sprite_data_source = mem_read32(sprite_data_source);
 	}
-	io_write8(a0 + 0x17u, d1);
-	a5 = a0;
-	a6 = a1;
-	d3_2 = mem_read8(a6);
-	d0 = (uint8_t)d3_2;
-	io_write8(a0, (io_read8(a0) & ~0xFu & (d3_2 >> 2) & 0x30u) | (d0 & 0xFu) | (d0 & 0x30u));
-	*p_d4 = 0u;
+	io_write8(boss_object + 0x17u, d1);
+	sprite_data = boss_object;
+	a6 = sprite_data_source;
+	d3 = mem_read8(a6);
+	d0 = (uint8_t)d3;
+	io_write8(boss_object, (io_read8(boss_object) & ~0xFu & (d3 >> 2) & 0x30u) | (d0 & 0xFu) | (d0 & 0x30u));
+	*p_sprite_flags = 0u;
 	a6++;
-	func_05565E(a0, a5, &d3_3, p_d4, &a6);
-	io_write16(a0 + 0x5Cu, (int8_t)mem_read8(a6));
+	set_sprite_attributes(boss_object, sprite_data, &d3_2, p_sprite_flags, &a6);
+	io_write16(boss_object + 0x5Cu, (int8_t)mem_read8(a6));
 	a6++;
 	d0_2 = (uint16_t)(int8_t)mem_read8(a6);
-	io_write16(a0 + 0x5Eu, d0_2);
-	io_write32(a0 + 0x1Cu, a6 + 1u);
-	io_write8(a0 + 0x1Bu, 0u);
+	io_write16(boss_object + 0x5Eu, d0_2);
+	io_write32(boss_object + 0x1Cu, a6 + 1u);
+	io_write8(boss_object + 0x1Bu, 0u);
 	r65 = d0_2;
 	r67 = d1;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3_3 & 0xFFFFu);
+	*p_updated_sprite_index = (*p_updated_sprite_index & 0xFFFF0000u) | (d3_2 & 0xFFFFu);
 }
 
-uint32_t func_058BA2(uint32_t a0)
+/* Looks up a scale factor from the object's byte at offset 0xF and writes it to the object's size fields
+   at offsets 0x10 and 0x14. */
+uint32_t scale_object_size(uint32_t object)
 {
 	uint32_t a6 = 0;
 
 	a6 = scale_table_ADDRESS;
-	io_write16(a0 + 0x10u, scale_table[io_read8(a0 + 0xFu)]);
-	io_write16(a0 + 0x14u, io_read16(a0 + 0x10u));
+	io_write16(object + 0x10u, scale_table[io_read8(object + 0xFu)]);
+	io_write16(object + 0x14u, io_read16(object + 0x10u));
 	return a6;
 }
 
-void func_058BBE(uint32_t count, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a5)
+/* Reads the projectile's type byte and dispatches it to the appropriate per-type update routine through
+   the jump table. */
+void dispatch_boss_projectile(uint32_t count, uint32_t *p_priority_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_projectile, uint32_t *p_unused)
 {
 	uint32_t carry = 0;
-	uint32_t a1 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t action_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	count = (count & ~0xFFu) | io_read8(*p_a0 + 0x31u);
-	a1 = code_table_058bce_ADDRESS;
-	func_054B5A(a1, &count, p_d1, p_d3, p_d4, p_d5, &ignored, p_d7, p_a0, &ignored_2, p_a5, &ignored_3, &carry);
+	count = (count & ~0xFFu) | io_read8(*p_projectile + 0x31u);
+	action_table = code_table_058bce_ADDRESS;
+	run_object_action_dispatch(action_table, &count, p_priority_flags, p_sprite_index, p_sprite_flags, p_base_y, &ignored, p_final_y, p_projectile, &ignored_2, p_unused, &ignored_3, &carry);
 }
 
-void func_058BEE(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Updates the boss's sprite state and movement each frame, loading sprite data, refreshing the scroll
+   line, and computing the movement vector. */
+void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_sprite_flags, uint32_t *p_updated_sprite_index, uint32_t *p_updated_speed, uint32_t *p_updated_x_velocity, uint32_t *p_updated_y_velocity, uint32_t *p_boss_object, uint32_t *p_data_pointer, uint32_t *p_tile_pattern_table, uint32_t *p_vector_table, uint32_t *p_carry)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t a0 = *p_a0;
-	uint32_t a3 = *p_a3;
+	uint32_t scroll_offset = *p_scroll_offset;
+	uint32_t boss_object = *p_boss_object;
+	uint32_t data_pointer = *p_data_pointer;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0;
 	uint8_t d2_2 = 0;
 	uint16_t d1 = 0, d2 = 0;
-	uint32_t a1 = 0, a2 = 0, d0_2 = 0;
+	uint32_t a1 = 0, a2 = 0, d0 = 0, sprite_data_source = 0;
 	uint32_t stack = 0, stack_8 = 0;
 	uint8_t t1 = 0;
 
-	a1 = io_read32(a0 + 0x44u);
+	a1 = io_read32(boss_object + 0x44u);
 	a2 = a1;
 	r50 = a2;
 	if ((mem_read8(a1 + 0x22u) & 2u) != 0u)
 	{
-		func_05955E(p_d6, &a1, &zero);
+		find_next_object_in_memory(p_updated_x_velocity, &a1, &zero);
 		if (zero == 0u)
 		{
-			io_write8(a0 + 2u, io_read8(a0 + 2u) & 0x7Fu);
-			d0 = (d0 & ~0xFFFFu) | mem_read16(a2 + 0x50u);
+			io_write8(boss_object + 2u, io_read8(boss_object + 2u) & 0x7Fu);
+			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(a2 + 0x50u);
 			d1 = 8u;
 			if ((mem_read8(a2 + 0xBu) & 0x10u) != 0u)
 				d1 = (uint16_t)(0u - d1);
-			d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + d1);
+			scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + d1);
 			d1 = 8u;
-			if (io_read16(a0 + 4u) != 0u)
+			if (io_read16(boss_object + 4u) != 0u)
 			{
-				d0 = (d0 & ~0xFFFFu) | mem_read16(a1 + 0xCu);
-				d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + io_read16(a0 + 0x40u));
+				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(a1 + 0xCu);
+				scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + io_read16(boss_object + 0x40u));
 				d1 = 8u;
-				io_write8(a0 + 2u, io_read8(a0 + 2u) | 0x80u);
+				io_write8(boss_object + 2u, io_read8(boss_object + 2u) | 0x80u);
 			}
-			io_write16(a0 + 0x64u, d1);
-			io_write16(a0 + 0x50u, d0);
-			d0 = (d0 & ~0xFFFFu) | mem_read16(a2 + 0x54u);
+			io_write16(boss_object + 0x64u, d1);
+			io_write16(boss_object + 0x50u, scroll_offset);
+			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(a2 + 0x54u);
 			d1 = 0x10u;
 			r67 = 0x10u;
 			d2 = 8u;
@@ -525,284 +563,294 @@ void func_058BEE(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5,
 				d2 = 4u;
 				r70 = 4u;
 			}
-			d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + d1);
-			r65 = d0;
-			if (io_read16(a0 + 4u) != 0u)
+			scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + d1);
+			r65 = scroll_offset;
+			if (io_read16(boss_object + 4u) != 0u)
 			{
-				d0 = (d0 & ~0xFFFFu) | mem_read16(a1 + 8u);
-				d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + io_read16(a0 + 0x42u));
-				r65 = d0;
+				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(a1 + 8u);
+				scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + io_read16(boss_object + 0x42u));
+				r65 = scroll_offset;
 				d2 = 8u;
 				r70 = d2;
 			}
-			io_write16(a0 + 0x54u, d0);
-			io_write16(a0 + 0x64u, d2);
+			io_write16(boss_object + 0x54u, scroll_offset);
+			io_write16(boss_object + 0x64u, d2);
 		}
 	}
-	func_05953E(a0, p_d3, p_d4, p_d5, p_d6, p_d7, p_a5, p_a6);
-	if (io_read8(a0 + 0x60u) != 0u)
+	refresh_scroll_object_line(boss_object, p_sprite_flags, p_updated_sprite_index, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_tile_pattern_table, p_vector_table);
+	if (io_read8(boss_object + 0x60u) != 0u)
 	{
-		t1 = io_read8(a0 + 0x1Bu);
+		t1 = io_read8(boss_object + 0x1Bu);
 		carry = t1 < 0xFFu;
 		if (t1 == 0xFFu)
 		{
-			if (io_read8(a0 + 0x31u) == 4u)
+			if (io_read8(boss_object + 0x31u) == 4u)
 			{
-				d0_2 = (((io_read8(a0 + 0x26u) | (r65 & 0xFF00u)) >> 5) & 7u) * 0xAu;
-				a1 = data_058f9a_ADDRESS + d0_2;
-				d0_2 = DATA8(a1);
+				d0 = (((io_read8(boss_object + 0x26u) | (r65 & 0xFF00u)) >> 5) & 7u) * 0xAu;
+				a1 = data_058f9a_ADDRESS + d0;
+				d0 = DATA8(a1);
 				stack = a1 + 1u;
 				a1 = sprite_stream_0677ca_ADDRESS;
-				if ((mem_read8(io_read32(a0 + 0x44u) + 0x27u) & 1u) != 0u)
+				if ((mem_read8(io_read32(boss_object + 0x44u) + 0x27u) & 1u) != 0u)
 					a1 = sprite_stream_067892_ADDRESS;
 				stack_8 = a1;
-				io_write8(a0, io_read8(a0) & 0xCFu);
-				io_write8(a0, io_read8(a0) | d0_2);
-				io_write8(a0 + 0xFu, 0x10u);
-				func_058B2E(a0, a1, p_d3, p_d4);
+				io_write8(boss_object, io_read8(boss_object) & 0xCFu);
+				io_write8(boss_object, io_read8(boss_object) | d0);
+				io_write8(boss_object + 0xFu, 0x10u);
+				load_boss_sprite_data(boss_object, a1, p_sprite_flags, p_updated_sprite_index);
 				a1 = stack_8;
-				a3 = stack;
-				d0_2 = DATA8(a3);
-				io_write8(a0 + 0x80u, io_read8(a0 + 0x80u) & 0xCFu);
-				io_write8(a0 + 0x80u, io_read8(a0 + 0x80u) | d0_2);
-				a2 = io_read32(a0 + 0x44u);
-				a3++;
-				if (io_read8(a0 + 0x23u) == 0u)
+				data_pointer = stack;
+				d0 = DATA8(data_pointer);
+				io_write8(boss_object + 0x80u, io_read8(boss_object + 0x80u) & 0xCFu);
+				io_write8(boss_object + 0x80u, io_read8(boss_object + 0x80u) | d0);
+				a2 = io_read32(boss_object + 0x44u);
+				data_pointer++;
+				if (io_read8(boss_object + 0x23u) == 0u)
 				{
-					mem_write16(a2 + 0xF6u, io_read16(a0 + 0x50u));
-					mem_write16(a2 + 0xF8u, io_read16(a0 + 0x54u));
+					mem_write16(a2 + 0xF6u, io_read16(boss_object + 0x50u));
+					mem_write16(a2 + 0xF8u, io_read16(boss_object + 0x54u));
 				}
 				else
 				{
-					io_write16(a0 + 0x50u, mem_read16(a2 + 0xF6u));
-					io_write16(a0 + 0x54u, mem_read16(a2 + 0xF8u));
+					io_write16(boss_object + 0x50u, mem_read16(a2 + 0xF6u));
+					io_write16(boss_object + 0x54u, mem_read16(a2 + 0xF8u));
 				}
 				if ((mem_read8(a2 + 0x27u) & 2u) != 0u)
 				{
-					d0_2 = mem_read16(a2 + 0x22u);
-					if ((d0_2 & 0x10u) == 0u)
+					d0 = mem_read16(a2 + 0x22u);
+					if ((d0 & 0x10u) == 0u)
 					{
-						d0_2 = d0_2 & 9u;
-						if (d0_2 != 9u)
+						d0 = d0 & 9u;
+						if (d0 != 9u)
 						{
-							d0_2 = io_read8(a0 + 0x26u);
-							d0_2 = d0_2 >> 5;
-							d2_2 = (uint8_t)d0_2;
+							d0 = io_read8(boss_object + 0x26u);
+							d0 = d0 >> 5;
+							d2_2 = (uint8_t)d0;
 							r70 = (r70 & ~0xFFu) | d2_2;
-							d0_2 = (uint16_t)(d0_2 << 2);
-							a3 = data_058fea_ADDRESS + d0_2;
-							d0_2 = DATA16(a3);
-							a3 += 2u;
+							d0 = (uint16_t)(d0 << 2);
+							data_pointer = data_058fea_ADDRESS + d0;
+							d0 = DATA16(data_pointer);
+							data_pointer += 2u;
 							if ((d2_2 == 0u || d2_2 == 4u) && (mem_read8(a2 + 0xBu) & 0x10u) != 0u)
-								d0_2 = (uint16_t)(0u - d0_2);
-							io_write16(a0 + 0x50u, io_read16(a0 + 0x50u) + d0_2);
-							d0_2 = DATA16(a3);
-							io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d0_2);
+								d0 = (uint16_t)(0u - d0);
+							io_write16(boss_object + 0x50u, io_read16(boss_object + 0x50u) + d0);
+							d0 = DATA16(data_pointer);
+							io_write16(boss_object + 0x54u, io_read16(boss_object + 0x54u) + d0);
 						}
 					}
 				}
-				io_write16(a0 + 0xD0u, io_read16(a0 + 0x50u));
-				io_write16(a0 + 0xD4u, io_read16(a0 + 0x54u));
+				io_write16(boss_object + 0xD0u, io_read16(boss_object + 0x50u));
+				io_write16(boss_object + 0xD4u, io_read16(boss_object + 0x54u));
 				if ((mem_read8(a2 + 0x27u) & 2u) != 0u)
 				{
-					d0_2 = mem_read16(a2 + 0x22u);
-					if ((d0_2 & 0x10u) == 0u)
+					d0 = mem_read16(a2 + 0x22u);
+					if ((d0 & 0x10u) == 0u)
 					{
-						d0_2 = d0_2 & 9u;
-						if (d0_2 != 9u)
+						d0 = d0 & 9u;
+						if (d0 != 9u)
 						{
-							d0_2 = io_read8(a0 + 0x26u);
-							d0_2 = d0_2 >> 5;
-							r70 = (r70 & ~0xFFu) | d0_2;
-							d0_2 = (uint16_t)(d0_2 << 4);
-							d0_2 = (uint16_t)(d0_2 + ((io_read8(a0 + 0x23u) & 3u) << 2));
-							a3 = data_05900a_ADDRESS + d0_2;
+							d0 = io_read8(boss_object + 0x26u);
+							d0 = d0 >> 5;
+							r70 = (r70 & ~0xFFu) | d0;
+							d0 = (uint16_t)(d0 << 4);
+							d0 = (uint16_t)(d0 + ((io_read8(boss_object + 0x23u) & 3u) << 2));
+							data_pointer = data_05900a_ADDRESS + d0;
 						}
 					}
 				}
-				d0_2 = DATA16(a3);
-				io_write16(a0 + 0x50u, io_read16(a0 + 0x50u) + d0_2);
-				d0_2 = (uint16_t)(d0_2 << 4);
-				io_write16(a0 + 0x3Cu, d0_2);
-				a3 += 2u;
-				d0_2 = DATA16(a3);
-				io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d0_2);
-				d0_2 = (uint16_t)(d0_2 << 4);
-				io_write16(a0 + 0x3Eu, d0_2);
-				a3 += 2u;
-				d0_2 = DATA16(a3);
-				io_write16(a0 + 0xD0u, io_read16(a0 + 0xD0u) + d0_2);
-				d0_2 = (uint16_t)(d0_2 << 4);
-				io_write16(a0 + 0xBCu, d0_2);
-				a3 += 2u;
-				d0 = DATA16(a3);
-				io_write16(a0 + 0xD4u, io_read16(a0 + 0xD4u) + d0);
+				d0 = DATA16(data_pointer);
+				io_write16(boss_object + 0x50u, io_read16(boss_object + 0x50u) + d0);
 				d0 = (uint16_t)(d0 << 4);
-				r65 = d0;
-				io_write16(a0 + 0xBEu, d0);
-				io_write8(a0 + 0x30u, 1u);
-				io_write16(a0 + 0x64u, 2u);
-				io_write16(a0 + 0x66u, 2u);
-				a3 += 2u;
+				io_write16(boss_object + 0x3Cu, d0);
+				data_pointer += 2u;
+				d0 = DATA16(data_pointer);
+				io_write16(boss_object + 0x54u, io_read16(boss_object + 0x54u) + d0);
+				d0 = (uint16_t)(d0 << 4);
+				io_write16(boss_object + 0x3Eu, d0);
+				data_pointer += 2u;
+				d0 = DATA16(data_pointer);
+				io_write16(boss_object + 0xD0u, io_read16(boss_object + 0xD0u) + d0);
+				d0 = (uint16_t)(d0 << 4);
+				io_write16(boss_object + 0xBCu, d0);
+				data_pointer += 2u;
+				scroll_offset = DATA16(data_pointer);
+				io_write16(boss_object + 0xD4u, io_read16(boss_object + 0xD4u) + scroll_offset);
+				scroll_offset = (uint16_t)(scroll_offset << 4);
+				r65 = scroll_offset;
+				io_write16(boss_object + 0xBEu, scroll_offset);
+				io_write8(boss_object + 0x30u, 1u);
+				io_write16(boss_object + 0x64u, 2u);
+				io_write16(boss_object + 0x66u, 2u);
+				data_pointer += 2u;
 				stack = a1;
-				func_058CE4(a0, p_d5, p_d6, p_d7, p_a6, &carry);
-				a1 = stack;
-				io_write8(a0 + 0x80u, io_read8(a0));
-				stack = a0;
-				a0 += 0x80u;
-				io_write8(a0 + 0xFu, 0x10u);
-				func_058B2E(a0, a1, p_d3, p_d4);
-				a0 = stack;
-				io_write16(a0 + 0xF8u, io_read16(a0 + 0x78u));
-				io_write16(a0 + 0xFCu, io_read16(a0 + 0x7Cu));
-				io_write16(a0 + 0xE4u, 2u);
-				io_write16(a0 + 0xE6u, 2u);
-				io_write8(a0 + 0xB1u, 5u);
-				io_write8(a0 + 0xB0u, 1u);
-				io_write8(a0 + 0x82u, io_read8(a0 + 0x82u) | 0x80u);
-				io_write8(a0 + 0xE0u, io_read8(a0 + 0x60u));
-				io_write8(a0 + 0x21u, 1u);
-				io_write8(a0 + 0xA2u, 0u);
-				io_write8(a0 + 0xA1u, 1u);
-				io_write16(a0 + 0x84u, io_read16(a0 + 4u));
+				update_boss_movement_vector(boss_object, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_vector_table, &carry);
+				sprite_data_source = stack;
+				io_write8(boss_object + 0x80u, io_read8(boss_object));
+				stack = boss_object;
+				boss_object += 0x80u;
+				io_write8(boss_object + 0xFu, 0x10u);
+				load_boss_sprite_data(boss_object, sprite_data_source, p_sprite_flags, p_updated_sprite_index);
+				boss_object = stack;
+				io_write16(boss_object + 0xF8u, io_read16(boss_object + 0x78u));
+				io_write16(boss_object + 0xFCu, io_read16(boss_object + 0x7Cu));
+				io_write16(boss_object + 0xE4u, 2u);
+				io_write16(boss_object + 0xE6u, 2u);
+				io_write8(boss_object + 0xB1u, 5u);
+				io_write8(boss_object + 0xB0u, 1u);
+				io_write8(boss_object + 0x82u, io_read8(boss_object + 0x82u) | 0x80u);
+				io_write8(boss_object + 0xE0u, io_read8(boss_object + 0x60u));
+				io_write8(boss_object + 0x21u, 1u);
+				io_write8(boss_object + 0xA2u, 0u);
+				io_write8(boss_object + 0xA1u, 1u);
+				io_write16(boss_object + 0x84u, io_read16(boss_object + 4u));
 				carry = 0u;
-				io_write8(a0 + 0x99u, io_read8(a0 + 0x19u));
+				io_write8(boss_object + 0x99u, io_read8(boss_object + 0x19u));
 				r50 = a2;
 			}
 			else
 			{
 				a2 = sprite_stream_table_058eda_ADDRESS;
-				if ((mem_read8(io_read32(a0 + 0x44u) + 0x27u) & 1u) != 0u)
+				if ((mem_read8(io_read32(boss_object + 0x44u) + 0x27u) & 1u) != 0u)
 					a2 = sprite_stream_table_058f3a_ADDRESS;
-				d0_2 = (((io_read8(a0 + 0x26u) | (r65 & 0xFF00u)) >> 4) & 0xFu) * 6u;
-				a1 = a2 + d0_2;
-				d0 = DATA16(a1);
-				r65 = d0;
-				a1 = DATA32(a1 + 2u);
-				io_write8(a0, io_read8(a0) & 0xCFu);
-				io_write8(a0, io_read8(a0) | d0);
-				func_058B2E(a0, a1, p_d3, p_d4);
-				io_write16(a0 + 0x64u, 2u);
-				io_write16(a0 + 0x66u, 2u);
+				d0 = (((io_read8(boss_object + 0x26u) | (r65 & 0xFF00u)) >> 4) & 0xFu) * 6u;
+				a1 = a2 + d0;
+				scroll_offset = DATA16(a1);
+				r65 = scroll_offset;
+				sprite_data_source = DATA32(a1 + 2u);
+				io_write8(boss_object, io_read8(boss_object) & 0xCFu);
+				io_write8(boss_object, io_read8(boss_object) | scroll_offset);
+				load_boss_sprite_data(boss_object, sprite_data_source, p_sprite_flags, p_updated_sprite_index);
+				io_write16(boss_object + 0x64u, 2u);
+				io_write16(boss_object + 0x66u, 2u);
 				r50 = a2;
-				func_058CE4(a0, p_d5, p_d6, p_d7, p_a6, &carry);
+				update_boss_movement_vector(boss_object, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_vector_table, &carry);
 			}
 		}
 	}
 	else
 	{
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-		a1 = sprite_stream_067752_ADDRESS;
-		func_058B2E(a0, a1, p_d3, p_d4);
-		carry = func_0590EA(a0);
+		io_write8(boss_object + 0x31u, io_read8(boss_object + 0x31u) + 1u);
+		sprite_data_source = sprite_stream_067752_ADDRESS;
+		load_boss_sprite_data(boss_object, sprite_data_source, p_sprite_flags, p_updated_sprite_index);
+		carry = reset_object_counters(boss_object);
 	}
-	*p_d0 = d0;
-	*p_a0 = a0;
-	*p_a3 = a3;
+	*p_scroll_offset = scroll_offset;
+	*p_boss_object = boss_object;
+	*p_data_pointer = data_pointer;
 	*p_carry = carry;
 }
 
-void func_058CE4(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6, uint32_t *p_carry)
+/* Computes the boss's movement vector from its direction and speed, updates its velocity fields, and
+   increments the movement timer. */
+void update_boss_movement_vector(uint32_t boss_object, uint32_t *p_updated_speed, uint32_t *p_x_velocity, uint32_t *p_y_velocity, uint32_t *p_vector_table, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
-	uint8_t d4 = 0;
-	uint16_t d5 = 0;
+	uint8_t direction = 0;
+	uint16_t updated_speed = 0;
 	uint32_t d6 = 0;
 	uint8_t t1 = 0;
 
-	d4 = io_read8(a0 + 0x26u);
-	d5 = io_read16(a0 + 0x74u);
-	r79 = d5;
-	d5 = (uint16_t)((d5 & ~0xFFu) | (r79 & 0xFFu));
-	func_014912(d4, d5, &d6, p_d7, p_a6);
+	direction = io_read8(boss_object + 0x26u);
+	updated_speed = io_read16(boss_object + 0x74u);
+	r79 = updated_speed;
+	updated_speed = (uint16_t)((updated_speed & ~0xFFu) | (r79 & 0xFFu));
+	compute_direction_vector(direction, updated_speed, &d6, p_y_velocity, p_vector_table);
 	r82 = d6;
 	r84 = d6;
-	io_write16(a0 + 0x78u, (d6 & ~0xFFu) | (r82 & 0xFFu));
-	io_write16(a0 + 0x7Cu, *p_d7);
-	t1 = io_read8(a0 + 0x31u);
+	io_write16(boss_object + 0x78u, (d6 & ~0xFFu) | (r82 & 0xFFu));
+	io_write16(boss_object + 0x7Cu, *p_y_velocity);
+	t1 = io_read8(boss_object + 0x31u);
 	carry = (uint8_t)(t1 + 1u) < t1;
-	io_write8(a0 + 0x31u, t1 + 1u);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | d5;
-	*p_d6 = d6;
+	io_write8(boss_object + 0x31u, t1 + 1u);
+	*p_updated_speed = (*p_updated_speed & 0xFFFF0000u) | updated_speed;
+	*p_x_velocity = d6;
 	*p_carry = carry;
 }
 
-void func_05908A(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Fetches the scroll tile line for the object, then loads the appropriate sprite stream based on its
+   state flags and resets its counters. */
+void load_stage_scroll_sprite(uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0;
 	uint8_t d1 = 0;
 	uint16_t d0 = 0;
-	uint32_t a1 = 0, d7 = 0;
+	uint32_t d7 = 0, sprite_data_source = 0;
 
-	func_05923A(a0, p_d3, p_d4, p_d5, p_d6, &d7, p_a5, p_a6);
-	zero = func_058B1C(a0);
+	fetch_scroll_line_with_speed(object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, &d7, p_tile_data_table, p_tile_pattern_table);
+	zero = check_object_bit_clear(object);
 	if (zero == 0u)
 	{
-		a1 = sprite_stream_067774_ADDRESS;
-		func_058B2E(a0, a1, p_d3, p_d4);
-		carry = func_0590EA(a0);
+		sprite_data_source = sprite_stream_067774_ADDRESS;
+		load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+		carry = reset_object_counters(object);
 	}
 	else
 	{
-		d0 = io_read16(a0 + 0x36u);
+		d0 = io_read16(object + 0x36u);
 		r65 = d0;
 		d1 = (uint8_t)d0;
 		carry = 0u;
 		if ((d0 & 0x30u) != 0u)
 		{
-			a1 = sprite_stream_067752_ADDRESS;
-			func_058B2E(a0, a1, p_d3, p_d4);
-			carry = func_0590EA(a0);
+			sprite_data_source = sprite_stream_067752_ADDRESS;
+			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+			carry = reset_object_counters(object);
 		}
 		else if ((d1 & 0x40u) == 0u)
 			r67 = d1;
 		else if ((d1 & 7u) == 4u)
 		{
-			d7 = func_0519AC(d7, a0);
-			a1 = sprite_stream_0674a8_ADDRESS;
-			func_058B2E(a0, a1, p_d3, p_d4);
-			carry = func_0590EA(a0);
+			d7 = horse_rider_adjust_speed(d7, object);
+			sprite_data_source = sprite_stream_0674a8_ADDRESS;
+			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+			carry = reset_object_counters(object);
 		}
 		else
 		{
-			d7 = func_0519AC(d7, a0);
-			a1 = sprite_stream_067486_ADDRESS;
-			func_058B2E(a0, a1, p_d3, p_d4);
-			carry = func_0590EA(a0);
+			d7 = horse_rider_adjust_speed(d7, object);
+			sprite_data_source = sprite_stream_067486_ADDRESS;
+			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+			carry = reset_object_counters(object);
 		}
 	}
-	*p_d7 = d7;
+	*p_tile_position = d7;
 	*p_carry = carry;
 }
 
-uint32_t func_0590EA(uint32_t a0)
+/* Clears the object's counters at offsets 0x78, 0x7C and 0x60, then increments the byte at offset 0x31
+   and returns whether it overflowed. */
+uint32_t reset_object_counters(uint32_t object)
 {
 	uint32_t carry = 0;
 	uint8_t t1 = 0;
 
-	io_write16(a0 + 0x78u, 0u);
-	io_write16(a0 + 0x7Cu, 0u);
-	io_write8(a0 + 0x60u, 0u);
-	t1 = io_read8(a0 + 0x31u);
+	io_write16(object + 0x78u, 0u);
+	io_write16(object + 0x7Cu, 0u);
+	io_write8(object + 0x60u, 0u);
+	t1 = io_read8(object + 0x31u);
 	carry = (uint8_t)(t1 + 1u) < t1;
-	io_write8(a0 + 0x31u, t1 + 1u);
+	io_write8(object + 0x31u, t1 + 1u);
 	return carry;
 }
 
-void func_0590FC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_carry)
+/* Clears the boss's object records if its state byte indicates the end of the sequence, otherwise leaves
+   the records unchanged. */
+void clear_boss_records_on_end(uint32_t boss_object, uint32_t *p_updated_pointer, uint32_t *p_updated_count, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x1Bu);
+	t1 = io_read8(boss_object + 0x1Bu);
 	carry = t1 < 0xFFu;
 	if (t1 == 0xFFu)
-		func_058AE6(a0, p_d0, p_d1, &carry);
+		clear_object_records(boss_object, p_updated_pointer, p_updated_count, &carry);
 	*p_carry = carry;
 }
 
-void func_059108(uint32_t a0, uint32_t *p_count, uint32_t *p_carry)
+/* Finds the next object in the chain and updates the scroll object's position from it, then decrements a
+   timer and handles wrap-around when it reaches one. */
+void update_scroll_object_position(uint32_t object, uint32_t *p_count, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0;
@@ -810,450 +858,468 @@ void func_059108(uint32_t a0, uint32_t *p_count, uint32_t *p_carry)
 	uint32_t a1 = 0;
 	uint8_t t1 = 0;
 
-	a1 = io_read32(a0 + 0x44u);
-	func_05955E(p_count, &a1, &zero);
+	a1 = io_read32(object + 0x44u);
+	find_next_object_in_memory(p_count, &a1, &zero);
 	if (zero == 0u)
 	{
-		io_write16(a0 + 0x50u, mem_read16(a1 + 0xCu) + io_read16(a0 + 0x40u));
-		d0 = (uint16_t)(mem_read16(a1 + 8u) + io_read16(a0 + 0x42u));
+		io_write16(object + 0x50u, mem_read16(a1 + 0xCu) + io_read16(object + 0x40u));
+		d0 = (uint16_t)(mem_read16(a1 + 8u) + io_read16(object + 0x42u));
 		r65 = d0;
-		io_write16(a0 + 0x54u, d0);
+		io_write16(object + 0x54u, d0);
 	}
-	t1 = io_read8(a0 + 0x30u);
+	t1 = io_read8(object + 0x30u);
 	carry = t1 == 0u;
-	io_write8(a0 + 0x30u, t1 - 1u);
+	io_write8(object + 0x30u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 2u, 0x81u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 3u);
+		io_write8(object + 2u, 0x81u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) - 3u);
 		carry = 0u;
-		io_write8(a0 + 0x60u, 0x80u);
+		io_write8(object + 0x60u, 0x80u);
 	}
 	*p_carry = carry;
 }
 
-void func_059142(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Counts the object's timer down, fetches the scroll tile line, then loads the matching sprite stream
+   and moves the object by its speed. */
+void update_stage_scroll_sprite(uint32_t object, uint32_t *p_speed_flags, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
-	uint32_t d0 = *p_d0;
+	uint32_t speed_flags = *p_speed_flags;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0;
 	uint8_t d1 = 0;
-	uint32_t a1 = 0, d7 = 0;
+	uint32_t d7 = 0, sprite_data_source = 0;
 	uint8_t t1 = 0, t5 = 0;
 	uint16_t t4 = 0;
 	uint32_t t2 = 0, t3 = 0;
 
-	t1 = io_read8(a0 + 0x30u);
-	io_write8(a0 + 0x30u, t1 - 1u);
+	t1 = io_read8(object + 0x30u);
+	io_write8(object + 0x30u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 0x30u, 1u);
-		if (io_read8(a0 + 0xFu) < 0x20u)
+		io_write8(object + 0x30u, 1u);
+		if (io_read8(object + 0xFu) < 0x20u)
 		{
-			io_write8(a0 + 0xFu, io_read8(a0 + 0xFu) + 1u);
-			t2 = io_read32(a0 + 0x50u) + ((uint32_t)(int16_t)io_read16(a0 + 0x3Cu) << 8);
-			io_write16(a0 + 0x52u, t2);
-			io_write16(a0 + 0x50u, t2 >> 16);
-			d0 = (uint32_t)(int16_t)io_read16(a0 + 0x3Eu) << 8;
-			t3 = io_read32(a0 + 0x54u) + d0;
-			io_write16(a0 + 0x56u, t3);
-			io_write16(a0 + 0x54u, t3 >> 16);
-			d0 |= io_read8(a0 + 0xFu);
-			d0 = d0 & ~0xFF00u;
-			d0 = (d0 & ~0xFFFFu) | ((uint16_t)d0 >> 3);
-			io_write16(a0 + 0x64u, d0);
-			io_write16(a0 + 0x66u, d0);
+			io_write8(object + 0xFu, io_read8(object + 0xFu) + 1u);
+			t2 = io_read32(object + 0x50u) + ((uint32_t)(int16_t)io_read16(object + 0x3Cu) << 8);
+			io_write16(object + 0x52u, t2);
+			io_write16(object + 0x50u, t2 >> 16);
+			speed_flags = (uint32_t)(int16_t)io_read16(object + 0x3Eu) << 8;
+			t3 = io_read32(object + 0x54u) + speed_flags;
+			io_write16(object + 0x56u, t3);
+			io_write16(object + 0x54u, t3 >> 16);
+			speed_flags |= io_read8(object + 0xFu);
+			speed_flags = speed_flags & ~0xFF00u;
+			speed_flags = (speed_flags & ~0xFFFFu) | ((uint16_t)speed_flags >> 3);
+			io_write16(object + 0x64u, speed_flags);
+			io_write16(object + 0x66u, speed_flags);
 		}
 	}
-	func_05923A(a0, p_d3, p_d4, p_d5, p_d6, &d7, p_a5, p_a6);
-	zero = func_058B1C(a0);
+	fetch_scroll_line_with_speed(object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, &d7, p_tile_data_table, p_tile_pattern_table);
+	zero = check_object_bit_clear(object);
 	if (zero == 0u)
 	{
-		a1 = sprite_stream_067774_ADDRESS;
-		func_058B2E(a0, a1, p_d3, p_d4);
-		io_write8(a0 + 0xFu, 0x20u);
-		carry = func_0590EA(a0);
-		d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x48u);
-		io_write16(a0 + 0x50u, io_read16(a0 + 0x50u) + d0);
-		d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x4Au);
-		d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + 4u);
-		t4 = io_read16(a0 + 0x54u);
-		carry = (uint16_t)(t4 + d0) < t4;
-		io_write16(a0 + 0x54u, t4 + d0);
-		r65 = d0;
+		sprite_data_source = sprite_stream_067774_ADDRESS;
+		load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+		io_write8(object + 0xFu, 0x20u);
+		carry = reset_object_counters(object);
+		speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x48u);
+		io_write16(object + 0x50u, io_read16(object + 0x50u) + speed_flags);
+		speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x4Au);
+		speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(speed_flags + 4u);
+		t4 = io_read16(object + 0x54u);
+		carry = (uint16_t)(t4 + speed_flags) < t4;
+		io_write16(object + 0x54u, t4 + speed_flags);
+		r65 = speed_flags;
 	}
 	else
 	{
-		d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x36u);
-		r65 = d0;
-		d1 = (uint8_t)d0;
-		t5 = d0 & 0x30u;
+		speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x36u);
+		r65 = speed_flags;
+		d1 = (uint8_t)speed_flags;
+		t5 = speed_flags & 0x30u;
 		carry = 0u;
-		d0 = (d0 & ~0xFFu) | t5;
+		speed_flags = (speed_flags & ~0xFFu) | t5;
 		if (t5 != 0u)
 		{
-			a1 = sprite_stream_06781a_ADDRESS;
-			func_058B2E(a0, a1, p_d3, p_d4);
-			io_write8(a0 + 0xFu, 0x20u);
-			carry = func_0590EA(a0);
-			d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x48u);
-			io_write16(a0 + 0x50u, io_read16(a0 + 0x50u) + d0);
-			d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x4Au);
-			d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + 4u);
-			t4 = io_read16(a0 + 0x54u);
-			carry = (uint16_t)(t4 + d0) < t4;
-			io_write16(a0 + 0x54u, t4 + d0);
-			r65 = d0;
+			sprite_data_source = sprite_stream_06781a_ADDRESS;
+			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+			io_write8(object + 0xFu, 0x20u);
+			carry = reset_object_counters(object);
+			speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x48u);
+			io_write16(object + 0x50u, io_read16(object + 0x50u) + speed_flags);
+			speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x4Au);
+			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(speed_flags + 4u);
+			t4 = io_read16(object + 0x54u);
+			carry = (uint16_t)(t4 + speed_flags) < t4;
+			io_write16(object + 0x54u, t4 + speed_flags);
+			r65 = speed_flags;
 		}
 		else if ((d1 & 0x40u) == 0u)
 			r67 = d1;
 		else if ((d1 & 7u) == 4u)
 		{
-			d7 = func_0519AC(d7, a0);
-			a1 = sprite_stream_0674a8_ADDRESS;
-			func_058B2E(a0, a1, p_d3, p_d4);
-			io_write8(a0 + 0xFu, 0x20u);
-			carry = func_0590EA(a0);
-			d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x48u);
-			io_write16(a0 + 0x50u, io_read16(a0 + 0x50u) + d0);
-			d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x4Au);
-			d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + 4u);
-			t4 = io_read16(a0 + 0x54u);
-			carry = (uint16_t)(t4 + d0) < t4;
-			io_write16(a0 + 0x54u, t4 + d0);
-			r65 = d0;
+			d7 = horse_rider_adjust_speed(d7, object);
+			sprite_data_source = sprite_stream_0674a8_ADDRESS;
+			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+			io_write8(object + 0xFu, 0x20u);
+			carry = reset_object_counters(object);
+			speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x48u);
+			io_write16(object + 0x50u, io_read16(object + 0x50u) + speed_flags);
+			speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x4Au);
+			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(speed_flags + 4u);
+			t4 = io_read16(object + 0x54u);
+			carry = (uint16_t)(t4 + speed_flags) < t4;
+			io_write16(object + 0x54u, t4 + speed_flags);
+			r65 = speed_flags;
 		}
 		else
 		{
-			d7 = func_0519AC(d7, a0);
-			a1 = sprite_stream_0677e0_ADDRESS;
-			func_058B2E(a0, a1, p_d3, p_d4);
-			io_write8(a0 + 0xFu, 0x20u);
-			carry = func_0590EA(a0);
-			d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x48u);
-			io_write16(a0 + 0x50u, io_read16(a0 + 0x50u) + d0);
-			d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x4Au);
-			d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + 4u);
-			t4 = io_read16(a0 + 0x54u);
-			carry = (uint16_t)(t4 + d0) < t4;
-			io_write16(a0 + 0x54u, t4 + d0);
-			r65 = d0;
+			d7 = horse_rider_adjust_speed(d7, object);
+			sprite_data_source = sprite_stream_0677e0_ADDRESS;
+			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+			io_write8(object + 0xFu, 0x20u);
+			carry = reset_object_counters(object);
+			speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x48u);
+			io_write16(object + 0x50u, io_read16(object + 0x50u) + speed_flags);
+			speed_flags = (speed_flags & ~0xFFFFu) | io_read16(object + 0x4Au);
+			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(speed_flags + 4u);
+			t4 = io_read16(object + 0x54u);
+			carry = (uint16_t)(t4 + speed_flags) < t4;
+			io_write16(object + 0x54u, t4 + speed_flags);
+			r65 = speed_flags;
 		}
 	}
-	*p_d0 = d0;
-	*p_d7 = d7;
+	*p_speed_flags = speed_flags;
+	*p_tile_position = d7;
 	*p_carry = carry;
 }
 
-void func_059204(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6)
+/* Fetches the scroll layer's tile line for the object and updates its animation state when the fetch
+   succeeds. */
+void fetch_scroll_layer_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_scroll_offset, uint32_t *p_tile_data, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table)
 {
 	uint32_t carry = 0;
-	uint16_t d0_2 = 0;
-	uint32_t d0 = 0, d7 = 0;
+	uint16_t d0 = 0;
+	uint32_t d7 = 0, scroll_flags = 0;
 
-	*p_d6 = 0u;
+	*p_scroll_offset = 0u;
 	r84 = 0u;
 	d7 = 0xFFF4u;
-	io_write16(a0 + 0x36u, 0u);
-	d0 = 0u;
-	func_05A022(a0, &d0, p_d3, p_d4, p_d5, p_d6, &d7, p_a5, p_a6, &carry);
+	io_write16(scroll_object + 0x36u, 0u);
+	scroll_flags = 0u;
+	fetch_scroll_line_full_scroll_layer(scroll_object, &scroll_flags, p_scroll_flags, p_map_base, p_tile_index, p_scroll_offset, &d7, p_tile_data_table, p_tile_pattern_table, &carry);
 	if (carry)
-		func_059270((uint8_t)*p_d3, (uint16_t)d7, a0);
-	io_write16(a0 + 0x36u, io_read16(a0 + 0x36u) | (*p_d3 & ~0xFF00u) | (r74 & 0xFF00u));
+		set_object_anim_value((uint8_t)*p_scroll_flags, (uint16_t)d7, scroll_object);
+	io_write16(scroll_object + 0x36u, io_read16(scroll_object + 0x36u) | (*p_scroll_flags & ~0xFF00u) | (r74 & 0xFF00u));
 	if (unk_104300 == 2u)
 	{
-		d0_2 = io_read16(a0 + 0x62u);
-		r65 = d0_2;
-		if (io_read16(a0 + 0x54u) <= d0_2)
-			io_write8(a0 + 0x37u, io_read8(a0 + 0x37u) | 0x40u);
+		d0 = io_read16(scroll_object + 0x62u);
+		r65 = d0;
+		if (io_read16(scroll_object + 0x54u) <= d0)
+			io_write8(scroll_object + 0x37u, io_read8(scroll_object + 0x37u) | 0x40u);
 	}
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	*p_tile_data = (*p_tile_data & 0xFFFF0000u) | (d7 & 0xFFFFu);
 }
 
-void func_05923A(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6)
+/* Reads the scroll object's speed values and fetches the scroll tile line with those offsets, updating
+   the animation on success. */
+void fetch_scroll_line_with_speed(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table)
 {
 	uint32_t carry = 0;
-	uint8_t d0 = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint8_t scroll_flags = 0;
+	uint32_t tile_line = 0, tile_position = 0;
 
-	d6 = 4u;
+	tile_line = 4u;
 	r84 = 4u;
-	if (io_read16(a0 + 0x78u) == 0u)
+	if (io_read16(scroll_object + 0x78u) == 0u)
 	{
-		d6 = 0u;
+		tile_line = 0u;
 		r84 = 0u;
 	}
-	else if ((int16_t)io_read16(a0 + 0x78u) < 0)
-		d6 = (uint16_t)(0u - d6);
-	d7 = 8u;
-	if (io_read16(a0 + 0x7Cu) == 0u)
-		d7 = 0u;
-	else if ((int16_t)io_read16(a0 + 0x7Cu) < 0)
-		d7 = (uint16_t)(0u - d7);
-	io_write16(a0 + 0x36u, 0u);
-	d0 = 0u;
-	func_05A034(d0, a0, p_d3, p_d4, p_d5, &d6, &d7, p_a5, p_a6, &carry);
+	else if ((int16_t)io_read16(scroll_object + 0x78u) < 0)
+		tile_line = (uint16_t)(0u - tile_line);
+	tile_position = 8u;
+	if (io_read16(scroll_object + 0x7Cu) == 0u)
+		tile_position = 0u;
+	else if ((int16_t)io_read16(scroll_object + 0x7Cu) < 0)
+		tile_position = (uint16_t)(0u - tile_position);
+	io_write16(scroll_object + 0x36u, 0u);
+	scroll_flags = 0u;
+	fetch_scroll_line_full(scroll_flags, scroll_object, p_scroll_flags, p_map_base, p_tile_index, &tile_line, &tile_position, p_tile_data_table, p_tile_pattern_table, &carry);
 	if (carry)
-		func_059270((uint8_t)*p_d3, (uint16_t)d7, a0);
-	io_write16(a0 + 0x36u, io_read16(a0 + 0x36u) | (*p_d3 & ~0xFF00u) | (r74 & 0xFF00u));
-	*p_d6 = d6;
-	*p_d7 = d7;
+		set_object_anim_value((uint8_t)*p_scroll_flags, (uint16_t)tile_position, scroll_object);
+	io_write16(scroll_object + 0x36u, io_read16(scroll_object + 0x36u) | (*p_scroll_flags & ~0xFF00u) | (r74 & 0xFF00u));
+	*p_tile_line = tile_line;
+	*p_tile_position = tile_position;
 }
 
-void func_059270(uint8_t d3, uint16_t d7, uint32_t a0)
+/* Sets the object's animation state and value, and when the state is 3 also sets additional flags in the
+   object. */
+void set_object_anim_value(uint8_t state_and_flags, uint16_t animation_value, uint32_t object)
 {
 	uint8_t d4 = 0;
 
-	d4 = d3 & 0xFu;
+	d4 = state_and_flags & 0xFu;
 	if (d4 == 3u)
 	{
-		io_write8(a0 + 0x37u, io_read8(a0 + 0x37u) | 0x30u);
+		io_write8(object + 0x37u, io_read8(object + 0x37u) | 0x30u);
 		r76 = d4;
 		return;
 	}
-	io_write8(a0 + 0x37u, io_read8(a0 + 0x37u) | 0x40u);
-	io_write16(a0 + 0x76u, d7);
+	io_write8(object + 0x37u, io_read8(object + 0x37u) | 0x40u);
+	io_write16(object + 0x76u, animation_value);
 	r76 = d4;
 }
 
-void func_059290(uint32_t a0, uint32_t a5, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_carry)
+/* Spawns a boss projectile, choosing the animation table by the boss's state flags and optionally
+   spawning a split shot. */
+void spawn_boss_projectile_by_state(uint32_t boss, uint32_t spawn_offset, uint32_t *p_speed_x, uint32_t *p_wave_state, uint32_t *p_speed_y, uint32_t *p_count, uint32_t *p_projectile, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint8_t d2 = 0;
+	uint8_t direction = 0;
 	uint16_t d0 = 0;
-	uint32_t a1 = 0, a2 = 0, d1 = 0, d3 = 0;
+	uint32_t animation_table = 0, d3 = 0, speed_x = 0, sprite_data_source = 0;
 
-	a1 = sprite_stream_table_067364_ADDRESS;
-	if ((io_read8(a0 + 0x23u) & 0x10u) != 0u)
+	sprite_data_source = sprite_stream_table_067364_ADDRESS;
+	if ((io_read8(boss + 0x23u) & 0x10u) != 0u)
 	{
-		a2 = player_offset_table_067fc6_ADDRESS;
-		d1 = 0u;
-		d2 = 0u;
-		func_059348((uint8_t)d1, d2, a0, a1, a2, &d3, p_d4, p_count, p_a6);
+		animation_table = player_offset_table_067fc6_ADDRESS;
+		speed_x = 0u;
+		direction = 0u;
+		spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &d3, p_speed_y, p_count, p_projectile);
 	}
 	else
 	{
-		a2 = player_offset_table_067aa6_ADDRESS;
-		if ((io_read8(a0 + 0x27u) & 2u) == 0u)
+		animation_table = player_offset_table_067aa6_ADDRESS;
+		if ((io_read8(boss + 0x27u) & 2u) == 0u)
 		{
-			d1 = 0u;
-			d2 = 0u;
-			func_059348((uint8_t)d1, d2, a0, a1, a2, &d3, p_d4, p_count, p_a6);
+			speed_x = 0u;
+			direction = 0u;
+			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &d3, p_speed_y, p_count, p_projectile);
 		}
 		else
 		{
-			a2 = player_offset_table_067d36_ADDRESS;
-			d1 = 0u;
-			d2 = 0u;
-			func_059348((uint8_t)d1, d2, a0, a1, a2, &d3, p_d4, p_count, p_a6);
-			d0 = io_read16(a0 + 0x22u) & 9u;
+			animation_table = player_offset_table_067d36_ADDRESS;
+			speed_x = 0u;
+			direction = 0u;
+			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &d3, p_speed_y, p_count, p_projectile);
+			d0 = io_read16(boss + 0x22u) & 9u;
 			r65 = d0;
 			if (d0 != 9u)
 			{
-				d2 = 2u;
-				func_0592E4(d2, a0, a5, &d1, &d3, p_d4, p_count, p_a6);
+				direction = 2u;
+				spawn_boss_projectile_shot(direction, boss, spawn_offset, &speed_x, &d3, p_speed_y, p_count, p_projectile);
 			}
 		}
 	}
 	carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-	*p_d1 = d1;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_speed_x = speed_x;
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (d3 & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_0592E4(uint8_t d2, uint32_t a0, uint32_t a5, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6)
+/* Spawns a projectile from the boss, choosing the sprite stream and horizontal speed by facing and
+   state, and marks the projectile for split behaviour when the boss has not yet been hit. */
+void spawn_boss_projectile_shot(uint8_t direction, uint32_t boss, uint32_t spawn_offset, uint32_t *p_speed_x, uint32_t *p_wave_state, uint32_t *p_speed_y, uint32_t *p_count, uint32_t *p_projectile)
 {
 	uint8_t d0 = 0;
-	uint32_t a1 = 0, a2 = 0, a6 = 0, d1 = 0, d3 = 0;
+	uint32_t animation_table = 0, d3 = 0, projectile = 0, speed_x = 0, sprite_data_source = 0;
 
-	a6 = a5;
-	a1 = sprite_stream_table_067384_ADDRESS;
-	a2 = player_offset_table_068096_ADDRESS;
-	d0 = io_read8(a0 + 0xCCu);
-	d1 = 0x10u;
+	projectile = spawn_offset;
+	sprite_data_source = sprite_stream_table_067384_ADDRESS;
+	animation_table = player_offset_table_068096_ADDRESS;
+	d0 = io_read8(boss + 0xCCu);
+	speed_x = 0x10u;
 	if (d0 < 0x90u)
-		d1 = (uint8_t)(0u - d1);
-	if ((d0 == 0u || d0 == 0x80u) && (io_read8(a0 + 0xBu) & 0x10u) != 0u)
-		d1 = (uint8_t)(0u - d1);
-	if (io_read8(a0 + 0x2Du) == 2u)
+		speed_x = (uint8_t)(0u - speed_x);
+	if ((d0 == 0u || d0 == 0x80u) && (io_read8(boss + 0xBu) & 0x10u) != 0u)
+		speed_x = (uint8_t)(0u - speed_x);
+	if (io_read8(boss + 0x2Du) == 2u)
 	{
-		a1 = sprite_stream_table_067364_ADDRESS;
-		d1 = 0u;
+		sprite_data_source = sprite_stream_table_067364_ADDRESS;
+		speed_x = 0u;
 	}
-	func_059348((uint8_t)d1, d2, a0, a1, a2, &d3, p_d4, p_count, &a6);
-	if (io_read8(a0 + 0x20u) < 2u)
+	spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &d3, p_speed_y, p_count, &projectile);
+	if (io_read8(boss + 0x20u) < 2u)
 	{
-		io_write8(a6 + 2u, 1u);
-		io_write8(a6 + 0x31u, io_read8(a6 + 0x31u) + 3u);
-		io_write8(a6 + 0x30u, 2u);
-		io_write8(a6 + 0x60u, 0u);
+		io_write8(projectile + 2u, 1u);
+		io_write8(projectile + 0x31u, io_read8(projectile + 0x31u) + 3u);
+		io_write8(projectile + 0x30u, 2u);
+		io_write8(projectile + 0x60u, 0u);
 	}
-	*p_d1 = d1;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_speed_x = speed_x;
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_projectile = projectile;
 }
 
-void func_059348(uint8_t d1, uint8_t d2, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6)
+/* Spawns a projectile from the boss, loading its sprite data and setting up the projectile's position,
+   velocity and animation fields, including the split child case. */
+void spawn_boss_projectile_child(uint8_t speed_x, uint8_t direction, uint32_t boss, uint32_t sprite_data_source, uint32_t animation_table, uint32_t *p_x_position, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile)
 {
-	uint32_t d4 = *p_d4;
-	uint32_t a6 = *p_a6;
-	uint8_t d2_2 = 0;
-	uint16_t d0 = 0, d1_2 = 0, d2_3 = 0, d3 = 0;
-	uint32_t a0_2 = 0, a1_2 = 0, a2_2 = 0, a4 = 0, ignored = 0;
+	uint32_t sprite_flags = *p_sprite_flags;
+	uint32_t projectile = *p_projectile;
+	uint8_t d2 = 0;
+	uint16_t d0 = 0, d1 = 0, d2_2 = 0, x_position = 0;
+	uint32_t a0 = 0, a1 = 0, a2 = 0, boss_object = 0, ignored = 0, object_record = 0;
 	uint32_t stack = 0;
 
-	if (io_read8(a0 + 0x2Du) == 2u)
-		a6 -= 0x80u;
-	io_write8(a6 + 0x60u, 0x80u);
-	io_write8(a6 + 0x23u, d2);
+	if (io_read8(boss + 0x2Du) == 2u)
+		projectile -= 0x80u;
+	io_write8(projectile + 0x60u, 0x80u);
+	io_write8(projectile + 0x23u, direction);
+	d2 = io_read8(boss + 0xCCu);
+	io_write8(projectile + 0x26u, speed_x + d2);
+	sprite_data_source = mem_read32(sprite_data_source + ((uint8_t)((d2 >> 3) + 2u) & 0x1Cu));
+	stack = boss;
+	boss_object = projectile;
+	load_boss_sprite_data(boss_object, sprite_data_source, &ignored, &sprite_flags);
+	a0 = stack;
+	io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
+	io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
+	find_next_object_in_io(a0, p_count, &object_record);
+	r52 = object_record;
+	d0 = mem_read16(((object_record & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0xCu);
+	d1 = mem_read16(((object_record & ~0xFFFFu) | (r52 & 0xFFFFu)) + 8u);
 	d2_2 = io_read8(a0 + 0xCCu);
-	io_write8(a6 + 0x26u, d1 + d2_2);
-	a1_2 = mem_read32(a1 + ((uint8_t)((d2_2 >> 3) + 2u) & 0x1Cu));
-	stack = a0;
-	a0_2 = a6;
-	func_058B2E(a0_2, a1_2, &ignored, &d4);
-	a0_2 = stack;
-	io_write16(a0_2 + 0x58u, io_read16(a0_2 + 0x5Cu));
-	io_write16(a0_2 + 0x5Au, io_read16(a0_2 + 0x5Eu));
-	func_059592(a0_2, p_count, &a4);
-	r52 = a4;
-	d0 = mem_read16(((a4 & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0xCu);
-	d1_2 = mem_read16(((a4 & ~0xFFFFu) | (r52 & 0xFFFFu)) + 8u);
-	d2_3 = io_read8(a0_2 + 0xCCu);
-	d2_3 = d2_3 >> 3;
-	d2_3 = (uint8_t)(d2_3 + 2u) >> 2;
-	io_write8(a6 + 0x25u, (uint8_t)d2_3);
-	if ((io_read8(a0_2 + 0x23u) & 1u) != 0u)
+	d2_2 = d2_2 >> 3;
+	d2_2 = (uint8_t)(d2_2 + 2u) >> 2;
+	io_write8(projectile + 0x25u, (uint8_t)d2_2);
+	if ((io_read8(a0 + 0x23u) & 1u) != 0u)
 	{
-		d2_3 -= 2u;
-		if (d2_3 < 5u)
-			d2_3 += 8u;
+		d2_2 -= 2u;
+		if (d2_2 < 5u)
+			d2_2 += 8u;
 	}
-	d2_3 = (uint16_t)(d2_3 * 6u);
-	if ((io_read8(a0_2 + 0x23u) & 8u) != 0u)
-		a2 += 0x148u;
-	a2_2 = mem_read32(a2 + (int16_t)((uint32_t)(int8_t)io_read8(a0_2 + 0x20u) << 2));
-	d3 = mem_read16(a2_2 + (int16_t)d2_3);
-	d4 = (d4 & ~0xFFFFu) | mem_read16(a2_2 + 2u + (int16_t)d2_3);
-	d2_2 = mem_read8(a2_2 + 4u + (int16_t)d2_3);
-	if ((io_read8(a0_2 + 0xCCu) == 0u || io_read8(a0_2 + 0xCCu) == 0x80u) && (io_read8(a0_2 + 0xBu) & 0x10u) != 0u)
+	d2_2 = (uint16_t)(d2_2 * 6u);
+	if ((io_read8(a0 + 0x23u) & 8u) != 0u)
+		animation_table += 0x148u;
+	a2 = mem_read32(animation_table + (int16_t)((uint32_t)(int8_t)io_read8(a0 + 0x20u) << 2));
+	x_position = mem_read16(a2 + (int16_t)d2_2);
+	sprite_flags = (sprite_flags & ~0xFFFFu) | mem_read16(a2 + 2u + (int16_t)d2_2);
+	d2 = mem_read8(a2 + 4u + (int16_t)d2_2);
+	if ((io_read8(a0 + 0xCCu) == 0u || io_read8(a0 + 0xCCu) == 0x80u) && (io_read8(a0 + 0xBu) & 0x10u) != 0u)
 	{
-		d3 = (uint16_t)(0u - d3);
-		d2_2 ^= 0x10u;
+		x_position = (uint16_t)(0u - x_position);
+		d2 ^= 0x10u;
 	}
-	io_write16(a6 + 0x40u, d3);
-	io_write16(a6 + 0x42u, d4);
-	d1_2 += d4;
-	io_write16(a6 + 0x50u, d0 + d3);
-	io_write16(a6 + 0x52u, 0u);
-	io_write16(a6 + 0x54u, d1_2);
-	io_write16(a6 + 0x56u, 0u);
-	io_write8(a6, io_read8(a6) | d2_2);
-	io_write8(a6 + 0x31u, 0u);
-	io_write8(a6 + 2u, 0x81u);
-	io_write16(a6 + 0x48u, 0u);
-	io_write16(a6 + 0x4Au, 0xFFFCu);
-	io_write32(a6 + 0x44u, a0_2);
-	io_write8(a6 + 0xFu, 0x20u);
-	io_write16(a6 + 0x10u, 0x40u);
-	io_write16(a6 + 0x14u, 0x40u);
-	io_write16(a6 + 0x78u, 0u);
-	io_write16(a6 + 0x7Cu, 0u);
-	io_write8(a6 + 0x6Eu, 1u);
-	io_write8(a6 + 6u, 0x40u);
-	if ((io_read8(a0_2 + 0x23u) & 8u) == 0u)
-		io_write8(a6 + 2u, io_read8(a6 + 2u) | 0x10u);
+	io_write16(projectile + 0x40u, x_position);
+	io_write16(projectile + 0x42u, sprite_flags);
+	d1 += sprite_flags;
+	io_write16(projectile + 0x50u, d0 + x_position);
+	io_write16(projectile + 0x52u, 0u);
+	io_write16(projectile + 0x54u, d1);
+	io_write16(projectile + 0x56u, 0u);
+	io_write8(projectile, io_read8(projectile) | d2);
+	io_write8(projectile + 0x31u, 0u);
+	io_write8(projectile + 2u, 0x81u);
+	io_write16(projectile + 0x48u, 0u);
+	io_write16(projectile + 0x4Au, 0xFFFCu);
+	io_write32(projectile + 0x44u, a0);
+	io_write8(projectile + 0xFu, 0x20u);
+	io_write16(projectile + 0x10u, 0x40u);
+	io_write16(projectile + 0x14u, 0x40u);
+	io_write16(projectile + 0x78u, 0u);
+	io_write16(projectile + 0x7Cu, 0u);
+	io_write8(projectile + 0x6Eu, 1u);
+	io_write8(projectile + 6u, 0x40u);
+	if ((io_read8(a0 + 0x23u) & 8u) == 0u)
+		io_write8(projectile + 2u, io_read8(projectile + 2u) | 0x10u);
 	d0 = 0x600u;
-	if ((io_read8(a0_2 + 0x27u) & 1u) != 0u)
+	if ((io_read8(a0 + 0x27u) & 1u) != 0u)
 		d0 = 0x7C0u;
-	io_write16(a6 + 0x74u, d0);
-	io_write16(a6 + 0x64u, 8u);
-	io_write16(a6 + 0x66u, 8u);
-	io_write8(a6 + 0x38u, 1u);
-	if (io_read8(a0_2 + 0x2Du) == 2u)
+	io_write16(projectile + 0x74u, d0);
+	io_write16(projectile + 0x64u, 8u);
+	io_write16(projectile + 0x66u, 8u);
+	io_write8(projectile + 0x38u, 1u);
+	if (io_read8(a0 + 0x2Du) == 2u)
 	{
-		io_write8(a6 + 0x20u, 2u);
-		io_write8(a6 + 0x21u, 2u);
-		io_write8(a0_2 + 0x16u, io_read8(a0_2 + 0x16u) + 2u);
-		io_write8(a6 + 0x31u, io_read8(a6 + 0x31u) + 4u);
-		a1_2 = a6 + 0x80u;
-		io_write8(a1_2 + 0x23u, io_read8(a6 + 0x23u));
-		io_write8(a1_2 + 0x23u, io_read8(a1_2 + 0x23u) + 1u);
-		io_write8(a1_2 + 0x31u, 0u);
-		io_write8(a1_2 + 2u, io_read8(a6 + 2u));
-		io_write8(a1_2 + 2u, io_read8(a1_2 + 2u) & 0x7Fu);
-		io_write8(a1_2 + 0xFu, 0x20u);
-		io_write16(a1_2 + 0x10u, 0x40u);
-		io_write16(a1_2 + 0x14u, 0x40u);
-		io_write16(a1_2 + 0x78u, 0u);
-		io_write16(a1_2 + 0x7Cu, 0u);
-		io_write8(a1_2 + 0x6Eu, 1u);
-		io_write8(a1_2 + 6u, 0x40u);
-		io_write16(a1_2 + 0x64u, 8u);
-		io_write16(a1_2 + 0x66u, 8u);
-		io_write8(a1_2 + 0x38u, 1u);
-		io_write8(a1_2 + 0x22u, 1u);
-		io_write8(a1_2 + 0x20u, 2u);
-		io_write8(a1_2 + 0x21u, 0u);
-		io_write16(a1_2 + 0x58u, 0u);
-		io_write16(a1_2 + 0x5Au, 0u);
-		io_write8(a1_2 + 0x26u, io_read8(a6 + 0x26u));
-		io_write32(a1_2 + 0x44u, a0_2);
-		r50 = a2_2;
+		io_write8(projectile + 0x20u, 2u);
+		io_write8(projectile + 0x21u, 2u);
+		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) + 2u);
+		io_write8(projectile + 0x31u, io_read8(projectile + 0x31u) + 4u);
+		a1 = projectile + 0x80u;
+		io_write8(a1 + 0x23u, io_read8(projectile + 0x23u));
+		io_write8(a1 + 0x23u, io_read8(a1 + 0x23u) + 1u);
+		io_write8(a1 + 0x31u, 0u);
+		io_write8(a1 + 2u, io_read8(projectile + 2u));
+		io_write8(a1 + 2u, io_read8(a1 + 2u) & 0x7Fu);
+		io_write8(a1 + 0xFu, 0x20u);
+		io_write16(a1 + 0x10u, 0x40u);
+		io_write16(a1 + 0x14u, 0x40u);
+		io_write16(a1 + 0x78u, 0u);
+		io_write16(a1 + 0x7Cu, 0u);
+		io_write8(a1 + 0x6Eu, 1u);
+		io_write8(a1 + 6u, 0x40u);
+		io_write16(a1 + 0x64u, 8u);
+		io_write16(a1 + 0x66u, 8u);
+		io_write8(a1 + 0x38u, 1u);
+		io_write8(a1 + 0x22u, 1u);
+		io_write8(a1 + 0x20u, 2u);
+		io_write8(a1 + 0x21u, 0u);
+		io_write16(a1 + 0x58u, 0u);
+		io_write16(a1 + 0x5Au, 0u);
+		io_write8(a1 + 0x26u, io_read8(projectile + 0x26u));
+		io_write32(a1 + 0x44u, a0);
+		r50 = a2;
 		r65 = d0;
-		r67 = d1_2 & 0xFFu;
-		r70 = d2_2;
-		r74 = d3;
-		r76 = d4;
+		r67 = d1 & 0xFFu;
+		r70 = d2;
+		r74 = x_position;
+		r76 = sprite_flags;
 	}
 	else
 	{
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a0_2 + 0x16u, io_read8(a0_2 + 0x16u) + 1u);
-		r50 = a2_2;
+		io_write8(projectile + 0x21u, 1u);
+		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) + 1u);
+		r50 = a2;
 		r65 = d0;
-		r67 = d1_2 & 0xFFu;
-		r70 = d2_2;
-		r74 = d3;
-		r76 = d4;
+		r67 = d1 & 0xFFu;
+		r70 = d2;
+		r74 = x_position;
+		r76 = sprite_flags;
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | d3;
-	*p_d4 = d4;
-	*p_a6 = a6;
+	*p_x_position = (*p_x_position & 0xFFFF0000u) | x_position;
+	*p_sprite_flags = sprite_flags;
+	*p_projectile = projectile;
 }
 
-void func_05953E(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6)
+/* Sets the scroll object's refresh flag and fetches its scroll line with speed when the scroll offset is
+   non-zero, then clears the animation counter if the object is scrolling. */
+void refresh_scroll_object_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table)
 {
-	io_write8(a0 + 0x37u, io_read8(a0 + 0x37u) | 0x80u);
-	if (io_read16(a0 + 4u) != 0u)
+	io_write8(scroll_object + 0x37u, io_read8(scroll_object + 0x37u) | 0x80u);
+	if (io_read16(scroll_object + 4u) != 0u)
 	{
-		func_05923A(a0, p_d3, p_d4, p_d5, p_d6, p_d7, p_a5, p_a6);
-		if ((io_read8(a0 + 0x37u) & 0x30u) != 0u)
-			io_write8(a0 + 0x60u, 0u);
+		fetch_scroll_line_with_speed(scroll_object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, p_tile_position, p_tile_data_table, p_tile_pattern_table);
+		if ((io_read8(scroll_object + 0x37u) & 0x30u) != 0u)
+			io_write8(scroll_object + 0x60u, 0u);
 	}
 }
 
-void func_05955E(uint32_t *p_count, uint32_t *p_a1, uint32_t *p_zero)
+/* Searches through a chain of object records in memory, advancing by 0x80 bytes each step, to find the
+   next object whose byte at offset 0x74 is nonzero or until a count limit is reached. */
+void find_next_object_in_memory(uint32_t *p_count, uint32_t *p_object_record, uint32_t *p_zero)
 {
 	uint32_t count = *p_count;
-	uint32_t a1 = *p_a1;
+	uint32_t object_record = *p_object_record;
 	uint32_t zero = *p_zero;
 	uint32_t negative = 0, overflow = 0, carry = 0, extend = 0;
 	uint8_t t1 = 0, t2 = 0;
 	uint16_t t3 = 0;
 
-	count = (count & ~0xFFFFu) | mem_read16(a1 + 0x22u);
+	count = (count & ~0xFFFFu) | mem_read16(object_record + 0x22u);
 	count = count & ~0xFFF6u;
 	r82 = count;
 	if ((uint16_t)count == 1u)
 	{
-		t1 = mem_read8(a1 + 0x20u);
+		t1 = mem_read8(object_record + 0x20u);
 		zero = (uint8_t)(t1 - 1u) == 0u;
 		if (t1 == 1u)
 		{
 			zero = ((((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFBu) >> 2) & 1u;
-			a1 += 0x80u;
+			object_record += 0x80u;
 		}
 	}
 	else
@@ -1263,14 +1329,14 @@ void func_05955E(uint32_t *p_count, uint32_t *p_a1, uint32_t *p_zero)
 		r84 = 5u;
 		for (;;)
 		{
-			t2 = mem_read8(a1 + 0x74u);
+			t2 = mem_read8(object_record + 0x74u);
 			zero = t2 == 0u;
 			if (t2 != 0u)
 				break;
 			t3 = count - 1u;
 			count = t3;
 			r82 = count;
-			a1 += 0x80u;
+			object_record += 0x80u;
 			if (t3 == 0xFFFFu)
 			{
 				zero = 1u;
@@ -1280,61 +1346,67 @@ void func_05955E(uint32_t *p_count, uint32_t *p_a1, uint32_t *p_zero)
 		}
 	}
 	*p_count = count;
-	*p_a1 = a1;
+	*p_object_record = object_record;
 	*p_zero = zero;
 }
 
-void func_059592(uint32_t a0, uint32_t *p_count, uint32_t *p_a4)
+/* Same search as find_next_object_in_memory but reads object fields through the I/O bus, advancing by
+   0x80 bytes to locate the next object with a nonzero byte at offset 0x74. */
+void find_next_object_in_io(uint32_t object, uint32_t *p_count, uint32_t *p_object_record)
 {
 	uint32_t count = *p_count;
-	uint32_t a4 = 0;
+	uint32_t object_record = 0;
 	uint16_t t1 = 0;
 
-	a4 = a0;
-	count = (count & ~0xFFFFu) | io_read16(a0 + 0x22u);
+	object_record = object;
+	count = (count & ~0xFFFFu) | io_read16(object + 0x22u);
 	count = count & ~0xFFF6u;
 	r82 = count;
 	if ((uint16_t)count == 1u)
 	{
-		if (io_read8(a0 + 0x20u) == 1u)
-			a4 += 0x80u;
+		if (io_read8(object + 0x20u) == 1u)
+			object_record += 0x80u;
 	}
 	else
 	{
 		count = 5u;
 		r82 = 5u;
 		r84 = 5u;
-		while (io_read8(a4 + 0x74u) == 0u)
+		while (io_read8(object_record + 0x74u) == 0u)
 		{
 			t1 = count - 1u;
 			count = t1;
 			r82 = count;
-			a4 += 0x80u;
+			object_record += 0x80u;
 			if (t1 == 0xFFFFu)
 			{
-				a4 = a0;
+				object_record = object;
 				break;
 			}
 		}
 	}
 	*p_count = count;
-	*p_a4 = a4;
+	*p_object_record = object_record;
 }
 
-uint32_t func_0595C4(uint32_t a0)
+/* Reads the object's byte at offset 0x16 (plus one more if a flag bit is set at offset 0x27) and returns
+   whether it is less than the value at offset 0x1B, negated. */
+uint32_t check_object_below_threshold(uint32_t object)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
 	uint8_t d1 = 0;
 
-	d1 = io_read8(a0 + 0x16u);
-	if ((io_read8(a0 + 0x27u) & 2u) != 0u)
+	d1 = io_read8(object + 0x16u);
+	if ((io_read8(object + 0x27u) & 2u) != 0u)
 		d1++;
-	carry = d1 < io_read8(a0 + 0x1Bu);
+	carry = d1 < io_read8(object + 0x1Bu);
 	carry = (((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) ^ 1u) & 1u;
 	return carry;
 }
 
-void func_0595DC(uint32_t a0, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Checks for sprite collisions by scanning rows of the object's sprite data, comparing against another
+   sprite's position, and returns a collision flag. */
+void check_sprite_row_collisions(uint32_t object, uint32_t *p_scan_pointer, uint32_t *p_row_pointer, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
@@ -1342,16 +1414,16 @@ void func_0595DC(uint32_t a0, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
 	uint8_t t2 = 0, t3 = 0;
 	uint16_t t1 = 0, t4 = 0;
 
-	*p_a6 = io_read32(a0 + 0x1Cu);
+	*p_row_pointer = io_read32(object + 0x1Cu);
 	count = 7u;
-	if (io_read8(a0 + 0x2Du) != 1u)
+	if (io_read8(object + 0x2Du) != 1u)
 		count = 6u;
 	for (;;)
 	{
 		carry = 0u;
-		if (mem_read8(*p_a6 + 2u) != 0u)
+		if (mem_read8(*p_row_pointer + 2u) != 0u)
 		{
-			*p_a6 += 0x80u;
+			*p_row_pointer += 0x80u;
 			t1 = count - 1u;
 			count = t1;
 			if (t1 != 0xFFFFu)
@@ -1359,22 +1431,22 @@ void func_0595DC(uint32_t a0, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 			break;
 		}
-		if (io_read8(a0 + 0x2Du) != 1u)
+		if (io_read8(object + 0x2Du) != 1u)
 		{
-			*p_a6 += 0x80u;
+			*p_row_pointer += 0x80u;
 			carry = 0u;
-			if (mem_read8(*p_a6 + 2u) != 0u)
+			if (mem_read8(*p_row_pointer + 2u) != 0u)
 			{
 				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 				break;
 			}
 		}
-		if ((io_read8(a0 + 0x27u) & 2u) == 0u)
+		if ((io_read8(object + 0x27u) & 2u) == 0u)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 			break;
 		}
-		*p_a5 = *p_a6 + 0x80u;
+		*p_scan_pointer = *p_row_pointer + 0x80u;
 		t2 = count - 1u;
 		carry = (uint8_t)count == 0u;
 		count = (uint16_t)((count & ~0xFFu) | t2);
@@ -1384,7 +1456,7 @@ void func_0595DC(uint32_t a0, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
 			*p_carry = carry;
 			return;
 		}
-		if (io_read8(a0 + 0x2Du) != 1u)
+		if (io_read8(object + 0x2Du) != 1u)
 		{
 			t3 = count - 1u;
 			carry = (uint8_t)count == 0u;
@@ -1399,16 +1471,16 @@ void func_0595DC(uint32_t a0, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
 		for (;;)
 		{
 			carry = 0u;
-			if (mem_read8(*p_a5 + 2u) == 0u)
+			if (mem_read8(*p_scan_pointer + 2u) == 0u)
 			{
-				if (io_read8(a0 + 0x2Du) == 1u)
+				if (io_read8(object + 0x2Du) == 1u)
 				{
 					carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 					break;
 				}
-				*p_a5 += 0x80u;
+				*p_scan_pointer += 0x80u;
 				carry = 0u;
-				if (mem_read8(*p_a5 + 2u) == 0u)
+				if (mem_read8(*p_scan_pointer + 2u) == 0u)
 				{
 					carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 					break;
@@ -1416,7 +1488,7 @@ void func_0595DC(uint32_t a0, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
 				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 				break;
 			}
-			*p_a5 += 0x80u;
+			*p_scan_pointer += 0x80u;
 			t4 = count - 1u;
 			count = t4;
 			if (t4 == 0xFFFFu)
@@ -1430,7 +1502,9 @@ void func_0595DC(uint32_t a0, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
 	*p_carry = carry;
 }
 
-void unreached_05965c(uint32_t a0)
+/* Unused: Checks for sprite collisions by scanning rows of the object's sprite data, but is never
+   called. */
+void unreached_05965c(uint32_t object)
 {
 	uint8_t d7 = 0;
 	uint16_t count = 0;
@@ -1438,12 +1512,12 @@ void unreached_05965c(uint32_t a0)
 	uint8_t t1 = 0;
 	uint16_t t2 = 0;
 
-	if ((mem_read8(a0 + 0x27u) & 1u) == 0u || mem_read8(a0 + 0xFDu) != 0u)
+	if ((mem_read8(object + 0x27u) & 1u) == 0u || mem_read8(object + 0xFDu) != 0u)
 		return;
-	a6 = mem_read32(a0 + 0x1Cu);
+	a6 = mem_read32(object + 0x1Cu);
 	count = 7u;
 	d7 = 3u;
-	if ((mem_read8(a0 + 0x27u) & 2u) != 0u)
+	if ((mem_read8(object + 0x27u) & 2u) != 0u)
 		d7 += 3u;
 	do
 	{
@@ -1460,410 +1534,436 @@ void unreached_05965c(uint32_t a0)
 	} while (t2 != 0xFFFFu);
 }
 
-void func_059694(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6)
+/* Fetches the scroll layer line when the object has not transitioned and is moving left, then triggers a
+   boss sprite reload and plays a sound on the transition condition. */
+void handle_scroll_layer_transition(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t d7 = *p_d7;
+	uint32_t scroll_flags = *p_scroll_flags;
+	uint32_t tile_position = *p_tile_position;
 	uint16_t d0 = 0;
-	uint32_t a1 = 0;
+	uint32_t sprite_data_source = 0;
 
-	if (io_read8(a0 + 0x31u) == 0u && (int16_t)io_read16(a0 + 0x7Cu) < 0)
+	if (io_read8(scroll_object + 0x31u) == 0u && (int16_t)io_read16(scroll_object + 0x7Cu) < 0)
 	{
-		func_059204(a0, &d3, p_d4, p_d5, p_d6, &d7, p_a5, p_a6);
-		d3 = d3 & ~0xF8u;
-		if ((uint8_t)d3 == 3u || (io_read8(a0 + 0x37u) & 0x40u) != 0u)
+		fetch_scroll_layer_line(scroll_object, &scroll_flags, p_map_base, p_tile_index, p_tile_line, &tile_position, p_tile_data_table, p_tile_pattern_table);
+		scroll_flags = scroll_flags & ~0xF8u;
+		if ((uint8_t)scroll_flags == 3u || (io_read8(scroll_object + 0x37u) & 0x40u) != 0u)
 		{
-			d0 = io_read16(a0 + 0x76u);
+			d0 = io_read16(scroll_object + 0x76u);
 			r65 = d0;
-			io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d0);
-			io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-			func_01CCD6(a0);
-			a1 = sprite_stream_0675ae_ADDRESS;
-			func_058B2E(a0, a1, &d3, p_d4);
-			d7 = 0x3Bu;
-			*p_a6 = func_00B18C((uint8_t)d7, *p_a6);
+			io_write16(scroll_object + 0x54u, io_read16(scroll_object + 0x54u) + d0);
+			io_write8(scroll_object + 0x31u, io_read8(scroll_object + 0x31u) + 1u);
+			clear_object_velocities(scroll_object);
+			sprite_data_source = sprite_stream_0675ae_ADDRESS;
+			load_boss_sprite_data(scroll_object, sprite_data_source, &scroll_flags, p_map_base);
+			tile_position = 0x3Bu;
+			*p_tile_pattern_table = queue_or_play_sound((uint8_t)tile_position, *p_tile_pattern_table);
 		}
 	}
-	*p_d3 = d3;
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	*p_scroll_flags = scroll_flags;
+	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 }
 
-void func_0596E0(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4)
+/* Advances the boss's sprite phase counter when it reaches the target phase, then loads the next sprite
+   command stream to update the boss's animation state. */
+void advance_boss_sprite_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint16_t d0 = 0;
-	uint32_t a1 = 0;
+	uint32_t sprite_data_source = 0;
 
-	if ((int16_t)io_read16(a0 + 0x78u) >= 0)
-		io_write16(a0 + 0x7Au, 0u);
-	if (io_read8(a0 + 0x31u) != 0u)
+	if ((int16_t)io_read16(boss + 0x78u) >= 0)
+		io_write16(boss + 0x7Au, 0u);
+	if (io_read8(boss + 0x31u) != 0u)
 		return;
-	d0 = io_read16(a0 + 0x62u);
+	d0 = io_read16(boss + 0x62u);
 	r65 = d0;
-	if (d0 < io_read16(a0 + 0x54u))
+	if (d0 < io_read16(boss + 0x54u))
 		return;
-	io_write16(a0 + 0x54u, d0);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write16(a0 + 0x7Cu, 0u);
-	a1 = sprite_stream_0677a8_ADDRESS;
-	func_058B2E(a0, a1, &d3, p_d4);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	io_write16(boss + 0x54u, d0);
+	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
+	io_write16(boss + 0x7Cu, 0u);
+	sprite_data_source = sprite_stream_0677a8_ADDRESS;
+	load_boss_sprite_data(boss, sprite_data_source, &sprite_index, p_sprite_flags);
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
-void func_059712(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Updates a wave object's scroll layer, boss sprite frame, and projectile screen position each tick, or
+   clears the carry flag when the object is inactive. */
+void update_wave_object_state(uint32_t wave_object, uint32_t *p_screen_x, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint8_t t1 = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 2u) == 0u)
+	if (io_read8(wave_object + 2u) == 0u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	else
 	{
-		func_059694(a0, p_d3, p_d4, p_d5, p_d6, p_d7, p_a5, p_a6);
-		func_058B24(a0, p_d3, p_d4);
-		t1 = io_read8(a0 + 0x1Bu);
+		handle_scroll_layer_transition(wave_object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, p_tile_position, p_tile_data_table, p_tile_pattern_table);
+		load_next_boss_sprite_frame(wave_object, p_scroll_flags, p_map_base);
+		t1 = io_read8(wave_object + 0x1Bu);
 		carry = t1 < 0xFFu;
 		if (t1 == 0xFFu)
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		else
 		{
-			io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
-			io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-			func_0598EC(a0, p_d0, p_d5, p_d6, p_d7, &carry);
+			io_write16(wave_object + 0x58u, io_read16(wave_object + 0x5Cu));
+			io_write16(wave_object + 0x5Au, io_read16(wave_object + 0x5Eu));
+			update_boss_projectile_screen_pos(wave_object, p_screen_x, p_tile_index, p_tile_line, p_tile_position, &carry);
 		}
 	}
 	*p_carry = carry;
 }
 
-void func_05973C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry)
+/* Advances the boss sprite phase and loads the next frame, copies the sprite position, and updates the
+   projectile's screen position, flagging removal when the sprite data is exhausted. */
+void update_boss_sprite_projectile(uint32_t projectile, uint32_t *p_scroll_x, uint32_t *p_wave_state, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t wave_state = *p_wave_state;
+	uint32_t base_y = *p_base_y;
+	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint8_t t1 = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 2u) == 0u)
+	if (io_read8(projectile + 2u) == 0u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	else
 	{
-		func_0596E0(a0, &d3, p_d4);
-		func_058B24(a0, &d3, p_d4);
-		t1 = io_read8(a0 + 0x1Bu);
+		advance_boss_sprite_phase(projectile, &wave_state, p_sprite_flags);
+		load_next_boss_sprite_frame(projectile, &wave_state, p_sprite_flags);
+		t1 = io_read8(projectile + 0x1Bu);
 		carry = t1 < 0xFFu;
 		if (t1 == 0xFFu)
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		else
 		{
-			io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
-			io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-			func_0598EC(a0, p_d0, &d5, &d6, p_d7, &carry);
+			io_write16(projectile + 0x58u, io_read16(projectile + 0x5Cu));
+			io_write16(projectile + 0x5Au, io_read16(projectile + 0x5Eu));
+			update_boss_projectile_screen_pos(projectile, p_scroll_x, &base_y, &base_x, p_final_y, &carry);
 		}
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
+	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
+	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_059764(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_carry)
+/* Counts down the projectile's fuse and, when it is still active, computes the sprite position, copies
+   it, and updates the screen position, flagging removal when the fuse expires. */
+void update_timed_boss_projectile(uint32_t projectile, uint32_t *p_scroll_x, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_sprite_position, uint32_t *p_carry)
 {
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t base_y = *p_base_y;
+	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint32_t a1 = 0, a2 = 0;
+	uint32_t dest = 0, source = 0;
 	uint16_t t1 = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 2u) == 0u)
+	if (io_read8(projectile + 2u) == 0u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	else
 	{
-		t1 = io_read16(a0 + 0x30u);
+		t1 = io_read16(projectile + 0x30u);
 		carry = t1 == 0u;
-		io_write16(a0 + 0x30u, t1 - 1u);
+		io_write16(projectile + 0x30u, t1 - 1u);
 		if (t1 == 1u)
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		else
 		{
-			a1 = io_read32(a0 + 0x44u);
-			r50 = a0;
-			a2 = r50;
-			*p_a3 = func_059F7C(a1, a2);
-			io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
-			io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-			func_0598EC(a0, p_d0, &d5, &d6, p_d7, &carry);
+			source = io_read32(projectile + 0x44u);
+			r50 = projectile;
+			dest = r50;
+			*p_sprite_position = compute_sprite_position(source, dest);
+			io_write16(projectile + 0x58u, io_read16(projectile + 0x5Cu));
+			io_write16(projectile + 0x5Au, io_read16(projectile + 0x5Eu));
+			update_boss_projectile_screen_pos(projectile, p_scroll_x, &base_y, &base_x, p_final_y, &carry);
 		}
 	}
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
+	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_05978E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry)
+/* Loads the next boss sprite frame and updates the projectile's screen position, flagging removal when
+   the sprite data reaches its end marker. */
+void update_boss_sprite_child(uint32_t projectile, uint32_t *p_scroll_x, uint32_t *p_wave_state, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t wave_state = *p_wave_state;
+	uint32_t base_y = *p_base_y;
+	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint8_t t1 = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 2u) == 0u)
+	if (io_read8(projectile + 2u) == 0u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	else
 	{
-		func_058B24(a0, &d3, p_d4);
-		t1 = io_read8(a0 + 0x1Bu);
+		load_next_boss_sprite_frame(projectile, &wave_state, p_sprite_flags);
+		t1 = io_read8(projectile + 0x1Bu);
 		carry = t1 < 0xFFu;
 		if (t1 == 0xFFu)
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		else
 		{
-			io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
-			io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-			func_0598EC(a0, p_d0, &d5, &d6, p_d7, &carry);
+			io_write16(projectile + 0x58u, io_read16(projectile + 0x5Cu));
+			io_write16(projectile + 0x5Au, io_read16(projectile + 0x5Eu));
+			update_boss_projectile_screen_pos(projectile, p_scroll_x, &base_y, &base_x, p_final_y, &carry);
 		}
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
+	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
+	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_0597B4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6, uint32_t *p_carry)
+/* Updates a boss projectile's position from its sprite data when the boss is active, or clears the carry
+   flag when inactive. */
+void update_boss_projectile_position(uint32_t boss, uint32_t *p_projectile_count, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_projectile, uint32_t *p_carry)
 {
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t base_y = *p_base_y;
+	uint32_t base_x = *p_base_x;
+	uint32_t final_y = *p_final_y;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint32_t a1 = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 2u) == 0u)
+	if (io_read8(boss + 2u) == 0u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	else
 	{
-		func_0597EE(a0, p_d3, p_d4, &d6, &d7, p_a6);
-		func_058B24(a0, p_d3, p_d4);
-		a1 = io_read32(a0 + 0x44u);
-		io_write16(a0 + 0x50u, mem_read16(a1 + 0x50u) - io_read16(a0 + 0x40u));
-		io_write16(a0 + 0x54u, mem_read16(a1 + 0x54u) - io_read16(a0 + 0x42u));
-		io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
-		io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-		func_055862(a0, p_d0, &d5, &d6, &d7);
+		spawn_boss_projectile_on_frame_change(boss, p_tile_value, p_sprite_flags, &base_x, &final_y, p_projectile);
+		load_next_boss_sprite_frame(boss, p_tile_value, p_sprite_flags);
+		a1 = io_read32(boss + 0x44u);
+		io_write16(boss + 0x50u, mem_read16(a1 + 0x50u) - io_read16(boss + 0x40u));
+		io_write16(boss + 0x54u, mem_read16(a1 + 0x54u) - io_read16(boss + 0x42u));
+		io_write16(boss + 0x58u, io_read16(boss + 0x5Cu));
+		io_write16(boss + 0x5Au, io_read16(boss + 0x5Eu));
+		update_single_projectile_position(boss, p_projectile_count, &base_y, &base_x, &final_y);
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 	}
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
+	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
+	*p_final_y = (*p_final_y & 0xFFFF0000u) | (final_y & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_0597EE(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6)
+/* Checks whether the boss's frame has changed and, if so, spawns a projectile of type A or B depending
+   on the boss state. */
+void spawn_boss_projectile_on_frame_change(uint32_t boss, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_projectile)
 {
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t screen_y = *p_screen_y;
+	uint32_t offset = *p_offset;
 	uint8_t d1 = 0;
-	uint32_t a0_2 = 0, a1 = 0, ignored = 0;
+	uint32_t a1 = 0, ignored = 0;
 
-	a1 = io_read32(a0 + 0x44u);
+	a1 = io_read32(boss + 0x44u);
 	d1 = mem_read8(a1 + 0x37u) & 0xFu;
 	r67 = (r67 & ~0xFFu) | d1;
 	if (d1 != (mem_read16(a1 + 0xEAu) & 0xFu))
 	{
-		a1 = a0;
-		a0_2 = io_read32(a0 + 0x44u);
+		a1 = boss;
+		boss = io_read32(boss + 0x44u);
 		if (io_read8(a1 + 0x1Au) == 6u)
-			func_0599C0(a0_2, p_d3, p_d4, &ignored, &d6, &d7, p_a6);
+			spawn_boss_projectile_type_a(boss, p_tile_value, p_sprite_flags, &ignored, &screen_y, &offset, p_projectile);
 		else
-			func_059A26(a0_2, p_d3, p_d4, &ignored, &d6, &d7, p_a6);
+			spawn_boss_projectile_type_b(boss, p_tile_value, p_sprite_flags, &ignored, &screen_y, &offset, p_projectile);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
+	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
 }
 
-void func_05982A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6, uint32_t *p_carry)
+/* Advances the boss projectile's spawn state and sprite frame, copies the boss position, and updates the
+   projectile's screen position. */
+void update_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_scale_value, uint32_t *p_carry)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t sprite_index = *p_sprite_index;
+	uint32_t base_y = *p_base_y;
+	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 2u) == 0u)
+	if (io_read8(boss + 2u) == 0u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	else
 	{
-		func_059848(a0, &d3, p_d4, p_a6);
-		func_058B24(a0, &d3, p_d4);
-		io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
-		io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-		func_0598EC(a0, p_d0, &d5, &d6, p_d7, &carry);
+		update_boss_spawn_state(boss, &sprite_index, p_sprite_flags, p_scale_value);
+		load_next_boss_sprite_frame(boss, &sprite_index, p_sprite_flags);
+		io_write16(boss + 0x58u, io_read16(boss + 0x5Cu));
+		io_write16(boss + 0x5Au, io_read16(boss + 0x5Eu));
+		update_boss_projectile_screen_pos(boss, p_screen_x, &base_y, &base_x, p_final_y, &carry);
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
+	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_059848(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6)
+/* Advances the boss spawn sequence through its states, loading sprite data and scaling the boss on the
+   first step, ticking a countdown on the second, and cycling animation frames on the remaining steps. */
+void update_boss_spawn_state(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_scale_value)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t a1 = 0;
+	uint32_t sprite_index = *p_sprite_index;
+	uint32_t sprite_data_source = 0;
 	uint8_t t1 = 0, t3 = 0;
 	uint32_t t2 = 0;
 
-	if (io_read8(a0 + 0x35u) != 0u)
+	if (io_read8(boss + 0x35u) != 0u)
 	{
-		if (io_read8(a0 + 0x35u) == 1u)
+		if (io_read8(boss + 0x35u) == 1u)
 		{
-			a1 = sprite_stream_0678ec_ADDRESS;
-			func_058B2E(a0, a1, &d3, p_d4);
-			io_write8(a0 + 0xFu, 8u);
-			*p_a6 = func_058BA2(a0);
-			io_write8(a0 + 0x34u, 0x20u);
-			io_write8(a0 + 6u, 0x40u);
-			io_write8(a0 + 0x35u, io_read8(a0 + 0x35u) + 1u);
+			sprite_data_source = sprite_stream_0678ec_ADDRESS;
+			load_boss_sprite_data(boss, sprite_data_source, &sprite_index, p_sprite_flags);
+			io_write8(boss + 0xFu, 8u);
+			*p_scale_value = scale_object_size(boss);
+			io_write8(boss + 0x34u, 0x20u);
+			io_write8(boss + 6u, 0x40u);
+			io_write8(boss + 0x35u, io_read8(boss + 0x35u) + 1u);
 		}
-		else if (io_read8(a0 + 0x35u) == 3u)
+		else if (io_read8(boss + 0x35u) == 3u)
 		{
-			t1 = io_read8(a0 + 0x34u);
-			io_write8(a0 + 0x34u, t1 - 1u);
+			t1 = io_read8(boss + 0x34u);
+			io_write8(boss + 0x34u, t1 - 1u);
 			if (t1 == 1u)
 			{
-				io_write8(a0 + 0x1Au, 0u);
-				io_write16(a0 + 2u, 0u);
+				io_write8(boss + 0x1Au, 0u);
+				io_write16(boss + 2u, 0u);
 			}
 		}
 		else
 		{
-			t2 = io_read32(a0 + 0x54u) + pose_008000_ADDRESS;
-			io_write16(a0 + 0x56u, t2);
-			io_write16(a0 + 0x54u, t2 >> 16);
-			io_write8(a0 + 0xFu, io_read8(a0 + 0xFu) + 1u);
-			*p_a6 = func_058BA2(a0);
-			t3 = io_read8(a0 + 0x34u);
-			io_write8(a0 + 0x34u, t3 - 1u);
+			t2 = io_read32(boss + 0x54u) + pose_008000_ADDRESS;
+			io_write16(boss + 0x56u, t2);
+			io_write16(boss + 0x54u, t2 >> 16);
+			io_write8(boss + 0xFu, io_read8(boss + 0xFu) + 1u);
+			*p_scale_value = scale_object_size(boss);
+			t3 = io_read8(boss + 0x34u);
+			io_write8(boss + 0x34u, t3 - 1u);
 			if (t3 == 1u)
 			{
-				io_write8(a0 + 0x34u, 0x10u);
-				io_write8(a0 + 0x35u, io_read8(a0 + 0x35u) + 1u);
+				io_write8(boss + 0x34u, 0x10u);
+				io_write8(boss + 0x35u, io_read8(boss + 0x35u) + 1u);
 			}
 		}
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
-void func_0598B2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry)
+/* Loads the next boss sprite frame, scales the projectile position by velocity ratios from the boss, and
+   updates its screen position. */
+void update_scaled_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d3 = *p_d3;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t screen_x = *p_screen_x;
+	uint32_t sprite_index = *p_sprite_index;
+	uint32_t base_y = *p_base_y;
+	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint16_t d1 = 0;
-	uint32_t d0_2 = 0;
+	uint32_t d0 = 0;
 	uint8_t t1 = 0;
 
 	carry = 0u;
-	if (io_read8(a0 + 2u) == 0u)
+	if (io_read8(boss + 2u) == 0u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	else
 	{
-		func_058B24(a0, &d3, p_d4);
-		t1 = io_read8(a0 + 0x1Bu);
+		load_next_boss_sprite_frame(boss, &sprite_index, p_sprite_flags);
+		t1 = io_read8(boss + 0x1Bu);
 		carry = t1 < 0xFFu;
 		if (t1 == 0xFFu)
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		else
 		{
-			d0_2 = (int16_t)(int16_t)io_read16(a0 + 0x5Cu) * 0x40u;
-			d1 = io_read16(a0 + 0x14u);
-			d0_2 = d1 == 0u ? d0_2 : m68k_divs(d0_2, d1);
-			if (d1 == 0u)
-				func_001ED4();
-			io_write16(a0 + 0x58u, d0_2);
-			d0 = (int16_t)(int16_t)io_read16(a0 + 0x5Eu) * 0x40u;
-			d1 = io_read16(a0 + 0x10u);
+			d0 = (int16_t)(int16_t)io_read16(boss + 0x5Cu) * 0x40u;
+			d1 = io_read16(boss + 0x14u);
 			d0 = d1 == 0u ? d0 : m68k_divs(d0, d1);
 			if (d1 == 0u)
-				func_001ED4();
-			io_write16(a0 + 0x5Au, d0);
+				halt_forever();
+			io_write16(boss + 0x58u, d0);
+			screen_x = (int16_t)(int16_t)io_read16(boss + 0x5Eu) * 0x40u;
+			d1 = io_read16(boss + 0x10u);
+			screen_x = d1 == 0u ? screen_x : m68k_divs(screen_x, d1);
+			if (d1 == 0u)
+				halt_forever();
+			io_write16(boss + 0x5Au, screen_x);
 			r67 = (r67 & ~0xFFu) | (d1 & 0xFFu);
-			func_0598EC(a0, &d0, &d5, &d6, p_d7, &carry);
+			update_boss_projectile_screen_pos(boss, &screen_x, &base_y, &base_x, p_final_y, &carry);
 		}
 	}
-	*p_d0 = d0;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_screen_x = screen_x;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
+	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_0598EC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry)
+/* Updates a boss projectile's screen position by adding its scroll velocity, then checks whether it has
+   left the visible area and sets the carry flag to signal removal. */
+void update_boss_projectile_screen_pos(uint32_t projectile, uint32_t *p_x_position, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t x_position = *p_x_position;
+	uint32_t base_y = *p_base_y;
+	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint32_t d7 = 0;
+	uint32_t final_y = 0;
 
-	func_014346(d7, a0);
-	*p_d7 = func_01431C(a0);
-	if (io_read8(a0 + 0x1Au) == 5u)
+	apply_group_speed_offset(final_y, projectile);
+	*p_final_y = update_entity_scroll_position(projectile);
+	if (io_read8(projectile + 0x1Au) == 5u)
 	{
-		func_055862(a0, &d0, &d5, &d6, p_d7);
+		update_single_projectile_position(projectile, &x_position, &base_y, &base_x, p_final_y);
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 	}
 	else
 	{
-		d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x50u);
-		d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 - 0x60u);
-		carry = (uint16_t)d0 < 0x130u;
-		if ((uint16_t)d0 >= 0x130u)
+		x_position = (x_position & ~0xFFFFu) | io_read16(projectile + 0x50u);
+		x_position = (x_position & ~0xFFFFu) | (uint16_t)(x_position - 0x60u);
+		carry = (uint16_t)x_position < 0x130u;
+		if ((uint16_t)x_position >= 0x130u)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-			r65 = d0;
+			r65 = x_position;
 		}
 		else
 		{
-			d0 = (d0 & ~0xFFFFu) | io_read16(a0 + 0x54u);
-			d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 - 0x10u);
-			carry = (uint16_t)d0 < 0xE0u;
-			if ((uint16_t)d0 >= 0xE0u)
+			x_position = (x_position & ~0xFFFFu) | io_read16(projectile + 0x54u);
+			x_position = (x_position & ~0xFFFFu) | (uint16_t)(x_position - 0x10u);
+			carry = (uint16_t)x_position < 0xE0u;
+			if ((uint16_t)x_position >= 0xE0u)
 			{
 				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-				r65 = d0;
+				r65 = x_position;
 			}
 			else
 			{
-				func_055862(a0, &d0, &d5, &d6, p_d7);
+				update_single_projectile_position(projectile, &x_position, &base_y, &base_x, p_final_y);
 				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 			}
 		}
 	}
-	*p_d0 = d0;
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_x_position = x_position;
+	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
+	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_05992E(uint32_t a0)
+/* Clears the explosion object at offset 0x280 from the player by resetting its state and sprite data
+   when it is in the explosion state. */
+void clear_explosion_object(uint32_t object)
 {
 	uint32_t a1 = 0;
 
-	a1 = a0 + 0x280u;
+	a1 = object + 0x280u;
 	if (io_read8(a1 + 0x1Au) == 6u)
 	{
 		if (io_read8(a1 + 2u) != 0u)
@@ -1874,11 +1974,13 @@ void func_05992E(uint32_t a0)
 	}
 }
 
-void func_05993C(uint32_t a0)
+/* Clears the projectile object at offset 0x180 from the player by resetting its state and sprite data
+   when it is in the active projectile state. */
+void clear_projectile_object(uint32_t object)
 {
 	uint32_t a1 = 0;
 
-	a1 = a0 + 0x180u;
+	a1 = object + 0x180u;
 	if (io_read8(a1 + 0x1Au) == 8u && io_read8(a1 + 2u) != 0u)
 	{
 		io_write8(a1 + 0x1Au, 0u);
@@ -1886,28 +1988,30 @@ void func_05993C(uint32_t a0)
 	}
 }
 
-void func_059958(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6)
+/* Finds a free slot in the boss's projectile group, loads sprite data into it, positions it relative to
+   the boss with a directional offset, and initialises its state as a new projectile. */
+void spawn_boss_projectile_attack(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
 	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0;
+	uint32_t a0 = 0, a6 = 0, boss_object = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059BAE(a0, p_count, &a6, &carry);
+	find_active_slot_in_group(boss, p_count, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		stack = a0;
-		a0_2 = a6;
-		a1 = sprite_stream_0674da_ADDRESS;
-		func_058B2E(a0_2, a1, &d3, p_d4);
-		a0_2 = stack;
-		d0 = io_read16(a0_2 + 0x50u);
-		d1 = io_read16(a0_2 + 0x54u);
+		clear_word_array(a6);
+		stack = boss;
+		boss_object = a6;
+		sprite_data_source = sprite_stream_0674da_ADDRESS;
+		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+		a0 = stack;
+		d0 = io_read16(a0 + 0x50u);
+		d1 = io_read16(a0 + 0x54u);
 		d2 = 8u;
 		r70 = 8u;
-		if ((io_read8(a0_2 + 0xBu) & 0x10u) == 0u)
+		if ((io_read8(a0 + 0xBu) & 0x10u) == 0u)
 		{
 			d2 = (uint16_t)(0u - d2);
 			r70 = d2;
@@ -1919,228 +2023,240 @@ void func_059958(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count,
 		io_write16(a6 + 0x14u, 0x40u);
 		io_write8(a6 + 0x1Au, 1u);
 		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0_2 + 6u));
+		io_write8(a6 + 6u, io_read8(a0 + 6u));
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_projectile = a6;
 }
 
-void func_0599C0(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6)
+/* When the boss state is below six, clears a projectile slot, checks the screen boundary, and positions
+   a boss projectile relative to the boss. */
+void spawn_boss_projectile_type_a(uint32_t boss, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_projectile)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
-	uint32_t a6 = *p_a6;
+	uint32_t tile_value = *p_tile_value;
+	uint32_t threshold = *p_threshold;
+	uint32_t screen_y = *p_screen_y;
+	uint32_t offset = *p_offset;
+	uint32_t projectile = *p_projectile;
 	uint32_t carry = 0;
-	uint32_t a1 = 0;
+	uint32_t sprite_data = 0;
 
-	if (io_read8(a0 + 0x21u) < 6u)
+	if (io_read8(boss + 0x21u) < 6u)
 	{
-		a6 = a0 + 0x280u;
-		func_059FD2(a6);
-		io_write16(a6 + 0x10u, 0x40u);
-		io_write16(a6 + 0x14u, 0x40u);
-		io_write8(a6 + 0x1Au, 6u);
-		d6 = 0u;
+		projectile = boss + 0x280u;
+		clear_word_array(projectile);
+		io_write16(projectile + 0x10u, 0x40u);
+		io_write16(projectile + 0x14u, 0x40u);
+		io_write8(projectile + 0x1Au, 6u);
+		screen_y = 0u;
 		r82 = 0u;
-		d7 = io_read16(a0 + 0xAEu);
-		func_05A3CE(a0, &d3, &d5, &d6, &d7, &carry);
-		r74 = d3;
+		offset = io_read16(boss + 0xAEu);
+		check_screen_boundary(boss, &tile_value, &threshold, &screen_y, &offset, &carry);
+		r74 = tile_value;
 		if (carry)
 		{
-			io_write16(a0 + 0xEAu, (d3 & ~0xFF00u) | (r74 & 0xFF00u));
-			io_write16(a0 + 0x36u, (d3 & ~0xFF00u) | (r74 & 0xFF00u));
-			io_write16(a6 + 0x40u, 0u);
-			io_write16(a6 + 0x42u, 0x18u);
-			a1 = sprite_stream_0678a8_ADDRESS;
-			func_059A8C(a0, a1, a6, &d3, p_d4);
+			io_write16(boss + 0xEAu, (tile_value & ~0xFF00u) | (r74 & 0xFF00u));
+			io_write16(boss + 0x36u, (tile_value & ~0xFF00u) | (r74 & 0xFF00u));
+			io_write16(projectile + 0x40u, 0u);
+			io_write16(projectile + 0x42u, 0x18u);
+			sprite_data = sprite_stream_0678a8_ADDRESS;
+			position_boss_projectile_relative(boss, sprite_data, projectile, &tile_value, p_sprite_flags);
 		}
 		else
 		{
-			io_write16(a6 + 0x40u, 0x28u);
-			io_write16(a6 + 0x42u, 0x18u);
-			a1 = sprite_stream_0676cc_ADDRESS;
-			func_059A8C(a0, a1, a6, &d3, p_d4);
+			io_write16(projectile + 0x40u, 0x28u);
+			io_write16(projectile + 0x42u, 0x18u);
+			sprite_data = sprite_stream_0676cc_ADDRESS;
+			position_boss_projectile_relative(boss, sprite_data, projectile, &tile_value, p_sprite_flags);
 		}
 	}
-	*p_d3 = d3;
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_tile_value = tile_value;
+	*p_threshold = (*p_threshold & 0xFFFF0000u) | (threshold & 0xFFFFu);
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
+	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
+	*p_projectile = projectile;
 }
 
-void func_059A26(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6)
+/* When the boss state is below four, clears a projectile slot with larger dimensions, checks the screen
+   boundary, and positions a boss projectile relative to the boss. */
+void spawn_boss_projectile_type_b(uint32_t boss, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_projectile)
 {
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
-	uint32_t a6 = *p_a6;
+	uint32_t threshold = *p_threshold;
+	uint32_t screen_y = *p_screen_y;
+	uint32_t offset = *p_offset;
+	uint32_t projectile = *p_projectile;
 	uint32_t carry = 0;
-	uint32_t a1 = 0;
+	uint32_t sprite_data = 0;
 
-	if (io_read8(a0 + 0x21u) < 4u)
+	if (io_read8(boss + 0x21u) < 4u)
 	{
-		a6 = a0 + 0x180u;
-		func_059FD2(a6);
-		io_write8(a6 + 0x1Au, 8u);
-		d6 = 0u;
+		projectile = boss + 0x180u;
+		clear_word_array(projectile);
+		io_write8(projectile + 0x1Au, 8u);
+		screen_y = 0u;
 		r82 = 0u;
-		d7 = 0xFFE7u;
-		func_05A3CE(a0, p_d3, &d5, &d6, &d7, &carry);
-		r74 = *p_d3;
+		offset = 0xFFE7u;
+		check_screen_boundary(boss, p_tile_value, &threshold, &screen_y, &offset, &carry);
+		r74 = *p_tile_value;
 		if (carry)
 		{
-			io_write16(a6 + 0x40u, 0u);
-			io_write16(a6 + 0x42u, 0xBu);
-			io_write16(a6 + 0x10u, 0x50u);
-			io_write16(a6 + 0x14u, 0x50u);
-			a1 = sprite_stream_0678a8_ADDRESS;
-			func_059A8C(a0, a1, a6, p_d3, p_d4);
+			io_write16(projectile + 0x40u, 0u);
+			io_write16(projectile + 0x42u, 0xBu);
+			io_write16(projectile + 0x10u, 0x50u);
+			io_write16(projectile + 0x14u, 0x50u);
+			sprite_data = sprite_stream_0678a8_ADDRESS;
+			position_boss_projectile_relative(boss, sprite_data, projectile, p_tile_value, p_sprite_flags);
 		}
 		else
 		{
-			io_write16(a6 + 0x40u, 4u);
-			io_write16(a6 + 0x42u, 0xBu);
-			io_write16(a6 + 0x10u, 0x40u);
-			io_write16(a6 + 0x14u, 0x40u);
-			a1 = sprite_stream_0676cc_ADDRESS;
-			func_059A8C(a0, a1, a6, p_d3, p_d4);
+			io_write16(projectile + 0x40u, 4u);
+			io_write16(projectile + 0x42u, 0xBu);
+			io_write16(projectile + 0x10u, 0x40u);
+			io_write16(projectile + 0x14u, 0x40u);
+			sprite_data = sprite_stream_0676cc_ADDRESS;
+			position_boss_projectile_relative(boss, sprite_data, projectile, p_tile_value, p_sprite_flags);
 		}
 	}
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_threshold = (*p_threshold & 0xFFFF0000u) | (threshold & 0xFFFFu);
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
+	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
+	*p_projectile = projectile;
 }
 
-void func_059A8C(uint32_t a0, uint32_t a1, uint32_t a6, uint32_t *p_d3, uint32_t *p_d4)
+/* Loads sprite data into a projectile slot and positions it relative to the boss's current coordinates,
+   then sets its state and links it back to the boss object. */
+void position_boss_projectile_relative(uint32_t boss, uint32_t sprite_data, uint32_t projectile, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint16_t d0 = 0, d1 = 0;
-	uint32_t a0_2 = 0;
+	uint32_t a0 = 0, boss_object = 0;
 	uint32_t stack = 0;
 
-	stack = a0;
-	a0_2 = a6;
-	func_058B2E(a0_2, a1, &d3, p_d4);
-	a0_2 = stack;
-	d0 = (uint16_t)(io_read16(a0_2 + 0x50u) - io_read16(a6 + 0x40u));
-	d1 = (uint16_t)(io_read16(a0_2 + 0x54u) - io_read16(a6 + 0x42u));
-	io_write16(a6 + 0x50u, d0);
-	io_write16(a6 + 0x54u, d1);
-	io_write8(a6 + 2u, 0x81u);
-	io_write8(a6 + 0x21u, 1u);
-	io_write8(a6 + 6u, io_read8(a0_2 + 6u));
-	io_write32(a6 + 0x44u, a0_2);
+	stack = boss;
+	boss_object = projectile;
+	load_boss_sprite_data(boss_object, sprite_data, &sprite_index, p_sprite_flags);
+	a0 = stack;
+	d0 = (uint16_t)(io_read16(a0 + 0x50u) - io_read16(projectile + 0x40u));
+	d1 = (uint16_t)(io_read16(a0 + 0x54u) - io_read16(projectile + 0x42u));
+	io_write16(projectile + 0x50u, d0);
+	io_write16(projectile + 0x54u, d1);
+	io_write8(projectile + 2u, 0x81u);
+	io_write8(projectile + 0x21u, 1u);
+	io_write8(projectile + 6u, io_read8(a0 + 6u));
+	io_write32(projectile + 0x44u, a0);
 	r65 = d0;
 	r67 = d1 & 0xFFu;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
-void func_059AD4(uint8_t d0, uint16_t d1, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6)
+/* Spawns a boss projectile at the boss's position, loads its sprite data, offsets its position by the
+   facing direction, and sets it active. */
+void spawn_boss_projectile(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
-	uint16_t d0_2 = 0, d1_2 = 0, d2 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0;
+	uint16_t d0 = 0, d1 = 0, d2 = 0;
+	uint32_t a0 = 0, a6 = 0, boss_object = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059BAE(a0, p_count, &a6, &carry);
+	find_active_slot_in_group(boss, p_count, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		io_write16(a6 + 0x54u, (d1 & ~0xFFu) | (r67 & 0xFFu));
-		io_write16(a6 + 0x10u, d0 | (r65 & 0xFF00u));
-		io_write16(a6 + 0x14u, d0 | (r65 & 0xFF00u));
-		stack = a0;
-		a0_2 = a6;
-		a1 = sprite_stream_0674fc_ADDRESS;
-		func_058B2E(a0_2, a1, &d3, p_d4);
-		a0_2 = stack;
-		d0_2 = io_read16(a0_2 + 0x50u);
-		d1_2 = io_read16(a0_2 + 0x54u);
+		clear_word_array(a6);
+		io_write16(a6 + 0x54u, (y_high_byte & ~0xFFu) | (r67 & 0xFFu));
+		io_write16(a6 + 0x10u, x_high_byte | (r65 & 0xFF00u));
+		io_write16(a6 + 0x14u, x_high_byte | (r65 & 0xFF00u));
+		stack = boss;
+		boss_object = a6;
+		sprite_data_source = sprite_stream_0674fc_ADDRESS;
+		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+		a0 = stack;
+		d0 = io_read16(a0 + 0x50u);
+		d1 = io_read16(a0 + 0x54u);
 		d2 = 4u;
 		r70 = 4u;
-		if ((io_read8(a0_2 + 0xBu) & 0x10u) == 0u)
+		if ((io_read8(a0 + 0xBu) & 0x10u) == 0u)
 		{
 			d2 = (uint16_t)(0u - d2);
 			r70 = d2;
 		}
-		d0_2 += d2;
-		r65 = d0_2;
-		io_write16(a6 + 0x50u, d0_2);
-		d1_2 += io_read16(a0_2 + 0xAEu);
-		r67 = d1_2;
-		io_write16(a6 + 0x54u, io_read16(a6 + 0x54u) + d1_2);
+		d0 += d2;
+		r65 = d0;
+		io_write16(a6 + 0x50u, d0);
+		d1 += io_read16(a0 + 0xAEu);
+		r67 = d1;
+		io_write16(a6 + 0x54u, io_read16(a6 + 0x54u) + d1);
 		io_write8(a6 + 2u, 0x91u);
 		io_write8(a6 + 0x1Au, 2u);
 		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0_2 + 6u));
+		io_write8(a6 + 6u, io_read8(a0 + 6u));
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_projectile_slot = a6;
 }
 
-void func_059B3E(uint8_t d0, uint16_t d1, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6)
+/* Spawns a second type of boss projectile, copying the boss's direction byte, loading its sprite data,
+   and offsetting its position by the facing direction. */
+void spawn_boss_projectile_type2(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
-	uint16_t d0_2 = 0, d1_2 = 0, d2 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0;
+	uint16_t d0 = 0, d1 = 0, d2 = 0;
+	uint32_t a0 = 0, a6 = 0, boss_object = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059BAE(a0, p_count, &a6, &carry);
+	find_active_slot_in_group(boss, p_count, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		io_write8(a6, io_read8(a0 + 0xBu));
-		io_write16(a6 + 0x54u, d1);
-		io_write16(a6 + 0x10u, d0 | (r65 & 0xFF00u));
-		io_write16(a6 + 0x14u, d0 | (r65 & 0xFF00u));
-		stack = a0;
-		a0_2 = a6;
-		a1 = sprite_stream_067546_ADDRESS;
-		func_058B2E(a0_2, a1, &d3, p_d4);
-		a0_2 = stack;
-		d0_2 = io_read16(a0_2 + 0x50u);
-		d1_2 = io_read16(a0_2 + 0x54u);
+		clear_word_array(a6);
+		io_write8(a6, io_read8(boss + 0xBu));
+		io_write16(a6 + 0x54u, y_high_byte);
+		io_write16(a6 + 0x10u, x_high_byte | (r65 & 0xFF00u));
+		io_write16(a6 + 0x14u, x_high_byte | (r65 & 0xFF00u));
+		stack = boss;
+		boss_object = a6;
+		sprite_data_source = sprite_stream_067546_ADDRESS;
+		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+		a0 = stack;
+		d0 = io_read16(a0 + 0x50u);
+		d1 = io_read16(a0 + 0x54u);
 		d2 = 0xCu;
 		r70 = 0xCu;
-		if ((io_read8(a0_2 + 0xBu) & 0x10u) == 0u)
+		if ((io_read8(a0 + 0xBu) & 0x10u) == 0u)
 		{
 			d2 = (uint16_t)(0u - d2);
 			r70 = d2;
 		}
-		d0_2 += d2;
-		r65 = d0_2;
-		io_write16(a6 + 0x50u, d0_2);
-		io_write16(a6 + 0x54u, io_read16(a6 + 0x54u) + (d1_2 + io_read16(a0_2 + 0xAEu)));
+		d0 += d2;
+		r65 = d0;
+		io_write16(a6 + 0x50u, d0);
+		io_write16(a6 + 0x54u, io_read16(a6 + 0x54u) + (d1 + io_read16(a0 + 0xAEu)));
 		io_write8(a6 + 2u, 0x91u);
 		io_write8(a6 + 0x1Au, 3u);
 		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0_2 + 6u));
+		io_write8(a6 + 6u, io_read8(a0 + 6u));
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_projectile_slot = a6;
 }
 
-void func_059BAE(uint32_t a0, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_carry)
+/* Scans a group of 2 slots for one with a non-zero flag byte, returning the slot address and remaining
+   count. */
+void find_active_slot_in_group(uint32_t group, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint32_t a6 = 0, count = 0;
+	uint32_t count = 0, found_slot = 0;
 	uint16_t t1 = 0;
 
 	count = 2u;
-	a6 = a0 + 0x280u;
+	found_slot = group + 0x280u;
 	for (;;)
 	{
 		carry = 0u;
-		if (io_read8(a6 + 2u) == 0u)
+		if (io_read8(found_slot + 2u) == 0u)
 			break;
-		a6 -= 0x80u;
+		found_slot -= 0x80u;
 		t1 = count - 1u;
 		count = t1;
 		if (t1 == 0xFFFFu)
@@ -2150,41 +2266,43 @@ void func_059BAE(uint32_t a0, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_car
 		}
 	}
 	*p_count = count;
-	*p_a6 = a6;
+	*p_found_slot = found_slot;
 	*p_carry = carry;
 }
 
-void func_059BCC(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6)
+/* Spawns a boss explosion effect at the boss's position, choosing the sprite stream by the boss's facing
+   direction, and sets its velocity and position offsets. */
+void spawn_boss_explosion(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_explosion_slot)
 {
-	uint16_t d3 = (uint16_t)*p_d3;
+	uint16_t sprite_index = (uint16_t)*p_sprite_index;
 	uint32_t carry = 0;
 	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, ignored_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059BAE(a0, &ignored, &a6, &carry);
+	find_active_slot_in_group(boss, &ignored, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		stack = a0;
-		a1 = sprite_stream_067568_ADDRESS;
-		if ((io_read8(a0 + 0xBu) & 0x10u) != 0u)
-			a1 = 0x67598u;
-		a0_2 = a6;
-		func_058B2E(a0_2, a1, &ignored_2, p_d4);
-		a0_2 = stack;
-		d0 = io_read16(a0_2 + 0x50u);
-		d1 = io_read16(a0_2 + 0x54u);
+		clear_word_array(a6);
+		stack = boss;
+		sprite_data_source = sprite_stream_067568_ADDRESS;
+		if ((io_read8(boss + 0xBu) & 0x10u) != 0u)
+			sprite_data_source = 0x67598u;
+		boss_object = a6;
+		load_boss_sprite_data(boss_object, sprite_data_source, &ignored_2, p_sprite_flags);
+		a0 = stack;
+		d0 = io_read16(a0 + 0x50u);
+		d1 = io_read16(a0 + 0x54u);
 		d2 = 0x14u;
 		r70 = 0x14u;
-		d3 = 0xFC00u;
+		sprite_index = 0xFC00u;
 		r74 = 0xFC00u;
-		if ((io_read8(a0_2 + 0xBu) & 0x10u) == 0u)
+		if ((io_read8(a0 + 0xBu) & 0x10u) == 0u)
 		{
 			d2 = (uint16_t)(0u - d2);
 			r70 = d2;
-			d3 = (uint16_t)(0u - d3);
-			r74 = d3;
+			sprite_index = (uint16_t)(0u - sprite_index);
+			r74 = sprite_index;
 		}
 		io_write16(a6 + 0x50u, d0 + d2);
 		io_write16(a6 + 0x54u, d1 + 0x17u);
@@ -2194,40 +2312,42 @@ void func_059BCC(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6)
 		io_write8(a6 + 0x1Au, 4u);
 		io_write8(a6 + 0x21u, 1u);
 		io_write8(a6 + 6u, 8u);
-		io_write16(a6 + 0x78u, d3);
+		io_write16(a6 + 0x78u, sprite_index);
 		io_write16(a6 + 0x7Eu, 0xFFC0u);
 		io_write16(a6 + 0x7Cu, 0x200u);
-		io_write16(a6 + 0x62u, io_read16(a0_2 + 0x54u) - 0x21u);
+		io_write16(a6 + 0x62u, io_read16(a0 + 0x54u) - 0x21u);
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | d3;
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | sprite_index;
+	*p_explosion_slot = a6;
 }
 
-void func_059C66(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6, uint32_t *p_carry)
+/* Finds a free projectile slot in the boss group, loads the boss sprite data into it, sets its position
+   below the boss, plays a sound, and returns the slot. */
+void spawn_boss_projectile_slot(uint32_t boss_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_projectile_slot, uint32_t *p_carry)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint16_t d1 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0, ignored = 0;
+	uint32_t a0 = 0, a6 = 0, ignored = 0, sprite_data_source = 0;
 	uint32_t stack = 0, stack_8 = 0;
 
-	func_059BAE(a0, &ignored, &a6, &carry);
+	find_active_slot_in_group(boss_object, &ignored, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		stack_8 = a0;
+		clear_word_array(a6);
+		stack_8 = boss_object;
 		stack = a6;
-		a1 = sprite_stream_067878_ADDRESS;
-		a0_2 = a6;
-		func_058B2E(a0_2, a1, &d3, p_d4);
-		d7 = 0x3Bu;
-		func_00B18C(d7, a6);
-		a0_2 = stack_8;
+		sprite_data_source = sprite_stream_067878_ADDRESS;
+		boss_object = a6;
+		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+		sound_byte = 0x3Bu;
+		queue_or_play_sound(sound_byte, a6);
+		a0 = stack_8;
 		a6 = stack;
-		d1 = io_read16(a0_2 + 0x54u);
-		io_write16(a6 + 0x50u, io_read16(a0_2 + 0x50u));
+		d1 = io_read16(a0 + 0x54u);
+		io_write16(a6 + 0x50u, io_read16(a0 + 0x50u));
 		io_write16(a6 + 0x54u, d1 + 0x18u);
 		io_write8(a6 + 2u, 0x91u);
 		io_write16(a6 + 0x10u, 0x40u);
@@ -2238,31 +2358,33 @@ void func_059C66(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6, ui
 		io_write8(a6 + 0x31u, 1u);
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_projectile_slot = a6;
 	*p_carry = carry;
 }
 
-void func_059CD2(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6, uint32_t *p_carry)
+/* Spawns a boss horse sprite from its stream, positions it relative to the group object, and sets its
+   animation and size. */
+void spawn_boss_horse(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object, uint32_t *p_carry)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0, ignored = 0;
+	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059BAE(a0, &ignored, &a6, &carry);
+	find_active_slot_in_group(group, &ignored, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		stack = a0;
-		a1 = sprite_stream_067796_ADDRESS;
-		a0_2 = a6;
-		func_058B2E(a0_2, a1, &d3, p_d4);
-		a0_2 = stack;
-		d0 = io_read16(a0_2 + 0x50u);
-		d1 = io_read16(a0_2 + 0x54u);
+		clear_word_array(a6);
+		stack = group;
+		sprite_data_source = sprite_stream_067796_ADDRESS;
+		boss_object = a6;
+		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+		a0 = stack;
+		d0 = io_read16(a0 + 0x50u);
+		d1 = io_read16(a0 + 0x54u);
 		d2 = (uint16_t)(d1 - 0x1Cu);
 		io_write16(a6 + 0x62u, d2);
 		io_write16(a6 + 0x50u, d0 - 8u);
@@ -2281,105 +2403,113 @@ void func_059CD2(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6, ui
 	}
 	else
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_spawned_object = a6;
 	*p_carry = carry;
 }
 
-void func_059D54(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6)
+/* Spawns a boss rider sprite from its stream, positions it relative to the group object, and sets its
+   animation and size. */
+void spawn_boss_rider(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
 	uint16_t d1 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0, ignored = 0;
+	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059BAE(a0, &ignored, &a6, &carry);
+	find_active_slot_in_group(group, &ignored, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		stack = a0;
-		a1 = sprite_stream_0678ce_ADDRESS;
-		a0_2 = a6;
-		func_058B2E(a0_2, a1, &d3, p_d4);
-		a0_2 = stack;
-		d1 = io_read16(a0_2 + 0x54u);
-		io_write16(a6 + 0x50u, io_read16(a0_2 + 0x50u));
+		clear_word_array(a6);
+		stack = group;
+		sprite_data_source = sprite_stream_0678ce_ADDRESS;
+		boss_object = a6;
+		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+		a0 = stack;
+		d1 = io_read16(a0 + 0x54u);
+		io_write16(a6 + 0x50u, io_read16(a0 + 0x50u));
 		io_write16(a6 + 0x54u, d1 - 0x16u);
 		io_write8(a6 + 2u, 0x91u);
 		io_write16(a6 + 0x10u, 0x40u);
 		io_write16(a6 + 0x14u, 0x40u);
 		io_write8(a6 + 0x1Au, 9u);
 		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0_2 + 6u));
+		io_write8(a6 + 6u, io_read8(a0 + 6u));
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_spawned_object = a6;
 }
 
-void func_059DB0(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6)
+/* Spawns a second boss rider sprite variant from its stream, positions it relative to the group object,
+   and sets its animation and size. */
+void spawn_boss_rider_variant(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
 	uint16_t d1 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0, ignored = 0;
+	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059BAE(a0, &ignored, &a6, &carry);
+	find_active_slot_in_group(group, &ignored, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		stack = a0;
-		a1 = sprite_stream_0678d8_ADDRESS;
-		a0_2 = a6;
-		func_058B2E(a0_2, a1, &d3, p_d4);
-		a0_2 = stack;
-		d1 = io_read16(a0_2 + 0x54u);
-		io_write16(a6 + 0x50u, io_read16(a0_2 + 0x50u));
+		clear_word_array(a6);
+		stack = group;
+		sprite_data_source = sprite_stream_0678d8_ADDRESS;
+		boss_object = a6;
+		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+		a0 = stack;
+		d1 = io_read16(a0 + 0x54u);
+		io_write16(a6 + 0x50u, io_read16(a0 + 0x50u));
 		io_write16(a6 + 0x54u, d1 - 0x16u);
 		io_write8(a6 + 2u, 0x91u);
 		io_write16(a6 + 0x10u, 0x40u);
 		io_write16(a6 + 0x14u, 0x40u);
 		io_write8(a6 + 0x1Au, 9u);
 		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0_2 + 6u));
+		io_write8(a6 + 6u, io_read8(a0 + 6u));
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_spawned_object = a6;
 }
 
-void func_059E0C(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6)
+/* Spawns a third boss rider sprite variant from its stream, positions it relative to the group object,
+   and sets its animation and size. */
+void spawn_boss_rider_third(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
 	uint16_t d1 = 0;
-	uint32_t a0_2 = 0, a1 = 0, a6 = 0, ignored = 0;
+	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059BAE(a0, &ignored, &a6, &carry);
+	find_active_slot_in_group(group, &ignored, &a6, &carry);
 	if (carry == 0u)
 	{
-		func_059FD2(a6);
-		stack = a0;
-		a1 = sprite_stream_0678e2_ADDRESS;
-		a0_2 = a6;
-		func_058B2E(a0_2, a1, &d3, p_d4);
-		a0_2 = stack;
-		d1 = io_read16(a0_2 + 0x54u);
-		io_write16(a6 + 0x50u, io_read16(a0_2 + 0x50u));
+		clear_word_array(a6);
+		stack = group;
+		sprite_data_source = sprite_stream_0678e2_ADDRESS;
+		boss_object = a6;
+		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+		a0 = stack;
+		d1 = io_read16(a0 + 0x54u);
+		io_write16(a6 + 0x50u, io_read16(a0 + 0x50u));
 		io_write16(a6 + 0x54u, d1 - 0x16u);
 		io_write8(a6 + 2u, 0x91u);
 		io_write16(a6 + 0x10u, 0x40u);
 		io_write16(a6 + 0x14u, 0x40u);
 		io_write8(a6 + 0x1Au, 0xAu);
 		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0_2 + 6u));
+		io_write8(a6 + 6u, io_read8(a0 + 6u));
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_a6 = a6;
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
+	*p_spawned_object = a6;
 }
 
-void func_059E68(uint32_t a0)
+/* Checks the state byte of a group slot; if state 9, clears the slot's flag and counter, if state 10,
+   sets the slot's action byte. */
+void clear_or_flag_group_slot(uint32_t group)
 {
 	uint16_t count = 0;
 	uint32_t a1 = 0;
@@ -2388,7 +2518,7 @@ void func_059E68(uint32_t a0)
 	count = 2u;
 	for (;;)
 	{
-		a1 = a0 + 0x280u;
+		a1 = group + 0x280u;
 		if (io_read8(a1 + 0x1Au) == 9u)
 		{
 			if (io_read8(a1 + 2u) == 0u)
@@ -2409,7 +2539,9 @@ void func_059E68(uint32_t a0)
 	io_write8(a1 + 0x35u, 1u);
 }
 
-void func_059EA2(uint32_t a0, uint32_t *p_count, uint32_t *p_carry)
+/* Checks a group slot's state byte; if state 5, clears the slot and exits, otherwise carries the sub-5
+   comparison result. */
+void check_group_slot_state(uint32_t group, uint32_t *p_count, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t a1 = 0, count = 0;
@@ -2419,7 +2551,7 @@ void func_059EA2(uint32_t a0, uint32_t *p_count, uint32_t *p_carry)
 	count = 2u;
 	for (;;)
 	{
-		a1 = a0 + 0x280u;
+		a1 = group + 0x280u;
 		t1 = io_read8(a1 + 0x1Au);
 		carry = t1 < 5u;
 		if (t1 == 5u)
@@ -2446,74 +2578,80 @@ void func_059EA2(uint32_t a0, uint32_t *p_count, uint32_t *p_carry)
 	*p_carry = carry;
 }
 
-void func_059EC6(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7)
+/* Checks the boss's variant flag to pick a projectile or sprite group, finds a free slot, and spawns a
+   boss variant sprite into it. */
+void spawn_boss_attack_variant(uint32_t boss_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_slot_count)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
 	uint32_t a6 = 0;
 
-	if ((io_read8(a0 + 0x23u) & 8u) != 0u)
+	if ((io_read8(boss_object + 0x23u) & 8u) != 0u)
 	{
-		func_059F58(a0, p_d7, &a6, &carry);
+		find_active_slot_in_projectile_group(boss_object, p_slot_count, &a6, &carry);
 		if (carry == 0u)
-			func_059ED6(a0, a6, &d3, p_d4);
+			spawn_boss_variant_sprite(boss_object, a6, &sprite_index, p_sprite_flags);
 	}
 	else
 	{
-		func_059BAE(a0, p_d7, &a6, &carry);
+		find_active_slot_in_group(boss_object, p_slot_count, &a6, &carry);
 		if (carry == 0u)
-			func_059ED6(a0, a6, &d3, p_d4);
+			spawn_boss_variant_sprite(boss_object, a6, &sprite_index, p_sprite_flags);
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
-void func_059ED6(uint32_t a0, uint32_t a6, uint32_t *p_d3, uint32_t *p_d4)
+/* Spawns a boss variant sprite selected by two 2-bit fields from the source, computes its position, and
+   sets its animation and size. */
+void spawn_boss_variant_sprite(uint32_t source_object, uint32_t target_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t a0_2 = 0, a1 = 0, a2 = 0;
+	uint32_t sprite_index = *p_sprite_index;
+	uint32_t a0 = 0, boss_object = 0, dest = 0, source = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	func_059FD2(a6);
-	stack = a0;
-	a1 = sprite_stream_table_0673a4[(io_read8(a0 + 0xFFu) & 3u) * 4u + (io_read8(a0 + 0x20u) & 3u)];
-	a0_2 = a6;
-	func_058B2E(a0_2, a1, &d3, p_d4);
-	a0_2 = stack;
-	a1 = a0_2;
-	r50 = a6;
-	a2 = r50;
-	func_059F7C(a1, a2);
-	io_write8(a6 + 2u, 0x91u);
-	io_write8(a6 + 0xFu, 0x20u);
-	io_write16(a6 + 0x10u, 0x40u);
-	io_write16(a6 + 0x14u, 0x40u);
-	io_write8(a6 + 0x1Au, 5u);
-	io_write8(a6 + 0x21u, 1u);
-	io_write8(a6 + 6u, 0x40u);
-	io_write16(a6 + 0x30u, 0x78u);
-	io_write32(a6 + 0x44u, a0_2);
-	io_write8(a6 + 3u, io_read8(a6 + 3u) & 0x7Fu);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	clear_word_array(target_object);
+	stack = source_object;
+	sprite_data_source = sprite_stream_table_0673a4[(io_read8(source_object + 0xFFu) & 3u) * 4u + (io_read8(source_object + 0x20u) & 3u)];
+	boss_object = target_object;
+	load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
+	a0 = stack;
+	source = a0;
+	r50 = target_object;
+	dest = r50;
+	compute_sprite_position(source, dest);
+	io_write8(target_object + 2u, 0x91u);
+	io_write8(target_object + 0xFu, 0x20u);
+	io_write16(target_object + 0x10u, 0x40u);
+	io_write16(target_object + 0x14u, 0x40u);
+	io_write8(target_object + 0x1Au, 5u);
+	io_write8(target_object + 0x21u, 1u);
+	io_write8(target_object + 6u, 0x40u);
+	io_write16(target_object + 0x30u, 0x78u);
+	io_write32(target_object + 0x44u, a0);
+	io_write8(target_object + 3u, io_read8(target_object + 3u) & 0x7Fu);
+	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
-void func_059F58(uint32_t a0, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_carry)
+/* Scans a group of 7 slots starting from the object's pointer plus offset, finding one with a non-zero
+   flag byte. */
+void find_active_slot_in_projectile_group(uint32_t object, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint32_t a6 = 0, count = 0;
+	uint32_t count = 0, found_slot = 0;
 	uint16_t t1 = 0;
 
-	a6 = io_read32(a0 + 0x1Cu) + 0x380u;
+	found_slot = io_read32(object + 0x1Cu) + 0x380u;
 	count = 7u;
 	for (;;)
 	{
 		carry = 0u;
-		if (mem_read8(a6 + 2u) == 0u)
+		if (mem_read8(found_slot + 2u) == 0u)
 		{
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 			break;
 		}
-		a6 -= 0x80u;
+		found_slot -= 0x80u;
 		t1 = count - 1u;
 		count = t1;
 		if (t1 == 0xFFFFu)
@@ -2523,91 +2661,100 @@ void func_059F58(uint32_t a0, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_car
 		}
 	}
 	*p_count = count;
-	*p_a6 = a6;
+	*p_found_slot = found_slot;
 	*p_carry = carry;
 }
 
-uint32_t func_059F7C(uint32_t a1, uint32_t a2)
+/* Reads position and frame from a source record, adds a table-based offset selected by a flag, and
+   writes the result to a destination. */
+uint32_t compute_sprite_position(uint32_t source, uint32_t dest)
 {
 	uint16_t d0 = 0, d1 = 0, d2 = 0;
 	uint32_t a3 = 0;
 
-	d0 = io_read16(a1 + 0x50u);
-	d1 = io_read16(a1 + 0x54u);
-	d2 = (uint16_t)((uint32_t)io_read8(a1 + 0xFFu) << 2);
+	d0 = io_read16(source + 0x50u);
+	d1 = io_read16(source + 0x54u);
+	d2 = (uint16_t)((uint32_t)io_read8(source + 0xFFu) << 2);
 	a3 = offset_pairs_059fb2_ADDRESS;
-	if ((io_read8(a1 + 0x23u) & 8u) != 0u)
+	if ((io_read8(source + 0x23u) & 8u) != 0u)
 		a3 = 0x59FC2u;
 	d1 += DATA16(a3 + 2u + d2);
-	io_write16(a2 + 0x50u, d0 + DATA16(a3 + d2));
-	io_write16(a2 + 0x54u, d1);
+	io_write16(dest + 0x50u, d0 + DATA16(a3 + d2));
+	io_write16(dest + 0x54u, d1);
 	r67 = d1 & 0xFFu;
 	r70 = d2 & 0xFFu;
 	return a3;
 }
 
-void func_059FD2(uint32_t a6)
+/* Zeros 32 consecutive pairs of 16-bit words starting at the given address. */
+void clear_word_array(uint32_t array)
 {
 	for (uint32_t repeat = 0; repeat < 31u; repeat++)
 	{
-		io_write16(a6 + 2u, 0u);
-		io_write16(a6, 0u);
-		a6 += 4u;
+		io_write16(array + 2u, 0u);
+		io_write16(array, 0u);
+		array += 4u;
 	}
-	io_write16(a6 + 2u, 0u);
-	io_write16(a6, 0u);
+	io_write16(array + 2u, 0u);
+	io_write16(array, 0u);
 }
 
-void func_05A01C(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Sets the layer type to scroll and fetches the scroll tile line for the background layer. */
+void fetch_scroll_line_scroll_layer(uint8_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t scroll_offset = *p_scroll_offset;
+	uint32_t tile_position = *p_tile_position;
 	uint32_t carry = *p_carry;
 	uint32_t ignored = 0;
 
 	r67 = 8u;
-	d6 = (d6 & ~0xFFu) | (r82 & 0xFFu);
-	func_05A04E(d0, a0, &ignored, p_d3, p_d4, p_d5, &d6, &d7, p_a5, p_a6, &carry);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	scroll_offset = (scroll_offset & ~0xFFu) | (r82 & 0xFFu);
+	fetch_scroll_tile_line_simple(scroll_flags, scroll_object, &ignored, p_map_base, p_tile_index, p_tile_offset, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &carry);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
+	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_05A022(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Sets the layer type to scroll and fetches the scroll tile line with full condition flags for the
+   background layer. */
+void fetch_scroll_line_full_scroll_layer(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t scroll_flags = *p_scroll_flags;
+	uint32_t scroll_offset = *p_scroll_offset;
+	uint32_t tile_position = *p_tile_position;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint32_t ignored = 0;
 
 	r67 = 8u;
-	func_05A038(a0, &d0, &ignored, p_d3, p_d4, p_d5, &d6, &d7, p_a5, p_a6, &zero, &negative, &overflow, &carry, &extend);
-	*p_d0 = (*p_d0 & 0xFFFFFF00u) | (d0 & 0xFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	fetch_scroll_tile_line(scroll_object, &scroll_flags, &ignored, p_map_base, p_tile_index, p_tile_offset, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &carry, &extend);
+	*p_scroll_flags = (*p_scroll_flags & 0xFFFFFF00u) | (scroll_flags & 0xFFu);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
+	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_05A028(uint8_t d0, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_carry)
+/* Sets the layer type to map and fetches the map tile line for the overlay layer. */
+void fetch_scroll_line_map_layer(uint8_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_carry)
 {
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t scroll_offset = *p_scroll_offset;
+	uint32_t tile_position = *p_tile_position;
 	uint32_t carry = *p_carry;
 	uint32_t ignored = 0;
 
 	r67 = 0x10u;
-	func_05A04E(d0, a0, p_d2, p_d3, p_d4, p_d5, &d6, &d7, p_a5, &ignored, &carry);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	fetch_scroll_tile_line_simple(scroll_flags, scroll_object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, &ignored, &carry);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
+	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_05A02E(uint32_t d0, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
+/* Sets the layer type to map and fetches the map tile line with full condition flags for the overlay
+   layer. */
+void fetch_scroll_line_full_map_layer(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
 {
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t scroll_offset = *p_scroll_offset;
+	uint32_t tile_position = *p_tile_position;
 	uint32_t zero = *p_zero;
 	uint32_t negative = *p_negative;
 	uint32_t overflow = *p_overflow;
@@ -2616,10 +2763,10 @@ void func_05A02E(uint32_t d0, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint3
 	uint32_t ignored = 0;
 
 	r67 = 0x10u;
-	d6 = (d6 & ~0xFFu) | (r82 & 0xFFu);
-	func_05A038(a0, &d0, p_d2, p_d3, p_d4, p_d5, &d6, &d7, p_a5, &ignored, &zero, &negative, &overflow, &carry, &extend);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	scroll_offset = (scroll_offset & ~0xFFu) | (r82 & 0xFFu);
+	fetch_scroll_tile_line(scroll_object, &scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, &ignored, &zero, &negative, &overflow, &carry, &extend);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
+	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_zero = zero;
 	*p_negative = negative;
 	*p_overflow = overflow;
@@ -2627,46 +2774,50 @@ void func_05A02E(uint32_t d0, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint3
 	*p_extend = extend;
 }
 
-void func_05A034(uint32_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Sets the tile size to 32 pixels and fetches the scroll tile attributes for the current line using the
+   full fetch routine. */
+void fetch_scroll_line_full(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t tile_line = *p_tile_line;
+	uint32_t tile_position = *p_tile_position;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint32_t ignored = 0;
 
 	r67 = 0x20u;
-	func_05A038(a0, &d0, &ignored, p_d3, p_d4, p_d5, &d6, &d7, p_a5, p_a6, &zero, &negative, &overflow, &carry, &extend);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	fetch_scroll_tile_line(scroll_object, &scroll_flags, &ignored, p_map_base, p_tile_index, p_tile_offset, &tile_line, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &carry, &extend);
+	*p_tile_line = (*p_tile_line & 0xFFFF0000u) | (tile_line & 0xFFFFu);
+	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_05A038(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
+/* Computes the scroll offset and tile position from the scroll object, then fetches the tile attributes
+   for the current scroll line. */
+void fetch_scroll_tile_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t scroll_flags = *p_scroll_flags;
+	uint32_t scroll_offset = *p_scroll_offset;
+	uint32_t tile_position = *p_tile_position;
 	uint32_t zero = *p_zero;
 	uint32_t negative = *p_negative;
 	uint32_t overflow = *p_overflow;
 	uint32_t carry = *p_carry;
 	uint32_t extend = *p_extend;
-	uint8_t d1 = 0;
+	uint8_t tile_mask = 0;
 	uint16_t t1 = 0;
 
-	d0 = (uint8_t)(d0 | 0x80u);
-	d6 = (uint16_t)(d6 + io_read16(a0 + 0x50u) - 0x60u);
-	r82 = d6;
-	t1 = io_read16(a0 + 0x54u);
-	carry = (uint16_t)(d7 + t1) < (uint16_t)d7;
+	scroll_flags = (uint8_t)(scroll_flags | 0x80u);
+	scroll_offset = (uint16_t)(scroll_offset + io_read16(scroll_object + 0x50u) - 0x60u);
+	r82 = scroll_offset;
+	t1 = io_read16(scroll_object + 0x54u);
+	carry = (uint16_t)(tile_position + t1) < (uint16_t)tile_position;
 	extend = carry;
-	d7 = (uint16_t)(d7 + t1);
-	d1 = (uint8_t)(r67 & 0xFFu);
-	func_05A05A(d1, &d0, p_d2, p_d3, p_d4, p_d5, &d6, &d7, p_a5, p_a6, &zero, &negative, &overflow, &carry, &extend);
-	*p_d0 = (*p_d0 & 0xFFFFFF00u) | (d0 & 0xFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	tile_position = (uint16_t)(tile_position + t1);
+	tile_mask = (uint8_t)(r67 & 0xFFu);
+	fetch_scroll_tile_attributes(tile_mask, &scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &carry, &extend);
+	*p_scroll_flags = (*p_scroll_flags & 0xFFFFFF00u) | (scroll_flags & 0xFFu);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
+	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_zero = zero;
 	*p_negative = negative;
 	*p_overflow = overflow;
@@ -2674,134 +2825,140 @@ void func_05A038(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, ui
 	*p_extend = extend;
 }
 
-void func_05A04A(uint8_t d0, uint32_t d7, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry)
+/* Sets the tile size to 32 pixels and fetches the scroll tile attributes for the current line using the
+   simple fetch routine. */
+void fetch_scroll_line_simple(uint8_t scroll_flags, uint32_t tile_position, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table, uint32_t *p_carry)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t scroll_offset = *p_scroll_offset;
 	uint32_t carry = *p_carry;
 	uint32_t ignored = 0;
 
 	r67 = 0x20u;
-	func_05A04E(d0, a0, p_d2, p_d3, p_d4, p_d5, &d6, &d7, p_a5, &ignored, &carry);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	fetch_scroll_tile_line_simple(scroll_flags, scroll_object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, &ignored, &carry);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_05A04E(uint32_t d0, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry)
+/* Computes the scroll offset and tile position from the scroll object and fetches the tile attributes
+   for the current line. */
+void fetch_scroll_tile_line_simple(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
-	uint32_t d6 = *p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t scroll_offset = *p_scroll_offset;
+	uint32_t tile_position = *p_tile_position;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint8_t d1 = 0;
+	uint8_t tile_mask = 0;
 
-	d6 = (uint16_t)(d6 + io_read16(a0 + 0x50u) - 0x60u);
-	r82 = d6;
-	d7 = (uint16_t)(d7 + io_read16(a0 + 0x54u));
-	d1 = (uint8_t)(r67 & 0xFFu);
-	func_05A05A(d1, &d0, p_d2, p_d3, p_d4, p_d5, &d6, &d7, p_a5, p_a6, &zero, &negative, &overflow, &carry, &extend);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	scroll_offset = (uint16_t)(scroll_offset + io_read16(scroll_object + 0x50u) - 0x60u);
+	r82 = scroll_offset;
+	tile_position = (uint16_t)(tile_position + io_read16(scroll_object + 0x54u));
+	tile_mask = (uint8_t)(r67 & 0xFFu);
+	fetch_scroll_tile_attributes(tile_mask, &scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &carry, &extend);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
+	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_carry = carry;
 }
 
-void func_05A05A(uint8_t d1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
+/* Fetches the tile attributes for the current scroll position by adjusting the scroll, looking up the
+   metatile and tile pattern, and storing the result in the tile cache registers. */
+void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_speed, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d2 = *p_d2;
-	uint32_t d3 = *p_d3;
-	uint32_t d4 = *p_d4;
-	uint32_t d5 = *p_d5;
-	uint16_t d6 = (uint16_t)*p_d6;
-	uint32_t d7 = *p_d7;
+	uint32_t scroll_flags = *p_scroll_flags;
+	uint32_t map_base = *p_map_base;
+	uint32_t tile_index = *p_tile_index;
+	uint32_t tile_offset = *p_tile_offset;
+	uint32_t tile_line = *p_tile_line;
+	uint16_t scroll_speed = (uint16_t)*p_scroll_speed;
+	uint32_t scroll_offset = *p_scroll_offset;
 	uint32_t zero = *p_zero;
 	uint32_t negative = *p_negative;
 	uint32_t overflow = *p_overflow;
 	uint32_t carry = *p_carry;
 	uint32_t extend = *p_extend;
-	uint8_t d6_2 = 0;
-	uint16_t a4 = 0, d7_2 = 0;
+	uint8_t d6 = 0;
+	uint16_t a4 = 0, d7 = 0;
 	uint32_t a2 = 0;
 	uint32_t stack = 0;
 	uint8_t t2 = 0, t4 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0;
 	uint16_t t1 = 0, t3 = 0, t5 = 0, t6 = 0;
 
-	unk_106106 = (d6 & ~0xFFu) | (r82 & 0xFFu);
-	unk_106108 = d7;
-	if (unk_104300 != 1u || (d0 & 1u) == 0u)
+	unk_106106 = (scroll_speed & ~0xFFu) | (r82 & 0xFFu);
+	unk_106108 = scroll_offset;
+	if (unk_104300 != 1u || (scroll_flags & 1u) == 0u)
 	{
-		func_05A1DC(&d0, &d3, &d4, &d5, p_a5, p_a6);
-		unk_106160 = d5;
-		d2 = LINKED(d2, r70 & 0xFFFFu);
-		d6 = (uint16_t)((d6 & ~0xFFu) | (r82 & 0xFFu));
-		func_05A2E6((uint16_t)d2, d6, &d0, &d3, &d4, &d5, &d7);
-		if ((d0 & 0x40u) == 0u)
+		set_scroll_layer_parameters(&scroll_flags, &tile_index, &tile_offset, &tile_line, p_tile_data_table, p_tile_pattern_table);
+		unk_106160 = tile_line;
+		map_base = LINKED(map_base, r70 & 0xFFFFu);
+		scroll_speed = (uint16_t)((scroll_speed & ~0xFFu) | (r82 & 0xFFu));
+		adjust_scroll_position((uint16_t)map_base, scroll_speed, &scroll_flags, &tile_index, &tile_offset, &tile_line, &scroll_offset);
+		if ((scroll_flags & 0x40u) == 0u)
 		{
-			d4 = LINKED(d4, (uint16_t)(0u - d4));
-			d5 = (d5 & ~0xFFFFu) | (uint16_t)(d5 - 0x100u);
-			d5 = (d5 & ~0xFFFFu) | (uint16_t)(d5 + d4);
-			d7 = (uint16_t)(d7 + d5);
-			d5 = (d5 & ~0xFFFFu) | unk_105818;
-			unk_105818 = d7 + d5;
+			tile_offset = LINKED(tile_offset, (uint16_t)(0u - tile_offset));
+			tile_line = (tile_line & ~0xFFFFu) | (uint16_t)(tile_line - 0x100u);
+			tile_line = (tile_line & ~0xFFFFu) | (uint16_t)(tile_line + tile_offset);
+			scroll_offset = (uint16_t)(scroll_offset + tile_line);
+			tile_line = (tile_line & ~0xFFFFu) | unk_105818;
+			unk_105818 = scroll_offset + tile_line;
 			a2 = 0x106800u + (int16_t)io_read16(PROTECTION_1C0800);
 			r50 = a2;
-			d4 = IN_PAGE(d4, mem_read8(a2));
+			tile_offset = IN_PAGE(tile_offset, mem_read8(a2));
 		}
-		else if ((d0 & 0x20u) == 0u)
+		else if ((scroll_flags & 0x20u) == 0u)
 		{
-			d2 = ((uint16_t)d3 >> 3) & 3u;
-			r70 = d2;
-			d3 = LINKED(d3, (uint16_t)d3 >> 5);
-			d5 = ((uint16_t)d4 >> 3) & 3u;
-			d4 = (uint16_t)d4 >> 5;
-			d6_2 = (uint8_t)d4;
-			d4 = (d4 >> 3) * ((uint16_t)d7 >> 8);
-			if ((d0 & 4u) != 0u)
+			map_base = ((uint16_t)tile_index >> 3) & 3u;
+			r70 = map_base;
+			tile_index = LINKED(tile_index, (uint16_t)tile_index >> 5);
+			tile_line = ((uint16_t)tile_offset >> 3) & 3u;
+			tile_offset = (uint16_t)tile_offset >> 5;
+			d6 = (uint8_t)tile_offset;
+			tile_offset = (tile_offset >> 3) * ((uint16_t)scroll_offset >> 8);
+			if ((scroll_flags & 4u) != 0u)
 			{
-				stack = d3;
-				d4 = mem_read8(*p_a6 + (int16_t)(((uint16_t)d3 >> 3) + d4));
-				d4 = (uint16_t)(d4 - 1u);
-				d3 = stack & ~0xFFF8u;
+				stack = tile_index;
+				tile_offset = mem_read8(*p_tile_pattern_table + (int16_t)(((uint16_t)tile_index >> 3) + tile_offset));
+				tile_offset = (uint16_t)(tile_offset - 1u);
+				tile_index = stack & ~0xFFF8u;
 			}
-			d3 = LINKED(d3, (uint16_t)(d3 << 3));
-			d4 = (uint16_t)(d4 << 6);
-			d4 = (uint16_t)(d4 + (d6_2 & 7u));
-			d3 = LINKED(d3, (uint16_t)(d3 + d4));
-			d3 = LINKED(d3, (uint16_t)(d3 << 1));
-			d4 = mem_read16(*p_a5 + (int16_t)d3);
-			d3 = LINKED(d3, d4) << 7;
-			d3 = (d3 << 16) | (d3 >> 16);
-			d3 = LINKED(d3, d3 & 0x7Fu);
-			d3 = LINKED(d3, (uint16_t)(d3 << 4));
-			d6 = (uint16_t)(d2 << 2);
-			r82 = d6;
-			d3 = LINKED(d3, (uint16_t)(d3 + d6));
-			d3 = LINKED(d3, (uint16_t)(d3 + d5));
-			d4 = IN_PAGE(d4, metatile_attributes_05e1da[(uint16_t)d3]);
+			tile_index = LINKED(tile_index, (uint16_t)(tile_index << 3));
+			tile_offset = (uint16_t)(tile_offset << 6);
+			tile_offset = (uint16_t)(tile_offset + (d6 & 7u));
+			tile_index = LINKED(tile_index, (uint16_t)(tile_index + tile_offset));
+			tile_index = LINKED(tile_index, (uint16_t)(tile_index << 1));
+			tile_offset = mem_read16(*p_tile_data_table + (int16_t)tile_index);
+			tile_index = LINKED(tile_index, tile_offset) << 7;
+			tile_index = (tile_index << 16) | (tile_index >> 16);
+			tile_index = LINKED(tile_index, tile_index & 0x7Fu);
+			tile_index = LINKED(tile_index, (uint16_t)(tile_index << 4));
+			scroll_speed = (uint16_t)(map_base << 2);
+			r82 = scroll_speed;
+			tile_index = LINKED(tile_index, (uint16_t)(tile_index + scroll_speed));
+			tile_index = LINKED(tile_index, (uint16_t)(tile_index + tile_line));
+			tile_offset = IN_PAGE(tile_offset, metatile_attributes_05e1da[(uint16_t)tile_index]);
 		}
 		a4 = 0xE9DAu;
-		d4 = LINKED(d4, d4 & 0xFFu);
-		d4 = LINKED(d4, (uint16_t)(d4 << 1));
-		d4 = LINKED(d4, attribute_words_05e9da[(uint16_t)d4 / 2u]);
-		d3 = LINKED(d3, (uint16_t)d4);
-		d5 = (d5 & ~0xFFFFu) | (uint16_t)d4;
-		d5 = d5 & ~0xFFF8u;
-		d3 = LINKED(d3, (uint16_t)(d3 << 2));
-		d3 = LINKED(d3, d3 & 0xF00u);
-		d3 = LINKED(d3, (uint16_t)(d3 | d5));
-		d7_2 = unk_106108;
+		tile_offset = LINKED(tile_offset, tile_offset & 0xFFu);
+		tile_offset = LINKED(tile_offset, (uint16_t)(tile_offset << 1));
+		tile_offset = LINKED(tile_offset, attribute_words_05e9da[(uint16_t)tile_offset / 2u]);
+		tile_index = LINKED(tile_index, (uint16_t)tile_offset);
+		tile_line = (tile_line & ~0xFFFFu) | (uint16_t)tile_offset;
+		tile_line = tile_line & ~0xFFF8u;
+		tile_index = LINKED(tile_index, (uint16_t)(tile_index << 2));
+		tile_index = LINKED(tile_index, tile_index & 0xF00u);
+		tile_index = LINKED(tile_index, (uint16_t)(tile_index | tile_line));
+		d7 = unk_106108;
 		t1 = unk_106160;
-		carry = (uint16_t)(d7_2 + t1) < d7_2;
+		carry = (uint16_t)(d7 + t1) < d7;
 		extend = carry;
-		d7_2 = (d7_2 + t1) & 7u;
-		t2 = d4 & d1;
-		d4 = IN_PAGE(d4, t2);
+		d7 = (d7 + t1) & 7u;
+		t2 = tile_offset & tile_mask;
+		tile_offset = IN_PAGE(tile_offset, t2);
 		if (t2 == 0u)
 		{
-			t3 = 0u - d7_2;
-			overflow = 0u - d7_2 != (uint32_t)(int16_t)(0u - d7_2);
+			t3 = 0u - d7;
+			overflow = 0u - d7 != (uint32_t)(int16_t)(0u - d7);
 			negative = t3 >> 15;
 			zero = t3 == 0u;
-			d7 = t3;
+			scroll_offset = t3;
 			t4 = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xEEu;
 			extend = t4 >> 4;
 			negative = t4 >> 3;
@@ -2809,41 +2966,41 @@ void func_05A05A(uint8_t d1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uin
 			overflow = (t4 >> 1) & 1u;
 			carry = t4 & 1u;
 			r52 = a4;
-			r74 = d3;
-			r76 = d4;
-			r79 = d5;
+			r74 = tile_index;
+			r76 = tile_offset;
+			r79 = tile_line;
 		}
 		else
 		{
-			t5 = d7_2 ^ 7u;
+			t5 = d7 ^ 7u;
 			negative = t5 >> 15;
 			overflow = 0u;
 			carry = 0u;
-			d7 = t5;
-			zero = (d0 & 0x10u) == 0u;
-			if ((d0 & 0x10u) != 0u)
+			scroll_offset = t5;
+			zero = (scroll_flags & 0x10u) == 0u;
+			if ((scroll_flags & 0x10u) != 0u)
 			{
-				zero = (d0 & 0x40u) == 0u;
-				if ((d0 & 0x40u) == 0u)
+				zero = (scroll_flags & 0x40u) == 0u;
+				if ((scroll_flags & 0x40u) == 0u)
 				{
-					d4 = LINKED(d4, (uint16_t)d3);
-					d4 = (d4 & ~0xFFu) | (uint8_t)(d4 - 1u);
-					if ((uint8_t)d4 < 2u)
+					tile_offset = LINKED(tile_offset, (uint16_t)tile_index);
+					tile_offset = (tile_offset & ~0xFFu) | (uint8_t)(tile_offset - 1u);
+					if ((uint8_t)tile_offset < 2u)
 					{
-						d2 = LINKED(d2, (uint16_t)(unk_106012 >> 16u));
-						d2 = LINKED(d2, (uint16_t)(d2 + unk_106106));
-						d2 = LINKED(d2, d2 & 7u);
-						if ((uint8_t)d4 != 0u)
-							d2 = LINKED(d2, (uint16_t)(d2 ^ 7u));
-						d2 = LINKED(d2, (uint16_t)(d2 - 8u));
-						r70 = d2;
-						t6 = d7 + d2;
-						carry = (uint16_t)(d7 + d2) < d7;
-						overflow = d7 + (int16_t)d2 != (uint32_t)(int16_t)(d7 + d2);
+						map_base = LINKED(map_base, (uint16_t)(unk_106012 >> 16u));
+						map_base = LINKED(map_base, (uint16_t)(map_base + unk_106106));
+						map_base = LINKED(map_base, map_base & 7u);
+						if ((uint8_t)tile_offset != 0u)
+							map_base = LINKED(map_base, (uint16_t)(map_base ^ 7u));
+						map_base = LINKED(map_base, (uint16_t)(map_base - 8u));
+						r70 = map_base;
+						t6 = scroll_offset + map_base;
+						carry = (uint16_t)(scroll_offset + map_base) < scroll_offset;
+						overflow = scroll_offset + (int16_t)map_base != (uint32_t)(int16_t)(scroll_offset + map_base);
 						extend = carry;
 						negative = t6 >> 15;
 						zero = t6 == 0u;
-						d7 = t6;
+						scroll_offset = t6;
 					}
 					else
 					{
@@ -2854,56 +3011,56 @@ void func_05A05A(uint8_t d1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uin
 							a2 = a2 - 0x106800u + unk_107000_ADDRESS;
 							r50 = a2;
 						}
-						d2 = IN_PAGE(d2, mem_read8(a2));
+						map_base = IN_PAGE(map_base, mem_read8(a2));
 						a4 = 0xE9DAu;
-						d2 = LINKED(d2, d2 & 0xFFu);
-						carry = (uint16_t)d2 >> 15;
+						map_base = LINKED(map_base, map_base & 0xFFu);
+						carry = (uint16_t)map_base >> 15;
 						extend = carry;
-						d2 = LINKED(d2, (uint16_t)(d2 << 1));
-						d2 = LINKED(d2, attribute_words_05e9da[(uint16_t)d2 / 2u]);
-						d4 = LINKED(d4, (uint16_t)d2);
-						t7 = d2 & d1;
+						map_base = LINKED(map_base, (uint16_t)(map_base << 1));
+						map_base = LINKED(map_base, attribute_words_05e9da[(uint16_t)map_base / 2u]);
+						tile_offset = LINKED(tile_offset, (uint16_t)map_base);
+						t7 = map_base & tile_mask;
 						negative = t7 >> 7;
 						zero = t7 == 0u;
 						overflow = 0u;
 						carry = 0u;
-						r70 = IN_PAGE(d2, t7);
+						r70 = IN_PAGE(map_base, t7);
 						if (t7 != 0u)
 						{
-							d2 = LINKED(d2, (uint16_t)d4);
-							r70 = d2;
-							d4 = LINKED(d4, d4 & 7u);
-							carry = (uint8_t)d4 == 0u;
+							map_base = LINKED(map_base, (uint16_t)tile_offset);
+							r70 = map_base;
+							tile_offset = LINKED(tile_offset, tile_offset & 7u);
+							carry = (uint8_t)tile_offset == 0u;
 							extend = carry;
-							d4 = (d4 & ~0xFFu) | (uint8_t)(d4 - 1u);
-							t8 = d4 - 2u;
-							carry = (uint8_t)d4 < 2u;
-							overflow = (int8_t)d4 - 2u != (uint32_t)(int8_t)(d4 - 2u);
+							tile_offset = (tile_offset & ~0xFFu) | (uint8_t)(tile_offset - 1u);
+							t8 = tile_offset - 2u;
+							carry = (uint8_t)tile_offset < 2u;
+							overflow = (int8_t)tile_offset - 2u != (uint32_t)(int8_t)(tile_offset - 2u);
 							negative = t8 >> 7;
 							zero = t8 == 0u;
-							if ((uint8_t)d4 < 2u)
+							if ((uint8_t)tile_offset < 2u)
 							{
-								d3 = LINKED(d3, d3 & 0xFC00u);
-								d3 = LINKED(d3, (uint16_t)(d3 | d4));
-								d3 = (d3 & ~0xFFu) | (uint8_t)(d3 + 1u);
-								d2 = LINKED(d2, (uint16_t)(d2 << 2));
-								d2 = LINKED(d2, d2 & 0xF00u);
-								d3 = LINKED(d3, (uint16_t)(d3 | d2));
-								d7 = (uint16_t)(d7 + 8u);
-								d2 = LINKED(d2, (uint16_t)(unk_106012 >> 16u));
-								d2 = LINKED(d2, (uint16_t)(d2 + unk_106106));
-								d2 = LINKED(d2, d2 & 7u);
-								if ((uint8_t)d4 != 0u)
-									d2 = LINKED(d2, (uint16_t)(d2 ^ 7u));
-								d2 = LINKED(d2, (uint16_t)(d2 - 8u));
-								r70 = d2;
-								t6 = d7 + d2;
-								carry = (uint16_t)(d7 + d2) < d7;
-								overflow = d7 + (int16_t)d2 != (uint32_t)(int16_t)(d7 + d2);
+								tile_index = LINKED(tile_index, tile_index & 0xFC00u);
+								tile_index = LINKED(tile_index, (uint16_t)(tile_index | tile_offset));
+								tile_index = (tile_index & ~0xFFu) | (uint8_t)(tile_index + 1u);
+								map_base = LINKED(map_base, (uint16_t)(map_base << 2));
+								map_base = LINKED(map_base, map_base & 0xF00u);
+								tile_index = LINKED(tile_index, (uint16_t)(tile_index | map_base));
+								scroll_offset = (uint16_t)(scroll_offset + 8u);
+								map_base = LINKED(map_base, (uint16_t)(unk_106012 >> 16u));
+								map_base = LINKED(map_base, (uint16_t)(map_base + unk_106106));
+								map_base = LINKED(map_base, map_base & 7u);
+								if ((uint8_t)tile_offset != 0u)
+									map_base = LINKED(map_base, (uint16_t)(map_base ^ 7u));
+								map_base = LINKED(map_base, (uint16_t)(map_base - 8u));
+								r70 = map_base;
+								t6 = scroll_offset + map_base;
+								carry = (uint16_t)(scroll_offset + map_base) < scroll_offset;
+								overflow = scroll_offset + (int16_t)map_base != (uint32_t)(int16_t)(scroll_offset + map_base);
 								extend = carry;
 								negative = t6 >> 15;
 								zero = t6 == 0u;
-								d7 = t6;
+								scroll_offset = t6;
 							}
 						}
 					}
@@ -2916,9 +3073,9 @@ void func_05A05A(uint8_t d1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uin
 			overflow = (t9 >> 1) & 1u;
 			carry = t9 & 1u;
 			r52 = a4;
-			r74 = d3;
-			r76 = d4;
-			r79 = d5;
+			r74 = tile_index;
+			r76 = tile_offset;
+			r79 = tile_line;
 		}
 	}
 	else
@@ -2927,7 +3084,7 @@ void func_05A05A(uint8_t d1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uin
 		zero = 0u == 0u;
 		overflow = 0u;
 		carry = 0u;
-		d3 = 0u;
+		tile_index = 0u;
 		r74 = 0u;
 		t10 = (extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 0x11u;
 		extend = t10 >> 4;
@@ -2936,13 +3093,13 @@ void func_05A05A(uint8_t d1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uin
 		overflow = (t10 >> 1) & 1u;
 		carry = t10 & 1u;
 	}
-	*p_d0 = (*p_d0 & 0xFFFFFF00u) | (d0 & 0xFFu);
-	*p_d2 = d2;
-	*p_d3 = d3;
-	*p_d4 = d4;
-	*p_d5 = d5;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | d6;
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	*p_scroll_flags = (*p_scroll_flags & 0xFFFFFF00u) | (scroll_flags & 0xFFu);
+	*p_map_base = map_base;
+	*p_tile_index = tile_index;
+	*p_tile_offset = tile_offset;
+	*p_tile_line = tile_line;
+	*p_scroll_speed = (*p_scroll_speed & 0xFFFF0000u) | scroll_speed;
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_zero = zero;
 	*p_negative = negative;
 	*p_overflow = overflow;
@@ -2950,33 +3107,35 @@ void func_05A05A(uint8_t d1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uin
 	*p_extend = extend;
 }
 
-void func_05A1DC(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6)
+/* Sets scroll layer parameters (scroll positions, tile and palette bases, map data) from the active
+   configuration selected by the flag bit. */
+void set_scroll_layer_parameters(uint32_t *p_flags, uint32_t *p_map_base, uint32_t *p_scroll_x, uint32_t *p_scroll_y, uint32_t *p_tile_base, uint32_t *p_palette_base)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d4 = *p_d4;
-	uint32_t d5 = *p_d5;
-	uint8_t d4_2 = 0;
-	uint16_t d3 = 0;
+	uint32_t flags = *p_flags;
+	uint32_t scroll_x = *p_scroll_x;
+	uint32_t scroll_y = *p_scroll_y;
+	uint8_t low_byte = 0;
+	uint16_t map_base = 0;
 
-	if ((d0 & 1u) != 0u)
+	if ((flags & 1u) != 0u)
 	{
-		d4 = (d4 & ~0xFFu) | unk_106008;
-		d4 = (d4 & ~0xFFu) | ((uint8_t)d4 >> 4);
-		d4 = d4 & ~0xF9u;
-		d4 = d4 | 0x80u;
-		d0 = func_05A2E0(d0, (uint8_t)d4);
-		d4 = (d4 & ~0xFFFFu) | (uint16_t)(unk_10601A >> 16u);
+		scroll_x = (scroll_x & ~0xFFu) | unk_106008;
+		scroll_x = (scroll_x & ~0xFFu) | ((uint8_t)scroll_x >> 4);
+		scroll_x = scroll_x & ~0xF9u;
+		scroll_x = scroll_x | 0x80u;
+		flags = combine_byte_pair(flags, (uint8_t)scroll_x);
+		scroll_x = (scroll_x & ~0xFFFFu) | (uint16_t)(unk_10601A >> 16u);
 		if ((int16_t)(uint16_t)(unk_1040D0 >> 16u) < 0)
-			d4 += 0xFF00u;
-		d4 = (d4 << 16) | (d4 >> 16);
-		d5 = (d5 & ~0xFFFFu) | (uint16_t)(unk_10601E >> 16u);
+			scroll_x += 0xFF00u;
+		scroll_x = (scroll_x << 16) | (scroll_x >> 16);
+		scroll_y = (scroll_y & ~0xFFFFu) | (uint16_t)(unk_10601E >> 16u);
 		if ((int16_t)(uint16_t)(unk_1040D4 >> 16u) < 0)
-			d5 += 0xFF00u;
-		d5 = (d5 << 16) | (d5 >> 16);
+			scroll_y += 0xFF00u;
+		scroll_y = (scroll_y << 16) | (scroll_y >> 16);
 		r70 = unk_10600E;
-		d3 = unk_106010;
-		*p_a5 = unk_1060F2;
-		*p_a6 = unk_1060EA;
+		map_base = unk_106010;
+		*p_tile_base = unk_1060F2;
+		*p_palette_base = unk_1060EA;
 		unk_106100 = unk_1060FC;
 		unk_106101 = unk_1060FD;
 		unk_106102 = unk_1060FE;
@@ -2984,246 +3143,256 @@ void func_05A1DC(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5,
 	}
 	else
 	{
-		d4_2 = unk_106008 & 6u;
-		d0 = func_05A2E0(d0, d4_2);
-		d4 = unk_106012;
+		low_byte = unk_106008 & 6u;
+		flags = combine_byte_pair(flags, low_byte);
+		scroll_x = unk_106012;
 		if ((int16_t)(((uint32_t)unk_1040C8 << 8u) | unk_1040C9) < 0)
-			d4 += 0xFF00u;
-		d4 = (d4 << 16) | (d4 >> 16);
-		d5 = unk_106016;
+			scroll_x += 0xFF00u;
+		scroll_x = (scroll_x << 16) | (scroll_x >> 16);
+		scroll_y = unk_106016;
 		if ((int16_t)(uint16_t)(unk_1040CC >> 16u) < 0)
-			d5 += 0xFF00u;
-		d5 = (d5 << 16) | (d5 >> 16);
+			scroll_y += 0xFF00u;
+		scroll_y = (scroll_y << 16) | (scroll_y >> 16);
 		r70 = unk_10600A;
-		d3 = AT16(unk_10600C, -1);
-		*p_a5 = unk_1060EE;
-		*p_a6 = unk_1060E6;
+		map_base = AT16(unk_10600C, -1);
+		*p_tile_base = unk_1060EE;
+		*p_palette_base = unk_1060E6;
 		unk_106100 = unk_1060F8;
 		unk_106101 = unk_1060F9;
 		unk_106102 = unk_1060FA;
 		unk_106103 = unk_1060FB;
 	}
-	*p_d0 = (*p_d0 & 0xFFFFFF00u) | (d0 & 0xFFu);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | d3;
-	*p_d4 = d4;
-	*p_d5 = d5;
+	*p_flags = (*p_flags & 0xFFFFFF00u) | (flags & 0xFFu);
+	*p_map_base = (*p_map_base & 0xFFFF0000u) | map_base;
+	*p_scroll_x = scroll_x;
+	*p_scroll_y = scroll_y;
 }
 
-uint32_t func_05A2E0(uint32_t d0, uint8_t d4)
+/* Packs a byte into the low half of a word taken from the high byte of a value shifted right by three. */
+uint32_t combine_byte_pair(uint32_t value, uint8_t low_byte)
 {
-	d0 = (d0 & ~0xFFu) | ((uint8_t)d0 >> 3);
-	d0 = d0 | (uint8_t)d4;
-	return d0;
+	value = (value & ~0xFFu) | ((uint8_t)value >> 3);
+	value = value | (uint8_t)low_byte;
+	return value;
 }
 
-void func_05A2E6(uint16_t d2, uint16_t d6, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7)
+/* Adjusts the scroll position by the speed, wrapping the map base and tile index when the offset goes
+   out of range. */
+void adjust_scroll_position(uint16_t screen_width, uint16_t scroll_speed, uint32_t *p_flags, uint32_t *p_map_base, uint32_t *p_scroll_x, uint32_t *p_scroll_y, uint32_t *p_new_offset)
 {
-	uint32_t d0 = *p_d0;
-	uint32_t d3 = *p_d3;
-	uint32_t d4 = *p_d4;
-	uint32_t d5 = *p_d5;
-	uint32_t d7 = *p_d7;
+	uint32_t flags = *p_flags;
+	uint32_t map_base = *p_map_base;
+	uint32_t scroll_x = *p_scroll_x;
+	uint32_t scroll_y = *p_scroll_y;
+	uint32_t new_offset = *p_new_offset;
 	uint32_t carry = 0;
 	uint8_t t1 = 0, t2 = 0;
 
-	func_05A346((uint16_t)d4, (uint16_t)d5, d6, &d0, &d7, &carry);
+	set_screen_offset((uint16_t)scroll_x, (uint16_t)scroll_y, scroll_speed, &flags, &new_offset, &carry);
 	if (carry)
 	{
-		func_05A318(&d0, &d3, &d4, &d5, &d7, &carry);
+		subtract_and_check_range(&flags, &map_base, &scroll_x, &scroll_y, &new_offset, &carry);
 		if (carry == 0u)
 		{
-			d4 = (uint16_t)(d4 - 0x160u + d6);
-			if ((int16_t)d4 < 0)
+			scroll_x = (uint16_t)(scroll_x - 0x160u + scroll_speed);
+			if ((int16_t)scroll_x < 0)
 			{
 				t1 = unk_106103;
-				d4 = (d4 & ~0xFFu) | t1;
+				scroll_x = (scroll_x & ~0xFFu) | t1;
 				if (t1 == 0u)
 				{
-					d3 = (d3 & ~0xFFu) | (uint8_t)d4;
-					d0 = (uint8_t)(d0 | 0x20u);
+					map_base = (map_base & ~0xFFu) | (uint8_t)scroll_x;
+					flags = (uint8_t)(flags | 0x20u);
 				}
 				else
-					d4 = 0u;
+					scroll_x = 0u;
 			}
-			else if ((uint16_t)d2 <= d4)
+			else if ((uint16_t)screen_width <= scroll_x)
 			{
 				t2 = unk_106102;
-				d4 = (d4 & ~0xFFu) | t2;
+				scroll_x = (scroll_x & ~0xFFu) | t2;
 				if (t2 == 0u)
 				{
-					d3 = (d3 & ~0xFFu) | (uint8_t)d4;
-					d0 = (uint8_t)(d0 | 0x20u);
+					map_base = (map_base & ~0xFFu) | (uint8_t)scroll_x;
+					flags = (uint8_t)(flags | 0x20u);
 				}
 				else
-					d4 = (uint16_t)(d2 - 8u);
+					scroll_x = (uint16_t)(screen_width - 8u);
 			}
 		}
 	}
-	*p_d0 = (*p_d0 & 0xFFFFFF00u) | (d0 & 0xFFu);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_d4 = (*p_d4 & 0xFFFF0000u) | (d4 & 0xFFFFu);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	*p_flags = (*p_flags & 0xFFFFFF00u) | (flags & 0xFFu);
+	*p_map_base = (*p_map_base & 0xFFFF0000u) | (map_base & 0xFFFFu);
+	*p_scroll_x = (*p_scroll_x & 0xFFFF0000u) | (scroll_x & 0xFFFFu);
+	*p_scroll_y = (*p_scroll_y & 0xFFFF0000u) | (scroll_y & 0xFFFFu);
+	*p_new_offset = (*p_new_offset & 0xFFFF0000u) | (new_offset & 0xFFFFu);
 }
 
-void func_05A318(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_carry)
+/* Subtracts a value from a base and stores the result, setting a flag byte when the result goes out of
+   range. */
+void subtract_and_check_range(uint32_t *p_flags, uint32_t *p_low_result, uint32_t *p_low_byte, uint32_t *p_difference, uint32_t *p_old_value, uint32_t *p_carry)
 {
-	uint8_t d0 = (uint8_t)*p_d0;
-	uint16_t d3 = (uint16_t)*p_d3;
-	uint8_t d4 = (uint8_t)*p_d4;
-	uint16_t d5 = (uint16_t)*p_d5;
-	uint16_t d7 = (uint16_t)*p_d7;
+	uint8_t flags = (uint8_t)*p_flags;
+	uint16_t low_result = (uint16_t)*p_low_result;
+	uint8_t low_byte = (uint8_t)*p_low_byte;
+	uint16_t difference = (uint16_t)*p_difference;
+	uint16_t old_value = (uint16_t)*p_old_value;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint16_t d7_2 = 0;
 	uint16_t t1 = 0;
 
-	d5 = (uint16_t)(d5 - 0xF8u + d7);
-	d7_2 = (uint16_t)d3;
-	if ((int16_t)d5 < 0)
+	difference = (uint16_t)(difference - 0xF8u + old_value);
+	old_value = (uint16_t)low_result;
+	if ((int16_t)difference < 0)
 	{
-		d4 = unk_106101;
-		d3 = (uint16_t)((d3 & ~0xFFu) | d4);
+		low_byte = unk_106101;
+		low_result = (uint16_t)((low_result & ~0xFFu) | low_byte);
 		carry = 0u;
-		d0 |= 0x20u;
+		flags |= 0x20u;
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	}
 	else
 	{
-		t1 = d3 - 0x21u;
-		carry = t1 < d5;
-		d3 = (uint16_t)(t1 - d5);
-		if (t1 < d5)
+		t1 = low_result - 0x21u;
+		carry = t1 < difference;
+		low_result = (uint16_t)(t1 - difference);
+		if (t1 < difference)
 		{
-			d4 = unk_106100;
-			d3 = (uint16_t)((d3 & ~0xFFu) | d4);
+			low_byte = unk_106100;
+			low_result = (uint16_t)((low_result & ~0xFFu) | low_byte);
 			carry = 0u;
-			d0 |= 0x20u;
+			flags |= 0x20u;
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		}
 	}
-	*p_d0 = (*p_d0 & 0xFFFFFF00u) | d0;
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | d3;
-	*p_d4 = (*p_d4 & 0xFFFFFF00u) | d4;
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | d5;
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | d7_2;
+	*p_flags = (*p_flags & 0xFFFFFF00u) | flags;
+	*p_low_result = (*p_low_result & 0xFFFF0000u) | low_result;
+	*p_low_byte = (*p_low_byte & 0xFFFFFF00u) | low_byte;
+	*p_difference = (*p_difference & 0xFFFF0000u) | difference;
+	*p_old_value = (*p_old_value & 0xFFFF0000u) | old_value;
 	*p_carry = carry;
 }
 
-void func_05A346(uint16_t d4, uint16_t d5, uint16_t d6, uint32_t *p_d0, uint32_t *p_d7, uint32_t *p_carry)
+/* Stores screen offset values and sets a flag byte when the offset exceeds a threshold or a scroll
+   position is too large. */
+void set_screen_offset(uint16_t x_value, uint16_t y_value, uint16_t scroll_pos, uint32_t *p_flags, uint32_t *p_new_offset, uint32_t *p_carry)
 {
-	uint8_t d0 = (uint8_t)*p_d0;
-	uint16_t d7 = (uint16_t)*p_d7;
+	uint8_t flags = (uint8_t)*p_flags;
+	uint16_t new_offset = (uint16_t)*p_new_offset;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 
-	unk_105818 = d4;
-	unk_105A0A = d5;
-	d7 -= 0x10u;
-	if ((d0 & 0x80u) != 0u)
+	unk_105818 = x_value;
+	unk_105A0A = y_value;
+	new_offset -= 0x10u;
+	if ((flags & 0x80u) != 0u)
 	{
-		unk_105CB0 = d6;
-		unk_105806 = d7;
+		unk_105CB0 = scroll_pos;
+		unk_105806 = new_offset;
 		unk_1058FC = 0x8ABCu;
 		carry = 0u;
-		d0 |= 0x40u;
+		flags |= 0x40u;
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	}
 	else
 	{
-		unk_105CB0 = d6;
-		if (d7 >= 0xE0u)
+		unk_105CB0 = scroll_pos;
+		if (new_offset >= 0xE0u)
 		{
-			unk_105806 = d7;
+			unk_105806 = new_offset;
 			unk_1058FC = 0x8ABCu;
 			carry = 0u;
-			d0 |= 0x40u;
+			flags |= 0x40u;
 			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		}
 		else
 		{
-			unk_105806 = d7;
-			if (d6 >= 0x160u)
+			unk_105806 = new_offset;
+			if (scroll_pos >= 0x160u)
 			{
 				unk_1058FC = 0x8ABCu;
 				carry = 0u;
-				d0 |= 0x40u;
+				flags |= 0x40u;
 				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 			}
 			else
 			{
 				unk_1058FC = 0x8ABCu;
 				carry = 0u;
-				d0 = (uint8_t)d0;
+				flags = (uint8_t)flags;
 			}
 		}
 	}
-	*p_d0 = (*p_d0 & 0xFFFFFF00u) | d0;
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | d7;
+	*p_flags = (*p_flags & 0xFFFFFF00u) | flags;
+	*p_new_offset = (*p_new_offset & 0xFFFF0000u) | new_offset;
 	*p_carry = carry;
 }
 
-void func_05A3CE(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry)
+/* Checks whether an object's position is within screen boundaries using a tile offset, updating the
+   position and a tile value when out of range. */
+void check_screen_boundary(uint32_t object, uint32_t *p_tile_value, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_carry)
 {
-	uint16_t d5 = (uint16_t)*p_d5;
-	uint16_t d6 = (uint16_t)*p_d6;
-	uint16_t d7 = (uint16_t)*p_d7;
+	uint16_t threshold = (uint16_t)*p_threshold;
+	uint16_t screen_y = (uint16_t)*p_screen_y;
+	uint16_t offset = (uint16_t)*p_offset;
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint16_t d4 = 0;
-	uint32_t d3 = 0;
+	uint32_t tile_value = 0;
 
-	d3 = 0u;
+	tile_value = 0u;
 	if (unk_104300 != 6u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 	else
 	{
 		d4 = (uint16_t)((uint16_t)(unk_106012 >> 16u) - 0x160u);
-		d6 = (uint16_t)((r82 & 0xFFu) + io_read16(a0 + 0x50u) - 0x60u + d4);
-		carry = d6 < 0x24C0u;
-		if (d6 < 0x24C0u)
+		screen_y = (uint16_t)((r82 & 0xFFu) + io_read16(object + 0x50u) - 0x60u + d4);
+		carry = screen_y < 0x24C0u;
+		if (screen_y < 0x24C0u)
 		{
-			if (d6 < 0x2000u)
-				d3 = 0x100u;
-			d7 += io_read16(a0 + 0x54u);
-			carry = d7 < 0x58u;
-			if (d7 < 0x58u)
+			if (screen_y < 0x2000u)
+				tile_value = 0x100u;
+			offset += io_read16(object + 0x54u);
+			carry = offset < 0x58u;
+			if (offset < 0x58u)
 			{
-				d5 = 0x2420u;
+				threshold = 0x2420u;
 				r79 = 0x2420u;
-				if (d7 < 0x40u)
+				if (offset < 0x40u)
 				{
-					d5 += 0x10u;
-					r79 = d5;
-					if (d7 < 0x30u)
+					threshold += 0x10u;
+					r79 = threshold;
+					if (offset < 0x30u)
 					{
-						d5 += 0x20u;
-						r79 = d5;
+						threshold += 0x20u;
+						r79 = threshold;
 					}
 				}
-				carry = d6 < d5;
-				if (d6 < d5)
+				carry = screen_y < threshold;
+				if (screen_y < threshold)
 				{
-					carry = (uint8_t)(d3 + 4u) < (uint8_t)d3;
-					d3 |= (uint8_t)(d3 + 4u);
+					carry = (uint8_t)(tile_value + 4u) < (uint8_t)tile_value;
+					tile_value |= (uint8_t)(tile_value + 4u);
 					carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 0x11u) & 1u;
 				}
 			}
 		}
 		r76 = d4;
-		r82 = d6;
+		r82 = screen_y;
 	}
-	*p_d3 = d3;
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | d5;
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | d6;
-	*p_d7 = (*p_d7 & 0xFFFF0000u) | d7;
+	*p_tile_value = tile_value;
+	*p_threshold = (*p_threshold & 0xFFFF0000u) | threshold;
+	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | screen_y;
+	*p_offset = (*p_offset & 0xFFFF0000u) | offset;
 	*p_carry = carry;
 }
 
-void func_05A432(uint16_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Sets the layer priorities, clears the scroll tile RAM, initialises the scroll state, loads display
+   commands from the protection maps, and fills tile RAM with a colour pattern. */
+void init_scroll_layer_display(uint16_t row_count, uint32_t *p_scroll_index, uint32_t *p_tile_data, uint32_t *p_tile_pattern)
 {
-	uint16_t d7_2 = 0;
-	uint32_t a4 = 0, a6 = 0, ignored = 0;
+	uint16_t d7 = 0;
+	uint32_t a4 = 0, a6 = 0, command_stream = 0, ignored = 0;
 	uint32_t stack = 0, stack_8 = 0;
 
 	io_write8(PRIORITY_5C0709, 0x34u);
@@ -3232,32 +3401,33 @@ void func_05A432(uint16_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 	io_write8(TILES_603E00, 0x32u);
 	io_write8(PRIORITY_5C0713, 4u);
 	io_write8(PRIORITY_5C0715, 0x25u);
-	stack = d7;
-	func_05AE4E(d7);
-	func_0024BA(p_d0, &ignored);
+	stack = row_count;
+	clear_scroll_layer_tiles(row_count);
+	init_scroll_state(p_scroll_index, &ignored);
 	unk_105A0A = stack;
 	unk_1058FC = 0x6003u;
-	d7_2 = (uint16_t)(io_read16(PROTECTION_1C0800) * 0xCu);
-	stack = protection_maps_ADDRESS + (int16_t)d7_2;
-	func_05ABBC((uint8_t)d7_2);
+	d7 = (uint16_t)(io_read16(PROTECTION_1C0800) * 0xCu);
+	stack = protection_maps_ADDRESS + (int16_t)d7;
+	clear_tile_ram_region((uint8_t)d7);
 	a6 = stack;
 	a4 = DATA32(a6);
 	a6 += 4u;
-	*p_a5 = DATA32(a6);
-	a6 = DATA32(a6 + 4u);
+	*p_tile_data = DATA32(a6);
+	command_stream = DATA32(a6 + 4u);
 	stack_8 = a4;
-	stack = *p_a5;
-	func_00C506(a6);
-	a6 = stack_8;
-	func_00C506(a6);
-	a6 = stack;
-	func_00C506(a6);
-	a6 = func_05AEC2();
+	stack = *p_tile_data;
+	dispatch_display_command(command_stream);
+	command_stream = stack_8;
+	dispatch_display_command(command_stream);
+	command_stream = stack;
+	dispatch_display_command(command_stream);
+	a6 = init_tile_ram_pattern();
 	unk_1060AC = 0u;
-	*p_a6 = a6;
+	*p_tile_pattern = a6;
 }
 
-void func_05A50C(void)
+/* Fills the entire sprite RAM with zeros, clearing all sprites on screen. */
+void clear_all_sprite_ram(void)
 {
 	uint16_t count = 0;
 	uint32_t a6 = 0, d0 = 0;
@@ -3276,20 +3446,22 @@ void func_05A50C(void)
 	r82 = count;
 }
 
-void func_05A520(uint16_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Initializes a wave stage scene by loading object data from a table, setting scroll layers and
+   priorities, processing display commands, and dispatching the scene setup routine. */
+void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators, uint32_t *p_fill_mask, uint32_t *p_command_stream)
 {
 	uint8_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t a4 = 0, a6 = 0, command_stream = 0, ignored = 0, ignored_2 = 0;
 	uint32_t stack = 0, stack_8 = 0, stack_C = 0, stack_10 = 0;
 	uint32_t jump_target = 0;
 
-	stack = d7;
-	if (d7 != 0x13u)
-		func_05A50C();
-	func_05AE4E(d7);
-	func_0024BA(&ignored, &ignored_2);
+	stack = wave_count;
+	if (wave_count != 0x13u)
+		clear_all_sprite_ram();
+	clear_scroll_layer_tiles(wave_count);
+	init_scroll_state(&ignored, &ignored_2);
 	r70 = 0u;
-	func_04E422();
+	reset_stage_counters();
 	unk_106012 &= 0xFFFF0000u;
 	unk_10601A &= 0xFFFF0000u;
 	unk_106186 &= 0xFFFF0000u;
@@ -3325,117 +3497,120 @@ void func_05A520(uint16_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 	a4 = DATA32(a6);
 	r52 = a4;
 	a6 += 4u;
-	*p_a5 = DATA32(a6);
+	*p_fill_mask = DATA32(a6);
 	stack_10 = d1;
 	stack_C = d2 | (r70 & 0xFF00u);
-	stack_8 = *p_a5;
+	stack_8 = *p_fill_mask;
 	stack = a6 + 4u;
-	*p_d0 = func_05C078();
+	*p_scroll_accumulators = update_scroll_accumulators();
 	io_write8(TILES_603402, unk_1040C8);
 	io_write8(TILES_603400, unk_1040C9);
 	io_write8(TILES_603018, (uint8_t)(unk_1040CC >> 16u));
 	io_write8(TILES_603403, (uint8_t)(unk_1040D0 >> 24u));
 	io_write8(TILES_603401, (uint8_t)(unk_1040D0 >> 16u));
 	io_write8(TILES_603019, (uint8_t)(unk_1040D4 >> 16u));
-	a6 = a4;
+	command_stream = a4;
 	r67 = stack_10;
-	func_05A640(a6, p_d0, p_a5);
+	process_display_command(command_stream, p_scroll_accumulators, p_fill_mask);
 	r67 = stack_C;
 	a6 = stack_8;
-	func_05A640(a6, p_d0, p_a5);
+	process_display_command(a6, p_scroll_accumulators, p_fill_mask);
 	jump_target = DATA32(stack);
 	switch (jump_target)
 	{
-	case func_05A6BE_ADDRESS:
-		func_05A6BE();
+	case set_video_mode_reset_ADDRESS:
+		set_video_mode_reset();
 		break;
-	case func_05A6C0_ADDRESS:
-		func_05A6C0(p_a5, &a6);
+	case load_palette_and_clear_screen_ADDRESS:
+		load_palette_and_clear_screen(p_fill_mask, &a6);
 		break;
-	case func_05A6DC_ADDRESS:
-		func_05A6DC();
+	case set_pose_table_pointers_ADDRESS:
+		set_pose_table_pointers();
 		break;
-	case func_05A6F2_ADDRESS:
-		func_05A6F2(p_d0, p_a5, &a6);
+	case parse_picture_block_fc_ADDRESS:
+		parse_picture_block_fc(p_scroll_accumulators, p_fill_mask, &a6);
 		break;
-	case func_05A6FE_ADDRESS:
-		func_05A6FE(p_d0, p_a5, &a6);
+	case parse_picture_block_fd_ADDRESS:
+		parse_picture_block_fd(p_scroll_accumulators, p_fill_mask, &a6);
 		break;
-	case func_05A70A_ADDRESS:
-		func_05A70A(p_d0, p_a5, &a6);
+	case clear_and_parse_picture_block_ADDRESS:
+		clear_and_parse_picture_block(p_scroll_accumulators, p_fill_mask, &a6);
 		break;
-	case func_05A71A_ADDRESS:
-		func_05A71A(p_a5, &a6);
+	case load_first_object_batch_ADDRESS:
+		load_first_object_batch(p_fill_mask, &a6);
 		break;
-	case func_05A726_ADDRESS:
-		func_05A726(p_a5, &a6);
+	case load_second_object_batch_ADDRESS:
+		load_second_object_batch(p_fill_mask, &a6);
 		break;
-	case func_05A732_ADDRESS:
-		func_05A732(p_d0, p_a5, &a6);
+	case load_picture_script_with_palette_clear_ADDRESS:
+		load_picture_script_with_palette_clear(p_scroll_accumulators, p_fill_mask, &a6);
 		break;
-	case func_05A742_ADDRESS:
-		func_05A742(p_d0, p_a5, &a6);
+	case load_third_object_batch_ADDRESS:
+		load_third_object_batch(p_scroll_accumulators, p_fill_mask, &a6);
 		break;
-	case func_05A76C_ADDRESS:
-		func_05A76C(p_d0, p_a5, &a6);
+	case load_fourth_object_batch_ADDRESS:
+		load_fourth_object_batch(p_scroll_accumulators, p_fill_mask, &a6);
 		break;
-	case func_05A796_ADDRESS:
-		func_05A796(p_d0, p_a5, &a6);
+	case load_picture_script_ADDRESS:
+		load_picture_script(p_scroll_accumulators, p_fill_mask, &a6);
 		break;
-	case func_05A7A2_ADDRESS:
-		func_05A7A2();
+	case init_scroll_layer_state_ADDRESS:
+		init_scroll_layer_state();
 		break;
-	case func_05A806_ADDRESS:
-		func_05A806();
+	case clear_background_color_ADDRESS:
+		clear_background_color();
 		break;
-	case func_05A808_ADDRESS:
-		func_05A808(p_a5, &a6);
+	case init_wave_stage_scene_ADDRESS:
+		init_wave_stage_scene(p_fill_mask, &a6);
 		break;
-	case func_05A88E_ADDRESS:
-		func_05A88E(p_a5, &a6);
+	case init_sprite_ram_batch_ADDRESS:
+		init_sprite_ram_batch(p_fill_mask, &a6);
 		break;
 	}
 	unk_1060AC = 0u;
-	*p_a6 = a6;
+	*p_command_stream = a6;
 }
 
-void func_05A640(uint32_t a6, uint32_t *p_d0, uint32_t *p_a5)
+/* Reads a display command header and either dispatches it or, when the high flag is set, fills tile RAM
+   layers and stores the tile RAM address and source data back. */
+void process_display_command(uint32_t command_stream, uint32_t *p_tile_ram_address, uint32_t *p_source_data)
 {
-	uint16_t count = 0, d2 = 0, d3 = 0;
-	uint32_t a4 = 0, a5_2 = 0, a6_2 = 0, d0_2 = 0;
+	uint16_t count = 0, d2 = 0, row_stride = 0;
+	uint32_t a4 = 0, d0 = 0;
 
-	if (a6 == 0xFFFFFFFFu)
+	if (command_stream == 0xFFFFFFFFu)
 		return;
 	if ((r67 & 0x80u) == 0u)
 	{
-		func_00C506(a6);
+		dispatch_display_command(command_stream);
 		return;
 	}
-	a4 = mem_read32(a6);
-	a6 += 4u;
-	d0_2 = mem_read32(a6);
-	r64 = d0_2;
-	r65 = d0_2;
-	a6 += 4u;
-	a5_2 = mem_read32(a6);
+	a4 = mem_read32(command_stream);
+	command_stream += 4u;
+	d0 = mem_read32(command_stream);
+	r64 = d0;
+	r65 = d0;
+	command_stream += 4u;
+	*p_source_data = mem_read32(command_stream);
 	r70 = 0u;
-	a6 += 4u;
-	d2 = mem_read8(a6);
-	a6++;
-	count = mem_read8(a6);
-	a6++;
-	d3 = mem_read16(a6);
-	a6_2 = mem_read32(a6 + 2u);
-	d0_2 = (((d0_2 & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
+	command_stream += 4u;
+	d2 = mem_read8(command_stream);
+	command_stream++;
+	count = mem_read8(command_stream);
+	command_stream++;
+	row_stride = mem_read16(command_stream);
+	command_stream = mem_read32(command_stream + 2u);
+	d0 = (((d0 & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
 	d2 = (uint16_t)d2;
 	r52 = a4;
 	r67 = 0u;
-	func_05A666(d0_2, count, d2, d3, a4, a5_2, a6_2);
-	*p_d0 = d0_2;
-	*p_a5 = a5_2;
+	fill_tile_ram_layers(d0, count, d2, row_stride, a4, *p_source_data, command_stream);
+	*p_tile_ram_address = d0;
 }
 
-void func_05A666(uint32_t d0, uint16_t count, uint16_t d2, uint32_t d3, uint32_t a4, uint32_t a5, uint32_t a6)
+/* Fills tile RAM planes with data from the source, reading row commands from a stream, then resets the
+   video mode. */
+void fill_tile_ram_layers(uint32_t tile_ram_limit, uint16_t count, uint16_t rows_per_plane, uint32_t row_stride, uint32_t tile_ram_address, uint32_t source_data, uint32_t command_stream)
 {
 	uint16_t count_2 = 0, d6 = 0;
 	uint32_t count_3 = 0;
@@ -3443,182 +3618,199 @@ void func_05A666(uint32_t d0, uint16_t count, uint16_t d2, uint32_t d3, uint32_t
 	uint16_t t9 = 0, t10 = 0, t11 = 0;
 	uint32_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0;
 
-	d3 = (int16_t)d3;
+	row_stride = (int16_t)row_stride;
 	count = (uint8_t)(count - 1u);
-	d2 = (uint8_t)(d2 - 1u);
+	rows_per_plane = (uint8_t)(rows_per_plane - 1u);
 	do
 	{
-		count_2 = (uint16_t)d2;
-		stack = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
+		count_2 = (uint16_t)rows_per_plane;
+		stack = (tile_ram_address & ~0xFFFFu) | (r52 & 0xFFFFu);
 		do
 		{
-			d6 = mem_read8(a6);
-			a6++;
-			stack_8 = a5;
-			a5 += (uint16_t)((uint32_t)d6 << 5);
+			d6 = mem_read8(command_stream);
+			command_stream++;
+			stack_8 = source_data;
+			source_data += (uint16_t)((uint32_t)d6 << 5);
 			count_3 = 3u;
 			do
 			{
-				t1 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-				a4 = ((a4 & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u;
-				mem_write8(t1, mem_read8(a5));
-				a5++;
-				t2 = a4;
-				a4++;
-				mem_write8(t2, mem_read8(a5));
-				a5++;
-				t3 = a4;
-				a4++;
-				mem_write8(t3, mem_read8(a5));
-				a5++;
-				t4 = a4;
-				a4++;
-				mem_write8(t4, mem_read8(a5));
-				a5++;
-				t5 = a4;
-				a4++;
-				mem_write8(t5, mem_read8(a5));
-				a5++;
-				t6 = a4;
-				a4++;
-				mem_write8(t6, mem_read8(a5));
-				a5++;
-				t7 = a4;
-				a4++;
-				mem_write8(t7, mem_read8(a5));
-				a5++;
-				t8 = a4;
-				mem_write8(t8, mem_read8(a5));
-				a4 += 0x79u;
-				r52 = a4;
+				t1 = (tile_ram_address & ~0xFFFFu) | (r52 & 0xFFFFu);
+				tile_ram_address = ((tile_ram_address & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u;
+				mem_write8(t1, mem_read8(source_data));
+				source_data++;
+				t2 = tile_ram_address;
+				tile_ram_address++;
+				mem_write8(t2, mem_read8(source_data));
+				source_data++;
+				t3 = tile_ram_address;
+				tile_ram_address++;
+				mem_write8(t3, mem_read8(source_data));
+				source_data++;
+				t4 = tile_ram_address;
+				tile_ram_address++;
+				mem_write8(t4, mem_read8(source_data));
+				source_data++;
+				t5 = tile_ram_address;
+				tile_ram_address++;
+				mem_write8(t5, mem_read8(source_data));
+				source_data++;
+				t6 = tile_ram_address;
+				tile_ram_address++;
+				mem_write8(t6, mem_read8(source_data));
+				source_data++;
+				t7 = tile_ram_address;
+				tile_ram_address++;
+				mem_write8(t7, mem_read8(source_data));
+				source_data++;
+				t8 = tile_ram_address;
+				mem_write8(t8, mem_read8(source_data));
+				tile_ram_address += 0x79u;
+				r52 = tile_ram_address;
 				t9 = count_3 - 1u;
 				count_3 = t9;
-				a5++;
+				source_data++;
 			} while (t9 != 0xFFFFu);
-			a5 = stack_8;
-			a4 -= 0x1F8u;
-			r52 = a4;
+			source_data = stack_8;
+			tile_ram_address -= 0x1F8u;
+			r52 = tile_ram_address;
 			t10 = count_2 - 1u;
 			count_2 = t10;
 		} while (t10 != 0xFFFFu);
-		a4 = stack + 0x200u;
-		r52 = a4;
-		if (d0 <= a4)
+		tile_ram_address = stack + 0x200u;
+		r52 = tile_ram_address;
+		if (tile_ram_limit <= tile_ram_address)
 		{
-			a4 -= 0x1000u;
-			r52 = a4;
+			tile_ram_address -= 0x1000u;
+			r52 = tile_ram_address;
 		}
-		a6 += d3;
+		command_stream += row_stride;
 		t11 = ((count & ~0xFF00u) | (r67 & 0xFF00u)) - 1u;
 		count = t11;
 		r67 = count;
 	} while (t11 != 0xFFFFu);
-	r70 = d2;
-	r74 = d3;
+	r70 = rows_per_plane;
+	r74 = row_stride;
 	r79 = count_2;
 	r82 = count_3;
 	r84 = count_3;
-	func_05A6BE();
+	set_video_mode_reset();
 }
 
-void func_05A6BE(void)
+/* Resets the video hardware to its default state during initialization. */
+void set_video_mode_reset(void)
 {
 }
 
-void func_05A6C0(uint32_t *p_a5, uint32_t *p_a6)
+/* Copies the palette from the stored record and fills the screen tile background with the loaded palette
+   colours. */
+void load_palette_and_clear_screen(uint32_t *p_fill_mask, uint32_t *p_record_base)
 {
-	uint8_t d7 = 0;
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0;
+	uint8_t clear_flags = 0;
+	uint32_t ignored = 0, ignored_2 = 0, record = 0;
 
-	a6 = palette_record_06d82c_ADDRESS;
-	func_00D04E(a6, &ignored, &ignored_2, p_a5);
-	d7 = 0x81u;
-	a6 = func_05ABA4(d7);
+	record = palette_record_06d82c_ADDRESS;
+	copy_palette_from_record(record, &ignored, &ignored_2, p_fill_mask);
+	clear_flags = 0x81u;
+	*p_record_base = fill_screen_tile_background(clear_flags);
 	unk_1061AB = 0u;
-	*p_a6 = a6;
 }
 
-void func_05A6DC(void)
+/* Sets two work RAM pointers to the pose table at 0x8000. */
+void set_pose_table_pointers(void)
 {
 	unk_104100 = pose_008000_ADDRESS;
 	unk_104104 = pose_008000_ADDRESS;
 }
 
-void func_05A6F2(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Parses a map block command from the picture script at the first command stream address. */
+void parse_picture_block_fc(uint32_t *p_map_block_result, uint32_t *p_record_base, uint32_t *p_command_stream)
 {
-	*p_a6 = picture_script_06fcb6_ADDRESS;
-	func_00C75C(p_d0, p_a5, p_a6);
+	*p_command_stream = picture_script_06fcb6_ADDRESS;
+	parse_map_block_command(p_map_block_result, p_record_base, p_command_stream);
 }
 
-void func_05A6FE(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Parses a map block command from the picture script at the second command stream address. */
+void parse_picture_block_fd(uint32_t *p_map_block_result, uint32_t *p_record_base, uint32_t *p_command_stream)
 {
-	*p_a6 = picture_script_06fcc0_ADDRESS;
-	func_00C75C(p_d0, p_a5, p_a6);
+	*p_command_stream = picture_script_06fcc0_ADDRESS;
+	parse_map_block_command(p_map_block_result, p_record_base, p_command_stream);
 }
 
-void func_05A70A(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Clears the palette RAM and then parses a map block command from the picture script at the third
+   command stream address. */
+void clear_and_parse_picture_block(uint32_t *p_map_block_result, uint32_t *p_record_base, uint32_t *p_command_stream)
 {
-	func_05A914();
-	*p_a6 = picture_script_06fcd2_ADDRESS;
-	func_00C75C(p_d0, p_a5, p_a6);
+	clear_palette_ram();
+	*p_command_stream = picture_script_06fcd2_ADDRESS;
+	parse_map_block_command(p_map_block_result, p_record_base, p_command_stream);
 }
 
-void func_05A71A(uint32_t *p_a5, uint32_t *p_a6)
+/* Sets the sprite RAM base and object count, then loads the stage objects from the first batch table. */
+void load_first_object_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
-	uint32_t a3 = 0;
+	uint32_t object_table = 0;
 
-	a3 = object_list_070bf0_ADDRESS;
-	func_05BF00(a3, p_a5, p_a6);
+	object_table = object_list_070bf0_ADDRESS;
+	load_stage_object_batch_setup(object_table, p_speed_result, p_data_pointer);
 }
 
-void func_05A726(uint32_t *p_a5, uint32_t *p_a6)
+/* Sets the sprite RAM base and object count, then loads the stage objects from the second batch table. */
+void load_second_object_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
-	uint32_t a3 = 0;
+	uint32_t object_table = 0;
 
-	a3 = object_list_070c12_ADDRESS;
-	func_05BF00(a3, p_a5, p_a6);
+	object_table = object_list_070c12_ADDRESS;
+	load_stage_object_batch_setup(object_table, p_speed_result, p_data_pointer);
 }
 
-void func_05A732(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Clears the palette RAM, sets the script pointer to the picture script, and parses the first map block
+   command from the stream. */
+void load_picture_script_with_palette_clear(uint32_t *p_command_stream, uint32_t *p_record_base, uint32_t *p_script_pointer)
 {
-	func_05A914();
-	*p_a6 = picture_script_06fd00_ADDRESS;
-	func_00C75C(p_d0, p_a5, p_a6);
+	clear_palette_ram();
+	*p_script_pointer = picture_script_06fd00_ADDRESS;
+	parse_map_block_command(p_command_stream, p_record_base, p_script_pointer);
 }
 
-void func_05A742(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Clears the palette, sets the scene flags, parses the map block command from the picture script, then
+   loads the stage objects from the third batch table. */
+void load_third_object_batch(uint32_t *p_map_block_result, uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
-	uint32_t a3 = 0, ignored = 0;
+	uint32_t command_stream = 0, ignored = 0, object_table = 0;
 
-	func_05A914();
+	clear_palette_ram();
 	unk_10400C = 4u;
 	unk_10400D = 0u;
-	*p_a6 = picture_script_06fd1c_ADDRESS;
-	func_00C75C(p_d0, &ignored, p_a6);
-	a3 = object_list_070c4e_ADDRESS;
-	func_05BF00(a3, p_a5, p_a6);
+	command_stream = picture_script_06fd1c_ADDRESS;
+	parse_map_block_command(p_map_block_result, &ignored, &command_stream);
+	object_table = object_list_070c4e_ADDRESS;
+	load_stage_object_batch_setup(object_table, p_speed_result, p_data_pointer);
 }
 
-void func_05A76C(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Clears the palette, sets the scene flags, parses the map block command from the picture script, then
+   loads the stage objects from the fourth batch table. */
+void load_fourth_object_batch(uint32_t *p_map_block_result, uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
-	uint32_t a3 = 0, ignored = 0;
+	uint32_t command_stream = 0, ignored = 0, object_table = 0;
 
-	func_05A914();
+	clear_palette_ram();
 	unk_10400C = 0x1Eu;
 	unk_10400D = 0u;
-	*p_a6 = picture_script_06fd52_ADDRESS;
-	func_00C75C(p_d0, &ignored, p_a6);
-	a3 = object_list_070cc0_ADDRESS;
-	func_05BF00(a3, p_a5, p_a6);
+	command_stream = picture_script_06fd52_ADDRESS;
+	parse_map_block_command(p_map_block_result, &ignored, &command_stream);
+	object_table = object_list_070cc0_ADDRESS;
+	load_stage_object_batch_setup(object_table, p_speed_result, p_data_pointer);
 }
 
-void func_05A796(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Sets the script pointer to the picture script and parses the first map block command from the stream. */
+void load_picture_script(uint32_t *p_command_stream, uint32_t *p_record_base, uint32_t *p_script_pointer)
 {
-	*p_a6 = picture_script_06fd88_ADDRESS;
-	func_00C75C(p_d0, p_a5, p_a6);
+	*p_script_pointer = picture_script_06fd88_ADDRESS;
+	parse_map_block_command(p_command_stream, p_record_base, p_script_pointer);
 }
 
-void func_05A7A2(void)
+/* Resets the scroll layer control register and initialises its layer state variables to defaults. */
+void init_scroll_layer_state(void)
 {
 	io_write8(TILES_603900, io_read8(TILES_603900) & ~3u);
 	io_write8(TILES_603900, io_read8(TILES_603900) | 2u);
@@ -3634,16 +3826,19 @@ void func_05A7A2(void)
 	unk_10612C = 0x300u;
 }
 
-void func_05A806(void)
+/* Clears the background colour registers to black for the current scene. */
+void clear_background_color(void)
 {
 }
 
-void func_05A808(uint32_t *p_a5, uint32_t *p_a6)
+/* Loads a batch of stage objects from a table, configures the tile layer, and initialises the wave scene
+   variables. */
+void init_wave_stage_scene(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
-	uint32_t a3 = 0;
+	uint32_t object_table = 0;
 
-	a3 = object_list_069bc2_ADDRESS;
-	func_05BF00(a3, p_a5, p_a6);
+	object_table = object_list_069bc2_ADDRESS;
+	load_stage_object_batch_setup(object_table, p_speed_result, p_data_pointer);
 	io_write8(TILES_603900, io_read8(TILES_603900) & 0xE7u);
 	io_write8(TILES_603900, io_read8(TILES_603900) | 0x10u);
 	unk_106119 |= 4u;
@@ -3661,16 +3856,18 @@ void func_05A808(uint32_t *p_a5, uint32_t *p_a6)
 	unk_106116 = 0x40u;
 }
 
-void func_05A88E(uint32_t *p_a5, uint32_t *p_a6)
+/* Loads stage objects into sprite RAM at offset 0x180, sets their sprite attributes, and initialises all
+   scroll layer speeds. */
+void init_sprite_ram_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
-	uint32_t a3 = 0, a4 = 0;
+	uint32_t object_ram_base = 0, object_table = 0;
 
-	a3 = object_list_069da6_ADDRESS;
-	a4 = SPRITE_RAM + 0x180u;
+	object_table = object_list_069da6_ADDRESS;
+	object_ram_base = SPRITE_RAM + 0x180u;
 	r84 = 4u;
 	r52 = SPRITE_RAM + 0x180u;
 	r82 = 4u;
-	func_05BF08(a3, a4, p_a5, p_a6);
+	load_stage_object_batch(object_table, object_ram_base, p_speed_result, p_data_pointer);
 	io_write8(SPRITES_18000F, 0xA0u);
 	io_write8(SPRITES_18008F, 0xA0u);
 	io_write8(SPRITES_18010F, 0xA0u);
@@ -3691,11 +3888,12 @@ void func_05A88E(uint32_t *p_a5, uint32_t *p_a6)
 	io_write8(SPRITES_18058F, 0xA0u);
 	io_write16(SPRITES_1804F0, 0x100u);
 	io_write16(SPRITES_1804F2, 0x100u);
-	func_05CA0E();
+	set_all_scroll_speeds();
 	r64 = 0xA0u;
 }
 
-void func_05A914(void)
+/* Clears a section of palette RAM to black and fills the remaining entries with white. */
+void clear_palette_ram(void)
 {
 	uint16_t count = 0;
 	uint32_t a4 = 0, d6 = 0, d7 = 0;
@@ -3750,106 +3948,116 @@ void func_05A914(void)
 	} while (t2 != 0xFFFFu);
 }
 
-uint32_t func_05ABA4(uint8_t d7)
+/* Fills the screen's tile background, clearing a region when flags are set or filling tile RAM with
+   alternating colour pairs otherwise. */
+uint32_t fill_screen_tile_background(uint8_t clear_flags)
 {
-	uint8_t d0 = 0, d1 = 0;
-	uint16_t count = 0, d5 = 0;
-	uint32_t a6 = 0;
+	uint8_t first_value = 0, second_value = 0;
+	uint16_t count = 0, pair_count = 0;
+	uint32_t tile_ram_address = 0;
 
-	if (d7 != 0u)
-		return func_05ABBC(d7);
+	if (clear_flags != 0u)
+		return clear_tile_ram_region(clear_flags);
 	count = 0x1Bu;
 	r84 = 0x1Bu;
 	r79 = 0x27u;
-	a6 = TILE_RAM + 0x118u;
+	tile_ram_address = TILE_RAM + 0x118u;
 	r64 = 0u;
 	r67 = 0x90u;
-	d0 = 0u;
-	d1 = 0x90u;
-	d5 = 0x27u;
+	first_value = 0u;
+	second_value = 0x90u;
+	pair_count = 0x27u;
 	r82 = 0x1Bu;
-	return func_05ABE8(d0, d1, d5, count, a6);
+	return fill_tile_ram_pairs(first_value, second_value, pair_count, count, tile_ram_address);
 }
 
-uint32_t func_05ABBC(uint8_t d7)
+/* Fills a region of tile RAM with alternating pairs of two byte values, choosing the start and row count
+   from the flags. */
+uint32_t clear_tile_ram_region(uint8_t flags)
 {
-	uint8_t d0 = 0, d1 = 0;
-	uint16_t count = 0, d5 = 0;
-	uint32_t a6 = 0;
+	uint8_t first_value = 0, second_value = 0;
+	uint16_t count = 0, pair_count = 0;
+	uint32_t tile_ram_address = 0;
 
-	if ((d7 & 0x80u) != 0u)
+	if ((flags & 0x80u) != 0u)
 	{
 		count = 0x1Bu;
 		r84 = 0x1Bu;
 		r79 = 0x23u;
-		a6 = TILE_RAM + 0x11Cu;
+		tile_ram_address = TILE_RAM + 0x11Cu;
 		r64 = 0u;
 		r67 = 0x10u;
-		d0 = 0u;
-		d1 = 0x10u;
-		d5 = 0x23u;
+		first_value = 0u;
+		second_value = 0x10u;
+		pair_count = 0x23u;
 		r82 = 0x1Bu;
-		return func_05ABE8(d0, d1, d5, count, a6);
+		return fill_tile_ram_pairs(first_value, second_value, pair_count, count, tile_ram_address);
 	}
 	count = 0x17u;
 	r84 = 0x17u;
 	r79 = 0x23u;
-	a6 = TILE_RAM + 0x21Cu;
+	tile_ram_address = TILE_RAM + 0x21Cu;
 	r64 = 0u;
 	r67 = 0x10u;
-	d0 = 0u;
-	d1 = 0x10u;
-	d5 = 0x23u;
+	first_value = 0u;
+	second_value = 0x10u;
+	pair_count = 0x23u;
 	r82 = 0x17u;
-	return func_05ABE8(d0, d1, d5, count, a6);
+	return fill_tile_ram_pairs(first_value, second_value, pair_count, count, tile_ram_address);
 }
 
-uint32_t func_05ABE8(uint8_t d0, uint8_t d1, uint16_t d5, uint16_t count, uint32_t a6)
+/* Fills tile RAM with alternating pairs of two byte values, stepping through rows and decrementing a
+   counter. */
+uint32_t fill_tile_ram_pairs(uint8_t first_value, uint8_t second_value, uint16_t pair_count, uint16_t count, uint32_t tile_ram_address)
 {
 	uint16_t count_2 = 0;
 	uint16_t t1 = 0, t2 = 0;
 
 	do
 	{
-		count_2 = (uint16_t)d5;
+		count_2 = (uint16_t)pair_count;
 		do
 		{
-			io_write8(a6, d0);
-			a6++;
-			io_write8(a6, d1);
+			io_write8(tile_ram_address, first_value);
+			tile_ram_address++;
+			io_write8(tile_ram_address, second_value);
 			t1 = count_2 - 1u;
 			count_2 = t1;
-			a6++;
+			tile_ram_address++;
 		} while (t1 != 0xFFFFu);
-		a6 += (int16_t)((0u - (d5 - 0x3Fu)) << 1);
+		tile_ram_address += (int16_t)((0u - (pair_count - 0x3Fu)) << 1);
 		t2 = ((count & ~0xFFu) | (r82 & 0xFFu)) - 1u;
 		count = t2;
 		r82 = count;
 	} while (t2 != 0xFFFFu);
 	unk_1060AC = 0u;
-	return a6;
+	return tile_ram_address;
 }
 
-void func_05AC0E(uint32_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Sets the display-init flag, copies the palette from the record, resets priority and scroll layers,
+   fills tile RAM with a pattern, and dispatches the display command. */
+void init_stage_display(uint32_t fill_mask, uint32_t *p_scroll_index, uint32_t *p_first_entry, uint32_t *p_command_stream)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0;
+	uint32_t command_stream = 0, ignored = 0, ignored_2 = 0, record = 0;
 
 	unk_1060AC = 1u;
-	a6 = palette_record_00e084_ADDRESS;
-	func_00D04E(a6, &ignored, &d7, p_a5);
+	record = palette_record_00e084_ADDRESS;
+	copy_palette_from_record(record, &ignored, &fill_mask, p_first_entry);
 	io_write8(PRIORITY_5C0709, 0x34u);
 	io_write8(PRIORITY_5C0707, 0x2Cu);
 	io_write8(TILES_603B00, 0x10u);
 	io_write8(TILES_603E00, 0x32u);
-	func_05AE4E((uint16_t)d7);
-	func_0024BA(p_d0, &ignored_2);
-	func_05AEC2();
-	a6 = tile_map_0a60da_ADDRESS;
-	a6 = func_00C506(a6);
+	clear_scroll_layer_tiles((uint16_t)fill_mask);
+	init_scroll_state(p_scroll_index, &ignored_2);
+	init_tile_ram_pattern();
+	command_stream = tile_map_0a60da_ADDRESS;
+	command_stream = dispatch_display_command(command_stream);
 	unk_1060AC = 0u;
-	*p_a6 = a6;
+	*p_command_stream = command_stream;
 }
 
+/* Unused: Writes a fixed pattern of tile data into tile RAM starting at offset 0x120, building a grid of
+   two-byte tile entries with bit-manipulated high bytes. */
 void unreached_05ac64(void)
 {
 	uint8_t d1 = 0;
@@ -3881,15 +4089,17 @@ void unreached_05ac64(void)
 	unk_1060AC = 0u;
 }
 
-uint32_t func_05ACA8(uint16_t d7)
+/* Decompresses a tile data block from a compressed table, writing decoded bytes and tile attributes into
+   work RAM and returning the address past the end marker. */
+uint32_t decompress_tile_data(uint16_t compressed_index)
 {
-	uint8_t d6 = 0, d7_2 = 0;
+	uint8_t d6 = 0, d7 = 0;
 	uint32_t a4 = 0, a6 = 0;
 
-	d7 = (uint16_t)((uint32_t)d7 << 2);
-	if ((d7 & 0x200u) != 0u)
+	compressed_index = (uint16_t)((uint32_t)compressed_index << 2);
+	if ((compressed_index & 0x200u) != 0u)
 	{
-		a6 = TABLE32(data_019ad2, d7 & 0x1FFu);
+		a6 = TABLE32(data_019ad2, compressed_index & 0x1FFu);
 		for (;;)
 		{
 			a4 = mem_read32(a6);
@@ -3898,15 +4108,15 @@ uint32_t func_05ACA8(uint16_t d7)
 			a6++;
 			for (;;)
 			{
-				d7_2 = mem_read8(a6);
+				d7 = mem_read8(a6);
 				a6++;
-				if (d7_2 == 0x7Eu)
+				if (d7 == 0x7Eu)
 				{
 					r52 = a4;
 					r82 = d6;
 					return a6;
 				}
-				if (d7_2 == 0x7Fu)
+				if (d7 == 0x7Fu)
 					break;
 				mem_write8(a4, d6);
 				a4++;
@@ -3915,7 +4125,7 @@ uint32_t func_05ACA8(uint16_t d7)
 			}
 		}
 	}
-	a6 = TABLE32(data_019ad2, d7);
+	a6 = TABLE32(data_019ad2, compressed_index);
 	for (;;)
 	{
 		a4 = mem_read32(a6);
@@ -3924,83 +4134,90 @@ uint32_t func_05ACA8(uint16_t d7)
 		a6++;
 		for (;;)
 		{
-			d7_2 = mem_read8(a6);
+			d7 = mem_read8(a6);
 			a6++;
-			if (d7_2 == 0x7Eu)
+			if (d7 == 0x7Eu)
 			{
 				r52 = a4;
 				r82 = d6;
 				return a6;
 			}
-			if (d7_2 == 0x7Fu)
+			if (d7 == 0x7Fu)
 				break;
 			mem_write8(a4, d6);
 			a4++;
-			mem_write8(a4, d7_2 - 0x30u);
+			mem_write8(a4, d7 - 0x30u);
 			a4++;
 		}
 	}
 	unreachable();
 }
 
+/* Unused: An empty function body with no operations. */
 void unreached_05acfa(void)
 {
 }
 
-void func_05ACFC(uint16_t count, uint32_t *p_d0, uint32_t *p_a6)
+/* Sets layer priorities, clears the scroll layer tiles, initialises the scroll state and tile RAM
+   pattern, then dispatches the stage's display scripts and stores the resulting command stream. */
+void init_display_for_stage(uint16_t count, uint32_t *p_scroll_index, uint32_t *p_command_stream)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t command_stream = 0, ignored = 0;
 
 	io_write8(PRIORITY_5C0709, 0x2Cu);
 	io_write8(PRIORITY_5C0707, 0x34u);
 	io_write8(TILES_603B00, 0x70u);
 	io_write8(TILES_603E00, 0x32u);
-	func_05AE4E(count);
-	func_0024BA(p_d0, &ignored);
-	func_05AEC2();
-	a6 = tile_map_0a56a4_ADDRESS;
-	func_00C506(a6);
-	a6 = tile_map_0a59f0_ADDRESS;
-	a6 = func_00C506(a6);
+	clear_scroll_layer_tiles(count);
+	init_scroll_state(p_scroll_index, &ignored);
+	init_tile_ram_pattern();
+	command_stream = tile_map_0a56a4_ADDRESS;
+	dispatch_display_command(command_stream);
+	command_stream = tile_map_0a59f0_ADDRESS;
+	command_stream = dispatch_display_command(command_stream);
 	unk_1060AC = 0u;
-	*p_a6 = a6;
+	*p_command_stream = command_stream;
 }
 
-void func_05AD4A(uint16_t d7, uint32_t *p_d0, uint32_t *p_a6)
+/* Sets layer priorities, reads tile values from the protection map, clears the scroll tiles, initialises
+   the scroll state, then dispatches the display script and stores the command stream. */
+void init_display_with_protection(uint16_t protection_index, uint32_t *p_scroll_index, uint32_t *p_command_stream)
 {
-	uint16_t d7_2 = 0;
-	uint32_t a1 = 0, a6 = 0, ignored = 0;
+	uint16_t d7 = 0;
+	uint32_t a1 = 0, command_stream = 0, ignored = 0;
 	uint32_t stack = 0;
 
 	io_write8(PRIORITY_5C0709, 0x34u);
 	io_write8(PRIORITY_5C0707, 0x2Cu);
-	unk_105A0A = d7;
+	unk_105A0A = protection_index;
 	unk_1058FC = 0x6000u;
-	d7_2 = (uint16_t)(io_read16(PROTECTION_1C0800) * 6u);
-	a1 = protection_map_records_ADDRESS + (int16_t)d7_2;
+	d7 = (uint16_t)(io_read16(PROTECTION_1C0800) * 6u);
+	a1 = protection_map_records_ADDRESS + (int16_t)d7;
 	io_write8(TILES_603B00, DATA8(a1));
 	a1++;
 	io_write8(TILES_603E00, DATA8(a1));
 	stack = a1 + 1u;
-	func_05AE4E(d7_2);
-	func_0024BA(p_d0, &ignored);
-	func_05AEC2();
-	a6 = DATA32(stack);
-	a6 = func_00C506(a6);
+	clear_scroll_layer_tiles(d7);
+	init_scroll_state(p_scroll_index, &ignored);
+	init_tile_ram_pattern();
+	command_stream = DATA32(stack);
+	command_stream = dispatch_display_command(command_stream);
 	unk_1060AC = 0u;
-	*p_a6 = a6;
+	*p_command_stream = command_stream;
 }
 
-void func_05ADBA(uint16_t d7)
+/* Writes a wave value into the buffer at the current pointer and flags the buffer as dirty. */
+void queue_scroll_wave_data(uint16_t wave_value)
 {
-	d7 += 0x1400u;
-	func_002666(d7);
+	wave_value += 0x1400u;
+	advance_wave_buffer(wave_value);
 	unk_1060AC = 1u;
 }
 
-void unreached_05adce(uint16_t d7)
+/* Unused: Writes a wave value into the buffer at the current pointer and flags the buffer as dirty. */
+void unreached_05adce(uint16_t wave_value)
 {
-	d7 += 0x1800u;
-	func_002666(d7);
+	wave_value += 0x1800u;
+	advance_wave_buffer(wave_value);
 	unk_1060AC = 1u;
 }

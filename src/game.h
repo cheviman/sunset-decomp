@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it holds as values
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -43,110 +43,110 @@ extern uint32_t r84;    /* d6, bits 16-31 */
 
 /* where the code the program holds as values is (handlers it stores and compares), as the game's own
    addresses */
-#define func_001000_ADDRESS 0x001000u
-#define func_00110E_ADDRESS 0x00110Eu
-#define func_0016A8_ADDRESS 0x0016A8u
-#define func_0016B8_ADDRESS 0x0016B8u
-#define func_0019A4_ADDRESS 0x0019A4u
-#define func_007A90_ADDRESS 0x007A90u
-#define func_007A92_ADDRESS 0x007A92u
-#define func_007B94_ADDRESS 0x007B94u
-#define func_007BD8_ADDRESS 0x007BD8u
-#define func_007C0E_ADDRESS 0x007C0Eu
-#define func_007C3C_ADDRESS 0x007C3Cu
-#define func_007C64_ADDRESS 0x007C64u
-#define func_008DFE_ADDRESS 0x008DFEu
-#define func_009522_ADDRESS 0x009522u
-#define func_00B258_ADDRESS 0x00B258u
-#define func_00B260_ADDRESS 0x00B260u
-#define func_00B29E_ADDRESS 0x00B29Eu
-#define func_00B2BA_ADDRESS 0x00B2BAu
-#define func_00B2C4_ADDRESS 0x00B2C4u
-#define func_00B2D0_ADDRESS 0x00B2D0u
-#define func_00B2D8_ADDRESS 0x00B2D8u
-#define func_00B308_ADDRESS 0x00B308u
-#define func_00B33C_ADDRESS 0x00B33Cu
-#define func_00B366_ADDRESS 0x00B366u
-#define func_00B370_ADDRESS 0x00B370u
-#define func_00B37A_ADDRESS 0x00B37Au
-#define func_00B382_ADDRESS 0x00B382u
-#define func_00B3B2_ADDRESS 0x00B3B2u
-#define func_00B3D0_ADDRESS 0x00B3D0u
-#define func_00B3EA_ADDRESS 0x00B3EAu
-#define func_00B3F4_ADDRESS 0x00B3F4u
-#define func_00B3FE_ADDRESS 0x00B3FEu
-#define func_00B406_ADDRESS 0x00B406u
-#define func_00B436_ADDRESS 0x00B436u
-#define func_00B454_ADDRESS 0x00B454u
-#define func_00B46E_ADDRESS 0x00B46Eu
-#define func_00B478_ADDRESS 0x00B478u
-#define func_00B482_ADDRESS 0x00B482u
-#define func_00B48A_ADDRESS 0x00B48Au
-#define func_00B4BA_ADDRESS 0x00B4BAu
-#define func_00B4D8_ADDRESS 0x00B4D8u
-#define func_00B4F2_ADDRESS 0x00B4F2u
-#define func_00B4FC_ADDRESS 0x00B4FCu
-#define func_00B506_ADDRESS 0x00B506u
-#define func_00B50E_ADDRESS 0x00B50Eu
-#define func_00B53E_ADDRESS 0x00B53Eu
-#define func_00B55C_ADDRESS 0x00B55Cu
-#define func_00B576_ADDRESS 0x00B576u
-#define func_00B580_ADDRESS 0x00B580u
-#define func_00B58A_ADDRESS 0x00B58Au
-#define func_00B592_ADDRESS 0x00B592u
-#define func_00B95E_ADDRESS 0x00B95Eu
-#define func_00B96A_ADDRESS 0x00B96Au
-#define func_00B98C_ADDRESS 0x00B98Cu
-#define func_00B9AE_ADDRESS 0x00B9AEu
-#define func_00B9C2_ADDRESS 0x00B9C2u
-#define func_00B9F8_ADDRESS 0x00B9F8u
-#define func_00BA00_ADDRESS 0x00BA00u
-#define func_00BA1A_ADDRESS 0x00BA1Au
-#define func_00BA34_ADDRESS 0x00BA34u
-#define func_00BA3E_ADDRESS 0x00BA3Eu
-#define func_00BA68_ADDRESS 0x00BA68u
-#define func_00BA82_ADDRESS 0x00BA82u
-#define func_00BA9C_ADDRESS 0x00BA9Cu
-#define func_00BAA6_ADDRESS 0x00BAA6u
-#define func_00BAE2_ADDRESS 0x00BAE2u
-#define func_00BAEA_ADDRESS 0x00BAEAu
-#define func_00BB0A_ADDRESS 0x00BB0Au
-#define func_00BB2A_ADDRESS 0x00BB2Au
-#define func_00BB34_ADDRESS 0x00BB34u
-#define func_00BB5E_ADDRESS 0x00BB5Eu
-#define func_00BB78_ADDRESS 0x00BB78u
-#define func_00BB92_ADDRESS 0x00BB92u
-#define func_00BB9C_ADDRESS 0x00BB9Cu
-#define func_00BBC6_ADDRESS 0x00BBC6u
-#define func_00BBE0_ADDRESS 0x00BBE0u
-#define func_00BBFA_ADDRESS 0x00BBFAu
-#define func_00BC04_ADDRESS 0x00BC04u
-#define func_00BC2E_ADDRESS 0x00BC2Eu
-#define func_00BC48_ADDRESS 0x00BC48u
-#define func_00BC62_ADDRESS 0x00BC62u
-#define func_00BC6C_ADDRESS 0x00BC6Cu
-#define func_00BC96_ADDRESS 0x00BC96u
-#define func_00BCB0_ADDRESS 0x00BCB0u
-#define func_00BCCA_ADDRESS 0x00BCCAu
-#define func_00BCD4_ADDRESS 0x00BCD4u
-#define func_00BCFE_ADDRESS 0x00BCFEu
-#define func_00BD18_ADDRESS 0x00BD18u
-#define func_00BD32_ADDRESS 0x00BD32u
-#define func_00BD3C_ADDRESS 0x00BD3Cu
-#define func_00BD66_ADDRESS 0x00BD66u
-#define func_00BD80_ADDRESS 0x00BD80u
-#define func_00BD9A_ADDRESS 0x00BD9Au
-#define func_00BDA4_ADDRESS 0x00BDA4u
-#define func_00BDCE_ADDRESS 0x00BDCEu
-#define func_00BDEC_ADDRESS 0x00BDECu
-#define func_00BE0C_ADDRESS 0x00BE0Cu
-#define func_00BE16_ADDRESS 0x00BE16u
-#define func_00C54A_ADDRESS 0x00C54Au
-#define func_00C56A_ADDRESS 0x00C56Au
-#define func_00C57C_ADDRESS 0x00C57Cu
-#define func_00C5AC_ADDRESS 0x00C5ACu
-#define func_00C5DC_ADDRESS 0x00C5DCu
-#define func_00C5E2_ADDRESS 0x00C5E2u
+#define init_video_and_palette_ADDRESS 0x001000u
+#define enable_sprite_display_ADDRESS 0x00110Eu
+#define check_eeprom_and_display_ADDRESS 0x0016A8u
+#define eeprom_init_check_screen_ADDRESS 0x0016B8u
+#define setup_score_display_ADDRESS 0x0019A4u
+#define empty_object_handler_ADDRESS 0x007A90u
+#define init_horse_rider_object_ADDRESS 0x007A92u
+#define advance_horse_rider_phase_ADDRESS 0x007B94u
+#define start_horse_rider_walk_ADDRESS 0x007BD8u
+#define stop_horse_rider_walk_ADDRESS 0x007C0Eu
+#define start_footstep_sequence_ADDRESS 0x007C3Cu
+#define clear_horse_rider_motion_ADDRESS 0x007C64u
+#define update_wave_display_ADDRESS 0x008DFEu
+#define draw_score_with_font_ADDRESS 0x009522u
+#define render_wave_screen_ADDRESS 0x00B258u
+#define advance_wave_scroll_index_ADDRESS 0x00B260u
+#define reverse_wave_scroll_index_ADDRESS 0x00B29Eu
+#define increment_wave_result_timer_ADDRESS 0x00B2BAu
+#define reset_wave_result_timer_ADDRESS 0x00B2C4u
+#define scroll_forward_and_draw_result_ADDRESS 0x00B2D0u
+#define scroll_backward_and_draw_result_ADDRESS 0x00B2D8u
+#define scroll_page_forward_ADDRESS 0x00B308u
+#define scroll_page_backward_ADDRESS 0x00B33Cu
+#define increase_result_counter_ADDRESS 0x00B366u
+#define decrease_result_counter_ADDRESS 0x00B370u
+#define draw_score_with_max_scroll_ADDRESS 0x00B37Au
+#define draw_score_with_raw_scroll_ADDRESS 0x00B382u
+#define increase_scroll_index_ADDRESS 0x00B3B2u
+#define decrease_scroll_index_ADDRESS 0x00B3D0u
+#define increment_scroll_page_ADDRESS 0x00B3EAu
+#define decrement_scroll_page_ADDRESS 0x00B3F4u
+#define draw_scroll_and_result_screen_ADDRESS 0x00B3FEu
+#define draw_stage_map_and_result_screen_ADDRESS 0x00B406u
+#define advance_stage_map_index_ADDRESS 0x00B436u
+#define retreat_stage_map_index_ADDRESS 0x00B454u
+#define advance_result_score_page_ADDRESS 0x00B46Eu
+#define retreat_result_score_page_ADDRESS 0x00B478u
+#define render_result_scroll_and_score_ADDRESS 0x00B482u
+#define render_result_scroll_pack_and_score_ADDRESS 0x00B48Au
+#define advance_result_scroll_index_ADDRESS 0x00B4BAu
+#define retreat_result_scroll_index_ADDRESS 0x00B4D8u
+#define advance_result_scroll_forward_ADDRESS 0x00B4F2u
+#define advance_result_scroll_backward_ADDRESS 0x00B4FCu
+#define update_scroll_and_result_screen_ADDRESS 0x00B506u
+#define repack_scroll_and_draw_result_ADDRESS 0x00B50Eu
+#define increment_scroll_field_ADDRESS 0x00B53Eu
+#define decrement_scroll_field_ADDRESS 0x00B55Cu
+#define reset_result_screen_timer_ADDRESS 0x00B576u
+#define tick_result_screen_timer_ADDRESS 0x00B580u
+#define draw_scroll_and_score_text_ADDRESS 0x00B58Au
+#define pack_scroll_and_score_text_ADDRESS 0x00B592u
+#define render_wave_score_screen_ADDRESS 0x00B95Eu
+#define advance_scroll_position_forward_ADDRESS 0x00B96Au
+#define advance_scroll_position_backward_ADDRESS 0x00B98Cu
+#define increment_scroll_with_refresh_ADDRESS 0x00B9AEu
+#define reset_scroll_counter_to_ten_ADDRESS 0x00B9C2u
+#define refresh_scroll_display_ADDRESS 0x00B9F8u
+#define adjust_scroll_offset_ADDRESS 0x00BA00u
+#define set_scroll_position_ADDRESS 0x00BA1Au
+#define increment_scroll_adjust_ADDRESS 0x00BA34u
+#define decrement_wave_scroll_counter_ADDRESS 0x00BA3Eu
+#define apply_wave_score_byte_offset_ADDRESS 0x00BA68u
+#define subtract_byte_scroll_offset_ADDRESS 0x00BA82u
+#define increment_scroll_counter_wrap_ADDRESS 0x00BA9Cu
+#define decrement_wave_score_counter_ADDRESS 0x00BAA6u
+#define refresh_scroll_layer_ADDRESS 0x00BAE2u
+#define apply_wave_score_word_offset_ADDRESS 0x00BAEAu
+#define subtract_masked_scroll_offset_ADDRESS 0x00BB0Au
+#define increment_scroll_word_ADDRESS 0x00BB2Au
+#define decrement_scroll_counter_wrap_ADDRESS 0x00BB34u
+#define adjust_scroll_byte_up_ADDRESS 0x00BB5Eu
+#define adjust_scroll_byte_down_ADDRESS 0x00BB78u
+#define increment_wave_counter_ADDRESS 0x00BB92u
+#define decrement_wave_counter_ADDRESS 0x00BB9Cu
+#define adjust_scroll_word_up_ADDRESS 0x00BBC6u
+#define adjust_scroll_word_down_ADDRESS 0x00BBE0u
+#define increase_wave_score_slot_ADDRESS 0x00BBFAu
+#define decrease_wave_score_slot_ADDRESS 0x00BC04u
+#define advance_scroll_and_wave_score_ADDRESS 0x00BC2Eu
+#define retreat_scroll_and_wave_score_ADDRESS 0x00BC48u
+#define increase_wave_score_slot_no_draw_ADDRESS 0x00BC62u
+#define decrease_wave_score_slot_and_draw_ADDRESS 0x00BC6Cu
+#define scroll_wave_score_up_ADDRESS 0x00BC96u
+#define scroll_wave_score_down_ADDRESS 0x00BCB0u
+#define increment_wave_score_ADDRESS 0x00BCCAu
+#define decrement_wave_score_ADDRESS 0x00BCD4u
+#define scroll_extra_score_up_ADDRESS 0x00BCFEu
+#define scroll_extra_score_down_ADDRESS 0x00BD18u
+#define advance_wave_score_slot_ADDRESS 0x00BD32u
+#define retreat_wave_score_slot_ADDRESS 0x00BD3Cu
+#define advance_scroll_layer_ADDRESS 0x00BD66u
+#define retreat_scroll_layer_ADDRESS 0x00BD80u
+#define advance_wave_score_slot_with_carry_ADDRESS 0x00BD9Au
+#define retreat_wave_score_slot_with_zero_ADDRESS 0x00BDA4u
+#define advance_wave_display_index_ADDRESS 0x00BDCEu
+#define step_wave_display_back_ADDRESS 0x00BDECu
+#define clear_wave_display_countdown_ADDRESS 0x00BE0Cu
+#define tick_wave_display_countdown_ADDRESS 0x00BE16u
+#define fill_display_rows_ADDRESS 0x00C54Au
+#define skip_display_command_ADDRESS 0x00C56Au
+#define execute_script_commands_ADDRESS 0x00C57Cu
+#define decode_display_list_ADDRESS 0x00C5ACu
+#define decode_display_list_loop_ADDRESS 0x00C5DCu
+#define execute_display_list_ADDRESS 0x00C5E2u
 #define stream_handler_013652_ADDRESS 0x013652u
 #define stream_handler_013668_ADDRESS 0x013668u
 #define stream_handler_013688_ADDRESS 0x013688u
@@ -172,5005 +172,5005 @@ extern uint32_t r84;    /* d6, bits 16-31 */
 #define stream_handler_0137c4_ADDRESS 0x0137C4u
 #define stream_handler_013818_ADDRESS 0x013818u
 #define stream_handler_01382e_ADDRESS 0x01382Eu
-#define func_013882_ADDRESS 0x013882u
-#define func_0139B8_ADDRESS 0x0139B8u
-#define func_0179F8_ADDRESS 0x0179F8u
-#define func_017A36_ADDRESS 0x017A36u
-#define func_017A54_ADDRESS 0x017A54u
-#define func_017A94_ADDRESS 0x017A94u
-#define func_017B0E_ADDRESS 0x017B0Eu
-#define func_017C6C_ADDRESS 0x017C6Cu
-#define func_017CC0_ADDRESS 0x017CC0u
-#define func_017CD8_ADDRESS 0x017CD8u
-#define func_017CE6_ADDRESS 0x017CE6u
-#define func_017D02_ADDRESS 0x017D02u
-#define func_017D22_ADDRESS 0x017D22u
-#define func_017D78_ADDRESS 0x017D78u
-#define func_017D98_ADDRESS 0x017D98u
-#define func_017E38_ADDRESS 0x017E38u
-#define func_017E58_ADDRESS 0x017E58u
-#define func_017E6A_ADDRESS 0x017E6Au
-#define func_017E7C_ADDRESS 0x017E7Cu
-#define func_017E8E_ADDRESS 0x017E8Eu
-#define func_017EA0_ADDRESS 0x017EA0u
-#define func_018212_ADDRESS 0x018212u
-#define func_018250_ADDRESS 0x018250u
-#define func_018274_ADDRESS 0x018274u
-#define func_0182CE_ADDRESS 0x0182CEu
-#define func_0182E4_ADDRESS 0x0182E4u
-#define func_018304_ADDRESS 0x018304u
-#define func_01833A_ADDRESS 0x01833Au
-#define func_01839C_ADDRESS 0x01839Cu
-#define func_01884C_ADDRESS 0x01884Cu
-#define func_0188DE_ADDRESS 0x0188DEu
-#define func_01897A_ADDRESS 0x01897Au
-#define func_0189A4_ADDRESS 0x0189A4u
-#define func_0189BC_ADDRESS 0x0189BCu
-#define func_0189E4_ADDRESS 0x0189E4u
-#define func_018A16_ADDRESS 0x018A16u
-#define func_018A26_ADDRESS 0x018A26u
-#define func_018A46_ADDRESS 0x018A46u
-#define func_018A4E_ADDRESS 0x018A4Eu
-#define func_018A64_ADDRESS 0x018A64u
-#define func_018A88_ADDRESS 0x018A88u
-#define func_018A9C_ADDRESS 0x018A9Cu
-#define func_018AB2_ADDRESS 0x018AB2u
-#define func_018AD8_ADDRESS 0x018AD8u
-#define func_018AEE_ADDRESS 0x018AEEu
-#define func_018B14_ADDRESS 0x018B14u
-#define func_018E50_ADDRESS 0x018E50u
-#define func_018E66_ADDRESS 0x018E66u
-#define func_018EA8_ADDRESS 0x018EA8u
-#define func_019052_ADDRESS 0x019052u
-#define func_01979A_ADDRESS 0x01979Au
-#define func_019892_ADDRESS 0x019892u
-#define func_01BDBE_ADDRESS 0x01BDBEu
-#define func_01BDFC_ADDRESS 0x01BDFCu
-#define func_01BF10_ADDRESS 0x01BF10u
-#define func_01BFC8_ADDRESS 0x01BFC8u
-#define func_01C084_ADDRESS 0x01C084u
-#define func_01C140_ADDRESS 0x01C140u
-#define func_01C210_ADDRESS 0x01C210u
-#define func_01C258_ADDRESS 0x01C258u
-#define func_01C28E_ADDRESS 0x01C28Eu
-#define func_01C35A_ADDRESS 0x01C35Au
-#define func_01C4FC_ADDRESS 0x01C4FCu
-#define func_01C4FE_ADDRESS 0x01C4FEu
-#define func_01C500_ADDRESS 0x01C500u
-#define func_01C574_ADDRESS 0x01C574u
-#define func_01C716_ADDRESS 0x01C716u
-#define func_01C8C8_ADDRESS 0x01C8C8u
-#define func_01C8F4_ADDRESS 0x01C8F4u
-#define func_01C96A_ADDRESS 0x01C96Au
-#define func_01CA3C_ADDRESS 0x01CA3Cu
-#define func_01CAF8_ADDRESS 0x01CAF8u
-#define func_01CBD8_ADDRESS 0x01CBD8u
-#define func_01CD82_ADDRESS 0x01CD82u
-#define func_01CFF2_ADDRESS 0x01CFF2u
-#define func_01D21C_ADDRESS 0x01D21Cu
-#define func_01D366_ADDRESS 0x01D366u
-#define func_01D4AE_ADDRESS 0x01D4AEu
-#define func_01D63A_ADDRESS 0x01D63Au
-#define func_01D6E8_ADDRESS 0x01D6E8u
-#define func_01D816_ADDRESS 0x01D816u
-#define func_01D894_ADDRESS 0x01D894u
-#define func_01DADE_ADDRESS 0x01DADEu
-#define func_01DB96_ADDRESS 0x01DB96u
-#define func_01DCCA_ADDRESS 0x01DCCAu
-#define func_01DDA0_ADDRESS 0x01DDA0u
-#define func_01DE08_ADDRESS 0x01DE08u
-#define func_01DF1A_ADDRESS 0x01DF1Au
-#define func_01DF92_ADDRESS 0x01DF92u
-#define func_01E04E_ADDRESS 0x01E04Eu
-#define func_01E0D8_ADDRESS 0x01E0D8u
-#define func_01E1CE_ADDRESS 0x01E1CEu
-#define func_01E582_ADDRESS 0x01E582u
-#define func_01E668_ADDRESS 0x01E668u
-#define func_01E6B8_ADDRESS 0x01E6B8u
-#define func_01E9C6_ADDRESS 0x01E9C6u
-#define func_01EA96_ADDRESS 0x01EA96u
-#define func_01ECEE_ADDRESS 0x01ECEEu
-#define func_01EE92_ADDRESS 0x01EE92u
-#define func_01F070_ADDRESS 0x01F070u
-#define func_01F1B2_ADDRESS 0x01F1B2u
-#define func_01F2F2_ADDRESS 0x01F2F2u
-#define func_01F4BE_ADDRESS 0x01F4BEu
-#define func_01F55E_ADDRESS 0x01F55Eu
-#define func_01F66E_ADDRESS 0x01F66Eu
-#define func_01F6DE_ADDRESS 0x01F6DEu
-#define func_01F930_ADDRESS 0x01F930u
-#define func_01F9E8_ADDRESS 0x01F9E8u
-#define func_01FB10_ADDRESS 0x01FB10u
-#define func_01FB54_ADDRESS 0x01FB54u
-#define func_01FBC0_ADDRESS 0x01FBC0u
-#define func_01FC92_ADDRESS 0x01FC92u
-#define func_01FCF6_ADDRESS 0x01FCF6u
-#define func_01FDDE_ADDRESS 0x01FDDEu
-#define func_01FED8_ADDRESS 0x01FED8u
-#define func_01FF74_ADDRESS 0x01FF74u
-#define func_01FFCE_ADDRESS 0x01FFCEu
-#define func_02003A_ADDRESS 0x02003Au
-#define func_0203AA_ADDRESS 0x0203AAu
-#define func_0204E4_ADDRESS 0x0204E4u
-#define func_0205C6_ADDRESS 0x0205C6u
-#define func_0205F4_ADDRESS 0x0205F4u
-#define func_0206A4_ADDRESS 0x0206A4u
-#define func_020738_ADDRESS 0x020738u
-#define func_0207E0_ADDRESS 0x0207E0u
-#define func_020888_ADDRESS 0x020888u
-#define func_020930_ADDRESS 0x020930u
-#define func_02094C_ADDRESS 0x02094Cu
-#define func_02097C_ADDRESS 0x02097Cu
-#define func_02097E_ADDRESS 0x02097Eu
-#define func_02099A_ADDRESS 0x02099Au
-#define func_0209AE_ADDRESS 0x0209AEu
-#define func_0209CA_ADDRESS 0x0209CAu
-#define func_0209E0_ADDRESS 0x0209E0u
-#define func_0209FC_ADDRESS 0x0209FCu
-#define func_020A12_ADDRESS 0x020A12u
-#define func_020A2E_ADDRESS 0x020A2Eu
-#define func_020AA2_ADDRESS 0x020AA2u
-#define func_020AA4_ADDRESS 0x020AA4u
-#define func_020ABC_ADDRESS 0x020ABCu
-#define func_020ABE_ADDRESS 0x020ABEu
-#define func_020E76_ADDRESS 0x020E76u
-#define func_020E92_ADDRESS 0x020E92u
-#define func_020F0A_ADDRESS 0x020F0Au
-#define func_020F16_ADDRESS 0x020F16u
-#define func_020F3C_ADDRESS 0x020F3Cu
-#define func_020F3E_ADDRESS 0x020F3Eu
-#define func_02153E_ADDRESS 0x02153Eu
-#define func_02155E_ADDRESS 0x02155Eu
-#define func_021594_ADDRESS 0x021594u
-#define func_021596_ADDRESS 0x021596u
-#define func_0215C6_ADDRESS 0x0215C6u
-#define func_021636_ADDRESS 0x021636u
-#define func_02164A_ADDRESS 0x02164Au
-#define func_021704_ADDRESS 0x021704u
-#define func_021742_ADDRESS 0x021742u
-#define func_021776_ADDRESS 0x021776u
-#define func_0217FA_ADDRESS 0x0217FAu
-#define func_021826_ADDRESS 0x021826u
-#define func_02184E_ADDRESS 0x02184Eu
-#define func_021898_ADDRESS 0x021898u
-#define func_02189A_ADDRESS 0x02189Au
-#define func_0218C2_ADDRESS 0x0218C2u
-#define func_0218E4_ADDRESS 0x0218E4u
-#define func_02190C_ADDRESS 0x02190Cu
-#define func_02192E_ADDRESS 0x02192Eu
-#define func_02194A_ADDRESS 0x02194Au
-#define func_021966_ADDRESS 0x021966u
-#define func_0219EE_ADDRESS 0x0219EEu
-#define func_021A16_ADDRESS 0x021A16u
-#define func_021A18_ADDRESS 0x021A18u
-#define func_021A72_ADDRESS 0x021A72u
-#define func_02215C_ADDRESS 0x02215Cu
-#define func_0221C2_ADDRESS 0x0221C2u
-#define func_0221DE_ADDRESS 0x0221DEu
-#define func_022266_ADDRESS 0x022266u
-#define func_02227A_ADDRESS 0x02227Au
-#define func_0222A8_ADDRESS 0x0222A8u
-#define func_0222AA_ADDRESS 0x0222AAu
-#define func_022D3E_ADDRESS 0x022D3Eu
-#define func_022DE0_ADDRESS 0x022DE0u
-#define func_022E88_ADDRESS 0x022E88u
-#define func_022F22_ADDRESS 0x022F22u
-#define func_022F3E_ADDRESS 0x022F3Eu
-#define func_022F76_ADDRESS 0x022F76u
-#define func_022F78_ADDRESS 0x022F78u
-#define func_022F94_ADDRESS 0x022F94u
-#define func_022FA8_ADDRESS 0x022FA8u
-#define func_022FC4_ADDRESS 0x022FC4u
-#define func_023034_ADDRESS 0x023034u
-#define func_02303E_ADDRESS 0x02303Eu
-#define func_02306A_ADDRESS 0x02306Au
-#define func_02306C_ADDRESS 0x02306Cu
-#define func_023580_ADDRESS 0x023580u
-#define func_0235AC_ADDRESS 0x0235ACu
-#define func_0235D8_ADDRESS 0x0235D8u
-#define func_023620_ADDRESS 0x023620u
-#define func_02364C_ADDRESS 0x02364Cu
-#define func_023678_ADDRESS 0x023678u
-#define func_0236A4_ADDRESS 0x0236A4u
-#define func_0236D0_ADDRESS 0x0236D0u
-#define func_0236FC_ADDRESS 0x0236FCu
-#define func_023728_ADDRESS 0x023728u
-#define func_023754_ADDRESS 0x023754u
-#define func_02376A_ADDRESS 0x02376Au
-#define func_02377E_ADDRESS 0x02377Eu
-#define func_023792_ADDRESS 0x023792u
-#define func_0237A6_ADDRESS 0x0237A6u
-#define func_0237BA_ADDRESS 0x0237BAu
-#define func_0237CE_ADDRESS 0x0237CEu
-#define func_0237EA_ADDRESS 0x0237EAu
-#define func_0237FE_ADDRESS 0x0237FEu
-#define func_023844_ADDRESS 0x023844u
-#define func_023856_ADDRESS 0x023856u
-#define func_023874_ADDRESS 0x023874u
-#define func_023876_ADDRESS 0x023876u
-#define func_02387A_ADDRESS 0x02387Au
-#define func_02387C_ADDRESS 0x02387Cu
-#define func_02388C_ADDRESS 0x02388Cu
-#define func_023926_ADDRESS 0x023926u
-#define func_023942_ADDRESS 0x023942u
-#define func_02394C_ADDRESS 0x02394Cu
-#define func_023992_ADDRESS 0x023992u
-#define func_0239FE_ADDRESS 0x0239FEu
-#define func_023A26_ADDRESS 0x023A26u
-#define func_023A2E_ADDRESS 0x023A2Eu
-#define func_023A72_ADDRESS 0x023A72u
-#define func_023A98_ADDRESS 0x023A98u
-#define func_023AE4_ADDRESS 0x023AE4u
-#define func_023AF0_ADDRESS 0x023AF0u
-#define func_023B32_ADDRESS 0x023B32u
-#define func_023B6C_ADDRESS 0x023B6Cu
-#define func_023B80_ADDRESS 0x023B80u
-#define func_023BB2_ADDRESS 0x023BB2u
-#define func_023BF4_ADDRESS 0x023BF4u
-#define func_023C08_ADDRESS 0x023C08u
-#define func_023C72_ADDRESS 0x023C72u
-#define func_023C9C_ADDRESS 0x023C9Cu
-#define func_023CBC_ADDRESS 0x023CBCu
-#define func_023CBE_ADDRESS 0x023CBEu
-#define func_023CD4_ADDRESS 0x023CD4u
-#define func_023CF0_ADDRESS 0x023CF0u
-#define func_023D18_ADDRESS 0x023D18u
-#define func_023D20_ADDRESS 0x023D20u
+#define update_wave_object_ADDRESS 0x013882u
+#define run_wave_spawner_state_ADDRESS 0x0139B8u
+#define clear_display_for_stage_ADDRESS 0x0179F8u
+#define clear_sprites_and_queue_sound_ADDRESS 0x017A36u
+#define apply_video_layer_settings_ADDRESS 0x017A54u
+#define reset_sound_command_state_ADDRESS 0x017A94u
+#define tick_wave_state_ADDRESS 0x017B0Eu
+#define run_wave_command_ADDRESS 0x017C6Cu
+#define advance_wave_counter_and_buffer_ADDRESS 0x017CC0u
+#define bump_wave_tick_counter_ADDRESS 0x017CD8u
+#define copy_font_table_ADDRESS 0x017CE6u
+#define start_wave_loop_ADDRESS 0x017D02u
+#define run_font_decode_commands_ADDRESS 0x017D22u
+#define draw_single_font_char_ADDRESS 0x017D78u
+#define draw_extended_font_char_ADDRESS 0x017D98u
+#define draw_indexed_font_char_ADDRESS 0x017E38u
+#define clear_font_state_ADDRESS 0x017E58u
+#define draw_conditional_font_char_ADDRESS 0x017E6Au
+#define decode_font_set_ADDRESS 0x017E7Cu
+#define decode_font_set_two_ADDRESS 0x017E8Eu
+#define reset_text_buffer_ADDRESS 0x017EA0u
+#define run_wave_script_command_ADDRESS 0x018212u
+#define reset_wave_playback_ADDRESS 0x018250u
+#define run_font_decode_script_ADDRESS 0x018274u
+#define decode_font_by_variant_ADDRESS 0x0182CEu
+#define clear_wave_state_ADDRESS 0x0182E4u
+#define decode_font_and_append_char_and_byte_ADDRESS 0x018304u
+#define build_waveform_entry_ADDRESS 0x01833Au
+#define build_waveform_entry_b_ADDRESS 0x01839Cu
+#define check_wave_table_change_ADDRESS 0x01884Cu
+#define process_wave_control_byte_ADDRESS 0x0188DEu
+#define copy_wave_table_and_reset_ADDRESS 0x01897Au
+#define set_wave_stop_flag_ADDRESS 0x0189A4u
+#define trigger_wave_stop_ADDRESS 0x0189BCu
+#define advance_wave_position_ADDRESS 0x0189E4u
+#define set_score_flag_ADDRESS 0x018A16u
+#define reset_wave_sequence_ADDRESS 0x018A26u
+#define run_wave_mode_handler_ADDRESS 0x018A46u
+#define dispatch_wave_command_table_one_ADDRESS 0x018A4Eu
+#define load_wave_palette_one_ADDRESS 0x018A64u
+#define clear_score_flags_ADDRESS 0x018A88u
+#define dispatch_wave_command_table_two_ADDRESS 0x018A9Cu
+#define load_wave_palette_two_ADDRESS 0x018AB2u
+#define dispatch_wave_editor_command_ADDRESS 0x018AD8u
+#define load_wave_palette_three_ADDRESS 0x018AEEu
+#define update_dip_switch_tile_display_ADDRESS 0x018B14u
+#define dispatch_wave_editor_command_alt_ADDRESS 0x018E50u
+#define load_wave_palette_four_ADDRESS 0x018E66u
+#define update_wave_state_ADDRESS 0x018EA8u
+#define reset_wave_buffer_pointer_ADDRESS 0x019052u
+#define send_sound_command_ADDRESS 0x01979Au
+#define wait_for_vblank_ADDRESS 0x019892u
+#define run_rider_direction_handler_ADDRESS 0x01BDBEu
+#define update_rider_map_collisions_ADDRESS 0x01BDFCu
+#define resolve_player_rider_collisions_ADDRESS 0x01BF10u
+#define handle_rider_downward_shooting_ADDRESS 0x01BFC8u
+#define handle_rider_upward_shooting_ADDRESS 0x01C084u
+#define rider_collision_bounce_check_ADDRESS 0x01C140u
+#define rider_collision_direction_check_ADDRESS 0x01C210u
+#define rider_collision_knockback_check_ADDRESS 0x01C258u
+#define rider_platform_jump_collision_check_ADDRESS 0x01C28Eu
+#define process_rider_physics_ADDRESS 0x01C35Au
+#define empty_placeholder_one_ADDRESS 0x01C4FCu
+#define empty_placeholder_two_ADDRESS 0x01C4FEu
+#define dispatch_rider_direction_action_ADDRESS 0x01C500u
+#define dispatch_rider_collision_action_ADDRESS 0x01C574u
+#define dispatch_rider_step_action_ADDRESS 0x01C716u
+#define rider_step_normal_ADDRESS 0x01C8C8u
+#define rider_step_knockback_check_ADDRESS 0x01C8F4u
+#define rider_step_recovery_ADDRESS 0x01C96Au
+#define dispatch_rider_post_step_action_ADDRESS 0x01CA3Cu
+#define run_box_message_frame_ADDRESS 0x01CAF8u
+#define resolve_rider_map_sprite_hit_ADDRESS 0x01CBD8u
+#define resolve_rider_collision_state_ADDRESS 0x01CD82u
+#define update_rider_mounted_state_ADDRESS 0x01CFF2u
+#define update_rider_platform_state_ADDRESS 0x01D21Cu
+#define check_rider_map_and_shoot_ADDRESS 0x01D366u
+#define rider_step_jump_and_landing_ADDRESS 0x01D4AEu
+#define rider_dispatch_collision_substates_ADDRESS 0x01D63Au
+#define enemy_state_collision_dispatch_ADDRESS 0x01D6E8u
+#define rider_movement_and_bounce_ADDRESS 0x01D816u
+#define rider_collision_dispatch_ADDRESS 0x01D894u
+#define rider_dispatch_platform_states_ADDRESS 0x01DADEu
+#define rider_dispatch_jump_states_ADDRESS 0x01DB96u
+#define rider_check_vertical_proximity_walk_ADDRESS 0x01DCCAu
+#define rider_check_vertical_proximity_fall_ADDRESS 0x01DDA0u
+#define rider_dispatch_platform_fall_ADDRESS 0x01DE08u
+#define rider_update_state_transitions_ADDRESS 0x01DF1Au
+#define rider_dispatch_state_with_animations_ADDRESS 0x01DF92u
+#define dispatch_rider_collision_check_ADDRESS 0x01E04Eu
+#define handle_rider_mounted_physics_ADDRESS 0x01E0D8u
+#define dispatch_rider_main_state_ADDRESS 0x01E1CEu
+#define dispatch_rider_hit_type_a_ADDRESS 0x01E582u
+#define dispatch_rider_hit_type_b_ADDRESS 0x01E668u
+#define dispatch_rider_shot_hit_types_ADDRESS 0x01E6B8u
+#define rider_run_box_handler_ADDRESS 0x01E9C6u
+#define handle_rider_platform_landing_ADDRESS 0x01EA96u
+#define resolve_rider_sprite_collisions_ADDRESS 0x01ECEEu
+#define update_rider_surface_state_ADDRESS 0x01EE92u
+#define rider_check_platform_landing_ADDRESS 0x01F070u
+#define resolve_rider_platform_collision_ADDRESS 0x01F1B2u
+#define resolve_state_landing_ADDRESS 0x01F2F2u
+#define rider_ground_surface_check_ADDRESS 0x01F4BEu
+#define rider_map_bounce_check_ADDRESS 0x01F55Eu
+#define rider_map_stop_or_launch_ADDRESS 0x01F66Eu
+#define rider_collision_state_dispatch_ADDRESS 0x01F6DEu
+#define dispatch_rider_state_update_ADDRESS 0x01F930u
+#define rider_movement_state_dispatch_ADDRESS 0x01F9E8u
+#define check_rider_mounted_hit_ADDRESS 0x01FB10u
+#define rider_dismount_on_platform_ADDRESS 0x01FB54u
+#define rider_map_animations_update_ADDRESS 0x01FBC0u
+#define rider_landing_animations_ADDRESS 0x01FC92u
+#define rider_dismount_handler_ADDRESS 0x01FCF6u
+#define rider_landing_collision_check_ADDRESS 0x01FDDEu
+#define rider_state_twenty_update_ADDRESS 0x01FED8u
+#define rider_walk_direction_check_ADDRESS 0x01FF74u
+#define rider_walk_landing_direction_ADDRESS 0x01FFCEu
+#define rider_multi_state_dispatch_ADDRESS 0x02003Au
+#define dispatch_rider_collision_state_ADDRESS 0x0203AAu
+#define dispatch_rider_landing_state_ADDRESS 0x0204E4u
+#define run_group_part_type_b_handler_ADDRESS 0x0205C6u
+#define rider_map_anim_sprite_collision_ADDRESS 0x0205F4u
+#define check_rider_mounted_platform_ADDRESS 0x0206A4u
+#define check_rider_platform_collision_alt_ADDRESS 0x020738u
+#define resolve_rider_hit_dispatch_ADDRESS 0x0207E0u
+#define rider_map_movement_response_ADDRESS 0x020888u
+#define run_object_state_handler_ADDRESS 0x020930u
+#define spawn_object_from_parts_ADDRESS 0x02094Cu
+#define skip_object_state_handler_ADDRESS 0x02097Cu
+#define dispatch_state_table_ADDRESS 0x02097Eu
+#define set_object_sprite_to_nine_ADDRESS 0x02099Au
+#define dispatch_state_variant_ADDRESS 0x0209AEu
+#define set_object_sprite_to_ten_ADDRESS 0x0209CAu
+#define dispatch_state_alt_ADDRESS 0x0209E0u
+#define set_object_sprite_to_six_ADDRESS 0x0209FCu
+#define dispatch_wave_phase_ADDRESS 0x020A12u
+#define spawn_multi_part_boss_wave_ADDRESS 0x020A2Eu
+#define skip_wave_phase_step_ADDRESS 0x020AA2u
+#define empty_stub_2_ADDRESS 0x020AA4u
+#define empty_stub_3_ADDRESS 0x020ABCu
+#define dispatch_wave_action_state_ADDRESS 0x020ABEu
+#define dispatch_boss_phase_ADDRESS 0x020E76u
+#define spawn_boss_simon_greedwell_ADDRESS 0x020E92u
+#define play_boss_entry_sound_ADDRESS 0x020F0Au
+#define trigger_sprite_death_ADDRESS 0x020F16u
+#define skip_boss_phase_step_ADDRESS 0x020F3Cu
+#define dispatch_boss_step_state_ADDRESS 0x020F3Eu
+#define enemy_step_dispatch_ADDRESS 0x02153Eu
+#define spawn_type_8_object_ADDRESS 0x02155Eu
+#define reset_object_fields_ADDRESS 0x021594u
+#define set_enemy_facing_direction_ADDRESS 0x021596u
+#define boss_explosion_hit_check_ADDRESS 0x0215C6u
+#define clamp_enemy_horizontal_speed_ADDRESS 0x021636u
+#define dark_horse_step_dispatch_ADDRESS 0x02164Au
+#define dispatch_load_type_14_ADDRESS 0x021704u
+#define dispatch_load_type_15_ADDRESS 0x021742u
+#define load_boss_and_check_bounds_ADDRESS 0x021776u
+#define spawn_object_and_check_bounds_ADDRESS 0x0217FAu
+#define dispatch_load_type_16_ADDRESS 0x021826u
+#define load_type_16_object_ADDRESS 0x02184Eu
+#define idle_stub_ADDRESS 0x021898u
+#define handle_state_a_ADDRESS 0x02189Au
+#define set_object_sprite_set_a_ADDRESS 0x0218C2u
+#define handle_state_b_ADDRESS 0x0218E4u
+#define set_object_sprite_set_b_ADDRESS 0x02190Cu
+#define set_object_by_variant_ADDRESS 0x02192Eu
+#define dark_horse_state_dispatch_ADDRESS 0x02194Au
+#define spawn_dark_horse_boss_ADDRESS 0x021966u
+#define update_boss_spawners_and_timer_ADDRESS 0x0219EEu
+#define enemy_idle_handler_ADDRESS 0x021A16u
+#define enemy_idle_handler_alt_ADDRESS 0x021A18u
+#define dispatch_object_script_step_ADDRESS 0x021A72u
+#define step_object_phase_ADDRESS 0x02215Cu
+#define run_boss_state_handler_ADDRESS 0x0221C2u
+#define load_el_greco_boss_ADDRESS 0x0221DEu
+#define update_boss_spawner_timers_ADDRESS 0x022266u
+#define trigger_explosion_ADDRESS 0x02227Au
+#define reset_explosion_flags_ADDRESS 0x0222A8u
+#define dispatch_enemy_step_state_ADDRESS 0x0222AAu
+#define type_45_physics_update_ADDRESS 0x022D3Eu
+#define type_46_physics_update_ADDRESS 0x022DE0u
+#define configure_group_spawn_part_ADDRESS 0x022E88u
+#define spawn_handler_dispatch_ADDRESS 0x022F22u
+#define load_object_data_ADDRESS 0x022F3Eu
+#define skip_group_action_step_ADDRESS 0x022F76u
+#define dispatch_group_part_action_ADDRESS 0x022F78u
+#define set_spawn_parts_state_ADDRESS 0x022F94u
+#define dispatch_boss_state_ADDRESS 0x022FA8u
+#define init_paco_loco_boss_ADDRESS 0x022FC4u
+#define tick_paco_loco_entry_ADDRESS 0x023034u
+#define clear_enemy_spawned_ADDRESS 0x02303Eu
+#define skip_boss_state_step_ADDRESS 0x02306Au
+#define dispatch_enemy_combat_action_ADDRESS 0x02306Cu
+#define dispatch_group_part_four_states_ADDRESS 0x023580u
+#define dispatch_group_part_five_states_ADDRESS 0x0235ACu
+#define update_group_part_sprite_collision_ADDRESS 0x0235D8u
+#define dispatch_group_part_c_states_ADDRESS 0x023620u
+#define dispatch_group_part_d_states_ADDRESS 0x02364Cu
+#define dispatch_group_part_e_states_ADDRESS 0x023678u
+#define dispatch_group_part_type_f_state_ADDRESS 0x0236A4u
+#define dispatch_group_part_type_e_state_ADDRESS 0x0236D0u
+#define dispatch_group_part_directional_state_ADDRESS 0x0236FCu
+#define dispatch_group_part_type_b_state_ADDRESS 0x023728u
+#define spawn_group_part_four_ADDRESS 0x023754u
+#define spawn_group_part_five_ADDRESS 0x02376Au
+#define spawn_group_part_type_c_ADDRESS 0x02377Eu
+#define spawn_group_part_type_d_ADDRESS 0x023792u
+#define spawn_group_part_type_b_ADDRESS 0x0237A6u
+#define spawn_group_part_type_e_ADDRESS 0x0237BAu
+#define spawn_group_part_type_f_ADDRESS 0x0237CEu
+#define spawn_group_part_type_e_dir_ADDRESS 0x0237EAu
+#define spawn_group_part_directional_ADDRESS 0x0237FEu
+#define update_group_part_hurt_ADDRESS 0x023844u
+#define advance_hurt_with_delay_check_ADDRESS 0x023856u
+#define empty_stub_two_ADDRESS 0x023874u
+#define zero_object_word_fields_ADDRESS 0x023876u
+#define empty_stub_three_ADDRESS 0x02387Au
+#define update_group_part_hurt_or_clear_ADDRESS 0x02387Cu
+#define advance_hurt_or_clear_slot_ADDRESS 0x02388Cu
+#define tick_damage_flash_ADDRESS 0x023926u
+#define decrement_countdown_or_clear_slot_ADDRESS 0x023942u
+#define enemy_spawn_check_ADDRESS 0x02394Cu
+#define update_enemy_horse_state_ADDRESS 0x023992u
+#define clear_enemy_slot_table_ADDRESS 0x0239FEu
+#define spawn_enemy_type_0x1c_ADDRESS 0x023A26u
+#define spawn_enemy_type_0x1b_ADDRESS 0x023A2Eu
+#define spawn_enemy_horse_ADDRESS 0x023A72u
+#define advance_enemy_sprite_slot_ADDRESS 0x023A98u
+#define set_enemy_speed_ADDRESS 0x023AE4u
+#define update_dying_enemy_fall_ADDRESS 0x023AF0u
+#define update_enemy_death_or_move_ADDRESS 0x023B32u
+#define update_enemy_death_timer_ADDRESS 0x023B6Cu
+#define dispatch_enemy_type_0x0e_state_ADDRESS 0x023B80u
+#define dispatch_enemy_type_0x0f_state_ADDRESS 0x023BB2u
+#define spawn_enemy_type_0x0e_ADDRESS 0x023BF4u
+#define spawn_enemy_type_0x0f_ADDRESS 0x023C08u
+#define update_enemy_horse_timer_ADDRESS 0x023C72u
+#define update_enemy_horse_position_ADDRESS 0x023C9Cu
+#define reset_enemy_horse_state_ADDRESS 0x023CBCu
+#define update_enemy_spawn_timer_ADDRESS 0x023CBEu
+#define init_enemy_spawn_object_ADDRESS 0x023CD4u
+#define tick_enemy_spawn_timer_ADDRESS 0x023CF0u
+#define update_enemy_byte_timer_ADDRESS 0x023D18u
+#define update_enemy_spawn_direction_ADDRESS 0x023D20u
 #define stream_handler_023d3c_ADDRESS 0x023D3Cu
 #define stream_handler_023db0_ADDRESS 0x023DB0u
 #define stream_handler_023db4_ADDRESS 0x023DB4u
 #define stream_handler_023dba_ADDRESS 0x023DBAu
-#define func_023DC0_ADDRESS 0x023DC0u
-#define func_023DDA_ADDRESS 0x023DDAu
-#define func_023DFA_ADDRESS 0x023DFAu
-#define func_023E16_ADDRESS 0x023E16u
-#define func_023E32_ADDRESS 0x023E32u
-#define func_023E62_ADDRESS 0x023E62u
-#define func_023E7E_ADDRESS 0x023E7Eu
-#define func_023E8C_ADDRESS 0x023E8Cu
-#define func_023EAE_ADDRESS 0x023EAEu
-#define func_023EC2_ADDRESS 0x023EC2u
-#define func_023EFE_ADDRESS 0x023EFEu
-#define func_023F6C_ADDRESS 0x023F6Cu
-#define func_023F6E_ADDRESS 0x023F6Eu
-#define func_023F78_ADDRESS 0x023F78u
-#define func_023FC2_ADDRESS 0x023FC2u
-#define func_023FEC_ADDRESS 0x023FECu
-#define func_024008_ADDRESS 0x024008u
-#define func_024024_ADDRESS 0x024024u
-#define func_024034_ADDRESS 0x024034u
-#define func_024096_ADDRESS 0x024096u
-#define func_024098_ADDRESS 0x024098u
-#define func_0240A4_ADDRESS 0x0240A4u
-#define func_0240AC_ADDRESS 0x0240ACu
-#define func_0240C0_ADDRESS 0x0240C0u
-#define func_0240D4_ADDRESS 0x0240D4u
-#define func_024150_ADDRESS 0x024150u
-#define func_024164_ADDRESS 0x024164u
-#define func_0241BA_ADDRESS 0x0241BAu
-#define func_0241C6_ADDRESS 0x0241C6u
-#define func_0242B4_ADDRESS 0x0242B4u
-#define func_0242CA_ADDRESS 0x0242CAu
-#define func_02430A_ADDRESS 0x02430Au
-#define func_024320_ADDRESS 0x024320u
-#define func_024354_ADDRESS 0x024354u
-#define func_02436E_ADDRESS 0x02436Eu
-#define func_024398_ADDRESS 0x024398u
-#define func_0243C2_ADDRESS 0x0243C2u
-#define func_0243E2_ADDRESS 0x0243E2u
-#define func_024402_ADDRESS 0x024402u
-#define func_024422_ADDRESS 0x024422u
-#define func_024466_ADDRESS 0x024466u
-#define func_0244B8_ADDRESS 0x0244B8u
-#define func_0244BA_ADDRESS 0x0244BAu
-#define func_0244CC_ADDRESS 0x0244CCu
-#define func_0244EE_ADDRESS 0x0244EEu
-#define func_0244F6_ADDRESS 0x0244F6u
-#define func_024512_ADDRESS 0x024512u
-#define func_02456C_ADDRESS 0x02456Cu
-#define func_02456E_ADDRESS 0x02456Eu
-#define func_024594_ADDRESS 0x024594u
-#define func_02459C_ADDRESS 0x02459Cu
-#define func_0245B8_ADDRESS 0x0245B8u
-#define func_0245F0_ADDRESS 0x0245F0u
-#define func_0245F2_ADDRESS 0x0245F2u
-#define func_024614_ADDRESS 0x024614u
-#define func_02465C_ADDRESS 0x02465Cu
-#define func_024676_ADDRESS 0x024676u
-#define func_0246A0_ADDRESS 0x0246A0u
-#define func_0246E8_ADDRESS 0x0246E8u
+#define update_stream_position_ADDRESS 0x023DC0u
+#define dispatch_group_part_state_table_ADDRESS 0x023DDAu
+#define dispatch_group_part_walk_ADDRESS 0x023DFAu
+#define dispatch_group_part_large_step_ADDRESS 0x023E16u
+#define dispatch_group_part_init_ADDRESS 0x023E32u
+#define dispatch_group_part_medium_step_ADDRESS 0x023E62u
+#define spawn_group_part_facing_ADDRESS 0x023E7Eu
+#define spawn_group_part_facing_walk_ADDRESS 0x023E8Cu
+#define spawn_group_part_facing_large_step_ADDRESS 0x023EAEu
+#define spawn_group_part_facing_medium_step_ADDRESS 0x023EC2u
+#define init_object_with_table_ADDRESS 0x023EFEu
+#define empty_handler_one_ADDRESS 0x023F6Cu
+#define hit_and_flash_enemy_ADDRESS 0x023F6Eu
+#define apply_enemy_hit_response_ADDRESS 0x023F78u
+#define group_part_common_handler_ADDRESS 0x023FC2u
+#define dispatch_group_part_init_from_table_ADDRESS 0x023FECu
+#define dispatch_object_spawn_states_ADDRESS 0x024008u
+#define init_object_from_table_0x15338_ADDRESS 0x024024u
+#define init_object_from_table_0x152ac_ADDRESS 0x024034u
+#define skip_group_part_spawn_ADDRESS 0x024096u
+#define apply_enemy_six_frame_hit_ADDRESS 0x024098u
+#define common_spawn_handler_ADDRESS 0x0240A4u
+#define dispatch_load_from_part_records_ADDRESS 0x0240ACu
+#define dispatch_load_first_variant_ADDRESS 0x0240C0u
+#define dispatch_load_next_variant_ADDRESS 0x0240D4u
+#define dispatch_load_variant_two_ADDRESS 0x024150u
+#define dispatch_type_33_state_ADDRESS 0x024164u
+#define set_object_state_four_ADDRESS 0x0241BAu
+#define tick_wave_timer_and_load_ADDRESS 0x0241C6u
+#define advance_wave_command_ADDRESS 0x0242B4u
+#define parse_delayed_wave_command_ADDRESS 0x0242CAu
+#define advance_frame_if_running_ADDRESS 0x02430Au
+#define initialise_wave_from_enemy_ADDRESS 0x024320u
+#define clear_bit_four_advance_frame_ADDRESS 0x024354u
+#define count_down_frame_delay_ADDRESS 0x02436Eu
+#define check_flags_advance_frame_ADDRESS 0x024398u
+#define set_offsets_to_value_ADDRESS 0x0243C2u
+#define dispatch_scroll_enemy_states_ADDRESS 0x0243E2u
+#define dispatch_hit_enemy_states_ADDRESS 0x024402u
+#define spawn_part_records_ADDRESS 0x024422u
+#define spawn_type_minus_27_parts_ADDRESS 0x024466u
+#define empty_body_stub_ADDRESS 0x0244B8u
+#define enemy_fall_state_ADDRESS 0x0244BAu
+#define enemy_hit_state_ADDRESS 0x0244CCu
+#define common_hit_handler_ADDRESS 0x0244EEu
+#define dispatch_stumble_enemy_states_ADDRESS 0x0244F6u
+#define spawn_type_minus_8_parts_ADDRESS 0x024512u
+#define empty_body_placeholder_ADDRESS 0x02456Cu
+#define enemy_stumble_state_ADDRESS 0x02456Eu
+#define run_rider_state_wrapper_ADDRESS 0x024594u
+#define dispatch_rider_state_table_ADDRESS 0x02459Cu
+#define spawn_type_minus_70_parts_ADDRESS 0x0245B8u
+#define empty_body_noop_ADDRESS 0x0245F0u
+#define enemy_die_state_ADDRESS 0x0245F2u
+#define run_rider_state_common_ADDRESS 0x024614u
+#define check_collision_flag_ADDRESS 0x02465Cu
+#define check_scroll_range_ADDRESS 0x024676u
+#define spawn_random_projectile_ADDRESS 0x0246A0u
+#define tick_wave_facing_ADDRESS 0x0246E8u
 #define stream_handler_0247fa_ADDRESS 0x0247FAu
-#define func_024818_ADDRESS 0x024818u
-#define func_024834_ADDRESS 0x024834u
-#define func_024878_ADDRESS 0x024878u
-#define func_0248E0_ADDRESS 0x0248E0u
-#define func_02497E_ADDRESS 0x02497Eu
-#define func_02499A_ADDRESS 0x02499Au
-#define func_0249BC_ADDRESS 0x0249BCu
-#define func_0249BE_ADDRESS 0x0249BEu
-#define func_0249C2_ADDRESS 0x0249C2u
-#define func_0249D8_ADDRESS 0x0249D8u
-#define func_0249EE_ADDRESS 0x0249EEu
-#define func_024A0E_ADDRESS 0x024A0Eu
-#define func_024A2E_ADDRESS 0x024A2Eu
-#define func_024A4E_ADDRESS 0x024A4Eu
-#define func_024A62_ADDRESS 0x024A62u
-#define func_024A76_ADDRESS 0x024A76u
-#define func_024AAC_ADDRESS 0x024AACu
-#define func_024AE6_ADDRESS 0x024AE6u
-#define func_024AE8_ADDRESS 0x024AE8u
-#define func_024B12_ADDRESS 0x024B12u
-#define func_024B62_ADDRESS 0x024B62u
-#define func_024B84_ADDRESS 0x024B84u
-#define func_024B9C_ADDRESS 0x024B9Cu
-#define func_024BCA_ADDRESS 0x024BCAu
-#define func_024BCC_ADDRESS 0x024BCCu
-#define func_024C44_ADDRESS 0x024C44u
-#define func_024C60_ADDRESS 0x024C60u
-#define func_024C8E_ADDRESS 0x024C8Eu
-#define func_024C9E_ADDRESS 0x024C9Eu
-#define func_024CA0_ADDRESS 0x024CA0u
-#define func_024CB8_ADDRESS 0x024CB8u
-#define func_024CE8_ADDRESS 0x024CE8u
-#define func_024CEA_ADDRESS 0x024CEAu
-#define func_024D16_ADDRESS 0x024D16u
-#define func_024D42_ADDRESS 0x024D42u
-#define func_024D6E_ADDRESS 0x024D6Eu
-#define func_024D7A_ADDRESS 0x024D7Au
-#define func_024D80_ADDRESS 0x024D80u
-#define func_024DD8_ADDRESS 0x024DD8u
-#define func_024DEE_ADDRESS 0x024DEEu
-#define func_024E5A_ADDRESS 0x024E5Au
-#define func_024E6A_ADDRESS 0x024E6Au
-#define func_024E7A_ADDRESS 0x024E7Au
-#define func_024EDA_ADDRESS 0x024EDAu
-#define func_024EEA_ADDRESS 0x024EEAu
-#define func_024EFA_ADDRESS 0x024EFAu
-#define func_024F24_ADDRESS 0x024F24u
-#define func_024F72_ADDRESS 0x024F72u
-#define func_024F80_ADDRESS 0x024F80u
-#define func_024F9C_ADDRESS 0x024F9Cu
-#define func_024FE6_ADDRESS 0x024FE6u
-#define func_024FF8_ADDRESS 0x024FF8u
-#define func_025056_ADDRESS 0x025056u
-#define func_0250D6_ADDRESS 0x0250D6u
-#define func_0250F6_ADDRESS 0x0250F6u
-#define func_025164_ADDRESS 0x025164u
-#define func_02516C_ADDRESS 0x02516Cu
-#define func_0251B4_ADDRESS 0x0251B4u
-#define func_025230_ADDRESS 0x025230u
-#define func_025248_ADDRESS 0x025248u
-#define func_025260_ADDRESS 0x025260u
-#define func_025278_ADDRESS 0x025278u
-#define func_02527E_ADDRESS 0x02527Eu
-#define func_0252BA_ADDRESS 0x0252BAu
-#define func_0252EA_ADDRESS 0x0252EAu
-#define func_025458_ADDRESS 0x025458u
-#define func_0254D0_ADDRESS 0x0254D0u
-#define func_025530_ADDRESS 0x025530u
-#define func_025590_ADDRESS 0x025590u
-#define func_0255F0_ADDRESS 0x0255F0u
-#define func_025650_ADDRESS 0x025650u
-#define func_025668_ADDRESS 0x025668u
-#define func_02583E_ADDRESS 0x02583Eu
-#define func_02585E_ADDRESS 0x02585Eu
-#define func_025910_ADDRESS 0x025910u
-#define func_02592C_ADDRESS 0x02592Cu
-#define func_02595C_ADDRESS 0x02595Cu
-#define func_025978_ADDRESS 0x025978u
-#define func_025994_ADDRESS 0x025994u
-#define func_02599C_ADDRESS 0x02599Cu
-#define func_0259CE_ADDRESS 0x0259CEu
-#define func_0259E2_ADDRESS 0x0259E2u
-#define func_025A3E_ADDRESS 0x025A3Eu
-#define func_025A40_ADDRESS 0x025A40u
-#define func_025A42_ADDRESS 0x025A42u
+#define dispatch_enemy_group_action_ADDRESS 0x024818u
+#define load_enemy_parts_ADDRESS 0x024834u
+#define resolve_object_fall_ADDRESS 0x024878u
+#define clear_enemy_position_ADDRESS 0x0248E0u
+#define dispatch_explosion_state_ADDRESS 0x02497Eu
+#define load_explosion_parts_ADDRESS 0x02499Au
+#define noop_empty_ADDRESS 0x0249BCu
+#define noop_empty_two_ADDRESS 0x0249BEu
+#define advance_enemy_timer_ADDRESS 0x0249C2u
+#define set_object_flag_and_step_timer_ADDRESS 0x0249D8u
+#define dispatch_blood_effect_state_ADDRESS 0x0249EEu
+#define dispatch_dust_effect_state_ADDRESS 0x024A0Eu
+#define dispatch_debris_effect_state_ADDRESS 0x024A2Eu
+#define spawn_blood_spray_ADDRESS 0x024A4Eu
+#define spawn_dust_puff_ADDRESS 0x024A62u
+#define spawn_debris_burst_ADDRESS 0x024A76u
+#define find_nearest_spawn_target_ADDRESS 0x024AACu
+#define clear_object_data_a_ADDRESS 0x024AE6u
+#define set_object_state_with_timer_ADDRESS 0x024AE8u
+#define check_enemy_projectile_hit_ADDRESS 0x024B12u
+#define enforce_object_floor_ADDRESS 0x024B62u
+#define dispatch_type_minus_62_state_ADDRESS 0x024B84u
+#define load_type_minus_62_parts_ADDRESS 0x024B9Cu
+#define clear_object_data_b_ADDRESS 0x024BCAu
+#define dispatch_type_minus_46_state_ADDRESS 0x024BCCu
+#define dispatch_type_minus_67_state_ADDRESS 0x024C44u
+#define load_type_minus_67_parts_ADDRESS 0x024C60u
+#define reset_object_parts_ADDRESS 0x024C8Eu
+#define clear_object_data_d_ADDRESS 0x024C9Eu
+#define dispatch_type_minus_73_state_ADDRESS 0x024CA0u
+#define load_type_minus_73_parts_ADDRESS 0x024CB8u
+#define no_op_placeholder_ADDRESS 0x024CE8u
+#define dispatch_type_80_state_ADDRESS 0x024CEAu
+#define run_type_80_state_handler_ADDRESS 0x024D16u
+#define run_type_80_flagged_state_handler_ADDRESS 0x024D42u
+#define spawn_type_80_with_activation_ADDRESS 0x024D6Eu
+#define spawn_type_80_object_ADDRESS 0x024D7Au
+#define spawn_type_80_with_flag_ADDRESS 0x024D80u
+#define update_type_80_object_ADDRESS 0x024DD8u
+#define update_type_80_object_alt_ADDRESS 0x024DEEu
+#define set_state_0x25_decrement_counter_ADDRESS 0x024E5Au
+#define set_state_0x26_decrement_counter_ADDRESS 0x024E6Au
+#define load_stage_background_ADDRESS 0x024E7Au
+#define set_enemy_walk_left_state_ADDRESS 0x024EDAu
+#define set_enemy_walk_right_state_ADDRESS 0x024EEAu
+#define set_enemy_death_state_ADDRESS 0x024EFAu
+#define check_explosion_hit_ADDRESS 0x024F24u
+#define clear_type_80_enemy_slots_ADDRESS 0x024F72u
+#define dispatch_wave_state_handler_ADDRESS 0x024F80u
+#define init_type_81_object_ADDRESS 0x024F9Cu
+#define find_sprite_in_window_if_close_ADDRESS 0x024FE6u
+#define spawn_wave_batch_three_ADDRESS 0x024FF8u
+#define start_wave_scroll_sequence_ADDRESS 0x025056u
+#define dispatch_type_82_handler_ADDRESS 0x0250D6u
+#define init_type_82_object_ADDRESS 0x0250F6u
+#define find_sprite_in_window_ADDRESS 0x025164u
+#define spawn_wave_batch_two_ADDRESS 0x02516Cu
+#define countdown_load_scroll_map_ADDRESS 0x0251B4u
+#define clear_enemy_slots_if_flag_ADDRESS 0x025230u
+#define dispatch_enemy_44_handler_ADDRESS 0x025248u
+#define dispatch_flagged_enemy_handler_ADDRESS 0x025260u
+#define spawn_enemy_44_with_flag_ADDRESS 0x025278u
+#define spawn_enemy_type_44_ADDRESS 0x02527Eu
+#define update_enemy_blink_cycle_ADDRESS 0x0252BAu
+#define spawn_wave_and_load_map_ADDRESS 0x0252EAu
+#define spawn_or_update_type_46_ADDRESS 0x025458u
+#define spawn_or_update_type_47_ADDRESS 0x0254D0u
+#define spawn_or_update_type_48_ADDRESS 0x025530u
+#define spawn_or_update_type_minus_89_ADDRESS 0x025590u
+#define spawn_or_update_type_minus_90_ADDRESS 0x0255F0u
+#define scenery_step_handler_ADDRESS 0x025650u
+#define stage_step_handler_ADDRESS 0x025668u
+#define part_scenery_step_handler_ADDRESS 0x02583Eu
+#define type_minus_97_step_handler_ADDRESS 0x02585Eu
+#define scenery_state_handler_one_ADDRESS 0x025910u
+#define handle_scenery_spawn_state_ADDRESS 0x02592Cu
+#define scenery_state_handler_three_ADDRESS 0x02595Cu
+#define dispatch_scenery_state_ADDRESS 0x025978u
+#define spawn_scenery_state_one_ADDRESS 0x025994u
+#define spawn_type_minus_26_part2_ADDRESS 0x02599Cu
+#define spawn_scenery_state_three_ADDRESS 0x0259CEu
+#define spawn_animated_type_minus_26_ADDRESS 0x0259E2u
+#define placeholder_empty_a_ADDRESS 0x025A3Eu
+#define placeholder_empty_b_ADDRESS 0x025A40u
+#define placeholder_empty_c_ADDRESS 0x025A42u
 #define stream_handler_025a44_ADDRESS 0x025A44u
 #define stream_handler_025a4c_ADDRESS 0x025A4Cu
 #define stream_handler_025a5a_ADDRESS 0x025A5Au
-#define func_025A60_ADDRESS 0x025A60u
-#define func_025A7C_ADDRESS 0x025A7Cu
-#define func_025A98_ADDRESS 0x025A98u
-#define func_025BBC_ADDRESS 0x025BBCu
-#define func_025BD4_ADDRESS 0x025BD4u
-#define func_025BEC_ADDRESS 0x025BECu
-#define func_025C04_ADDRESS 0x025C04u
-#define func_025C1C_ADDRESS 0x025C1Cu
-#define func_025C34_ADDRESS 0x025C34u
-#define func_025C4C_ADDRESS 0x025C4Cu
-#define func_025C64_ADDRESS 0x025C64u
-#define func_025C72_ADDRESS 0x025C72u
-#define func_025C80_ADDRESS 0x025C80u
-#define func_025C8E_ADDRESS 0x025C8Eu
-#define func_025C9C_ADDRESS 0x025C9Cu
-#define func_025CAA_ADDRESS 0x025CAAu
-#define func_025CB8_ADDRESS 0x025CB8u
-#define func_025D06_ADDRESS 0x025D06u
-#define func_025DD8_ADDRESS 0x025DD8u
-#define func_025DE6_ADDRESS 0x025DE6u
-#define func_025E14_ADDRESS 0x025E14u
-#define func_025E48_ADDRESS 0x025E48u
-#define func_025E6C_ADDRESS 0x025E6Cu
-#define func_025EA2_ADDRESS 0x025EA2u
-#define func_025EEA_ADDRESS 0x025EEAu
-#define func_025EEC_ADDRESS 0x025EECu
-#define func_025EFA_ADDRESS 0x025EFAu
-#define func_025FFE_ADDRESS 0x025FFEu
-#define func_026016_ADDRESS 0x026016u
-#define func_026028_ADDRESS 0x026028u
-#define func_026062_ADDRESS 0x026062u
-#define func_02608A_ADDRESS 0x02608Au
+#define run_scenery_b28_state_handler_ADDRESS 0x025A60u
+#define run_scenery_94_state_handler_ADDRESS 0x025A7Cu
+#define run_type_minus_94_state_handler_ADDRESS 0x025A98u
+#define dispatch_scenery_type_1_state_ADDRESS 0x025BBCu
+#define dispatch_scenery_type_2_state_ADDRESS 0x025BD4u
+#define run_scenery_type_3_states_ADDRESS 0x025BECu
+#define run_scenery_type_4_states_ADDRESS 0x025C04u
+#define run_scenery_type_5_states_ADDRESS 0x025C1Cu
+#define run_scenery_type_6_states_ADDRESS 0x025C34u
+#define run_generic_object_states_ADDRESS 0x025C4Cu
+#define setup_scenery_type_1_ADDRESS 0x025C64u
+#define setup_scenery_type_2_ADDRESS 0x025C72u
+#define setup_scenery_type_3_ADDRESS 0x025C80u
+#define setup_scenery_type_4_ADDRESS 0x025C8Eu
+#define setup_scenery_type_5_ADDRESS 0x025C9Cu
+#define setup_scenery_type_6_ADDRESS 0x025CAAu
+#define setup_generic_object_ADDRESS 0x025CB8u
+#define clear_slot_table_if_offscreen_ADDRESS 0x025D06u
+#define advance_object_timer_ADDRESS 0x025DD8u
+#define count_down_object_repeat_timer_ADDRESS 0x025DE6u
+#define dispatch_scenery_state_table_ADDRESS 0x025E14u
+#define run_rider_scenery_states_ADDRESS 0x025E48u
+#define spawn_type_minus_49_ADDRESS 0x025E6Cu
+#define init_rider_object_ADDRESS 0x025EA2u
+#define clear_animation_state_ADDRESS 0x025EEAu
+#define update_rider_facing_and_land_ADDRESS 0x025EECu
+#define land_rider_on_surface_ADDRESS 0x025EFAu
+#define advance_scenery_state_after_delay_ADDRESS 0x025FFEu
+#define update_object_scroll_motion_ADDRESS 0x026016u
+#define update_scenery_scroll_state_ADDRESS 0x026028u
+#define dispatch_scenery_state_handler_ADDRESS 0x026062u
+#define init_type_minus_93_object_ADDRESS 0x02608Au
 #define stream_handler_0260dc_ADDRESS 0x0260DCu
-#define func_0260E4_ADDRESS 0x0260E4u
-#define func_026268_ADDRESS 0x026268u
-#define func_026322_ADDRESS 0x026322u
-#define func_0263A0_ADDRESS 0x0263A0u
-#define func_0263B4_ADDRESS 0x0263B4u
-#define func_0263F6_ADDRESS 0x0263F6u
-#define func_026430_ADDRESS 0x026430u
-#define func_0265AE_ADDRESS 0x0265AEu
-#define func_0267A2_ADDRESS 0x0267A2u
-#define func_0267CA_ADDRESS 0x0267CAu
-#define func_026830_ADDRESS 0x026830u
-#define func_02684E_ADDRESS 0x02684Eu
-#define func_026876_ADDRESS 0x026876u
-#define func_026894_ADDRESS 0x026894u
-#define func_0268BC_ADDRESS 0x0268BCu
-#define func_026902_ADDRESS 0x026902u
+#define dispatch_scenery_left_step_ADDRESS 0x0260E4u
+#define dispatch_scenery_up_step_ADDRESS 0x026268u
+#define dispatch_entity_event_ADDRESS 0x026322u
+#define dispatch_spawn_type_four_ADDRESS 0x0263A0u
+#define dispatch_spawn_type_one_ADDRESS 0x0263B4u
+#define dispatch_spawn_type_two_ADDRESS 0x0263F6u
+#define dispatch_train_car_state_ADDRESS 0x026430u
+#define dispatch_wave_entity_action_ADDRESS 0x0265AEu
+#define run_state_handler_ADDRESS 0x0267A2u
+#define initialise_rider_from_table_ADDRESS 0x0267CAu
+#define reset_explosion_if_needed_ADDRESS 0x026830u
+#define set_explosion_position_ADDRESS 0x02684Eu
+#define advance_object_step_counter_ADDRESS 0x026876u
+#define update_train_car_timer_ADDRESS 0x026894u
+#define check_train_car_active_ADDRESS 0x0268BCu
+#define reset_stream_handler_state_ADDRESS 0x026902u
 #define stream_handler_026908_ADDRESS 0x026908u
-#define func_0269BE_ADDRESS 0x0269BEu
-#define func_026B46_ADDRESS 0x026B46u
-#define func_026C62_ADDRESS 0x026C62u
-#define func_026D3E_ADDRESS 0x026D3Eu
-#define func_026DFA_ADDRESS 0x026DFAu
-#define func_026E82_ADDRESS 0x026E82u
-#define func_02730A_ADDRESS 0x02730Au
-#define func_02739C_ADDRESS 0x02739Cu
-#define func_0273B4_ADDRESS 0x0273B4u
-#define func_0273C8_ADDRESS 0x0273C8u
-#define func_0273DC_ADDRESS 0x0273DCu
-#define func_0273F0_ADDRESS 0x0273F0u
-#define func_027404_ADDRESS 0x027404u
-#define func_027418_ADDRESS 0x027418u
-#define func_02742C_ADDRESS 0x02742Cu
-#define func_027440_ADDRESS 0x027440u
-#define func_02756C_ADDRESS 0x02756Cu
-#define func_027584_ADDRESS 0x027584u
-#define func_0277E2_ADDRESS 0x0277E2u
-#define func_027852_ADDRESS 0x027852u
-#define func_02786E_ADDRESS 0x02786Eu
-#define func_0278C8_ADDRESS 0x0278C8u
-#define func_027914_ADDRESS 0x027914u
-#define func_02791E_ADDRESS 0x02791Eu
-#define func_02792E_ADDRESS 0x02792Eu
+#define dispatch_effect_step_ADDRESS 0x0269BEu
+#define dispatch_type_72_handler_ADDRESS 0x026B46u
+#define dispatch_boss_wave_handler_ADDRESS 0x026C62u
+#define dispatch_boss_type_handler_ADDRESS 0x026D3Eu
+#define dispatch_object_spawn_command_ADDRESS 0x026DFAu
+#define dispatch_train_stage_handler_ADDRESS 0x026E82u
+#define run_train_part_state_ADDRESS 0x02730Au
+#define run_train_car_state_ADDRESS 0x02739Cu
+#define spawn_train_dispatch_object_ADDRESS 0x0273B4u
+#define spawn_explosion_dispatch_object_ADDRESS 0x0273C8u
+#define spawn_dust_dispatch_object_ADDRESS 0x0273DCu
+#define spawn_smoke_dispatch_object_ADDRESS 0x0273F0u
+#define spawn_spark_dispatch_object_ADDRESS 0x027404u
+#define boss_part_spawn_or_init_ADDRESS 0x027418u
+#define boss_part_smoke_or_init_ADDRESS 0x02742Cu
+#define boss_part_origin_or_init_ADDRESS 0x027440u
+#define run_boss_part_up_state_ADDRESS 0x02756Cu
+#define run_boss_part_down_state_ADDRESS 0x027584u
+#define handle_boss_part_state_ADDRESS 0x0277E2u
+#define dispatch_hawkeye_hank_state_ADDRESS 0x027852u
+#define init_hawkeye_hank_parts_ADDRESS 0x02786Eu
+#define hawkeye_hank_step_ADDRESS 0x0278C8u
+#define tick_hawkeye_hank_entry_ADDRESS 0x027914u
+#define skip_hawkeye_hank_state_ADDRESS 0x02791Eu
+#define dispatch_rider_state_machine_ADDRESS 0x02792Eu
 #define stream_handler_028506_ADDRESS 0x028506u
 #define stream_handler_028580_ADDRESS 0x028580u
 #define stream_handler_02859a_ADDRESS 0x02859Au
-#define func_028624_ADDRESS 0x028624u
-#define func_028640_ADDRESS 0x028640u
-#define func_02866E_ADDRESS 0x02866Eu
-#define func_028674_ADDRESS 0x028674u
-#define func_028676_ADDRESS 0x028676u
-#define func_028692_ADDRESS 0x028692u
-#define func_0286AE_ADDRESS 0x0286AEu
-#define func_0286D2_ADDRESS 0x0286D2u
-#define func_028756_ADDRESS 0x028756u
-#define func_028758_ADDRESS 0x028758u
-#define func_028786_ADDRESS 0x028786u
-#define func_028788_ADDRESS 0x028788u
+#define dispatch_type_minus_22_ADDRESS 0x028624u
+#define load_type_minus_22_parts_ADDRESS 0x028640u
+#define reset_object_and_clear_stage_ADDRESS 0x02866Eu
+#define clear_stage_data_ADDRESS 0x028674u
+#define run_brother_left_state_ADDRESS 0x028676u
+#define run_brother_right_state_ADDRESS 0x028692u
+#define init_brother_left_ADDRESS 0x0286AEu
+#define init_brother_right_ADDRESS 0x0286D2u
+#define reset_stage_flags_ADDRESS 0x028756u
+#define set_object_hit_state_ADDRESS 0x028758u
+#define clear_player_shot_animation_ADDRESS 0x028786u
+#define dispatch_object_state_machine_ADDRESS 0x028788u
 #define stream_handler_028bd0_ADDRESS 0x028BD0u
 #define stream_handler_028bd6_ADDRESS 0x028BD6u
-#define func_028C0C_ADDRESS 0x028C0Cu
-#define func_028C3C_ADDRESS 0x028C3Cu
-#define func_028C5C_ADDRESS 0x028C5Cu
-#define func_028CBC_ADDRESS 0x028CBCu
-#define func_028D5E_ADDRESS 0x028D5Eu
-#define func_028D7C_ADDRESS 0x028D7Cu
-#define func_028DA6_ADDRESS 0x028DA6u
-#define func_028DDC_ADDRESS 0x028DDCu
-#define func_028EE4_ADDRESS 0x028EE4u
-#define func_028F00_ADDRESS 0x028F00u
-#define func_028F3C_ADDRESS 0x028F3Cu
-#define func_028F7A_ADDRESS 0x028F7Au
-#define func_028F7C_ADDRESS 0x028F7Cu
-#define func_028F8C_ADDRESS 0x028F8Cu
-#define func_028FA8_ADDRESS 0x028FA8u
-#define func_028FF6_ADDRESS 0x028FF6u
-#define func_028FF8_ADDRESS 0x028FF8u
-#define func_029014_ADDRESS 0x029014u
-#define func_029028_ADDRESS 0x029028u
-#define func_029040_ADDRESS 0x029040u
-#define func_029058_ADDRESS 0x029058u
-#define func_029066_ADDRESS 0x029066u
-#define func_0290A4_ADDRESS 0x0290A4u
-#define func_029166_ADDRESS 0x029166u
-#define func_0291B8_ADDRESS 0x0291B8u
-#define func_0291D4_ADDRESS 0x0291D4u
-#define func_02924C_ADDRESS 0x02924Cu
-#define func_029288_ADDRESS 0x029288u
-#define func_0292A4_ADDRESS 0x0292A4u
-#define func_0292A6_ADDRESS 0x0292A6u
-#define func_029948_ADDRESS 0x029948u
-#define func_029968_ADDRESS 0x029968u
-#define func_029994_ADDRESS 0x029994u
-#define func_0299B2_ADDRESS 0x0299B2u
-#define func_0299C0_ADDRESS 0x0299C0u
-#define func_0299C2_ADDRESS 0x0299C2u
-#define func_0299E2_ADDRESS 0x0299E2u
-#define func_029A60_ADDRESS 0x029A60u
-#define func_029AB6_ADDRESS 0x029AB6u
-#define func_029AD0_ADDRESS 0x029AD0u
-#define func_029ADA_ADDRESS 0x029ADAu
-#define func_029ADC_ADDRESS 0x029ADCu
-#define func_02B17C_ADDRESS 0x02B17Cu
+#define handle_boss_phase_ADDRESS 0x028C0Cu
+#define dispatch_brother_state_handler_ADDRESS 0x028C3Cu
+#define load_brother_group_data_ADDRESS 0x028C5Cu
+#define check_rider_fall_death_ADDRESS 0x028CBCu
+#define clear_motion_on_flag_ADDRESS 0x028D5Eu
+#define dispatch_scenery_state_b_ADDRESS 0x028D7Cu
+#define initialise_object_sprite_ADDRESS 0x028DA6u
+#define clear_landing_flag_and_land_ADDRESS 0x028DDCu
+#define dispatch_part_state_ADDRESS 0x028EE4u
+#define load_type_18_parts_ADDRESS 0x028F00u
+#define update_object_destruction_timer_ADDRESS 0x028F3Cu
+#define keep_object_state_ADDRESS 0x028F7Au
+#define clear_enemy_slot_if_flag_ADDRESS 0x028F7Cu
+#define dispatch_variant_a_state_ADDRESS 0x028F8Cu
+#define load_part_records_variant_a_ADDRESS 0x028FA8u
+#define leave_object_alone_ADDRESS 0x028FF6u
+#define dispatch_variant_b_state_ADDRESS 0x028FF8u
+#define load_part_records_variant_b_ADDRESS 0x029014u
+#define dispatch_player_slide_state_ADDRESS 0x029028u
+#define dispatch_rider_jump_table_ADDRESS 0x029040u
+#define start_player_slide_ADDRESS 0x029058u
+#define set_object_slide_speed_ADDRESS 0x029066u
+#define dispatch_rider_action_state_ADDRESS 0x0290A4u
+#define enemy_init_from_data_ADDRESS 0x029166u
+#define dispatch_step_handler_ADDRESS 0x0291B8u
+#define initialise_chief_scalpem_boss_ADDRESS 0x0291D4u
+#define trigger_brother_death_ADDRESS 0x02924Cu
+#define step_brother_handler_ADDRESS 0x029288u
+#define enemy_step_handler_empty_ADDRESS 0x0292A4u
+#define dispatch_rider_phase_ADDRESS 0x0292A6u
+#define dispatch_object_state_ADDRESS 0x029948u
+#define spawn_object_ADDRESS 0x029968u
+#define clamp_object_frame_ADDRESS 0x029994u
+#define set_object_idle_state_ADDRESS 0x0299B2u
+#define skip_idle_object_state_ADDRESS 0x0299C0u
+#define dispatch_richard_rose_state_ADDRESS 0x0299C2u
+#define load_richard_rose_parts_ADDRESS 0x0299E2u
+#define handle_object_death_ADDRESS 0x029A60u
+#define trigger_boss_entry_ADDRESS 0x029AB6u
+#define tick_boss_entry_ADDRESS 0x029AD0u
+#define skip_richard_rose_phase_ADDRESS 0x029ADAu
+#define update_rider_main_state_ADDRESS 0x029ADCu
+#define dispatch_type_minus_77_state_ADDRESS 0x02B17Cu
 #define stream_handler_02b314_ADDRESS 0x02B314u
-#define func_02B332_ADDRESS 0x02B332u
-#define func_040FE2_ADDRESS 0x040FE2u
-#define func_04100A_ADDRESS 0x04100Au
-#define func_041034_ADDRESS 0x041034u
-#define func_041036_ADDRESS 0x041036u
-#define func_041038_ADDRESS 0x041038u
-#define func_041060_ADDRESS 0x041060u
-#define func_04106E_ADDRESS 0x04106Eu
-#define func_041096_ADDRESS 0x041096u
-#define func_0410A6_ADDRESS 0x0410A6u
-#define func_0410CE_ADDRESS 0x0410CEu
-#define func_0410DE_ADDRESS 0x0410DEu
-#define func_0410FA_ADDRESS 0x0410FAu
-#define func_041124_ADDRESS 0x041124u
-#define func_041142_ADDRESS 0x041142u
-#define func_041144_ADDRESS 0x041144u
-#define func_041160_ADDRESS 0x041160u
-#define func_041168_ADDRESS 0x041168u
-#define func_04120A_ADDRESS 0x04120Au
-#define func_041256_ADDRESS 0x041256u
-#define func_0413A8_ADDRESS 0x0413A8u
-#define func_0413C6_ADDRESS 0x0413C6u
-#define func_0413E4_ADDRESS 0x0413E4u
-#define func_0414E8_ADDRESS 0x0414E8u
-#define func_04157E_ADDRESS 0x04157Eu
-#define func_041618_ADDRESS 0x041618u
-#define func_041640_ADDRESS 0x041640u
-#define func_0416A2_ADDRESS 0x0416A2u
-#define func_0416A4_ADDRESS 0x0416A4u
-#define func_0416A6_ADDRESS 0x0416A6u
-#define func_0419F8_ADDRESS 0x0419F8u
-#define func_041A5A_ADDRESS 0x041A5Au
-#define func_041AE2_ADDRESS 0x041AE2u
-#define func_041BB2_ADDRESS 0x041BB2u
-#define func_041BF6_ADDRESS 0x041BF6u
-#define func_041C62_ADDRESS 0x041C62u
-#define func_041CBE_ADDRESS 0x041CBEu
-#define func_041D66_ADDRESS 0x041D66u
-#define func_041E1A_ADDRESS 0x041E1Au
-#define func_041E74_ADDRESS 0x041E74u
-#define func_041FFA_ADDRESS 0x041FFAu
-#define func_042134_ADDRESS 0x042134u
-#define func_04222E_ADDRESS 0x04222Eu
-#define func_042294_ADDRESS 0x042294u
-#define func_0422B0_ADDRESS 0x0422B0u
-#define func_04233C_ADDRESS 0x04233Cu
-#define func_04238C_ADDRESS 0x04238Cu
-#define func_0423B0_ADDRESS 0x0423B0u
-#define func_042400_ADDRESS 0x042400u
-#define func_042570_ADDRESS 0x042570u
-#define func_0425C4_ADDRESS 0x0425C4u
-#define func_0426C8_ADDRESS 0x0426C8u
-#define func_04278C_ADDRESS 0x04278Cu
-#define func_042968_ADDRESS 0x042968u
-#define func_042984_ADDRESS 0x042984u
-#define func_0429B4_ADDRESS 0x0429B4u
-#define func_0429E4_ADDRESS 0x0429E4u
-#define func_042A5C_ADDRESS 0x042A5Cu
-#define func_042A62_ADDRESS 0x042A62u
-#define func_042AAA_ADDRESS 0x042AAAu
-#define func_0449EC_ADDRESS 0x0449ECu
-#define func_044A08_ADDRESS 0x044A08u
-#define func_044A34_ADDRESS 0x044A34u
-#define func_044AA2_ADDRESS 0x044AA2u
-#define func_044AB2_ADDRESS 0x044AB2u
-#define func_044AB4_ADDRESS 0x044AB4u
-#define func_044AD0_ADDRESS 0x044AD0u
-#define func_044AFC_ADDRESS 0x044AFCu
-#define func_044B18_ADDRESS 0x044B18u
-#define func_044B2A_ADDRESS 0x044B2Au
-#define func_044B6A_ADDRESS 0x044B6Au
-#define func_044B86_ADDRESS 0x044B86u
-#define func_044BC0_ADDRESS 0x044BC0u
-#define func_044CD6_ADDRESS 0x044CD6u
-#define func_044CF2_ADDRESS 0x044CF2u
-#define func_044D40_ADDRESS 0x044D40u
-#define func_0456F6_ADDRESS 0x0456F6u
-#define func_045702_ADDRESS 0x045702u
-#define func_045736_ADDRESS 0x045736u
-#define func_045786_ADDRESS 0x045786u
-#define func_0457E4_ADDRESS 0x0457E4u
-#define func_045808_ADDRESS 0x045808u
-#define func_045830_ADDRESS 0x045830u
-#define func_045842_ADDRESS 0x045842u
-#define func_045858_ADDRESS 0x045858u
-#define func_04588C_ADDRESS 0x04588Cu
-#define func_0458AA_ADDRESS 0x0458AAu
-#define func_0458BA_ADDRESS 0x0458BAu
-#define func_0458CC_ADDRESS 0x0458CCu
-#define func_0458DA_ADDRESS 0x0458DAu
-#define func_045904_ADDRESS 0x045904u
-#define func_045920_ADDRESS 0x045920u
-#define func_045958_ADDRESS 0x045958u
-#define func_04599A_ADDRESS 0x04599Au
-#define func_0459AA_ADDRESS 0x0459AAu
-#define func_0490E6_ADDRESS 0x0490E6u
-#define func_04AF92_ADDRESS 0x04AF92u
-#define func_04B894_ADDRESS 0x04B894u
-#define func_04E25A_ADDRESS 0x04E25Au
-#define func_04E278_ADDRESS 0x04E278u
-#define func_04E280_ADDRESS 0x04E280u
-#define func_04E292_ADDRESS 0x04E292u
-#define func_04E2B4_ADDRESS 0x04E2B4u
-#define func_04E2EE_ADDRESS 0x04E2EEu
-#define func_04E2F0_ADDRESS 0x04E2F0u
-#define func_04E302_ADDRESS 0x04E302u
-#define func_04E30C_ADDRESS 0x04E30Cu
-#define func_04E316_ADDRESS 0x04E316u
-#define func_04E33C_ADDRESS 0x04E33Cu
-#define func_04E346_ADDRESS 0x04E346u
-#define func_04E350_ADDRESS 0x04E350u
-#define func_04E362_ADDRESS 0x04E362u
-#define func_04E374_ADDRESS 0x04E374u
-#define func_04E37E_ADDRESS 0x04E37Eu
-#define func_04E388_ADDRESS 0x04E388u
-#define func_04E3A0_ADDRESS 0x04E3A0u
-#define func_04E3AA_ADDRESS 0x04E3AAu
-#define func_04E3B4_ADDRESS 0x04E3B4u
-#define func_04E3C6_ADDRESS 0x04E3C6u
-#define func_04E3D8_ADDRESS 0x04E3D8u
-#define func_04E3E2_ADDRESS 0x04E3E2u
-#define func_04E5DE_ADDRESS 0x04E5DEu
-#define func_04E5F8_ADDRESS 0x04E5F8u
-#define func_04E608_ADDRESS 0x04E608u
-#define func_04E630_ADDRESS 0x04E630u
-#define func_04EA60_ADDRESS 0x04EA60u
-#define func_04EAA2_ADDRESS 0x04EAA2u
-#define func_04EB8E_ADDRESS 0x04EB8Eu
-#define func_04EBCA_ADDRESS 0x04EBCAu
-#define func_04EC98_ADDRESS 0x04EC98u
-#define func_04ECD0_ADDRESS 0x04ECD0u
-#define func_04ED2C_ADDRESS 0x04ED2Cu
-#define func_04ED6A_ADDRESS 0x04ED6Au
-#define func_04EDF4_ADDRESS 0x04EDF4u
-#define func_04EE32_ADDRESS 0x04EE32u
-#define func_04EF2C_ADDRESS 0x04EF2Cu
-#define func_04EF66_ADDRESS 0x04EF66u
-#define func_04F078_ADDRESS 0x04F078u
-#define func_04F124_ADDRESS 0x04F124u
-#define func_04F30E_ADDRESS 0x04F30Eu
-#define func_04F316_ADDRESS 0x04F316u
-#define func_04F32C_ADDRESS 0x04F32Cu
-#define func_04F346_ADDRESS 0x04F346u
-#define func_04F462_ADDRESS 0x04F462u
-#define func_04F528_ADDRESS 0x04F528u
-#define func_04F538_ADDRESS 0x04F538u
-#define func_04F552_ADDRESS 0x04F552u
-#define func_04F5AE_ADDRESS 0x04F5AEu
-#define func_04FF58_ADDRESS 0x04FF58u
-#define func_05016C_ADDRESS 0x05016Cu
-#define func_0501C4_ADDRESS 0x0501C4u
-#define func_05026A_ADDRESS 0x05026Au
-#define func_050852_ADDRESS 0x050852u
-#define func_0508A2_ADDRESS 0x0508A2u
-#define func_0508EE_ADDRESS 0x0508EEu
-#define func_050924_ADDRESS 0x050924u
-#define func_0509DE_ADDRESS 0x0509DEu
-#define func_050C6C_ADDRESS 0x050C6Cu
-#define func_050CFE_ADDRESS 0x050CFEu
-#define func_050DCC_ADDRESS 0x050DCCu
-#define func_051FA0_ADDRESS 0x051FA0u
-#define func_05221A_ADDRESS 0x05221Au
-#define func_052534_ADDRESS 0x052534u
-#define func_052884_ADDRESS 0x052884u
-#define func_052B5E_ADDRESS 0x052B5Eu
-#define func_052E82_ADDRESS 0x052E82u
-#define func_0530D4_ADDRESS 0x0530D4u
-#define func_05331E_ADDRESS 0x05331Eu
-#define func_05366C_ADDRESS 0x05366Cu
-#define func_053F14_ADDRESS 0x053F14u
-#define func_053FBA_ADDRESS 0x053FBAu
-#define func_053FC8_ADDRESS 0x053FC8u
-#define func_053FF4_ADDRESS 0x053FF4u
-#define func_054014_ADDRESS 0x054014u
-#define func_054020_ADDRESS 0x054020u
-#define func_05408E_ADDRESS 0x05408Eu
-#define func_05409C_ADDRESS 0x05409Cu
-#define func_0540BE_ADDRESS 0x0540BEu
-#define func_0540CA_ADDRESS 0x0540CAu
-#define func_0540D6_ADDRESS 0x0540D6u
-#define func_0540E2_ADDRESS 0x0540E2u
-#define func_0540EE_ADDRESS 0x0540EEu
-#define func_05410E_ADDRESS 0x05410Eu
-#define func_054176_ADDRESS 0x054176u
-#define func_054192_ADDRESS 0x054192u
-#define func_05419E_ADDRESS 0x05419Eu
-#define func_0541AA_ADDRESS 0x0541AAu
-#define func_0541B6_ADDRESS 0x0541B6u
-#define func_0541C2_ADDRESS 0x0541C2u
-#define func_05424E_ADDRESS 0x05424Eu
-#define func_05428E_ADDRESS 0x05428Eu
-#define func_054306_ADDRESS 0x054306u
-#define func_0543F8_ADDRESS 0x0543F8u
-#define func_054410_ADDRESS 0x054410u
-#define func_054436_ADDRESS 0x054436u
-#define func_054458_ADDRESS 0x054458u
-#define func_054468_ADDRESS 0x054468u
-#define func_054496_ADDRESS 0x054496u
-#define func_054568_ADDRESS 0x054568u
-#define func_0545EC_ADDRESS 0x0545ECu
-#define func_054692_ADDRESS 0x054692u
-#define func_054B5A_ADDRESS 0x054B5Au
-#define func_054C26_ADDRESS 0x054C26u
-#define func_054C34_ADDRESS 0x054C34u
-#define func_054C94_ADDRESS 0x054C94u
-#define func_054CA0_ADDRESS 0x054CA0u
-#define func_054D2A_ADDRESS 0x054D2Au
-#define func_054D80_ADDRESS 0x054D80u
-#define func_054D8C_ADDRESS 0x054D8Cu
-#define func_054D9A_ADDRESS 0x054D9Au
-#define func_054DC0_ADDRESS 0x054DC0u
-#define func_054DC8_ADDRESS 0x054DC8u
-#define func_054DDE_ADDRESS 0x054DDEu
-#define func_054E36_ADDRESS 0x054E36u
-#define func_054E3E_ADDRESS 0x054E3Eu
-#define func_0550E8_ADDRESS 0x0550E8u
-#define func_055116_ADDRESS 0x055116u
-#define func_055128_ADDRESS 0x055128u
-#define func_0551DE_ADDRESS 0x0551DEu
-#define func_056B72_ADDRESS 0x056B72u
-#define func_056B82_ADDRESS 0x056B82u
-#define func_056C04_ADDRESS 0x056C04u
-#define func_056C72_ADDRESS 0x056C72u
-#define func_056D3A_ADDRESS 0x056D3Au
-#define func_056D48_ADDRESS 0x056D48u
-#define func_056D6A_ADDRESS 0x056D6Au
-#define func_056DBC_ADDRESS 0x056DBCu
-#define func_056DD8_ADDRESS 0x056DD8u
-#define func_056E18_ADDRESS 0x056E18u
-#define func_056E30_ADDRESS 0x056E30u
-#define func_056E4C_ADDRESS 0x056E4Cu
-#define func_056E70_ADDRESS 0x056E70u
-#define func_056ECA_ADDRESS 0x056ECAu
-#define func_056F3C_ADDRESS 0x056F3Cu
-#define func_057054_ADDRESS 0x057054u
-#define func_057078_ADDRESS 0x057078u
-#define func_05719E_ADDRESS 0x05719Eu
-#define func_0571C2_ADDRESS 0x0571C2u
-#define func_05721A_ADDRESS 0x05721Au
-#define func_057240_ADDRESS 0x057240u
-#define func_0572E8_ADDRESS 0x0572E8u
-#define func_0573CA_ADDRESS 0x0573CAu
-#define func_057482_ADDRESS 0x057482u
-#define func_0574D4_ADDRESS 0x0574D4u
-#define func_057504_ADDRESS 0x057504u
-#define func_057558_ADDRESS 0x057558u
-#define func_057564_ADDRESS 0x057564u
-#define func_057574_ADDRESS 0x057574u
-#define func_057576_ADDRESS 0x057576u
-#define func_0575B2_ADDRESS 0x0575B2u
-#define func_0575FE_ADDRESS 0x0575FEu
-#define func_05762C_ADDRESS 0x05762Cu
-#define func_057654_ADDRESS 0x057654u
-#define func_05768C_ADDRESS 0x05768Cu
-#define func_0576DC_ADDRESS 0x0576DCu
-#define func_0576F6_ADDRESS 0x0576F6u
-#define func_0576FE_ADDRESS 0x0576FEu
-#define func_057726_ADDRESS 0x057726u
-#define func_057738_ADDRESS 0x057738u
-#define func_05774C_ADDRESS 0x05774Cu
-#define func_057762_ADDRESS 0x057762u
-#define func_05777E_ADDRESS 0x05777Eu
-#define func_05779C_ADDRESS 0x05779Cu
-#define func_057880_ADDRESS 0x057880u
-#define func_05799A_ADDRESS 0x05799Au
-#define func_0579D6_ADDRESS 0x0579D6u
-#define func_057A16_ADDRESS 0x057A16u
-#define func_057A70_ADDRESS 0x057A70u
-#define func_057A92_ADDRESS 0x057A92u
-#define func_057AA8_ADDRESS 0x057AA8u
-#define func_057B3E_ADDRESS 0x057B3Eu
-#define func_057BAC_ADDRESS 0x057BACu
-#define func_057C04_ADDRESS 0x057C04u
-#define func_057C54_ADDRESS 0x057C54u
-#define func_057C88_ADDRESS 0x057C88u
-#define func_057CD0_ADDRESS 0x057CD0u
-#define func_057CDC_ADDRESS 0x057CDCu
-#define func_057D3E_ADDRESS 0x057D3Eu
-#define func_057D72_ADDRESS 0x057D72u
-#define func_057DBA_ADDRESS 0x057DBAu
-#define func_057DCA_ADDRESS 0x057DCAu
-#define func_057E56_ADDRESS 0x057E56u
-#define func_057E80_ADDRESS 0x057E80u
-#define func_057E94_ADDRESS 0x057E94u
-#define func_057EB4_ADDRESS 0x057EB4u
-#define func_057F14_ADDRESS 0x057F14u
-#define func_057F60_ADDRESS 0x057F60u
-#define func_057F86_ADDRESS 0x057F86u
-#define func_057FA6_ADDRESS 0x057FA6u
-#define func_057FC8_ADDRESS 0x057FC8u
-#define func_057FD4_ADDRESS 0x057FD4u
-#define func_058018_ADDRESS 0x058018u
-#define func_058076_ADDRESS 0x058076u
-#define func_0580BE_ADDRESS 0x0580BEu
-#define func_058104_ADDRESS 0x058104u
-#define func_05812A_ADDRESS 0x05812Au
-#define func_058158_ADDRESS 0x058158u
-#define func_058184_ADDRESS 0x058184u
-#define func_05818C_ADDRESS 0x05818Cu
-#define func_058206_ADDRESS 0x058206u
-#define func_05823A_ADDRESS 0x05823Au
-#define func_0582D8_ADDRESS 0x0582D8u
-#define func_058380_ADDRESS 0x058380u
-#define func_05839C_ADDRESS 0x05839Cu
-#define func_0583E0_ADDRESS 0x0583E0u
-#define func_058420_ADDRESS 0x058420u
-#define func_0584C6_ADDRESS 0x0584C6u
-#define func_05855C_ADDRESS 0x05855Cu
-#define func_058572_ADDRESS 0x058572u
-#define func_0585E4_ADDRESS 0x0585E4u
-#define func_0586BC_ADDRESS 0x0586BCu
-#define func_05873C_ADDRESS 0x05873Cu
-#define func_058768_ADDRESS 0x058768u
-#define func_0587E0_ADDRESS 0x0587E0u
-#define func_0587FA_ADDRESS 0x0587FAu
-#define func_05882E_ADDRESS 0x05882Eu
-#define func_058850_ADDRESS 0x058850u
-#define func_058864_ADDRESS 0x058864u
-#define func_058886_ADDRESS 0x058886u
-#define func_058894_ADDRESS 0x058894u
-#define func_0588D6_ADDRESS 0x0588D6u
-#define func_0588F4_ADDRESS 0x0588F4u
-#define func_05890A_ADDRESS 0x05890Au
-#define func_058936_ADDRESS 0x058936u
-#define func_058958_ADDRESS 0x058958u
-#define func_05898C_ADDRESS 0x05898Cu
-#define func_0589B0_ADDRESS 0x0589B0u
-#define func_0589E6_ADDRESS 0x0589E6u
-#define func_058A02_ADDRESS 0x058A02u
-#define func_058BEE_ADDRESS 0x058BEEu
-#define func_05908A_ADDRESS 0x05908Au
-#define func_0590FC_ADDRESS 0x0590FCu
-#define func_059108_ADDRESS 0x059108u
-#define func_059142_ADDRESS 0x059142u
-#define func_059712_ADDRESS 0x059712u
-#define func_05973C_ADDRESS 0x05973Cu
-#define func_059764_ADDRESS 0x059764u
-#define func_05978E_ADDRESS 0x05978Eu
-#define func_0597B4_ADDRESS 0x0597B4u
-#define func_05982A_ADDRESS 0x05982Au
-#define func_0598B2_ADDRESS 0x0598B2u
-#define func_05A6BE_ADDRESS 0x05A6BEu
-#define func_05A6C0_ADDRESS 0x05A6C0u
-#define func_05A6DC_ADDRESS 0x05A6DCu
-#define func_05A6F2_ADDRESS 0x05A6F2u
-#define func_05A6FE_ADDRESS 0x05A6FEu
-#define func_05A70A_ADDRESS 0x05A70Au
-#define func_05A71A_ADDRESS 0x05A71Au
-#define func_05A726_ADDRESS 0x05A726u
-#define func_05A732_ADDRESS 0x05A732u
-#define func_05A742_ADDRESS 0x05A742u
-#define func_05A76C_ADDRESS 0x05A76Cu
-#define func_05A796_ADDRESS 0x05A796u
-#define func_05A7A2_ADDRESS 0x05A7A2u
-#define func_05A806_ADDRESS 0x05A806u
-#define func_05A808_ADDRESS 0x05A808u
-#define func_05A88E_ADDRESS 0x05A88Eu
-#define func_05AFFE_ADDRESS 0x05AFFEu
-#define func_05B05E_ADDRESS 0x05B05Eu
-#define func_05B0AA_ADDRESS 0x05B0AAu
-#define func_05B0D2_ADDRESS 0x05B0D2u
-#define func_05B0DA_ADDRESS 0x05B0DAu
-#define func_05B0F0_ADDRESS 0x05B0F0u
-#define func_05B146_ADDRESS 0x05B146u
-#define func_05B15C_ADDRESS 0x05B15Cu
-#define func_05B192_ADDRESS 0x05B192u
-#define func_05C20A_ADDRESS 0x05C20Au
-#define func_05C21C_ADDRESS 0x05C21Cu
-#define func_05C236_ADDRESS 0x05C236u
-#define func_05C248_ADDRESS 0x05C248u
-#define func_05C262_ADDRESS 0x05C262u
+#define dispatch_platform_snap_state_ADDRESS 0x02B332u
+#define dispatch_state_handler_ADDRESS 0x040FE2u
+#define init_type_2_parts_ADDRESS 0x04100Au
+#define return_zero_ADDRESS 0x041034u
+#define return_zero_alt_ADDRESS 0x041036u
+#define dispatch_type_35_state_a_ADDRESS 0x041038u
+#define spawn_type_35_variant_a5_ADDRESS 0x041060u
+#define dispatch_type_35_state_b_ADDRESS 0x04106Eu
+#define spawn_type_35_variant_a6_ADDRESS 0x041096u
+#define dispatch_type_35_state_c_ADDRESS 0x0410A6u
+#define spawn_type_35_variant_a7_ADDRESS 0x0410CEu
+#define dispatch_type_9_handler_ADDRESS 0x0410DEu
+#define spawn_type_9_object_ADDRESS 0x0410FAu
+#define reset_object_random_timer_ADDRESS 0x041124u
+#define return_zero_check_ADDRESS 0x041142u
+#define dispatch_boss_action_ADDRESS 0x041144u
+#define set_type_and_spawn_9_ADDRESS 0x041160u
+#define dispatch_type_31_handler_ADDRESS 0x041168u
+#define init_spawned_object_ADDRESS 0x04120Au
+#define spawn_or_update_object_ADDRESS 0x041256u
+#define spawn_or_update_type_38_ADDRESS 0x0413A8u
+#define setup_or_update_type_38_ADDRESS 0x0413C6u
+#define dispatch_type_43_action_ADDRESS 0x0413E4u
+#define dispatch_type_4_handler_ADDRESS 0x0414E8u
+#define dispatch_type_17_handler_ADDRESS 0x04157Eu
+#define dispatch_type_18_handler_ADDRESS 0x041618u
+#define setup_type_18_object_ADDRESS 0x041640u
+#define skip_type_18_handler_ADDRESS 0x0416A2u
+#define skip_type_eighteen_handler_ADDRESS 0x0416A4u
+#define dispatch_hit_effect_state_ADDRESS 0x0416A6u
+#define dispatch_type_19_handler_ADDRESS 0x0419F8u
+#define dispatch_type_20_handler_ADDRESS 0x041A5Au
+#define dispatch_type_21_variant_a_ADDRESS 0x041AE2u
+#define dispatch_type_21_variant_b_ADDRESS 0x041BB2u
+#define update_type_22_object_ADDRESS 0x041BF6u
+#define update_type_23_object_ADDRESS 0x041C62u
+#define update_type_24_object_ADDRESS 0x041CBEu
+#define process_enemy_wave_step_ADDRESS 0x041D66u
+#define update_type_26_object_ADDRESS 0x041E1Au
+#define dispatch_type_30_state_ADDRESS 0x041E74u
+#define process_type_39_step_ADDRESS 0x041FFAu
+#define dispatch_type_40_script_step_ADDRESS 0x042134u
+#define init_or_update_type_41_ADDRESS 0x04222Eu
+#define dispatch_type_41_command_ADDRESS 0x042294u
+#define init_or_update_type_50_ADDRESS 0x0422B0u
+#define handle_type_51_state_ADDRESS 0x04233Cu
+#define handle_type_51_alt_state_ADDRESS 0x04238Cu
+#define run_group_spawn_or_idle_ADDRESS 0x0423B0u
+#define dispatch_type_41_script_step_ADDRESS 0x042400u
+#define update_simple_part_group_ADDRESS 0x042570u
+#define run_group_script_step_ADDRESS 0x0425C4u
+#define update_animated_part_group_ADDRESS 0x0426C8u
+#define process_group_object_step_ADDRESS 0x04278Cu
+#define dispatch_state_handler_a_ADDRESS 0x042968u
+#define init_object_with_preserved_flags_ADDRESS 0x042984u
+#define fire_projectile_ADDRESS 0x0429B4u
+#define check_scroll_tile_state_ADDRESS 0x0429E4u
+#define clear_object_animation_frame_ADDRESS 0x042A5Cu
+#define update_four_segment_object_ADDRESS 0x042A62u
+#define update_seven_segment_group_ADDRESS 0x042AAAu
+#define dispatch_object_state_handler_b_ADDRESS 0x0449ECu
+#define init_object_from_table_ADDRESS 0x044A08u
+#define check_sprite_scroll_state_ADDRESS 0x044A34u
+#define advance_object_phase_ADDRESS 0x044AA2u
+#define skip_object_state_step_ADDRESS 0x044AB2u
+#define dispatch_object_state_handler_c_ADDRESS 0x044AB4u
+#define setup_object_with_data_table_ADDRESS 0x044AD0u
+#define dispatch_rider_state_handler_ADDRESS 0x044AFCu
+#define setup_object_with_start_values_ADDRESS 0x044B18u
+#define check_simple_rider_transition_ADDRESS 0x044B2Au
+#define dispatch_type_51_state_handler_ADDRESS 0x044B6Au
+#define init_type_51_object_ADDRESS 0x044B86u
+#define check_full_rider_transition_ADDRESS 0x044BC0u
+#define dispatch_projectile_state_handler_ADDRESS 0x044CD6u
+#define setup_sprite_animation_ADDRESS 0x044CF2u
+#define update_projectile_flight_ADDRESS 0x044D40u
+#define advance_object_data_pointer_ADDRESS 0x0456F6u
+#define init_object_sprite_group_ADDRESS 0x045702u
+#define setup_enemy_group_ADDRESS 0x045736u
+#define spawn_group_from_data_ADDRESS 0x045786u
+#define check_group_x_bounds_ADDRESS 0x0457E4u
+#define check_group_x_and_advance_ADDRESS 0x045808u
+#define update_group_sprite_speeds_ADDRESS 0x045830u
+#define group_check_member_flag_ADDRESS 0x045842u
+#define spawn_group_facing_player_ADDRESS 0x045858u
+#define clear_group_member_flags_ADDRESS 0x04588Cu
+#define group_check_member_flag_no_advance_ADDRESS 0x0458AAu
+#define set_object_state_and_delay_ADDRESS 0x0458BAu
+#define set_object_script_flag_ADDRESS 0x0458CCu
+#define clear_object_flag_with_delay_ADDRESS 0x0458DAu
+#define clear_flag_advance_script_ADDRESS 0x045904u
+#define stagger_group_spacing_ADDRESS 0x045920u
+#define load_delay_and_count_down_ADDRESS 0x045958u
+#define update_sprite_direction_frame_ADDRESS 0x04599Au
+#define dispatch_rider_physics_state_ADDRESS 0x0459AAu
+#define route_rider_collision_state_ADDRESS 0x0490E6u
+#define dispatch_enemy_action_state_ADDRESS 0x04AF92u
+#define dispatch_rider_state_collision_ADDRESS 0x04B894u
+#define reset_screen_state_ADDRESS 0x04E25Au
+#define clear_screen_flag_ADDRESS 0x04E278u
+#define enable_screen_scroll_ADDRESS 0x04E280u
+#define start_camera_axis_move_ADDRESS 0x04E292u
+#define set_camera_axis_table_ADDRESS 0x04E2B4u
+#define skip_camera_command_ADDRESS 0x04E2EEu
+#define set_screen_flags_ADDRESS 0x04E2F0u
+#define set_screen_active_flag_ADDRESS 0x04E302u
+#define set_scroll_update_pending_ADDRESS 0x04E30Cu
+#define update_scroll_layer_params_ADDRESS 0x04E316u
+#define set_scroll_update_flag_ADDRESS 0x04E33Cu
+#define set_text_update_pending_ADDRESS 0x04E346u
+#define enable_text_layer_display_ADDRESS 0x04E350u
+#define disable_text_layer_display_ADDRESS 0x04E362u
+#define set_game_state_flag_ADDRESS 0x04E374u
+#define clear_game_state_flags_ADDRESS 0x04E37Eu
+#define load_palette_cycle_record_ADDRESS 0x04E388u
+#define set_video_flag_ADDRESS 0x04E3A0u
+#define clear_video_flag_ADDRESS 0x04E3AAu
+#define set_display_flags_ADDRESS 0x04E3B4u
+#define clear_display_flags_ADDRESS 0x04E3C6u
+#define enable_overlay_flag_ADDRESS 0x04E3D8u
+#define disable_overlay_flag_ADDRESS 0x04E3E2u
+#define clear_shot_state_ADDRESS 0x04E5DEu
+#define start_shot_burst_ADDRESS 0x04E5F8u
+#define tick_shot_burst_ADDRESS 0x04E608u
+#define tick_scroll_delay_ADDRESS 0x04E630u
+#define update_scroll_layer_one_ADDRESS 0x04EA60u
+#define update_scroll_layer_two_ADDRESS 0x04EAA2u
+#define compute_layer_a_background_scroll_ADDRESS 0x04EB8Eu
+#define compute_layer_b_background_scroll_ADDRESS 0x04EBCAu
+#define accumulate_layer_a_sprite_scroll_ADDRESS 0x04EC98u
+#define accumulate_layer_b_sprite_scroll_ADDRESS 0x04ECD0u
+#define accumulate_layer_a_wide_sprite_scroll_ADDRESS 0x04ED2Cu
+#define accumulate_layer_b_wide_sprite_scroll_ADDRESS 0x04ED6Au
+#define draw_scroll_layer_rows_ADDRESS 0x04EDF4u
+#define render_scroll_layer_c_ADDRESS 0x04EE32u
+#define render_scroll_layer_a_ADDRESS 0x04EF2Cu
+#define render_scroll_layer_b_ADDRESS 0x04EF66u
+#define build_scroll_tile_map_ADDRESS 0x04F078u
+#define fill_sprite_tiles_from_map_ADDRESS 0x04F124u
+#define dispatch_scroll_render_if_enabled_ADDRESS 0x04F30Eu
+#define dispatch_scroll_render_if_disabled_ADDRESS 0x04F316u
+#define dispatch_scroll_handler_ADDRESS 0x04F32Cu
+#define clear_scroll_render_state_ADDRESS 0x04F346u
+#define reset_unused_state_ADDRESS 0x04F462u
+#define dispatch_scroll_render_ADDRESS 0x04F528u
+#define run_sprite_layer_handler_ADDRESS 0x04F538u
+#define clear_unused_flags_ADDRESS 0x04F552u
+#define enable_unused_flag_ADDRESS 0x04F5AEu
+#define run_horse_rider_state_handler_ADDRESS 0x04FF58u
+#define boss_update_state_ADDRESS 0x05016Cu
+#define boss_spawn_group_entry_ADDRESS 0x0501C4u
+#define update_boss_state_ADDRESS 0x05026Au
+#define boss_spawn_group_with_action_ADDRESS 0x050852u
+#define boss_spawn_first_group_with_action_ADDRESS 0x0508A2u
+#define boss_spawn_mounted_or_foot_group_ADDRESS 0x0508EEu
+#define boss_spawn_secondary_group_ADDRESS 0x050924u
+#define boss_enter_attack_state_ADDRESS 0x0509DEu
+#define update_horse_rider_mount_ADDRESS 0x050C6Cu
+#define update_boss_group_with_screen_trigger_ADDRESS 0x050CFEu
+#define update_boss_group_variant_with_linked_ADDRESS 0x050DCCu
+#define handle_horse_rider_frame_ADDRESS 0x051FA0u
+#define horse_rider_update_state_ADDRESS 0x05221Au
+#define boss_horse_rider_action_ADDRESS 0x052534u
+#define boss_rider_combat_update_ADDRESS 0x052884u
+#define boss_update_state_machine_ADDRESS 0x052B5Eu
+#define boss_horse_rider_update_ADDRESS 0x052E82u
+#define boss_battle_phase_handler_ADDRESS 0x0530D4u
+#define boss_battle_state_handler_ADDRESS 0x05331Eu
+#define boss_phase_state_handler_ADDRESS 0x05366Cu
+#define horse_rider_clear_active_flag_ADDRESS 0x053F14u
+#define spawn_horse_rider_phase_ADDRESS 0x053FBAu
+#define spawn_horse_rider_facing_variant_ADDRESS 0x053FC8u
+#define spawn_horse_rider_state_variant_ADDRESS 0x053FF4u
+#define spawn_horse_rider_set_ADDRESS 0x054014u
+#define horse_rider_group_action_ADDRESS 0x054020u
+#define horse_rider_sprite_action_ADDRESS 0x05408Eu
+#define horse_rider_directional_action_ADDRESS 0x05409Cu
+#define horse_rider_ne_action_ADDRESS 0x0540BEu
+#define horse_rider_sw_action_ADDRESS 0x0540CAu
+#define horse_rider_md_action_ADDRESS 0x0540D6u
+#define horse_rider_stand_phase_action_ADDRESS 0x0540E2u
+#define horse_rider_walk_phase_action_ADDRESS 0x0540EEu
+#define horse_rider_run_phase_action_ADDRESS 0x05410Eu
+#define clear_horse_rider_action_state_ADDRESS 0x054176u
+#define horse_rider_attack_54_ADDRESS 0x054192u
+#define horse_rider_attack_58_ADDRESS 0x05419Eu
+#define horse_rider_attack_variant_a_ADDRESS 0x0541AAu
+#define horse_rider_attack_variant_b_ADDRESS 0x0541B6u
+#define horse_rider_attack_variant_c_ADDRESS 0x0541C2u
+#define horse_rider_update_if_idle_ADDRESS 0x05424Eu
+#define update_horse_rider_timers_ADDRESS 0x05428Eu
+#define horse_rider_process_state_ADDRESS 0x054306u
+#define boss_increment_wave_and_spawn_ADDRESS 0x0543F8u
+#define horse_rider_spawn_group_ADDRESS 0x054410u
+#define boss_wait_or_spawn_next_wave_ADDRESS 0x054436u
+#define horse_rider_transition_check_ADDRESS 0x054458u
+#define horse_rider_mount_rider_ADDRESS 0x054468u
+#define boss_enter_state_ADDRESS 0x054496u
+#define horse_rider_advance_state_ADDRESS 0x054568u
+#define boss_update_phase_ADDRESS 0x0545ECu
+#define update_sprite_frame_timer_ADDRESS 0x054692u
+#define run_object_action_dispatch_ADDRESS 0x054B5Au
+#define set_walk_state_with_action_ADDRESS 0x054C26u
+#define horse_rider_spawn_dispatch_ADDRESS 0x054C34u
+#define boss_enter_right_no_scroll_ADDRESS 0x054C94u
+#define boss_stage_enter_right_ADDRESS 0x054CA0u
+#define start_object_idle_state_ADDRESS 0x054D2Au
+#define boss_reappear_setup_group_ADDRESS 0x054D80u
+#define boss_spawn_riders_if_ready_ADDRESS 0x054D8Cu
+#define boss_spawn_riders_with_flags_ADDRESS 0x054D9Au
+#define set_direction_two_and_spawn_ADDRESS 0x054DC0u
+#define set_facing_left_and_spawn_ADDRESS 0x054DC8u
+#define spawn_riders_with_direction_check_ADDRESS 0x054DDEu
+#define set_direction_three_and_spawn_ADDRESS 0x054E36u
+#define set_facing_right_and_spawn_ADDRESS 0x054E3Eu
+#define boss_check_right_reappear_ADDRESS 0x0550E8u
+#define boss_face_right_enter_ADDRESS 0x055116u
+#define boss_check_left_reappear_ADDRESS 0x055128u
+#define boss_face_left_reappear_ADDRESS 0x0551DEu
+#define horse_rider_aim_and_spawn_group_ADDRESS 0x056B72u
+#define boss_aim_and_spawn_rider_group_ADDRESS 0x056B82u
+#define boss_group_mount_horse_ADDRESS 0x056C04u
+#define boss_enter_stage_fight_ADDRESS 0x056C72u
+#define boss_countdown_spawn_riders_ADDRESS 0x056D3Au
+#define spawn_followup_group_phase_five_ADDRESS 0x056D48u
+#define advance_rider_phase_ADDRESS 0x056D6Au
+#define spawn_rider_group_phase_nine_ADDRESS 0x056DBCu
+#define boss_spawn_projectile_or_horse_ADDRESS 0x056DD8u
+#define boss_horse_rider_timer_tick_ADDRESS 0x056E18u
+#define boss_spawn_death_explosion_ADDRESS 0x056E30u
+#define boss_horse_rider_enter_check_ADDRESS 0x056E4Cu
+#define boss_horse_rider_reinforce_ADDRESS 0x056E70u
+#define spawn_rider_boss_ADDRESS 0x056ECAu
+#define boss_spawn_wave_by_timer_ADDRESS 0x056F3Cu
+#define check_rider_duel_or_advance_ADDRESS 0x057054u
+#define spawn_duel_if_flagged_ADDRESS 0x057078u
+#define spawn_boss_group_facing_right_ADDRESS 0x05719Eu
+#define update_horse_rider_group_ADDRESS 0x0571C2u
+#define boss_update_and_spawn_next_ADDRESS 0x05721Au
+#define boss_respawn_from_parent_ADDRESS 0x057240u
+#define check_rider_vertical_entry_ADDRESS 0x0572E8u
+#define check_rider_horizontal_entry_ADDRESS 0x0573CAu
+#define decrement_group_spawn_counter_ADDRESS 0x057482u
+#define reset_object_counter_ADDRESS 0x0574D4u
+#define spawn_boss_rider_if_needed_ADDRESS 0x057504u
+#define boss_rider_aim_at_scroll_position_ADDRESS 0x057558u
+#define boss_respawn_clear_flag_ADDRESS 0x057564u
+#define skip_rider_state_noop_ADDRESS 0x057574u
+#define boss_spawn_with_rider_source_ADDRESS 0x057576u
+#define spawn_boss_group_on_approach_ADDRESS 0x0575B2u
+#define spawn_boss_group_on_countdown_ADDRESS 0x0575FEu
+#define horse_rider_countdown_and_spawn_ADDRESS 0x05762Cu
+#define spawn_boss_rider_group_ADDRESS 0x057654u
+#define boss_rider_transition_timer_ADDRESS 0x05768Cu
+#define decrement_object_counter_ADDRESS 0x0576DCu
+#define boss_position_check_spawn_ADDRESS 0x0576F6u
+#define check_group_position_threshold_ADDRESS 0x0576FEu
+#define advance_boss_rider_timer_ADDRESS 0x057726u
+#define enter_boss_rider_attack_state_ADDRESS 0x057738u
+#define update_boss_rider_countdown_ADDRESS 0x05774Cu
+#define horse_rider_step_ADDRESS 0x057762u
+#define boss_countdown_spawn_reset_ADDRESS 0x05777Eu
+#define boss_rider_prepare_group_ADDRESS 0x05779Cu
+#define boss_rider_update_state_ADDRESS 0x057880u
+#define update_boss_rider_combat_ADDRESS 0x05799Au
+#define countdown_then_spawn_riders_ADDRESS 0x0579D6u
+#define update_rider_timer_and_spawn_ADDRESS 0x057A16u
+#define countdown_set_state_spawn_ADDRESS 0x057A70u
+#define countdown_clear_flags_advance_ADDRESS 0x057A92u
+#define spawn_boss_rider_with_random_ADDRESS 0x057AA8u
+#define initialize_boss_rider_spawn_ADDRESS 0x057B3Eu
+#define boss_rider_check_distance_ADDRESS 0x057BACu
+#define boss_launch_group_after_delay_ADDRESS 0x057C04u
+#define boss_charge_forward_ADDRESS 0x057C54u
+#define spawn_boss_group_on_vertical_match_ADDRESS 0x057C88u
+#define boss_rider_tick_step_timer_ADDRESS 0x057CD0u
+#define boss_scroll_charge_ADDRESS 0x057CDCu
+#define spawn_boss_group_range_check_ADDRESS 0x057D3Eu
+#define boss_slide_scroll_ADDRESS 0x057D72u
+#define set_timer_on_threshold_ADDRESS 0x057DBAu
+#define update_boss_rider_phases_ADDRESS 0x057DCAu
+#define set_object_position_from_table_ADDRESS 0x057E56u
+#define set_flag_and_run_shared_handler_ADDRESS 0x057E80u
+#define boss_rider_countdown_then_spawn_ADDRESS 0x057E94u
+#define boss_rider_charge_timer_ADDRESS 0x057EB4u
+#define boss_spawn_group_while_moving_ADDRESS 0x057F14u
+#define boss_group_spawn_when_stage_ready_ADDRESS 0x057F60u
+#define boss_rider_spawn_group_ADDRESS 0x057F86u
+#define boss_draw_scroll_layer_ADDRESS 0x057FA6u
+#define apply_group_speed_with_flag_ADDRESS 0x057FC8u
+#define boss_rider_spawn_or_charge_ADDRESS 0x057FD4u
+#define boss_reset_rider_on_timer_ADDRESS 0x058018u
+#define handle_upward_movement_ADDRESS 0x058076u
+#define handle_downward_movement_ADDRESS 0x0580BEu
+#define boss_rider_spawn_with_sound_ADDRESS 0x058104u
+#define boss_rider_charge_only_ADDRESS 0x05812Au
+#define boss_incremental_group_spawn_ADDRESS 0x058158u
+#define set_object_active_flag_ADDRESS 0x058184u
+#define horse_rider_scroll_and_direction_ADDRESS 0x05818Cu
+#define boss_fetch_scroll_and_reset_rider_ADDRESS 0x058206u
+#define spawn_boss_rider_entry_ADDRESS 0x05823Au
+#define update_boss_rider_scroll_ADDRESS 0x0582D8u
+#define run_object_countdown_handler_ADDRESS 0x058380u
+#define boss_aim_at_player_and_spawn_ADDRESS 0x05839Cu
+#define boss_launch_group_at_position_ADDRESS 0x0583E0u
+#define spawn_boss_group_when_enemies_ready_ADDRESS 0x058420u
+#define horse_rider_enter_boss_state_ADDRESS 0x0584C6u
+#define increment_object_counter_ADDRESS 0x05855Cu
+#define update_object_sprite_timing_ADDRESS 0x058572u
+#define spawn_boss_group_when_ready_ADDRESS 0x0585E4u
+#define handle_horse_rider_movement_ADDRESS 0x0586BCu
+#define boss_update_phase_timer_ADDRESS 0x05873Cu
+#define skip_boss_state_noop_ADDRESS 0x058768u
+#define update_projectile_countdown_ADDRESS 0x0587E0u
+#define boss_update_scroll_timer_ADDRESS 0x0587FAu
+#define tick_boss_spawn_countdown_ADDRESS 0x05882Eu
+#define horse_rider_spawn_facing_left_ADDRESS 0x058850u
+#define horse_rider_load_group_ADDRESS 0x058864u
+#define reset_object_state_if_stopped_ADDRESS 0x058886u
+#define horse_rider_face_direction_ADDRESS 0x058894u
+#define spawn_horse_rider_group_ADDRESS 0x0588D6u
+#define advance_boss_phase_ADDRESS 0x0588F4u
+#define spawn_child_wave_on_timer_ADDRESS 0x05890Au
+#define horse_rider_charge_sound_on_state_ADDRESS 0x058936u
+#define horse_rider_charge_sound_on_timer_ADDRESS 0x058958u
+#define tick_horse_rider_spawn_timer_ADDRESS 0x05898Cu
+#define horse_rider_countdown_spawn_ADDRESS 0x0589B0u
+#define horse_rider_spawn_next_wave_ADDRESS 0x0589E6u
+#define spawn_boss_on_first_activation_ADDRESS 0x058A02u
+#define update_boss_sprite_and_movement_ADDRESS 0x058BEEu
+#define load_stage_scroll_sprite_ADDRESS 0x05908Au
+#define clear_boss_records_on_end_ADDRESS 0x0590FCu
+#define update_scroll_object_position_ADDRESS 0x059108u
+#define update_stage_scroll_sprite_ADDRESS 0x059142u
+#define update_wave_object_state_ADDRESS 0x059712u
+#define update_boss_sprite_projectile_ADDRESS 0x05973Cu
+#define update_timed_boss_projectile_ADDRESS 0x059764u
+#define update_boss_sprite_child_ADDRESS 0x05978Eu
+#define update_boss_projectile_position_ADDRESS 0x0597B4u
+#define update_boss_projectile_ADDRESS 0x05982Au
+#define update_scaled_boss_projectile_ADDRESS 0x0598B2u
+#define set_video_mode_reset_ADDRESS 0x05A6BEu
+#define load_palette_and_clear_screen_ADDRESS 0x05A6C0u
+#define set_pose_table_pointers_ADDRESS 0x05A6DCu
+#define parse_picture_block_fc_ADDRESS 0x05A6F2u
+#define parse_picture_block_fd_ADDRESS 0x05A6FEu
+#define clear_and_parse_picture_block_ADDRESS 0x05A70Au
+#define load_first_object_batch_ADDRESS 0x05A71Au
+#define load_second_object_batch_ADDRESS 0x05A726u
+#define load_picture_script_with_palette_clear_ADDRESS 0x05A732u
+#define load_third_object_batch_ADDRESS 0x05A742u
+#define load_fourth_object_batch_ADDRESS 0x05A76Cu
+#define load_picture_script_ADDRESS 0x05A796u
+#define init_scroll_layer_state_ADDRESS 0x05A7A2u
+#define clear_background_color_ADDRESS 0x05A806u
+#define init_wave_stage_scene_ADDRESS 0x05A808u
+#define init_sprite_ram_batch_ADDRESS 0x05A88Eu
+#define set_scroll_priority_ADDRESS 0x05AFFEu
+#define spawn_wave_boss_group_ADDRESS 0x05B05Eu
+#define spawn_wave_from_table_ADDRESS 0x05B0AAu
+#define advance_wave_editor_frame_ADDRESS 0x05B0D2u
+#define check_object_and_increment_ADDRESS 0x05B0DAu
+#define update_wave_sprite_counter_ADDRESS 0x05B0F0u
+#define check_enemy_state_seven_ADDRESS 0x05B146u
+#define reset_sprite_states_ADDRESS 0x05B15Cu
+#define clear_ready_sprite_flag_ADDRESS 0x05B192u
+#define set_priority_layer_four_ADDRESS 0x05C20Au
+#define fill_palette_with_black_ADDRESS 0x05C21Cu
+#define set_priority_layer_four_alt_ADDRESS 0x05C236u
+#define fill_palette_with_white_ADDRESS 0x05C248u
+#define set_priority_layer_four_max_ADDRESS 0x05C262u
 
 /* game_00.c: the game's functions, part 00 (in the order of their 68000 addresses) */
-void func_001000(void);
-void func_001102(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_00110E(uint8_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_001150(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_001156(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_00117A(uint8_t d0);
-void func_00118C(void);
+void init_video_and_palette(void);
+void run_selected_test_mode(uint32_t *p_test_results, uint32_t *p_next_stage, uint32_t *p_test_text_address);
+void enable_sprite_display(uint8_t test_flags, uint32_t *p_test_results, uint32_t *p_next_stage, uint32_t *p_test_text_address);
+void run_full_hardware_test(uint32_t *p_test_results, uint32_t *p_next_stage, uint32_t *p_test_text_address);
+void init_game_and_run_display_loop(uint32_t *p_display_state, uint32_t *p_switch_table, uint32_t *p_switch_table_end);
+void wait_and_set_sprite_control(uint8_t control_value);
+void clear_tile_ram(void);
 void unreached_0011f0(void);
-void func_001202(uint16_t count, uint32_t a6, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1);
-void func_001212(uint16_t count, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a1, uint32_t a2, uint32_t a6);
-void unreached_001238(uint16_t count, uint32_t a6);
-void func_00123C(uint16_t count, uint32_t d1, uint32_t d2, uint32_t a6);
-void func_0016A8(uint32_t carry, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_0016B8(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_0017EA(void);
-uint32_t func_001864(uint8_t count, uint32_t a5);
-uint32_t func_001870(uint32_t a5);
-void func_0019A4(uint16_t d2, uint32_t d7, uint16_t a2, uint16_t a4, uint32_t carry, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
+void clear_sprite_data_block(uint16_t count, uint32_t destination, uint32_t *p_value_one, uint32_t *p_value_two, uint32_t *p_value_three, uint32_t *p_value_four, uint32_t *p_value_five, uint32_t *p_value_six, uint32_t *p_value_seven);
+void fill_sprite_data_block(uint16_t count, uint32_t value1, uint32_t value2, uint32_t value3, uint32_t value4, uint32_t value5, uint32_t value6, uint32_t value7, uint32_t value8, uint32_t destination);
+void unreached_001238(uint16_t count, uint32_t destination);
+void fill_interleaved_word_pairs(uint16_t count, uint32_t first_value, uint32_t second_value, uint32_t destination);
+void check_eeprom_and_display(uint32_t carry, uint32_t *p_command_byte, uint32_t *p_text_table, uint32_t *p_dispatch_target);
+void eeprom_init_check_screen(uint32_t *p_command_byte, uint32_t *p_text_table, uint32_t *p_dispatch_target);
+void clear_palette_and_tile_ram(void);
+uint32_t load_palette_index(uint8_t count, uint32_t table);
+uint32_t load_palette_data(uint32_t source_data);
+void setup_score_display(uint16_t score_low, uint32_t flags, uint16_t score_mid, uint16_t score_high, uint32_t carry, uint32_t *p_out_d0, uint32_t *p_buffer, uint32_t *p_out_a6);
 void unreached_001a54(void);
-void func_001A56(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_001A5C(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7);
-void func_001B30(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7);
-void func_001B32(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7);
-void func_001C30(uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a4);
-void func_001C68(uint16_t d4, uint32_t *p_a5, uint32_t *p_extend);
-void func_001E90(void);
-void func_001E9A(void);
-void func_001EA4(uint32_t *p_d0, uint32_t *p_a5);
-void func_001EBC(uint32_t *p_d0, uint32_t *p_a5);
-void func_001ED4(void);
-void unreached_001ed8(uint8_t d0);
-void func_001EF2(void);
-void func_001FC4(void);
-void func_001FF2(uint8_t d5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4);
-void func_0020B2(void);
-void func_002208(uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6);
-void func_002254(void);
-void func_00227A(void);
-void func_0022D2(void);
-void func_0022E6(void);
-void func_0022F6(void);
-void func_00233C(void);
-void func_0023BA(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_002430(void);
-void func_00245C(void);
-void func_00247A(void);
-void func_002492(void);
-void func_0024BA(uint32_t *p_d0, uint32_t *p_d2);
-void func_0025C0(void);
-void func_0025C2(void);
-void func_0025C4(void);
-void func_0025CA(void);
-void func_0025D2(void);
-void func_0025D4(void);
-void func_0025D6(void);
-void func_0025D8(void);
-void func_0025DA(void);
-void func_0025DC(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_002618(void);
-void func_002660(void);
-void func_002666(uint16_t d7);
-void func_002684(uint32_t a5);
+void run_display_setup(uint32_t *p_out_d0, uint32_t *p_buffer, uint32_t *p_out_a6);
+void compute_palette_parity_mask(uint16_t page_count, uint32_t palette_ram, uint32_t colour_table, uint32_t *p_scratch_value, uint32_t *p_parity_mask);
+void verify_video_planes(uint16_t plane_count, uint32_t video_address, uint32_t checksum_table, uint32_t *p_accumulated_value, uint32_t *p_checksum_result);
+void verify_video_checksum(uint16_t plane_count, uint32_t video_address, uint32_t checksum_table, uint32_t *p_accumulated_value, uint32_t *p_checksum_result);
+void checksum_data_block(uint32_t *p_sum, uint32_t *p_flags, uint32_t *p_cursor);
+void write_bcd_nibbles(uint16_t value, uint32_t *p_cursor, uint32_t *p_extend);
+void set_interrupt_mask_six(void);
+void set_interrupt_mask_zero(void);
+void reset_and_setup_display_a(uint32_t *p_out_d0, uint32_t *p_buffer);
+void reset_and_setup_display_b(uint32_t *p_out_d0, uint32_t *p_buffer);
+void halt_forever(void);
+void unreached_001ed8(uint8_t pattern_byte);
+void run_main_frame_loop(void);
+void shift_input_history(void);
+void read_and_shift_inputs(uint8_t sixth_input_value, uint32_t *p_first_input_value, uint32_t *p_second_input_value, uint32_t *p_third_input_value, uint32_t *p_fourth_input_value, uint32_t *p_fifth_input_value);
+void update_video_layers(void);
+void upload_sprite_pattern_data(uint32_t dest_sprite_ram, uint32_t third_source_table, uint32_t first_source_table, uint32_t second_source_table);
+void dispatch_wave_state(void);
+void start_wave_playback(void);
+void advance_wave_step_when_idle(void);
+void set_flag_one(void);
+void update_player_countdown(void);
+void set_scroll_direction(void);
+void dispatch_score_screen_state(uint32_t input_byte, uint32_t input_word, uint32_t input_word_high, uint32_t input_word_mid, uint32_t input_word_low);
+void run_wave_state(void);
+void advance_display_sequence(void);
+void restart_scroll_when_wave_idle(void);
+void reset_player_countdown(void);
+void init_scroll_state(uint32_t *p_scroll_index, uint32_t *p_map_index);
+void skip_score_screen_step(void);
+void skip_main_loop_step(void);
+void stop_main_loop(void);
+void halt_cpu(void);
+void disable_interrupts(void);
+void reset_processor(void);
+void jump_to_boot(void);
+void enter_monitor_mode(void);
+void reset_wave_state(void);
+void dispatch_stage_setup_state(uint32_t input_byte, uint32_t input_word, uint32_t input_word_high, uint32_t input_word_mid, uint32_t input_word_low);
+void reset_wave_on_start(void);
+void dispatch_wave_state_by_phase(void);
+void advance_wave_buffer(uint16_t value);
+void load_wave_from_table(uint32_t wave_table);
 void unreached_002690(void);
-void func_0026A2(void);
-void func_0026FE(uint32_t a1);
-void func_002730(void);
-void func_0028B8(uint8_t d1, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3);
-void func_002932(uint8_t d1, uint32_t a2, uint32_t a3);
-void func_00296A(void);
-void func_002984(void);
-void func_0029A6(void);
-void func_0029C4(void);
-void func_0029F4(void);
-void func_002A72(void);
-void func_002AA8(void);
-void func_002AC6(void);
-void func_002C9C(void);
-void func_002CE6(void);
-void func_002D1E(void);
-void func_002D3A(void);
-void func_002D98(void);
-void func_002DB2(void);
-void func_002DEC(void);
-void func_002E26(void);
-void func_002E42(void);
-void func_002E82(void);
-void func_002EA2(void);
-void func_002ECE(void);
-void func_002F1C(void);
-void func_002F4C(void);
-void func_002F74(void);
-void func_003072(void);
-void func_0030DE(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_003122(void);
-void func_003286(void);
-void func_0032DE(void);
-void func_003302(void);
-void func_00331C(void);
-void func_00335E(void);
-void func_00337C(void);
-void func_003394(void);
-void func_00339C(void);
-void func_0033A4(void);
-void func_0033B4(void);
-void func_0033BA(void);
-void func_0033DA(void);
-void func_00340C(void);
-void func_003456(void);
-void func_003466(void);
-void func_003474(void);
-void func_0034A0(uint32_t a6);
-void func_0034A6(uint32_t a4, uint32_t a6);
-void func_003EC2(uint32_t *p_d2, uint32_t *p_d3);
-uint32_t func_003ED0(void);
-void func_003EEA(uint32_t *p_d2, uint32_t *p_zero);
-void func_003F04(uint32_t *p_d3, uint32_t *p_zero);
-uint32_t func_003F1E(void);
+void process_wave_triggers(void);
+void update_wave_timer(uint32_t timer_record);
+void check_enemy_wave_trigger(void);
+void update_wave_step(uint8_t wave_index, uint32_t step_counter, uint32_t unused, uint32_t accumulator_a, uint32_t accumulator_b);
+void advance_score_counter(uint8_t counter_index, uint32_t score_pointer, uint32_t value_pointer);
+void reset_score_display(void);
+void dispatch_wave_display_step(void);
+void dispatch_display_state(void);
+void start_sequence_if_idle(void);
+void reset_layer_priority_on_wave_done(void);
+void load_stage_display_data(void);
+void dispatch_wave_substep(void);
+void write_wave_sprites_and_load(void);
+void update_score_display_timer(void);
+void clear_score_and_sound(void);
+void advance_score_display_counter(void);
+void reset_score_state_if_needed(void);
+void dispatch_score_state(void);
+void dispatch_and_clear_scores(void);
+void dispatch_wave_screen_state(void);
+void reset_display_for_transition(void);
+void init_display_if_idle(void);
+void step_wave_animation(void);
+void update_display_countdown(void);
+void reset_score_scroll_state(void);
+void load_wave_sprite_table(void);
+void update_star_sprite_position(void);
+void animate_star_scale(void);
+void init_wave_palette_and_sprites(void);
+void dispatch_wave_main_state(uint32_t sound_number, uint32_t text_number, uint32_t stage_counter, uint32_t scroll_value, uint32_t direction);
+void initialize_wave_stage(void);
+void restart_wave_sequence(void);
+void tick_score_display_subcounter(void);
+void advance_score_counter_low(void);
+void run_score_state_machine(void);
+void advance_wave_frame(void);
+void init_scroll_on_score_reset(void);
+void advance_player_timer(void);
+void increment_timer_counter(void);
+void advance_timer_when_active(void);
+void run_high_score_phase(void);
+void reset_short_timer_counters(void);
+void run_wave_progress_phase(void);
+void reset_wave_progress(void);
+void advance_timer_if_inactive(void);
+void run_stage_setup_with_timers(void);
+void reset_long_timer_counters(void);
+void load_sprite_table_to_buffer(uint32_t source_table);
+void write_sprite_table_entries(uint32_t dest_address, uint32_t source_table);
+void update_player23_input_flags(uint32_t *p_input_flags, uint32_t *p_player3_flags);
+uint32_t check_player1_input(void);
+void update_player2_input_flags(uint32_t *p_input_flags, uint32_t *p_zero);
+void update_player3_input_flags(uint32_t *p_input_flags, uint32_t *p_zero);
+uint32_t check_player4_input(void);
 void unreached_003f38(void);
-void func_003F3E(void);
+void no_op_stub(void);
 void unreached_003f72(void);
 
 /* game_01.c: the game's functions, part 01 (in the order of their 68000 addresses) */
 void unreached_003f8c(void);
-void func_003FA6(void);
-void func_0040E6(void);
-void func_0040F4(void);
-void func_004102(void);
-void func_004110(void);
-void func_00411E(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4);
-void func_0042A8(uint32_t *p_d0, uint32_t *p_d1);
-void func_0042E4(uint32_t *p_d0, uint32_t *p_d1);
-void func_004320(uint32_t *p_d0, uint32_t *p_d1);
-void func_00435C(uint32_t *p_d0, uint32_t *p_d1);
-void func_004398(void);
-void func_0043B0(void);
-void func_00465C(uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_00466A(uint32_t *p_d3, uint32_t *p_d4);
-void func_00467A(uint32_t *p_d3, uint32_t *p_d4);
-void func_00468A(uint32_t *p_d3, uint32_t *p_d4);
-void func_0046A8(uint32_t a3, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_004854(uint32_t a3, uint32_t a6);
-void func_00487C(uint32_t a3);
-uint32_t func_0048D2(uint8_t d6, uint32_t a4);
-void func_004946(uint32_t a3, uint32_t a5);
-uint32_t func_004964(uint8_t d5, uint32_t a5);
-uint32_t func_00497A(uint8_t d5);
-void func_00498C(uint8_t d5);
-void unreached_0049ba(uint8_t d5);
-void func_004AF2(void);
-void func_004B14(void);
-void func_004B42(void);
-void func_004BA0(void);
-void func_004BCC(void);
-void func_004BF2(void);
-void func_004C08(void);
-void func_004C36(void);
-void func_004C52(void);
-void func_004C98(void);
-void func_004CCC(void);
-void func_004D62(void);
-void func_004D94(void);
-void func_004DF2(void);
-void func_004E42(void);
-void func_004E7A(void);
-void func_004EF0(void);
-void func_004F12(void);
-void func_004F26(void);
-void func_004F88(void);
-void func_004F9E(void);
-void func_004FF2(void);
-void func_005004(void);
-void func_0050F8(uint32_t d2, uint32_t d3, uint32_t d4);
-void func_00518C(uint32_t d2, uint32_t d3, uint32_t d4);
-void func_0051BA(uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005306(uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005318(uint32_t d2, uint32_t d3, uint32_t d4);
-void func_0054C8(uint8_t d7, uint32_t a4, uint32_t *p_d5, uint32_t *p_a5);
-void func_0056A0(uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005728(uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005758(void);
-void func_005780(void);
-void func_0057DA(uint32_t a0);
-void unreached_005818(uint32_t a0);
-void func_005838(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_00586C(void);
-void func_0058C0(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_0058FC(void);
-void func_00591E(void);
-void func_005944(void);
-void func_00596E(void);
-void func_005976(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005994(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_0059A0(void);
-void func_0059A8(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_0059CA(void);
-void func_0059E8(void);
-void func_005A24(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005A46(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005A6C(void);
-void func_005AA6(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005AE8(void);
-void func_005AF0(void);
-void func_005B12(void);
-void func_005B1A(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005B3C(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_005B5E(void);
-void func_005B80(void);
-void func_005B88(void);
-void func_005C3A(void);
-void func_005C66(void);
-void func_005CAE(void);
-void func_005CEC(void);
-void func_005D10(void);
-void func_005D94(void);
-void func_005DB2(void);
-void func_005F3A(void);
-void func_005FA0(void);
-void func_005FEA(void);
-void func_006014(void);
-void func_00601C(void);
-void func_006024(void);
-void func_006044(void);
-void func_00604E(void);
-void func_00608C(void);
-void func_0060B2(void);
-void func_0060E0(void);
-void func_006104(void);
-void func_006156(void);
-void func_00615C(void);
-void func_006176(void);
-void func_0061C8(void);
-void func_0061E8(void);
-void func_0061F0(void);
-void func_0062A6(void);
-uint32_t func_0062E8(void);
-uint32_t func_0062F0(void);
-void func_00630A(void);
+void process_wave_player_input(void);
+void check_wave_button_a(void);
+void check_wave_button_b(void);
+void check_wave_button_c(void);
+void check_wave_button_d(void);
+void process_player_joins(uint32_t *p_player_flags, uint32_t *p_display_state, uint32_t *p_high_score_table, uint32_t *p_score_slot_count);
+void update_first_block_scroll_speed(uint32_t *p_count, uint32_t *p_result);
+void update_second_block_scroll_speed(uint32_t *p_count, uint32_t *p_result);
+void update_third_block_scroll_speed(uint32_t *p_count, uint32_t *p_result);
+void update_fourth_block_scroll_speed(uint32_t *p_count, uint32_t *p_result);
+void propagate_pending_flag(void);
+void update_boss_entrance_timer(void);
+void draw_third_score_digit_row(uint32_t *p_colour, uint32_t *p_player, uint32_t *p_tile_index, uint32_t *p_text_table);
+void draw_top_score_digit_row(uint32_t *p_colour, uint32_t *p_player);
+void draw_middle_score_digit_row(uint32_t *p_colour, uint32_t *p_player);
+void draw_score_value(uint32_t *p_value, uint32_t *p_tile_offset);
+void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_input_flags, uint32_t *p_tile_flags, uint32_t *p_player_index, uint32_t *p_player_record);
+void write_sprite_data_pairs(uint32_t destination, uint32_t source_data);
+void clear_sprite_block(uint32_t destination);
+uint32_t write_sprite_header(uint8_t value, uint32_t destination);
+void draw_score_digits_at(uint32_t text_destination, uint32_t score_source);
+uint32_t render_wave_screen_digits(uint8_t tile_index, uint32_t wave_screen_data);
+uint32_t draw_character_tile(uint8_t char_index);
+void draw_wave_digit_string(uint8_t string_index);
+void unreached_0049ba(uint8_t digit_index);
+void dispatch_stage_init_state(void);
+void begin_stage_initialization(void);
+void reset_scroll_and_clear_state(void);
+void reset_player_join_state(void);
+void dispatch_bonus_phase(void);
+void trigger_score_beep(void);
+void dispatch_stage_display_state(void);
+void advance_stage_step(void);
+void reset_scroll_and_increment_timer(void);
+void advance_palette_and_scroll(void);
+void load_current_sprite_table(void);
+void decode_current_palette_block(void);
+void tick_score_beep_timer(void);
+void reset_round_state(void);
+void process_wave_init_sequence(void);
+void init_stage_frame_data(void);
+void init_stage_palette(void);
+void advance_palette_bank_step(void);
+void init_bonus_stage(void);
+void advance_camera_after_event(void);
+void start_waveform_sequence(void);
+void load_waveform_data(void);
+void play_bonus_stage_sound(void);
+void run_main_game_loop(uint32_t stage_state, uint32_t display_list, uint32_t camera_state);
+void run_gameplay_stage(uint32_t stage_state, uint32_t display_list, uint32_t camera_state);
+void update_scoreboard_percentages(uint32_t scroll_command_byte, uint32_t camera_x, uint32_t camera_y);
+void render_scoreboard_screen(uint32_t scroll_command_byte, uint32_t camera_x, uint32_t camera_y);
+void show_bounty_results_screen(uint32_t camera_x, uint32_t camera_y, uint32_t vertical_speed);
+void write_score_digit_row(uint8_t digit_count, uint32_t output_buffer, uint32_t *p_vram_pointer, uint32_t *p_bcd_result);
+void play_bounty_reward_sounds(uint32_t camera_x, uint32_t camera_y, uint32_t vertical_speed);
+void end_bounty_tally_delay(uint32_t camera_x, uint32_t camera_y, uint32_t vertical_speed);
+void stop_waveform_sequence(void);
+void tick_wave_channels(void);
+void advance_wave_channel(uint32_t channel);
+void unreached_005818(uint32_t bcd_number);
+void update_bounty_screen_state(uint32_t player_flags, uint32_t display_state, uint32_t high_score_table, uint32_t score_slot_count, uint32_t extra);
+void start_sound_effect_sequence(void);
+void dispatch_event_handler(uint32_t event_data, uint32_t event_data2, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5);
+void dispatch_event_handler_a(void);
+void start_bonus_stage_round(void);
+void reset_scroll_preserve_flags(void);
+void advance_timer_count_a(void);
+void handle_event_type_one(uint32_t event_data, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5);
+void run_event_handler_with_waves(uint32_t event_data, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5);
+void advance_timer_count_b(void);
+void handle_event_type_two(uint32_t event_data, uint32_t event_data2, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5);
+void play_sound_effect_step(void);
+void tick_volume_fade_counter(void);
+void draw_score_and_dispatch_wave(uint32_t event_data, uint32_t event_data2, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5);
+void handle_event_type_three(uint32_t event_data, uint32_t event_data2, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5);
+void finalize_sound_effect(void);
+void run_boss_wave_sequence_step(uint32_t wave_entity, uint32_t extra_one, uint32_t extra_two, uint32_t spawn_delay, uint32_t speed_x);
+void advance_timer_count_c(void);
+void dispatch_event_handler_b(void);
+void advance_timer_count_d(void);
+void dispatch_wave_subphase(uint32_t extra_one, uint32_t extra_two, uint32_t extra_three, uint32_t extra_four, uint32_t extra_five);
+void step_boss_group_wave(uint32_t extra_one, uint32_t extra_two, uint32_t extra_three, uint32_t extra_four, uint32_t extra_five);
+void dispatch_event_handler_c(void);
+void advance_event_frame(void);
+void start_wave_sequence(void);
+void begin_wave_display(void);
+void advance_wave_display(void);
+void dispatch_wave_main_phase(void);
+void step_wave_display(void);
+void reset_wave_display(void);
+void dispatch_wave_secondary_phase(void);
+void finish_wave_display(void);
+void initialize_wave_sequence(void);
+void update_wave_idle(void);
+void tick_wave_countdown(void);
+void increment_frame_counter_two(void);
+void increment_frame_counter_three(void);
+void reset_frame_counter_and_clear_state(void);
+void dispatch_wave_frame_state(void);
+void stop_bonus_stage(void);
+void run_bonus_stage_phase_dispatch(void);
+void run_bonus_stage_phase(void);
+void begin_bonus_stage_first_frame(void);
+void setup_first_display_block(void);
+void run_wave_state_step(void);
+void advance_to_next_block(void);
+void setup_second_display_block(void);
+void reset_frame_and_clear_state(void);
+void increment_frame_counter_four(void);
+void handle_wave_state_transition(void);
+void check_wave_timeout(void);
+uint32_t clear_all_display_ram(void);
+uint32_t clear_main_video_ram(void);
+void clear_sprite_ram_pattern(void);
 void unreached_006326(void);
-void func_00633E(void);
-uint32_t func_006354(uint16_t count, uint32_t a6);
-void func_00637E(uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a1);
-void func_006390(void);
+void clear_sprite_buffer_area(void);
+uint32_t fill_word_table_with_zeros(uint16_t count, uint32_t table);
+void zero_output_parameters(uint32_t *p_first_output, uint32_t *p_second_output, uint32_t *p_third_output, uint32_t *p_fourth_output, uint32_t *p_fifth_output, uint32_t *p_sixth_output, uint32_t *p_seventh_output, uint32_t *p_eighth_output);
+void fill_sprite_ram_zeros(void);
 
 /* game_02.c: the game's functions, part 02 (in the order of their 68000 addresses) */
-void func_0063AA(void);
-void func_0063BA(void);
-void func_0063C6(uint32_t *p_d0, uint32_t *p_d1);
-void func_0063DC(uint32_t *p_d0, uint32_t *p_d1);
-void func_0063F2(uint32_t *p_d0, uint32_t *p_d1);
-void func_006408(uint32_t *p_d0, uint32_t *p_d1);
-uint32_t func_00641C(uint16_t count, uint32_t a6);
-uint32_t func_006426(uint32_t d0);
-uint32_t func_006578(uint32_t d0);
-uint32_t func_006588(uint32_t d0);
-uint32_t func_0065E6(uint32_t d0);
-uint32_t func_006644(uint32_t d0);
-uint32_t func_006700(uint32_t d0);
-uint32_t func_006732(uint32_t d0);
-uint32_t func_006764(uint32_t d0);
-uint32_t func_006796(uint32_t d0);
-void func_0067C8(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_0067F4(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_00681E(void);
-void func_006842(void);
-void func_0068B0(void);
-void func_0068DA(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_006920(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_006940(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_006970(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t a5);
-void func_00698E(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t a5);
-void func_006A12(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t a5);
-void func_006A34(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t a5);
-void func_006A58(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t a5);
-void func_006A9E(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4);
-void func_006AC6(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint16_t d7, uint32_t a5);
-void func_006AE0(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint16_t d7, uint32_t a5);
-void func_006B1A(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t a5);
-void func_006B36(void);
-void func_006B6A(void);
-void func_006BA8(void);
-void func_006C34(void);
-void func_006E4C(void);
-void func_006FCE(void);
-void func_0070AE(void);
-void func_0070CA(void);
-void func_007116(uint8_t d0, uint32_t a0, uint32_t a1);
-void func_00712A(void);
-void func_00714E(uint32_t d7);
-void func_007366(uint32_t d0, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t a5);
-void func_0073CC(void);
-void func_00747E(void);
-void func_0074B4(void);
-void func_007566(void);
-void func_0075A4(void);
-void func_0075C6(void);
-void func_0075D2(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_a5);
-void func_0075F8(uint32_t a0);
-uint32_t func_007784(uint32_t d4, uint32_t a0);
-uint32_t func_0077E6(uint32_t a0);
-void func_007A38(uint32_t a0);
-void func_007A5C(uint32_t a0);
-uint32_t func_007A68(uint32_t d4, uint16_t d7, uint32_t a0);
-void func_007A90(void);
-uint32_t func_007A92(uint32_t a0);
-uint32_t func_007B94(uint32_t d4, uint32_t a0);
-void func_007BD8(uint32_t a0);
-void func_007C0E(uint32_t a0);
-void func_007C3C(uint32_t a0);
-void func_007C64(uint32_t a0);
-uint32_t func_007C80(uint16_t d7, uint32_t a0, uint32_t a5);
-uint32_t func_007C9C(uint32_t a0);
-void func_007D32(void);
-uint32_t func_007D34(uint32_t a0);
-void func_007D86(uint32_t a0);
-void func_007DA8(uint16_t d7, uint32_t a0);
-void func_007DBC(uint32_t a0);
-void func_007E06(void);
-void func_007E08(uint16_t d7, uint32_t a0);
-void func_007E20(uint32_t a0);
-void func_007E4C(void);
-void func_007E4E(uint32_t a0);
-uint32_t func_008476(uint8_t d7, uint32_t a6);
-void func_0084B6(uint32_t *p_d1, uint32_t *p_d2);
-uint32_t func_0084C4(uint32_t d1, uint32_t d2, uint32_t a6);
-uint32_t func_00852C(uint32_t d1, uint32_t d2, uint32_t a6);
-uint32_t func_008530(uint32_t d1, uint32_t d2, uint32_t a6);
-uint32_t func_00863A(uint16_t d7);
-void func_0086A8(uint8_t d7);
-void func_0086B0(uint8_t d7);
-void func_0086B8(uint8_t d7, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_0086F6(uint8_t d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_008744(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_008756(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_008766(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_008776(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_008786(uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
+void fill_all_test_patterns(void);
+void fill_work_ram_pattern(void);
+void fill_first_data_block(uint32_t *p_count, uint32_t *p_result);
+void fill_second_data_block(uint32_t *p_count, uint32_t *p_result);
+void fill_third_data_block(uint32_t *p_count, uint32_t *p_result);
+void fill_fourth_data_block(uint32_t *p_count, uint32_t *p_result);
+uint32_t fill_memory_pattern(uint16_t count, uint32_t target_address);
+uint32_t update_scroll_layer_values(uint32_t palette_value);
+uint32_t update_score_display(uint32_t palette_value);
+uint32_t track_first_palette_entry(uint32_t palette_value);
+uint32_t track_second_palette_entry(uint32_t palette_value);
+uint32_t push_score_digit(uint32_t digit_value);
+uint32_t trigger_test_pattern_once(uint32_t pattern_count);
+uint32_t setup_second_test_block(uint32_t count);
+uint32_t setup_third_test_block(uint32_t count);
+uint32_t setup_fourth_test_block(uint32_t count);
+void dispatch_wave_display_state(uint32_t extra_one, uint32_t extra_two, uint32_t extra_three, uint32_t extra_four);
+void dispatch_wave_display(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number);
+void advance_score_block(void);
+void setup_fourth_display_block(void);
+void check_wave_countdown(void);
+void start_wave_display_sequence(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number);
+void tick_wave_display_timer(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number);
+void advance_wave_display_step(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number);
+void start_wave_sprite_sequence(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number, uint32_t next_object);
+void tick_wave_sprite_countdown(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number, uint32_t next_object);
+void tick_wave_explosion_delay(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number, uint32_t next_object);
+void tick_wave_buffer_advance(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number, uint32_t next_object);
+void tick_sprite_wave_timer(uint32_t palette_value, uint32_t sprite_flags, uint32_t extra_one, uint32_t extra_two, uint32_t next_object);
+void advance_wave_frame_substate(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number);
+void run_normal_game_frame(uint32_t palette_value, uint32_t sprite_flags, uint32_t extra_one, uint32_t extra_two, uint16_t event_data, uint32_t next_object);
+void run_game_frame_with_timer(uint32_t palette_value, uint32_t sprite_flags, uint32_t extra_one, uint32_t extra_two, uint16_t event_data, uint32_t next_object);
+void run_frame_and_countdown(uint32_t palette_value, uint32_t sprite_flags, uint32_t extra_one, uint32_t extra_two, uint32_t next_object);
+void dispatch_screen_phase(void);
+void update_volume_timer(void);
+void draw_bonus_total_labels(void);
+void draw_bonus_hit_results(void);
+void draw_bonus_reward_scores(void);
+void update_wave_timers(void);
+void reset_stage_subcounters(void);
+void load_sprite_block_data(void);
+void write_object_pair_if_enabled(uint8_t channel_index, uint32_t object, uint32_t source);
+void load_sprite_pointer_from_table(void);
+void schedule_next_wave_event(uint32_t event_data);
+void run_sprite_ram_handlers(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number, uint32_t next_object);
+void setup_four_player_sprites(void);
+void init_sprite_slots(void);
+void setup_four_sprites_high_priority(void);
+void setup_two_sprites_link_one(void);
+void setup_explosion_sprite_pair(void);
+void increment_sprite_field(void);
+void run_animation_phase_action(uint16_t phase_action, uint32_t object, uint32_t *p_sound_number, uint32_t *p_next_object);
+void apply_animation_phase(uint32_t object);
+uint32_t play_footstep_sound(uint32_t fallback_sound, uint32_t object);
+uint32_t transition_object_animation(uint32_t object);
+void stop_object_animation(uint32_t object);
+void countdown_object_timer(uint32_t object);
+uint32_t dispatch_horse_rider_state(uint32_t sound_number, uint16_t state, uint32_t object);
+void empty_object_handler(void);
+uint32_t init_horse_rider_object(uint32_t object);
+uint32_t advance_horse_rider_phase(uint32_t default_result, uint32_t object);
+void start_horse_rider_walk(uint32_t object);
+void stop_horse_rider_walk(uint32_t object);
+void start_footstep_sequence(uint32_t object);
+void clear_horse_rider_motion(uint32_t object);
+uint32_t run_boss_state(uint16_t state, uint32_t object, uint32_t return_value);
+uint32_t setup_boss_score_display(uint32_t object);
+void clear_object_flags(void);
+uint32_t setup_boss_score_display_second(uint32_t object);
+void boss_rider_tick_timer(uint32_t object);
+void dispatch_object_command(uint16_t command, uint32_t object);
+void load_object_record(uint32_t object);
+void reset_object_position(void);
+void dispatch_object_event(uint16_t event, uint32_t object);
+void init_object_default_state(uint32_t object);
+void update_object_state(void);
+void clear_object_offset_two(uint32_t object);
+uint32_t fill_test_screen_layers(uint8_t flags, uint32_t destination);
+void clear_sprite_position_registers(uint32_t *p_sprite_position, uint32_t *p_sprite_offset);
+uint32_t fill_screen_with_sprite_pattern(uint32_t destination, uint32_t colour, uint32_t tile_ram_base);
+uint32_t fill_sprite_ram_pair(uint32_t destination, uint32_t colour, uint32_t table);
+uint32_t fill_sprite_ram_words(uint32_t word_one, uint32_t word_two, uint32_t destination);
+uint32_t render_score_digits(uint16_t text_number);
+void set_score_digit_palette(uint8_t palette_value);
+void set_score_extra_value(uint8_t value);
+void update_bonus_score_display(uint8_t score_flags, uint32_t *p_slot_count, uint32_t *p_next_slot, uint32_t *p_font_table, uint32_t *p_tile_output, uint32_t *p_record_table);
+void add_score_to_display(uint8_t score_flags, uint32_t *p_slot_index, uint32_t *p_font_table, uint32_t *p_tile_output, uint32_t *p_record_table);
+void draw_score_entry(uint32_t *p_slot_index, uint32_t *p_font_table, uint32_t *p_tile_output, uint32_t *p_record_table);
+void draw_first_score_entry(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_record);
+void draw_second_score_entry(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_record);
+void draw_third_player_score(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_score_record);
+void draw_fourth_player_score(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_score_record);
 void unreached_008796(void);
-void func_0087C6(uint32_t a4, uint32_t a6);
-void unreached_00880c(uint32_t a4, uint32_t a6);
-void func_008814(uint32_t a4, uint32_t a6);
-void func_00881E(uint32_t a4, uint32_t a6);
-void func_008828(uint32_t a4, uint32_t a6);
-void func_008834(uint32_t a4, uint32_t a6);
-uint32_t func_008858(uint32_t a4);
-uint32_t func_00885C(uint8_t d6, uint32_t a4);
-void func_008864(uint32_t a4, uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void unreached_0088b0(uint32_t a4, uint32_t a6);
-void func_0088C2(uint32_t a4, uint32_t a6, uint32_t *p_d5, uint32_t *p_a5);
-void func_0088D2(uint32_t a4, uint32_t a6, uint32_t *p_d5, uint32_t *p_a5);
-void func_0088E2(uint32_t a4, uint32_t a6, uint32_t *p_d5, uint32_t *p_a5);
-void func_0088F4(uint32_t a4, uint32_t a6, uint32_t *p_d5, uint32_t *p_a5);
-void func_008904(uint32_t a4, uint32_t a6, uint32_t *p_d5, uint32_t *p_a5);
-uint32_t func_008930(uint32_t a4);
-void func_00893E(uint8_t d6, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
-void func_008948(uint32_t *p_d4, uint32_t *p_a4);
-void func_00894E(uint8_t d7);
-void func_00898C(uint8_t d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_008A06(uint32_t a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_008B5A(uint16_t d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_008BEE(uint16_t d7, uint32_t a4, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_008C2E(uint16_t count, uint8_t d6, uint32_t a4);
-void unreached_008c5e(uint16_t d7, uint32_t a4);
-void func_008C86(uint8_t d4, uint16_t d7, uint32_t a4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_008CB6(uint8_t d4, uint16_t d7, uint32_t *p_d5, uint32_t *p_a4, uint32_t *p_a5);
+void draw_record_digits_with_blanks(uint32_t buffer, uint32_t record);
+void unreached_00880c(uint32_t buffer, uint32_t record);
+void draw_boss_score_record(uint32_t buffer, uint32_t record);
+void draw_boss_score_digits(uint32_t buffer, uint32_t source);
+void write_score_digit(uint32_t buffer, uint32_t source);
+void draw_score_digit_pair(uint32_t buffer, uint32_t source);
+uint32_t write_blank_digit_pair(uint32_t buffer);
+uint32_t write_score_digit_pair(uint8_t digit, uint32_t buffer);
+void draw_score_digits_with_glyphs(uint32_t vram_position, uint32_t record, uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot);
+void unreached_0088b0(uint32_t vram_position, uint32_t record);
+void draw_score_entry_line(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot);
+void draw_glyph_and_score_digits(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot);
+void draw_glyph_and_score(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot);
+void draw_score_with_glyph(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot);
+void draw_glyph_digits(uint32_t vram_base, uint32_t digit_data, uint32_t *p_output_slot, uint32_t *p_font_table);
+uint32_t draw_single_glyph(uint32_t vram_base);
+void draw_glyph_with_slot(uint8_t index, uint32_t *p_slot, uint32_t *p_vram_base, uint32_t *p_font_table);
+void draw_priority_glyph(uint32_t *p_count, uint32_t *p_vram_base);
+void reset_score_caches(uint8_t flags);
+void draw_scoreboard_entries(uint8_t player_flags, uint32_t *p_output_slot, uint32_t *p_score_record);
+void write_score_display_pairs(uint32_t buffer, uint32_t *p_source_ptr, uint32_t *p_dest_ptr);
+void convert_bcd_to_hex(uint16_t value, uint32_t *p_bcd_result, uint32_t *p_hex_result);
+void draw_six_digit_score(uint16_t score_value, uint32_t buffer, uint32_t *p_bcd_result, uint32_t *p_hex_result);
+uint32_t write_digits_to_vram(uint16_t count, uint8_t digit_value, uint32_t vram_base);
+void unreached_008c5e(uint16_t score_value, uint32_t buffer);
+void draw_digit_row_with_priority(uint8_t digit_value, uint16_t bcd_count, uint32_t vram_base, uint32_t *p_output_count, uint32_t *p_bcd_result, uint32_t *p_hex_result);
+void write_digit_row_bcd_only(uint8_t digit_value, uint16_t bcd_count, uint32_t *p_output_count, uint32_t *p_vram_base, uint32_t *p_bcd_result);
 
 /* game_03.c: the game's functions, part 03 (in the order of their 68000 addresses) */
-uint32_t func_008CCC(uint8_t d4, uint16_t d7, uint32_t a4);
-uint32_t func_008CF4(uint16_t d7);
-void func_008D06(uint32_t *p_a4, uint32_t *p_a6, uint32_t *p_extend);
-void func_008D0A(uint32_t *p_a4, uint32_t *p_a6, uint32_t *p_extend);
-uint32_t func_008D40(uint32_t a6);
-void func_008D5A(uint8_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_008DFE(uint8_t d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_008E1C(uint16_t d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_008E50(uint32_t *p_a5, uint32_t *p_a6);
-void func_008E90(uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_008EE4(uint32_t a4);
-void func_008EEE(uint32_t a4);
-void func_008F02(uint8_t d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_008F5E(void);
-uint32_t func_008F60(void);
-void func_008FF4(uint16_t d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_00901E(uint32_t a5, uint32_t *p_a4, uint32_t *p_a6);
-uint32_t func_009042(uint8_t d5, uint8_t d6, uint32_t a4, uint32_t a5);
-uint32_t func_009046(uint8_t d4, uint16_t d6, uint32_t a4, uint32_t a5);
-uint32_t func_009072(uint8_t d4, uint16_t d6, uint32_t a4, uint32_t a5);
-void func_00934A(uint32_t *p_a4, uint32_t *p_a6);
-uint32_t func_009364(uint8_t d5, uint32_t a4);
-void func_0093A8(uint32_t a6, uint32_t *p_a4, uint32_t *p_a5);
-void func_0093AA(uint32_t a6, uint32_t *p_a4, uint32_t *p_a5);
-void func_0093B0(uint32_t a6);
-void func_0093B8(uint8_t d4, uint16_t d5, uint32_t a6, uint32_t *p_a4, uint32_t *p_a5);
-uint32_t func_0093CE(uint32_t a4, uint32_t a6);
-void func_0093F6(uint8_t d7, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_009438(uint8_t d4, uint16_t d6, uint32_t a4, uint32_t a5);
-uint32_t func_0094C8(uint32_t a4);
-void unreached_009512(uint8_t d4, uint32_t a4, uint32_t a6);
-void unreached_00951e(uint32_t a4, uint32_t a6);
-void func_009522(uint8_t d4, uint16_t d7, uint32_t a4);
-void unreached_00952e(uint8_t d4, uint16_t d7, uint32_t a4);
-void func_00955E(uint8_t d4, uint32_t a4);
-void unreached_009592(uint8_t d4, uint16_t d7, uint32_t a4);
-void func_00959E(uint8_t d4, uint16_t d7, uint32_t a4);
-void func_0095EE(uint8_t d4, uint32_t a4);
-void func_009622(uint8_t d4, uint16_t d7, uint32_t a4);
-uint32_t func_009724(void);
-uint32_t func_009728(void);
-void unreached_00972c(uint8_t d5, uint32_t a6);
-uint32_t func_009752(uint8_t d5, uint8_t d6, uint8_t d7, uint32_t a4);
-uint32_t func_0097AC(uint8_t d7);
-void func_0097E8(uint8_t d7, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_a6);
-uint32_t func_009824(uint32_t d1, uint32_t d2, uint32_t a6);
-uint32_t func_00982A(uint32_t d1, uint32_t d2, uint32_t a6);
-uint32_t func_00982E(uint32_t d1, uint32_t d2, uint32_t a6);
-void func_009860(void);
-uint32_t func_00989E(uint16_t d6, uint8_t d7);
-uint32_t func_0098C6(uint32_t d6, uint8_t d7, uint32_t a4);
-uint32_t func_009912(uint16_t d6);
-void func_009960(uint16_t d0, uint32_t a4, uint32_t extend);
-void func_009968(uint16_t d0, uint32_t a4);
-uint32_t func_009970(uint16_t d0, uint32_t a4);
-uint32_t func_009978(uint8_t d0, uint32_t a4, uint32_t extend);
-void func_009984(uint16_t d7, uint32_t *p_a4, uint32_t *p_extend);
-void func_00A34C(uint32_t *p_d3, uint32_t *p_d4);
-void func_00A356(uint32_t *p_d3, uint32_t *p_d4);
-void func_00A360(uint32_t *p_d3, uint32_t *p_d4);
-void func_00A36A(uint32_t *p_d3, uint32_t *p_d4);
-void func_00A398(void);
-void func_00A3BA(void);
-void func_00A4C6(uint32_t d7, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4);
-void func_00A50C(void);
-void func_00A586(void);
-void func_00A59C(void);
-void func_00A5C4(void);
-void func_00A7EC(void);
-void func_00A946(uint8_t d2, uint8_t d4, uint8_t d5, uint32_t a0);
-void func_00A9F6(uint32_t a0, uint32_t a4);
-void func_00AA9C(void);
-void func_00ABEA(uint8_t d0, uint32_t a0);
-void func_00AC1C(void);
-void func_00ACF0(void);
-void func_00AD12(void);
-void func_00AD30(void);
-void func_00ADAA(void);
-void func_00ADC0(void);
-void func_00ADE0(void);
-void func_00AE0C(void);
-void func_00AE96(uint8_t d4, uint32_t a4, uint32_t a6);
-void func_00B180(void);
-uint32_t func_00B18C(uint8_t d7, uint32_t a6);
-uint32_t func_00B1AA(uint8_t d7, uint32_t a6);
-uint32_t func_00B1B2(uint8_t d7);
-void func_00B1D0(uint8_t d6);
+uint32_t write_single_digit_with_priority(uint8_t digit_value, uint16_t bcd_count, uint32_t vram_base);
+uint32_t load_test_text_entry(uint16_t text_index);
+void read_hex_word_from_data(uint32_t *p_hex_value, uint32_t *p_data_pointer, uint32_t *p_extend);
+void read_hex_nibbles_from_data(uint32_t *p_hex_value, uint32_t *p_data_pointer, uint32_t *p_extend);
+uint32_t decompress_text_entry(uint32_t entry_table);
+void execute_display_command_list(uint8_t command_flags, uint32_t *p_tile_ram_base, uint32_t *p_source_pointer, uint32_t *p_command_stream);
+void update_wave_display(uint8_t mode, uint32_t *p_tile_data, uint32_t *p_source_data);
+void expand_text_block(uint16_t text_index, uint32_t *p_output_end, uint32_t *p_table_end);
+void load_stage_text_entry(uint32_t *p_vram_base, uint32_t *p_text_entry);
+void draw_score_line(uint32_t *p_bcd_result, uint32_t *p_hex_result);
+uint32_t init_text_line(uint32_t destination);
+void pad_text_line(uint32_t destination);
+void draw_stage_score_header(uint8_t stage_index, uint32_t *p_font_table, uint32_t *p_data_stream);
+void clear_text_buffer(void);
+uint32_t draw_test_mode_record_entry(void);
+void draw_stage_score_digits(uint16_t digit_value, uint32_t *p_font_table, uint32_t *p_data_stream);
+void draw_sprite_digits(uint32_t data_table, uint32_t *p_vram_position, uint32_t *p_data_stream);
+uint32_t draw_sprite_or_glyph(uint8_t is_sprite, uint8_t index, uint32_t vram_base, uint32_t data_table);
+uint32_t write_text_glyph(uint8_t flags, uint16_t glyph_index, uint32_t destination, uint32_t glyph_table);
+uint32_t draw_sprite_quad_row(uint8_t priority, uint16_t sprite_index, uint32_t tile_ram, uint32_t tile_data);
+void clear_sprites_to_terminator(uint32_t *p_output_vram_pos, uint32_t *p_data_stream);
+uint32_t clear_sprite_pair(uint8_t clear_count, uint32_t tile_ram);
+void draw_mixed_score_record(uint32_t record, uint32_t *p_vram_position, uint32_t *p_font_table);
+void draw_mixed_digit_record(uint32_t record, uint32_t *p_vram_position, uint32_t *p_font_table);
+void clear_score_display(uint32_t command_data);
+void draw_mixed_digit_string(uint8_t is_sprite, uint16_t font_index, uint32_t data_stream, uint32_t *p_vram_position, uint32_t *p_font_table);
+uint32_t clear_sprite_digits(uint32_t vram_position, uint32_t data_stream);
+void draw_stage_text_block(uint8_t stage_index, uint32_t *p_sprite_table, uint32_t *p_end_pointer);
+uint32_t draw_sprite_quad_large(uint8_t priority, uint16_t sprite_index, uint32_t tile_ram, uint32_t tile_data);
+uint32_t clear_sprite_quad_large(uint32_t tile_ram);
+void unreached_009512(uint8_t priority, uint32_t tile_ram, uint32_t text_data);
+void unreached_00951e(uint32_t tile_ram, uint32_t text_data);
+void draw_score_with_font(uint8_t priority, uint16_t score_value, uint32_t text_destination);
+void unreached_00952e(uint8_t priority, uint16_t score_value, uint32_t text_destination);
+void write_font_string(uint8_t priority, uint32_t text_destination);
+void unreached_009592(uint8_t priority, uint16_t score_value, uint32_t text_destination);
+void clear_text_tile_and_draw_row(uint8_t priority, uint16_t score_value, uint32_t tile_ram_base);
+void draw_font_text_row(uint8_t priority, uint32_t tile_ram);
+void draw_bonus_score_row(uint8_t priority, uint16_t bcd_value, uint32_t tile_ram);
+uint32_t reset_sprite_write_position(void);
+uint32_t set_sprite_write_position_max(void);
+void unreached_00972c(uint8_t clear_flag, uint32_t block_table);
+uint32_t fill_text_pixels(uint8_t clear_flag, uint8_t pixel_colour, uint8_t pixel_row, uint32_t pixel_data);
+uint32_t fill_text_tile_rows(uint8_t char_index);
+void load_char_palette(uint8_t char_index, uint32_t *p_foreground_word, uint32_t *p_background_word, uint32_t *p_palette_source);
+uint32_t fill_text_rows_from_palette(uint32_t foreground_palette, uint32_t background_palette, uint32_t tile_address);
+uint32_t fill_text_rows_from_palette_b(uint32_t foreground_palette, uint32_t background_palette, uint32_t tile_address);
+uint32_t fill_text_rows(uint32_t foreground_word, uint32_t background_word, uint32_t tile_address);
+void clear_text_area(void);
+uint32_t draw_wave_screen_digits(uint16_t tile_index, uint8_t bank_number);
+uint32_t build_char_tiles(uint32_t tile_base, uint8_t char_index, uint32_t tile_ram);
+uint32_t draw_char_tile_from_index(uint16_t char_index);
+void write_wave_score_digits(uint16_t score_value, uint32_t buffer_pointer, uint32_t extend);
+void write_score_high_byte(uint16_t score_value, uint32_t buffer_pointer);
+uint32_t write_score_digits(uint16_t score_value, uint32_t buffer_pointer);
+uint32_t write_bcd_digit_to_buffer(uint8_t digit, uint32_t buffer_pointer, uint32_t extend);
+void write_bcd_digit(uint16_t digit, uint32_t *p_buffer_pointer, uint32_t *p_extend);
+void insert_player_one_high_score(uint32_t *p_high_score_table, uint32_t *p_slot_count);
+void insert_player_two_high_score(uint32_t *p_high_score_table, uint32_t *p_slot_count);
+void insert_player_three_high_score(uint32_t *p_high_score_table, uint32_t *p_slot_count);
+void insert_game_high_score(uint32_t *p_last_score_count, uint32_t *p_score_slot_count);
+void handle_wave_state(void);
+void insert_scores_and_advance(void);
+void insert_high_score(uint32_t score, uint32_t *p_inserted, uint32_t *p_slot_index, uint32_t *p_slot_count, uint32_t *p_last_score);
+void init_wave_screen(void);
+void advance_score_entry_timer(void);
+void refresh_score_screen(void);
+void draw_ranking_high_scores(void);
+void update_score_countdown(void);
+void change_object_counter(uint8_t sound_table_index, uint8_t up_buttons, uint8_t down_buttons, uint32_t object);
+void draw_score_label(uint32_t label_data, uint32_t vram_position);
+void draw_wave_score_summary(void);
+void write_score_entry_line(uint8_t entry_index, uint32_t score_data);
+void load_default_high_scores(void);
+void handle_wave_init_state(void);
+void advance_wave_and_clear(void);
+void init_video_for_wave(void);
+void tick_score_entry_timer(void);
+void process_and_draw_high_scores(void);
+void draw_high_score_and_reset(void);
+void draw_high_score_entry(void);
+void draw_high_score_digits(uint8_t priority, uint32_t tile_ram, uint32_t digit_data);
+void advance_sound_buffer_base(void);
+uint32_t queue_or_play_sound(uint8_t sound_byte, uint32_t unused_data);
+uint32_t play_sound_if_enabled(uint8_t sound_byte, uint32_t unused_data);
+uint32_t enqueue_sound_byte(uint8_t value);
+void dequeue_sound_byte(uint8_t command);
 void unused_dispatch_105d02(void);
-void func_00B230(void);
-void func_00B258(void);
-void func_00B260(void);
-void func_00B282(uint16_t d7);
-void func_00B29E(void);
-void func_00B2BA(void);
-void func_00B2C4(void);
-void func_00B2D0(void);
-void func_00B2D8(void);
-void func_00B2E0(void);
-void func_00B308(void);
-void func_00B33C(void);
-void func_00B366(void);
-void func_00B370(void);
-void func_00B37A(void);
-void func_00B382(void);
-void func_00B38A(void);
-void func_00B3B2(void);
-void func_00B3D0(void);
-void func_00B3EA(void);
-void func_00B3F4(void);
-void func_00B3FE(void);
-void func_00B406(void);
-void func_00B40E(void);
-void func_00B436(void);
-void func_00B454(void);
-void func_00B46E(void);
-void func_00B478(void);
-void func_00B482(void);
-void func_00B48A(void);
-void func_00B492(void);
-void func_00B4BA(void);
+void dispatch_wave_screen_test(void);
+void render_wave_screen(void);
+void advance_wave_scroll_index(void);
+void update_minimum_scroll(uint16_t scroll_index);
+void reverse_wave_scroll_index(void);
+void increment_wave_result_timer(void);
+void reset_wave_result_timer(void);
+void scroll_forward_and_draw_result(void);
+void scroll_backward_and_draw_result(void);
+void dispatch_result_screen_test(void);
+void scroll_page_forward(void);
+void scroll_page_backward(void);
+void increase_result_counter(void);
+void decrease_result_counter(void);
+void draw_score_with_max_scroll(void);
+void draw_score_with_raw_scroll(void);
+void dispatch_scroll_page_test(void);
+void increase_scroll_index(void);
+void decrease_scroll_index(void);
+void increment_scroll_page(void);
+void decrement_scroll_page(void);
+void draw_scroll_and_result_screen(void);
+void draw_stage_map_and_result_screen(void);
+void dispatch_stage_map_test(void);
+void advance_stage_map_index(void);
+void retreat_stage_map_index(void);
+void advance_result_score_page(void);
+void retreat_result_score_page(void);
+void render_result_scroll_and_score(void);
+void render_result_scroll_pack_and_score(void);
+void dispatch_result_scroll_test(void);
+void advance_result_scroll_index(void);
 
 /* game_04.c: the game's functions, part 04 (in the order of their 68000 addresses) */
-void func_00B4D8(void);
-void func_00B4F2(void);
-void func_00B4FC(void);
-void func_00B506(void);
-void func_00B50E(void);
-void func_00B516(void);
-void func_00B53E(void);
-void func_00B55C(void);
-void func_00B576(void);
-void func_00B580(void);
-void func_00B58A(void);
-void func_00B592(void);
-uint32_t func_00B59A(uint32_t a6);
-uint32_t func_00B5AA(uint32_t d4);
+void retreat_result_scroll_index(void);
+void advance_result_scroll_forward(void);
+void advance_result_scroll_backward(void);
+void update_scroll_and_result_screen(void);
+void repack_scroll_and_draw_result(void);
+void dispatch_wave_screen_handler(void);
+void increment_scroll_field(void);
+void decrement_scroll_field(void);
+void reset_result_screen_timer(void);
+void tick_result_screen_timer(void);
+void draw_scroll_and_score_text(void);
+void pack_scroll_and_score_text(void);
+uint32_t get_player_setting(uint32_t settings_table);
+uint32_t get_joyboard_port(uint32_t default_port);
 void unreached_00b680(void);
 void unreached_00b6b0(void);
 void unreached_00b6d0(void);
-void func_00B6E8(uint32_t *p_a4, uint32_t *p_extend);
+void compute_scroll_address(uint32_t *p_address, uint32_t *p_extend);
 void unreached_00b720(void);
 void unreached_00b8d0(void);
-void func_00B92C(void);
-void func_00B95E(void);
-void func_00B96A(uint8_t d3);
-void func_00B98C(uint8_t d3);
-void func_00B9AE(void);
-void func_00B9C2(void);
-void func_00B9D8(void);
-void func_00B9F8(void);
-void func_00BA00(uint8_t d3);
-void func_00BA1A(uint8_t d3);
-void func_00BA34(void);
-void func_00BA3E(void);
-void func_00BA48(void);
-void func_00BA68(uint8_t d3);
-void func_00BA82(uint8_t d3);
-void func_00BA9C(void);
-void func_00BAA6(void);
-void func_00BAB0(void);
-void func_00BAE2(void);
-void func_00BAEA(uint16_t d3);
-void func_00BB0A(uint16_t d3);
-void func_00BB2A(void);
-void func_00BB34(void);
-void func_00BB3E(void);
-void func_00BB5E(uint8_t d3);
-void func_00BB78(uint8_t d3);
-void func_00BB92(void);
-void func_00BB9C(void);
-void func_00BBA6(void);
-void func_00BBC6(uint16_t d3);
-void func_00BBE0(uint16_t d3);
-void func_00BBFA(void);
-void func_00BC04(void);
-void func_00BC0E(void);
-void func_00BC2E(uint16_t d3);
-void func_00BC48(uint16_t d3);
-void func_00BC62(void);
-void func_00BC6C(void);
-void func_00BC76(void);
-void func_00BC96(uint16_t d3);
-void func_00BCB0(uint16_t d3);
-void func_00BCCA(void);
-void func_00BCD4(void);
-void func_00BCDE(void);
-void func_00BCFE(uint16_t d3);
-void func_00BD18(uint16_t d3);
-void func_00BD32(void);
-void func_00BD3C(void);
-void func_00BD46(void);
-void func_00BD66(uint8_t d3);
-void func_00BD80(uint8_t d3);
-void func_00BD9A(void);
-void func_00BDA4(void);
-void func_00BDAE(void);
-void func_00BDCE(uint8_t d3);
-void func_00BDEC(uint8_t d3);
-void func_00BE0C(uint32_t extend);
-void func_00BE16(void);
-void func_00BE20(uint32_t *p_d3, uint32_t *p_a6, uint32_t *p_extend);
-void func_00BE38(uint32_t *p_d3, uint32_t *p_d4);
-uint32_t func_00BF0A(void);
-uint32_t func_00BF58(void);
-uint32_t func_00BFA6(void);
-uint32_t func_00BFB4(uint32_t extend);
-uint32_t func_00BFE2(void);
-void func_00BFF0(uint32_t *p_a4, uint32_t *p_extend);
-void func_00C004(uint32_t extend);
-uint32_t func_00C2E4(uint32_t d0, uint32_t a5, uint32_t a6);
-void func_00C2F0(uint32_t d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C310(uint32_t d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C330(uint32_t d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C350(uint32_t d0, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_00C370(uint32_t a6);
-void func_00C37A(uint32_t d7, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C382(uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_00C388(uint32_t d7, uint32_t a6, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_00C38C(uint8_t d3, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C3D2(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C3F4(uint32_t d0, uint16_t d2, uint8_t d3, uint32_t a4, uint32_t a5, uint32_t *p_count, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6);
-void func_00C49A(uint8_t d3, uint32_t *p_d6, uint32_t *p_a6);
-void func_00C4CC(uint16_t d6, uint16_t d7, uint32_t a2, uint32_t *p_d0, uint32_t *p_a1, uint32_t *p_a4);
-uint32_t func_00C506(uint32_t a6);
-uint32_t func_00C54A(uint16_t count, uint32_t a4, uint32_t a6);
-void func_00C56A(void);
-uint32_t func_00C57C(uint16_t count, uint32_t a4, uint32_t a6);
-uint32_t func_00C5AC(uint16_t count, uint32_t a4, uint32_t a6);
-uint32_t func_00C5DC(uint8_t count, uint32_t a4, uint32_t a6);
-uint32_t func_00C5E2(uint16_t count, uint32_t a4, uint32_t a6);
-void func_00C616(uint32_t *p_a5, uint32_t *p_a6);
-void func_00C69C(uint8_t d6, uint32_t a4, uint32_t *p_a2, uint32_t *p_a5);
-void func_00C6D0(uint32_t *p_a5, uint32_t *p_a6);
-void func_00C75C(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_00C7BC(void);
-void unreached_00c862(uint32_t a6);
+void dispatch_wave_score_display_command(void);
+void render_wave_score_screen(void);
+void advance_scroll_position_forward(uint8_t amount);
+void advance_scroll_position_backward(uint8_t amount);
+void increment_scroll_with_refresh(void);
+void reset_scroll_counter_to_ten(void);
+void dispatch_wave_score_adjust_command(void);
+void refresh_scroll_display(void);
+void adjust_scroll_offset(uint8_t amount);
+void set_scroll_position(uint8_t amount);
+void increment_scroll_adjust(void);
+void decrement_wave_scroll_counter(void);
+void dispatch_wave_score_addsubtract_command(void);
+void apply_wave_score_byte_offset(uint8_t amount);
+void subtract_byte_scroll_offset(uint8_t amount);
+void increment_scroll_counter_wrap(void);
+void decrement_wave_score_counter(void);
+void dispatch_wave_score_word_command(void);
+void refresh_scroll_layer(void);
+void apply_wave_score_word_offset(uint16_t offset);
+void subtract_masked_scroll_offset(uint16_t offset);
+void increment_scroll_word(void);
+void decrement_scroll_counter_wrap(void);
+void dispatch_wave_score_byte_command(void);
+void adjust_scroll_byte_up(uint8_t amount);
+void adjust_scroll_byte_down(uint8_t amount);
+void increment_wave_counter(void);
+void decrement_wave_counter(void);
+void dispatch_wave_score_slot_command(void);
+void adjust_scroll_word_up(uint16_t amount);
+void adjust_scroll_word_down(uint16_t amount);
+void increase_wave_score_slot(void);
+void decrease_wave_score_slot(void);
+void dispatch_scroll_wave_score_step(void);
+void advance_scroll_and_wave_score(uint16_t amount);
+void retreat_scroll_and_wave_score(uint16_t amount);
+void increase_wave_score_slot_no_draw(void);
+void decrease_wave_score_slot_and_draw(void);
+void dispatch_wave_score_display_step(void);
+void scroll_wave_score_up(uint16_t amount);
+void scroll_wave_score_down(uint16_t amount);
+void increment_wave_score(void);
+void decrement_wave_score(void);
+void dispatch_extra_score_display_step(void);
+void scroll_extra_score_up(uint16_t amount);
+void scroll_extra_score_down(uint16_t amount);
+void advance_wave_score_slot(void);
+void retreat_wave_score_slot(void);
+void dispatch_scroll_layer_display_step(void);
+void advance_scroll_layer(uint8_t count);
+void retreat_scroll_layer(uint8_t count);
+void advance_wave_score_slot_with_carry(void);
+void retreat_wave_score_slot_with_zero(void);
+void dispatch_wave_display_countdown_step(void);
+void advance_wave_display_index(uint8_t step);
+void step_wave_display_back(uint8_t step);
+void clear_wave_display_countdown(uint32_t extend);
+void tick_wave_display_countdown(void);
+void update_scroll_state(uint32_t *p_scroll_state, uint32_t *p_table, uint32_t *p_extend);
+void update_layer_scroll_state(uint32_t *p_scroll_state, uint32_t *p_scroll_step);
+uint32_t read_scroll_layer_data(void);
+uint32_t write_scroll_layer_data(void);
+uint32_t read_scroll_layer_byte(void);
+uint32_t update_scroll_layer(uint32_t extend);
+uint32_t write_scroll_layer_byte(void);
+void get_scroll_position(uint32_t *p_scroll_address, uint32_t *p_extend);
+void draw_wave_score_display(uint32_t extend);
+uint32_t copy_text_tile_block(uint32_t source_data, uint32_t source_table, uint32_t source_pointer);
+void load_upper_small_map_section(uint32_t map_base_address, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer);
+void load_lower_small_map_section(uint32_t map_base_address, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer);
+void load_upper_large_map_section(uint32_t map_base_address, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer);
+void load_lower_large_map_section(uint32_t map_base_address, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer);
+uint32_t load_map_block_from_record(uint32_t record_pointer);
+void load_map_block_copy(uint32_t tile_offset, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer);
+void load_map_block_with_source(uint32_t source_pointer, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_source_data_pointer);
+void load_map_block_no_base(uint32_t tile_offset, uint32_t source_pointer, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_source_data_pointer);
+void load_map_block_from_table(uint8_t copy_flags, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_tile_index, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer);
+void load_metatile_block(uint32_t *p_result, uint32_t *p_source_data, uint32_t *p_command_stream);
+void copy_metatile_block(uint32_t source_limit, uint16_t row_count, uint8_t copy_flags, uint32_t tile_ram_base, uint32_t source_data, uint32_t *p_count, uint32_t *p_tile_ram_offset, uint32_t *p_source_offset, uint32_t *p_source_pointer);
+void read_metatile_data(uint8_t read_type, uint32_t *p_value, uint32_t *p_source);
+void calculate_tile_offset(uint16_t base_offset, uint16_t index, uint32_t table, uint32_t *p_value, uint32_t *p_destination, uint32_t *p_buffer);
+uint32_t dispatch_display_command(uint32_t command_stream);
+uint32_t fill_display_rows(uint16_t count, uint32_t destination, uint32_t command_stream);
+void skip_display_command(void);
+uint32_t execute_script_commands(uint16_t count, uint32_t destination, uint32_t script);
+uint32_t decode_display_list(uint16_t count, uint32_t destination, uint32_t source);
+uint32_t decode_display_list_loop(uint8_t count, uint32_t destination, uint32_t source);
+uint32_t execute_display_list(uint16_t count, uint32_t destination, uint32_t command_stream);
+void load_wave_tile_data(uint32_t *p_tile_data, uint32_t *p_source_data);
+void read_compressed_tile_row(uint8_t row_index, uint32_t table_base, uint32_t *p_end_pointer, uint32_t *p_destination);
+void update_wave_tile_display(uint32_t *p_tile_data, uint32_t *p_source_data);
+void parse_map_block_command(uint32_t *p_map_block_result, uint32_t *p_record_base, uint32_t *p_command_stream);
+void execute_next_map_command(void);
+void unreached_00c862(uint32_t source_table);
 void unreached_00c872(void);
-void func_00C874(void);
-void func_00C89E(void);
-void func_00C8BC(void);
-void func_00C90A(void);
-void func_00C938(void);
+void dispatch_wave_mode_handler(void);
+void start_wave_with_display_clear(void);
+void init_test_mode_display(void);
+void init_wave_sequence(void);
+void update_test_mode_display(void);
 
 /* game_05.c: the game's functions, part 05 (in the order of their 68000 addresses) */
-void func_00CA02(void);
-void func_00CA20(void);
-void func_00CA58(void);
-void func_00CA86(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_00CB86(uint16_t d3, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_a5, uint32_t *p_a6);
-void func_00CC00(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3);
-void func_00CCA0(uint32_t a6, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_00CD22(uint32_t *p_a3, uint32_t *p_a5);
-void func_00CD40(uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry);
-uint32_t func_00CDA6(uint32_t count);
-void func_00CDC4(void);
-void func_00CDE0(uint32_t a6);
-void func_00CE32(uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_00CE6A(uint32_t a6);
-uint32_t func_00CEA4(uint32_t count);
-void func_00CF2E(void);
-uint32_t func_00CFC2(void);
-uint32_t func_00D008(void);
-void func_00D04E(uint32_t a6, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_00D050(uint8_t d4, uint32_t a6, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_00D0AC(uint32_t a4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_00D0AE(uint32_t a4, uint32_t *p_count, uint32_t *p_a5);
-void unreached_00d0c6(uint16_t count, uint32_t a4, uint32_t a6);
-void func_00D120(uint32_t a4, uint32_t *p_count, uint32_t *p_d7);
-void unreached_00d13c(uint32_t a6);
-void func_011C88(void);
-void func_011C90(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a5);
-void func_011CBE(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a5);
-uint32_t func_011CEC(uint32_t d0);
-void func_011E48(void);
-void func_011EB6(void);
-void func_011ED8(void);
-void func_012010(uint32_t a4, uint32_t a5);
-void func_01208A(uint8_t d5, uint32_t a4, uint32_t a5);
-void func_0120C4(void);
-void func_012222(uint32_t a4, uint32_t a5);
-void func_012248(void);
-void func_01236A(uint32_t a4, uint32_t a5);
-void func_012394(void);
-void func_012416(uint32_t a4, uint32_t a5);
-void func_01244A(void);
-void func_0124CC(uint32_t a4, uint32_t a5);
-void func_01250C(void);
-void func_012580(uint32_t a4, uint32_t a5);
-void func_0125E8(uint16_t d6, uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
-void func_012660(uint16_t d6, uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_carry);
-void func_0126D8(uint32_t a4, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_012740(uint32_t a4, uint32_t a5);
-void func_01277C(void);
-void func_0127C2(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_01283E(uint8_t d2, uint8_t d3, uint32_t d5, uint32_t extend, uint32_t *p_count, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a4, uint32_t *p_a5);
-void func_012908(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_012918(uint32_t *p_count, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_012B0C(void);
-void func_012B1C(void);
-void func_012B2C(void);
-void func_012B36(void);
-void func_012B3E(void);
-void func_012B48(void);
-void func_012B58(void);
-void func_012B68(uint8_t d4, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_012E42(uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_012EE2(void);
-void func_012EF4(uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_012FC4(void);
-void func_012FE6(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_013032(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_01306E(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void func_013184(uint32_t a0, uint32_t a4, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void unreached_0135d0(uint8_t d0, uint32_t a0);
-void unreached_0135e8(uint32_t a0);
-void unreached_01361e(uint32_t a0);
-void func_013638(uint32_t a0);
-void stream_handler_013652(uint32_t a0);
-void stream_handler_013668(uint32_t a4, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t stream_handler_013688(uint32_t a4, uint32_t a6);
-uint32_t stream_handler_013690(uint32_t a4, uint32_t a6);
-void stream_handler_01369a(uint32_t a4);
-void stream_handler_0136a2(uint32_t a4);
-void stream_handler_0136aa(uint32_t a4);
-void stream_handler_0136b2(uint32_t a4);
-void stream_handler_0136ba(uint32_t a4);
-void stream_handler_0136c2(uint32_t a4);
-void stream_handler_0136ca(uint32_t a4);
-void stream_handler_0136d2(uint32_t a4);
-void stream_handler_0136da(uint32_t a4);
-uint32_t stream_handler_0136e2(uint32_t a0, uint32_t a6);
-uint32_t stream_handler_0136f4(uint32_t a4, uint32_t a6);
-void stream_handler_013706(uint32_t *p_a5, uint32_t *p_a6);
-void stream_handler_013714(uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t stream_handler_01372a(uint32_t a4, uint32_t a6);
-uint32_t stream_handler_013732(uint32_t a4, uint32_t a6);
-void stream_handler_01373a(uint32_t a4);
-void stream_handler_013742(uint32_t a4);
-void stream_handler_01374a(uint32_t a0, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void stream_handler_0137c4(uint32_t a0, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void stream_handler_013818(uint32_t a0);
-void stream_handler_01382e(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_left_caller);
-void unreached_013852(uint32_t a0);
-void func_013858(uint32_t a0, uint32_t *p_count, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_013882(uint32_t a0, uint32_t a4, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0138A6(uint32_t a4, uint32_t a5);
-void func_0138CC(uint32_t a0, uint32_t a4, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_013966(uint32_t a4, uint32_t a5);
-void func_013998(uint32_t a4);
-void func_0139A0(uint32_t a4);
-void func_0139AC(uint32_t a4);
-void func_0139B8(uint32_t a0, uint32_t a4, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0139D4(uint32_t a0, uint32_t a4, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_013A52(uint8_t d0, uint8_t d3, uint32_t a4, uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_013A70(uint8_t d0, uint16_t d3, uint32_t a4, uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-uint32_t func_013A76(uint8_t d0, uint16_t d1, uint16_t d2, uint16_t d3, uint32_t a4, uint32_t a6);
-void func_013AFA(uint32_t a5, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_carry);
-void func_013B84(void);
-void func_013B8A(void);
-void func_013BD2(uint32_t d0, uint32_t d2, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_013BDE(uint32_t d0, uint32_t d2, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_013C36(uint32_t a0);
-uint32_t func_013C4C(uint32_t d7, uint32_t a0);
-void func_013C7E(uint32_t a0);
+void check_coin_interrupt(void);
+void draw_credit_display(void);
+void tick_coin_clear_timer(void);
+void accumulate_scroll_offsets(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low, uint32_t *p_tile_write_high);
+void accumulate_sprite_offsets(uint16_t scroll_y, uint32_t *p_scroll_x, uint32_t *p_scroll_y_accum, uint32_t *p_tile_write_low, uint32_t *p_tile_write_high);
+void accumulate_tile_layer_sums(uint32_t *p_sum_blue, uint32_t *p_sum_green, uint32_t *p_sum_red, uint32_t *p_sum_alpha);
+void decode_palette_entries(uint32_t entry_list, uint32_t *p_count, uint32_t *p_last_palette_word, uint32_t *p_last_shifted_word, uint32_t *p_tile_pointer);
+void get_palette_tile_pointer(uint32_t *p_entry_pointer, uint32_t *p_tile_pointer);
+void update_sprite_ram_words(uint32_t *p_count, uint32_t *p_packed_nybbles, uint32_t *p_next_write_ptr, uint32_t *p_carry);
+uint32_t reset_sprite_ram_buffer(uint32_t count);
+void build_current_palette_table(void);
+void build_palette_lookup_table(uint32_t entry_list);
+void load_palette_entry(uint32_t *p_palette_bank, uint32_t *p_video_ram_address, uint32_t *p_source_pointer);
+uint32_t remove_palette_lookup_entry(uint32_t entry_list);
+uint32_t process_display_list(uint32_t count);
+void process_display_text_entries(void);
+uint32_t load_next_palette_bank(void);
+uint32_t load_next_palette_bank_alt(void);
+void copy_palette_from_record(uint32_t record, uint32_t *p_entry_count, uint32_t *p_fill_mask, uint32_t *p_first_entry);
+void copy_palette_banks_by_mask(uint8_t bank_mask, uint32_t source_list, uint32_t *p_entry_count, uint32_t *p_fill_mask, uint32_t *p_first_entry);
+void copy_display_entries_with_palette(uint32_t dest, uint32_t *p_count, uint32_t *p_first_entry, uint32_t *p_source_list);
+void copy_display_entries(uint32_t dest, uint32_t *p_count, uint32_t *p_src);
+void unreached_00d0c6(uint16_t count, uint32_t dest_table, uint32_t source_list);
+void fill_linked_list_with_mask(uint32_t list_base, uint32_t *p_count, uint32_t *p_fill_value);
+void unreached_00d13c(uint32_t data);
+void setup_wave_spawn_table(void);
+void run_score_screen_frame(uint32_t score, uint32_t scroll_flags, uint32_t map_base, uint32_t frame_value, uint32_t tile_index, uint32_t tile_offset, uint32_t tile_data_table);
+void run_score_screen_frame_alt(uint32_t score, uint32_t scroll_flags, uint32_t map_base, uint32_t frame_value, uint32_t tile_index, uint32_t tile_offset, uint32_t tile_data_table);
+uint32_t calc_rank_score_nibble(uint32_t score);
+void update_score_differences(void);
+void resolve_all_sprite_overlaps(void);
+void resolve_sprite_overlaps(void);
+void update_sprite_priority_and_flip(uint32_t sprite, uint32_t related_sprite);
+void set_active_sprite_priority(uint8_t priority, uint32_t sprite, uint32_t sprite_ram);
+void link_explosion_shrapnel_sprites(void);
+void copy_sprite_direction_to_target(uint32_t source, uint32_t target);
+void update_sprite_shadows(void);
+void copy_sprite_angle_to_target(uint32_t source, uint32_t target);
+void copy_direction_to_upper_sprites(void);
+void copy_sprite_direction_from_target(uint32_t target, uint32_t source);
+void sync_flags_to_upper_sprites(void);
+void sync_sprite_layer_flags(uint32_t target_slot, uint32_t source_slot);
+void set_priority_for_lower_sprites(void);
+void set_copy_sprite_priority(uint32_t target_slot, uint32_t source_slot);
+void find_nearest_active_sprite(uint16_t x_offset, uint16_t y_offset, uint32_t position_object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_found_slot, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
+void find_closest_sprite_to_point(uint16_t target_x, uint16_t target_y, uint32_t offset_source, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_sprite_slot, uint32_t *p_carry);
+void find_visible_sprite_in_window(uint32_t window, uint32_t *p_y_range, uint32_t *p_x_range, uint32_t *p_y_distance, uint32_t *p_sprite_slot);
+void copy_sprite_priority_and_flags(uint32_t destination, uint32_t source);
+void init_wave_spawn_pointers(void);
+void allocate_initial_wave_entries(uint32_t *p_object_type, uint32_t *p_shift_amount, uint32_t *p_available_space, uint32_t *p_wave_flags, uint32_t *p_wave_data, uint32_t *p_entry_table);
+void allocate_wave_entry(uint8_t object_type, uint8_t shift_amount, uint32_t available_space, uint32_t extend, uint32_t *p_count, uint32_t *p_remaining_value, uint32_t *p_wave_flags, uint32_t *p_entry_table, uint32_t *p_wave_data);
+void run_wave_entity_step_loop(uint32_t *p_spawn_flags, uint32_t *p_level_data_ptr, uint32_t *p_level_flags, uint32_t *p_count, uint32_t *p_return_value, uint32_t *p_speed_y, uint32_t *p_group_speed_offset, uint32_t *p_spawn_table_ptr);
+void process_wave_spawn_slots(uint32_t *p_count, uint32_t *p_object_index, uint32_t *p_spawn_flags, uint32_t *p_object_type, uint32_t *p_wave_flags, uint32_t *p_scroll_offset, uint32_t *p_position_offset, uint32_t *p_data_pointer);
+void set_unused_flag(void);
+void clear_unused_flag(void);
+void enable_wave_spawning(void);
+void disable_wave_spawning(void);
+void set_wave_state_flag(void);
+void play_saloon_scene_audio(void);
+void reset_wave_stage_counters(void);
+void allocate_level_objects(uint8_t level_flags, uint32_t *p_object_index, uint32_t *p_object_type, uint32_t *p_count, uint32_t *p_unused_value, uint32_t *p_unused_data, uint32_t *p_level_data, uint32_t *p_level_data_ptr);
+void read_level_object_block_header(uint32_t *p_object_index, uint32_t *p_level_flags, uint32_t *p_count, uint32_t *p_unused_data, uint32_t *p_unused_value, uint32_t *p_level_data_ptr);
+void reset_stage_object_counters(void);
+void process_timed_spawns(uint32_t *p_level_data_ptr, uint32_t *p_level_flags, uint32_t *p_count, uint32_t *p_spawn_timer, uint32_t *p_spawn_flags, uint32_t *p_spawn_table_ptr);
+void write_protection_word(void);
+void dispatch_object_step(uint32_t *p_speed_x, uint32_t *p_return_value, uint32_t *p_extra_value, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_speeds, uint32_t *p_wave_data, uint32_t *p_object, uint32_t *p_tile_pointer);
+void apply_object_frame(uint32_t *p_flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_extra_five, uint32_t *p_object, uint32_t *p_data, uint32_t *p_frame_object, uint32_t *p_extra_six, uint32_t *p_extra_seven);
+void run_stage_script(uint32_t *p_saved_d0, uint32_t *p_saved_d1, uint32_t *p_saved_d2, uint32_t *p_saved_d3, uint32_t *p_saved_d4, uint32_t *p_saved_d5, uint32_t *p_saved_d6, uint32_t *p_object, uint32_t *p_saved_a3, uint32_t *p_layer, uint32_t *p_stream_pointer, uint32_t *p_saved_a6, uint32_t *p_left_caller);
+void parse_stage_object_frame(uint32_t level_data, uint32_t object, uint32_t *p_frame_offset, uint32_t *p_extra_offset, uint32_t *p_flags, uint32_t *p_next_data, uint32_t *p_last_block);
+void unreached_0135d0(uint8_t direction, uint32_t object);
+void unreached_0135e8(uint32_t object);
+void unreached_01361e(uint32_t object);
+void clear_group_bullet_active(uint32_t object);
+void stream_handler_013652(uint32_t object);
+void stream_handler_013668(uint32_t object, uint32_t *p_scale_table_pointer, uint32_t *p_data_pointer);
+uint32_t stream_handler_013688(uint32_t object, uint32_t flag_data);
+uint32_t stream_handler_013690(uint32_t object, uint32_t flag_data);
+void stream_handler_01369a(uint32_t object);
+void stream_handler_0136a2(uint32_t object);
+void stream_handler_0136aa(uint32_t object);
+void stream_handler_0136b2(uint32_t object);
+void stream_handler_0136ba(uint32_t object);
+void stream_handler_0136c2(uint32_t object);
+void stream_handler_0136ca(uint32_t object);
+void stream_handler_0136d2(uint32_t object);
+void stream_handler_0136da(uint32_t object);
+uint32_t stream_handler_0136e2(uint32_t object, uint32_t data_pointer);
+uint32_t stream_handler_0136f4(uint32_t layer, uint32_t stream);
+void stream_handler_013706(uint32_t *p_stream_read, uint32_t *p_stream_write);
+void stream_handler_013714(uint32_t *p_sprite_write_position, uint32_t *p_data_pointer, uint32_t *p_stream_data);
+uint32_t stream_handler_01372a(uint32_t layer, uint32_t stream);
+uint32_t stream_handler_013732(uint32_t layer, uint32_t stream);
+void stream_handler_01373a(uint32_t layer);
+void stream_handler_013742(uint32_t layer);
+void stream_handler_01374a(uint32_t layer, uint32_t *p_result, uint32_t *p_table, uint32_t *p_stream);
+void stream_handler_0137c4(uint32_t object, uint32_t *p_scroll_index, uint32_t *p_table_address, uint32_t *p_data_stream);
+void stream_handler_013818(uint32_t object);
+void stream_handler_01382e(uint32_t *p_saved_program_counter, uint32_t *p_saved_status_register, uint32_t *p_saved_data, uint32_t *p_frame_offset, uint32_t *p_saved_return_address, uint32_t *p_extra_offset, uint32_t *p_object_flags, uint32_t *p_object, uint32_t *p_saved_link, uint32_t *p_saved_object, uint32_t *p_frame_data_ptr, uint32_t *p_frame_data, uint32_t *p_left_caller);
+void unreached_013852(uint32_t object);
+void update_wave_spawner_objects(uint32_t object, uint32_t *p_count, uint32_t *p_frame_countdown, uint32_t *p_spawn_direction, uint32_t *p_spawn_speed_x, uint32_t *p_spawn_speed_y, uint32_t *p_frame_table);
+void update_wave_object(uint32_t player, uint32_t spawner, uint32_t *p_frame_countdown, uint32_t *p_spawn_direction, uint32_t *p_spawn_speed_x, uint32_t *p_spawn_speed_y, uint32_t *p_frame_table);
+void load_frame_data(uint32_t object, uint32_t frame_table);
+void update_wave_spawner(uint32_t player, uint32_t spawner, uint32_t *p_frame_countdown, uint32_t *p_spawn_direction, uint32_t *p_spawn_speed_x, uint32_t *p_spawn_speed_y, uint32_t *p_spawn_data);
+uint32_t advance_frame_data(uint32_t object, uint32_t fallback_table);
+void set_frame_byte(uint32_t object);
+void decrement_sprite_timer(uint32_t object);
+void reset_sprite_timer(uint32_t object);
+void run_wave_spawner_state(uint32_t spawner_object, uint32_t wave_data, uint32_t *p_y_position, uint32_t *p_sprite_direction, uint32_t *p_speed_x, uint32_t *p_y_speed, uint32_t *p_frame_table);
+void process_wave_spawner(uint32_t object, uint32_t wave_data, uint32_t *p_y_position, uint32_t *p_sprite_direction, uint32_t *p_speed_x, uint32_t *p_y_speed, uint32_t *p_data_pointer);
+void spawn_or_defer_wave(uint8_t direction, uint8_t y_position, uint32_t wave_data, uint32_t sprite_table, uint32_t *p_sprite_direction, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_spawn_result, uint32_t *p_data_pointer);
+void spawn_wave_sprites(uint8_t direction, uint16_t y_position, uint32_t entity, uint32_t table_address, uint32_t *p_sprite_direction, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_sprite_full, uint32_t *p_data_pointer);
+uint32_t load_sprite_table(uint8_t direction, uint16_t x_position, uint16_t x_offset, uint16_t y_offset, uint32_t object, uint32_t table);
+void init_sprite_from_data(uint32_t data, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_x_component, uint32_t *p_sprite_slot, uint32_t *p_carry);
+void clear_extra_sprite_slots(void);
+void clear_sprite_ram_block(void);
+void tick_game_objects_and_clear_flag(uint32_t scroll_flags, uint32_t map_base, uint32_t *p_frame_value, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_sprite_position, uint32_t *p_tile_data_table);
+void tick_all_game_objects(uint32_t scroll_flags, uint32_t map_base, uint32_t *p_frame_value, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_sprite_position, uint32_t *p_tile_data_table);
+void reset_object_timer(uint32_t object);
+uint32_t compute_sprite_positions(uint32_t combined_position, uint32_t object);
+void apply_subpixel_drift(uint32_t object);
 
 /* game_06.c: the game's functions, part 06 (in the order of their 68000 addresses) */
-void func_013CB0(uint32_t a0);
-void func_013CDC(uint32_t a0, uint32_t *p_count, uint32_t *p_d7, uint32_t *p_a6);
-void func_013D08(uint32_t a0, uint32_t a6);
-void func_013D4C(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5, uint32_t *p_extend);
-void func_013D4E(uint32_t a4, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_extend);
-void func_013D5C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_013D5E(uint32_t a4, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_extend);
-void func_013DB4(uint32_t a4, uint32_t a5, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a6, uint32_t *p_carry, uint32_t *p_extend);
-void func_013EB6(uint32_t a4, uint32_t a5, uint32_t *p_count, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a6, uint32_t *p_carry, uint32_t *p_extend);
-void func_013FDC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d6);
-void func_014108(uint16_t d6, uint32_t a0);
-uint32_t func_014142(uint32_t a0);
-void func_014180(uint32_t a0, uint32_t *p_count, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d6);
-void func_0141BE(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d6);
-void func_0141FE(uint8_t d1, uint32_t a4);
-void func_014226(uint32_t a4);
-void unreached_014282(uint32_t a4);
-void func_014288(uint32_t a4);
-void func_0142B2(uint32_t a4);
-void func_0142EC(uint32_t a4);
-void func_014308(uint32_t a4);
-uint32_t func_01431C(uint32_t a0);
-uint32_t func_014346(uint32_t d7, uint32_t a0);
-void func_014386(uint32_t *p_count, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0);
-void func_01444C(uint32_t a0);
-void func_014452(uint32_t a0, uint32_t a6);
-uint32_t func_0144D6(uint32_t d7, uint32_t a4);
-void unreached_014500(uint32_t a4);
-uint32_t func_014526(uint32_t d7);
-void unreached_014560(uint32_t a0, uint32_t a6);
-uint32_t func_01456E(uint32_t a0, uint32_t a6);
-void unreached_0145a2(uint8_t d0, uint16_t d1, uint32_t a0);
-uint32_t func_0145BA(uint32_t d7, uint32_t a0);
-void func_0145EE(uint32_t a4);
-void func_0145F4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a4);
-void func_0145F6(uint32_t a0, uint32_t a4, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7);
-void func_014604(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7);
-void func_01465A(uint16_t d5, uint16_t d6, uint16_t d7, uint32_t *p_d0, uint32_t *p_d3);
-void func_01465E(uint16_t d4, uint16_t d5, uint16_t d6, uint16_t d7, uint32_t *p_d0, uint32_t *p_d3);
-void func_014668(uint32_t a0, uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_zero);
-void func_014696(uint32_t a4, uint32_t *p_d7, uint32_t *p_a6, uint32_t *p_zero);
-uint32_t func_0146C0(void);
-void func_01472C(uint16_t d7, uint32_t a0);
-void unreached_014746(uint16_t d7, uint32_t a0);
-void unreached_014760(uint32_t a0, uint32_t a6);
-void func_014762(uint32_t a0, uint32_t a4, uint32_t a6);
-void unreached_01477c(uint32_t a0, uint32_t a6);
-void func_01477E(uint32_t a0, uint32_t a4, uint32_t a6, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7);
-void func_014798(uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7);
-void func_0147D0(uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7);
-void func_0148FA(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_014904(uint8_t d4, uint16_t d5, uint32_t a4);
-void func_014912(uint16_t d4, uint16_t d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6);
-void unreached_014930(uint32_t a0);
-void unreached_014d42(uint32_t a0);
-void func_014D6E(uint8_t d1, uint32_t *p_d0, uint32_t *p_d3);
-uint32_t func_014D72(uint32_t d0, uint8_t d1, uint16_t d3, uint8_t d4);
-uint32_t func_014DC8(uint8_t d0, uint32_t d1);
-void func_0179D2(void);
-void func_0179F8(void);
-void func_017A36(void);
-void func_017A54(void);
-void func_017A94(void);
-void func_017AAE(void);
+void check_object_screen_bounds(uint32_t object);
+void load_object_data_from_table(uint32_t table_base, uint32_t *p_count, uint32_t *p_flags, uint32_t *p_data_pointer);
+void set_object_initial_direction(uint32_t object, uint32_t table);
+void initialise_wave_batch(uint32_t entity, uint32_t table_address, uint32_t *p_sub_state, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_entity_out, uint32_t *p_wave_data_pointer, uint32_t *p_extend);
+void spawn_wave_from_entity(uint32_t entity, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address, uint32_t *p_extend);
+void advance_wave_spawner_direct(uint32_t entity, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer);
+void advance_wave_spawner(uint32_t wave_controller, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address, uint32_t *p_extend);
+void spawn_wave_forward(uint32_t enemy_table, uint32_t wave_record, uint32_t *p_enemy_count, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_end, uint32_t *p_last_object, uint32_t *p_carry, uint32_t *p_extend);
+void spawn_wave_backward(uint32_t base, uint32_t wave_data, uint32_t *p_count, uint32_t *p_fill_word_first, uint32_t *p_fill_word_second, uint32_t *p_fill_word_third, uint32_t *p_fill_word_fourth, uint32_t *p_object_pointer, uint32_t *p_table_address, uint32_t *p_carry, uint32_t *p_extend);
+void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_sub_entity_flags);
+void apply_entity_velocity(uint16_t velocity, uint32_t entity);
+uint32_t reset_entity_animation(uint32_t entity_group);
+void tick_entity_spawn_timer(uint32_t entity, uint32_t *p_count, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_spawn_flags);
+void check_entity_spawn_ready(uint32_t entity, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_spawn_flags);
+void start_entity_animation(uint8_t enabled, uint32_t entity);
+void update_spawner_timer(uint32_t entity);
+void unreached_014282(uint32_t entity);
+void play_sound_and_restart_entity(uint32_t entity);
+void reset_entity_and_enqueue(uint32_t entity);
+void restart_entity_animation(uint32_t entity);
+void update_entity_animation_delay(uint32_t entity);
+uint32_t update_entity_scroll_position(uint32_t entity);
+uint32_t apply_group_speed_offset(uint32_t scroll_offset, uint32_t group);
+void update_group_members(uint32_t *p_count, uint32_t *p_sprite_y, uint32_t *p_group_position, uint32_t *p_group);
+void check_entity_group_bounds(uint32_t entity);
+void check_group_bounds(uint32_t group, uint32_t bounds);
+uint32_t step_group_sprite_frame(uint32_t frame_index, uint32_t group);
+void unreached_014500(uint32_t group);
+uint32_t generate_random_seed(uint32_t seed_value);
+void unreached_014560(uint32_t output_object, uint32_t sprite_data);
+uint32_t read_sprite_tile_index(uint32_t output_object, uint32_t sprite_data);
+void unreached_0145a2(uint8_t fill_byte, uint16_t row_stride, uint32_t object);
+uint32_t push_wave_command(uint32_t command_word, uint32_t entity);
+void send_sprite_attribute_byte(uint32_t object);
+void compute_entity_sprite_speeds(uint32_t entity, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_sprite);
+void update_entity_sprite_speeds(uint32_t entity, uint32_t sprite, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z);
+void compute_multi_sprite_speed(uint32_t object, uint32_t *p_x_combined, uint32_t *p_y_combined, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z);
+void set_sprite_position_from_saved(uint16_t y_high, uint16_t param_c, uint16_t threshold, uint32_t *p_x_low, uint32_t *p_y_low);
+void set_sprite_position_low(uint16_t x_low, uint16_t y_low, uint16_t param_c, uint16_t param_d, uint32_t *p_x_combined, uint32_t *p_d_combined);
+void calculate_sprite_speed(uint32_t object_a, uint32_t object_b, uint32_t *p_speed_flag, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_total_speed, uint32_t *p_zero);
+void lookup_sprite_table(uint32_t object, uint32_t *p_table_address, uint32_t *p_lookup_result, uint32_t *p_zero);
+uint32_t read_sprite_slot_flags(void);
+void copy_object_data(uint16_t offset, uint32_t source_object);
+void unreached_014746(uint16_t offset, uint32_t source_object);
+void unreached_014760(uint32_t entity, uint32_t target);
+void aim_turret_at_object(uint32_t object, uint32_t turret, uint32_t target);
+void unreached_01477c(uint32_t entity, uint32_t target);
+void compute_sprite_facing_from_offset(uint32_t screen_position, uint32_t sprite_object, uint32_t target_position, uint32_t *p_combined_angle, uint32_t *p_x_component, uint32_t *p_y_component);
+void compute_sprite_angle_quadrant(uint32_t *p_combined_angle, uint32_t *p_x_component, uint32_t *p_y_component);
+void normalize_angle_pair(uint32_t *p_combined_angle, uint32_t *p_base_angle, uint32_t *p_angle_index);
+void set_sprite_direction_from_speed(uint32_t sprite_object, uint32_t *p_speed, uint32_t *p_direction);
+uint32_t set_sprite_direction_vector(uint8_t direction, uint16_t speed, uint32_t object);
+void compute_direction_vector(uint16_t direction, uint16_t speed, uint32_t *p_x_component, uint32_t *p_y_component, uint32_t *p_vector_table_ptr);
+void unreached_014930(uint32_t object);
+void unreached_014d42(uint32_t sprite_object);
+void clamp_sprite_position_zero_range(uint8_t target, uint32_t *p_current_position, uint32_t *p_range_start);
+uint32_t clamp_sprite_to_range(uint32_t current_pos, uint8_t target, uint16_t range_start, uint8_t range_size);
+uint32_t absolute_byte_difference(uint8_t first_value, uint32_t second_value);
+void dispatch_wave_state_command(void);
+void clear_display_for_stage(void);
+void clear_sprites_and_queue_sound(void);
+void apply_video_layer_settings(void);
+void reset_sound_command_state(void);
+void skip_wave_command(void);
 void unreached_017ab0(void);
-void func_017AC6(void);
-void func_017AD2(void);
-void func_017B0E(void);
-void func_017B30(void);
-void func_017BD8(void);
-void func_017C0C(void);
-void func_017C24(void);
-void func_017C42(uint16_t d7);
-void func_017C6C(void);
-void func_017CC0(void);
-void func_017CD8(void);
-void func_017CE6(void);
-void func_017D02(void);
-void func_017D22(void);
-void func_017D78(uint8_t d1, uint8_t d2, uint32_t a2);
-void func_017D98(uint8_t d1, uint8_t d2, uint32_t a2);
-uint32_t func_017DE8(uint8_t d1, uint32_t a2, uint32_t a3);
-void func_017E38(uint8_t d1, uint16_t d2, uint32_t a2);
-void func_017E58(void);
-void unreached_017e5a(uint8_t d1, uint16_t d2, uint32_t a2);
-void func_017E6A(uint8_t d1, uint8_t d2, uint32_t a2);
-void func_017E7C(uint8_t d1, uint8_t d2, uint32_t a2);
-void func_017E8E(uint8_t d1, uint8_t d2, uint32_t a2);
-void func_017EA0(void);
-void unreached_017ea2(uint8_t d1, uint8_t d2, uint32_t a2);
-uint32_t func_017EB2(uint8_t d1, uint32_t a2, uint32_t a3);
-void func_017EFC(void);
-void func_017F1E(void);
-void func_017F74(void);
-void func_017FD0(void);
-void func_01803C(uint8_t d1, uint32_t a6);
-void func_01806E(uint8_t d1, uint32_t a6);
-void func_0180D4(uint8_t d1, uint32_t a6);
-void func_018102(uint8_t d1, uint32_t a6);
-void func_018152(uint32_t a6);
-void func_01815C(uint8_t d0);
-void func_01817A(uint32_t a6);
-void func_018182(uint32_t a6);
-void func_01818A(uint32_t a6);
-void func_018192(uint32_t a6);
-void func_01819A(void);
-void func_0181A2(void);
-void func_0181AA(uint32_t a5, uint32_t a6);
-void func_0181E6(uint8_t d7);
-void func_0181EC(uint8_t d7, uint32_t a0);
-void func_018212(void);
-void func_018250(void);
-void func_018274(void);
-void func_0182CE(uint8_t d1, uint8_t d2, uint32_t a2);
-void func_0182E4(void);
-void unreached_0182e6(uint8_t d1, uint8_t d2, uint32_t a2);
-void func_018304(uint8_t d1, uint8_t d2, uint32_t a2);
-void func_01833A(uint8_t d1, uint32_t a2);
-void func_01839C(uint8_t d1, uint32_t a2);
-void func_0183FA(void);
+void dispatch_wave_state_with_mask(void);
+void compute_masked_value(void);
+void tick_wave_state(void);
+void setup_stage_wave_and_palette(void);
+void dispatch_sound_command_tick(void);
+void send_countdown_sound_command(void);
+void advance_wave_command_sequence(void);
+void send_sound_command_pair(uint16_t command_value);
+void run_wave_command(void);
+void advance_wave_counter_and_buffer(void);
+void bump_wave_tick_counter(void);
+void copy_font_table(void);
+void start_wave_loop(void);
+void run_font_decode_commands(void);
+void draw_single_font_char(uint8_t colour, uint8_t mode, uint32_t destination);
+void draw_extended_font_char(uint8_t colour, uint8_t mode, uint32_t destination);
+uint32_t expand_font_nibbles(uint8_t colour, uint32_t destination, uint32_t source);
+void draw_indexed_font_char(uint8_t colour, uint16_t char_index, uint32_t destination);
+void clear_font_state(void);
+void unreached_017e5a(uint8_t colour, uint16_t char_index, uint32_t destination);
+void draw_conditional_font_char(uint8_t colour, uint8_t mode, uint32_t destination);
+void decode_font_set(uint8_t colour, uint8_t alternate, uint32_t destination);
+void decode_font_set_two(uint8_t colour, uint8_t alternate, uint32_t destination);
+void reset_text_buffer(void);
+void unreached_017ea2(uint8_t colour, uint8_t alternate, uint32_t destination);
+uint32_t decode_font_encoding(uint8_t colour, uint32_t destination, uint32_t source);
+void run_test_mode_command(void);
+void wave_step_down(void);
+void wave_step_up(void);
+void finish_font_operation(void);
+void cycle_font_direction(uint8_t flags, uint32_t context);
+void cycle_animation_frame(uint8_t direction_flag, uint32_t unused);
+void cycle_font_direction_two(uint8_t flags, uint32_t context);
+void cycle_font_direction_three(uint8_t flags, uint32_t context);
+void toggle_scroll_layer(uint32_t unused_value);
+void set_scroll_layer_enable(uint8_t enable_flag);
+void toggle_timer_a_flag(uint32_t unused);
+void toggle_display_flag_a(uint32_t unused);
+void toggle_display_flag_b(uint32_t unused);
+void toggle_display_flag_c(uint32_t unused);
+void advance_frame_counter_fast(void);
+void advance_frame_counter_slow(void);
+void load_scroll_parameters(uint32_t parameter_table, uint32_t unused_value);
+void advance_wave_from_index(uint8_t wave_index);
+void advance_wave_from_table(uint8_t index, uint32_t wave_table);
+void run_wave_script_command(void);
+void reset_wave_playback(void);
+void run_font_decode_script(void);
+void decode_font_by_variant(uint8_t character, uint8_t variant, uint32_t destination);
+void clear_wave_state(void);
+void unreached_0182e6(uint8_t character, uint8_t variant, uint32_t destination);
+void decode_font_and_append_char_and_byte(uint8_t character, uint8_t variant, uint32_t destination);
+void build_waveform_entry(uint8_t colour, uint32_t destination);
+void build_waveform_entry_b(uint8_t colour, uint32_t destination);
+void load_waveform_fonts(void);
 
 /* game_07.c: the game's functions, part 07 (in the order of their 68000 addresses) */
-void func_0184DE(void);
-void func_018500(void);
-void func_01852A(uint8_t d7);
-void unreached_018596(uint8_t d7);
-void func_0185A2(void);
-void func_01864A(void);
-void func_0186A6(uint32_t a6);
-void func_0186AE(uint32_t a6);
-void func_0186C6(uint8_t d1, uint32_t a6);
-void func_0186F0(uint8_t d1, uint32_t a6);
-void func_018714(uint32_t a6);
-void func_01872C(uint8_t d1, uint32_t a6);
-void func_0187BE(uint32_t a5, uint32_t a6);
-void func_0187D8(uint32_t d7);
-uint32_t func_0187FC(uint32_t d7, uint32_t a0);
-uint32_t func_018824(uint32_t d7, uint32_t a0);
-void func_01884C(void);
-void func_0188D4(uint8_t d7);
-void func_0188DE(void);
-void func_018900(void);
-void func_018918(void);
-void func_01897A(void);
-void func_0189A4(void);
-void func_0189BC(void);
-void func_0189E4(void);
-void func_018A16(void);
-void func_018A26(void);
-void func_018A46(void);
-void func_018A4E(void);
-void func_018A64(void);
-void func_018A88(void);
-void func_018A9C(void);
-void func_018AB2(void);
-void func_018AD8(void);
-void func_018AEE(void);
-void func_018B14(void);
-void func_018BC4(uint32_t d0, uint8_t d7, uint32_t a1);
-void func_018BDC(uint32_t *p_d0, uint32_t *p_a1);
-void func_018BF6(uint8_t d1, uint32_t a2);
-void func_018E50(void);
-void func_018E66(void);
-void func_018EA8(void);
-void func_018ED0(void);
-void func_018F1E(uint16_t d7);
-void func_018F5C(void);
-void func_018F74(void);
-void func_018F8C(void);
-void func_018FB0(uint8_t d7);
-void func_018FB8(void);
-void func_01901A(void);
-uint32_t func_01903C(uint8_t d1, uint8_t d6, uint32_t a2);
-void func_019052(void);
-void func_019434(uint32_t *p_a5, uint32_t *p_a6);
-void func_019578(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_0196A6(void);
-void func_0196CE(uint16_t d7, uint32_t *p_count, uint32_t *p_d1, uint32_t *p_a5);
-uint32_t func_019750(void);
-void unreached_019758(uint16_t d0);
-void func_01977A(void);
-void func_01979A(uint32_t *p_a5, uint32_t *p_carry);
-void func_0197DE(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_carry);
-void func_0197EE(uint16_t d7);
-void func_019892(void);
-void func_01989E(void);
-uint32_t func_0198AA(uint8_t d6, uint32_t d7, uint8_t a1, uint8_t a2, uint8_t a3);
-void func_019902(uint32_t *p_d6, uint32_t *p_a1);
-uint32_t func_019924(uint32_t d6);
-void func_01996A(uint32_t a1);
-void func_0199B0(void);
-void unreached_0199fe(uint16_t d0, uint32_t a6);
-void unreached_019a50(uint32_t a6);
-void func_01BDBE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01BDFC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01BE9C(uint32_t a0);
-void func_01BEA8(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01BEC6(uint32_t a0);
-void func_01BED2(uint32_t a0);
-void func_01BEF0(uint32_t a0);
-void func_01BEF8(uint32_t a0);
-void func_01BF04(uint32_t a0);
-void func_01BF10(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01BFC6(void);
-void func_01BFC8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C070(uint32_t a0);
-void func_01C07A(uint32_t a0);
-void func_01C084(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C12C(uint32_t a0);
-void func_01C136(uint32_t a0);
-void func_01C140(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C166(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C188(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C1A0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C204(uint32_t a0);
-void func_01C210(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C236(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C258(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C27E(uint32_t a0);
-void func_01C28E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C2B0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C2E6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C35A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C386(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C3B2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C3DA(uint32_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C476(uint32_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_01C49C(uint32_t d0, uint16_t d2, uint32_t a0);
-void func_01C4BE(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C4FC(void);
-void func_01C4FE(void);
-void func_01C500(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C520(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C540(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C574(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C59C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C5D6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C5F4(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C656(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C65C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C6BC(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C716(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void run_wave_editor_command(void);
+void wave_step_down_complex(void);
+void load_wave_sample_at_index(uint8_t wave_index);
+void unreached_018596(uint8_t wave_index);
+void cycle_wave_samples(void);
+void reset_wave_timer(void);
+void toggle_wave_effect(uint32_t unused);
+void toggle_waveform_display(uint32_t sample_index);
+void cycle_waveform_sample(uint8_t direction, uint32_t sample_index);
+void step_wave_sample_index(uint8_t direction, uint32_t table);
+void load_wave_sample(uint32_t unused);
+void update_wave_position(uint8_t direction, uint32_t table);
+void load_sound_cpu_table(uint32_t source_table, uint32_t destination_table);
+void load_wave_sample_pair(uint32_t table_index);
+uint32_t read_table_word_low(uint32_t index, uint32_t table);
+uint32_t read_table_word_high(uint32_t index, uint32_t table);
+void check_wave_table_change(void);
+void advance_wave_from_secondary_table(uint8_t wave_index);
+void process_wave_control_byte(void);
+void step_wave_index_down(void);
+void step_wave_index_up(void);
+void copy_wave_table_and_reset(void);
+void set_wave_stop_flag(void);
+void trigger_wave_stop(void);
+void advance_wave_position(void);
+void set_score_flag(void);
+void reset_wave_sequence(void);
+void run_wave_mode_handler(void);
+void dispatch_wave_command_table_one(void);
+void load_wave_palette_one(void);
+void clear_score_flags(void);
+void dispatch_wave_command_table_two(void);
+void load_wave_palette_two(void);
+void dispatch_wave_editor_command(void);
+void load_wave_palette_three(void);
+void update_dip_switch_tile_display(void);
+void write_wave_bits_to_io(uint32_t data_bits, uint8_t extra_bits, uint32_t io_base_address);
+void write_bit_to_io(uint32_t *p_byte_value, uint32_t *p_io_address);
+void copy_tile_pattern_to_vram(uint8_t pattern_index, uint32_t destination);
+void dispatch_wave_editor_command_alt(void);
+void load_wave_palette_four(void);
+void update_wave_state(void);
+void cycle_wave_frequency(void);
+void queue_wave_frequency_pair(uint16_t base_value);
+void send_wave_start_command(void);
+void send_wave_stop_command(void);
+void send_wave_sound_command(void);
+void send_sound_command_byte(uint8_t sound_byte);
+void update_wave_frequency_timer(void);
+void draw_wave_counter_digits(void);
+uint32_t write_hex_digit_pair(uint8_t value, uint8_t digit, uint32_t destination);
+void reset_wave_buffer_pointer(void);
+void read_dip_switch_settings(uint32_t *p_switch_values, uint32_t *p_table_address);
+void read_dip_switches_for_test(uint16_t test_mode, uint32_t test_page_address, uint32_t *p_dip_count, uint32_t *p_extra_switches, uint32_t *p_test_table_address);
+void delay_frames(void);
+void read_dip_switches(uint16_t wave_value, uint32_t *p_count, uint32_t *p_switch_value, uint32_t *p_next_stage);
+uint32_t delay_loop(void);
+void unreached_019758(uint16_t command_byte);
+void send_sound_stop_command(void);
+void send_sound_command(uint32_t *p_next_stage, uint32_t *p_carry);
+void send_sound_wave_data(uint32_t *p_command_byte, uint32_t *p_data_pointer, uint32_t *p_carry);
+void send_sound_data_bits(uint16_t wave_value);
+void wait_for_vblank(void);
+void wait_for_vblank_status(void);
+uint32_t send_sound_wave_parameters(uint8_t parameter_one, uint32_t base_value, uint8_t parameter_two, uint8_t parameter_three, uint8_t parameter_four);
+void compute_block_checksum(uint32_t *p_checksum, uint32_t *p_data_pointer);
+uint32_t checksum_test_values(uint32_t checksum);
+void send_sound_wave_table(uint32_t data_table);
+void send_sound_wave_default(void);
+void unreached_0199fe(uint16_t tile_index, uint32_t dest_address);
+void unreached_019a50(uint32_t dest_address);
+void run_rider_direction_handler(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table);
+void update_rider_map_collisions(uint16_t x_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_target_slot);
+void set_player_state_5(uint32_t player);
+void check_player_jump_collision(uint16_t jump_x, uint32_t jump_y, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_jump_x_result, uint32_t *p_target_slot);
+void set_player_state_4(uint32_t player);
+void set_player_state_3_or_2(uint32_t player);
+void set_player_state_2_or_3(uint32_t player);
+void set_player_state_6(uint32_t player);
+void set_player_state_1(uint32_t player);
+void resolve_player_rider_collisions(uint16_t x_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void skip_rider_collision_check(void);
+void handle_rider_downward_shooting(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void begin_state_three_if_active(uint32_t object);
+void begin_state_three_if_inactive(uint32_t object);
+void handle_rider_upward_shooting(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void begin_state_two_if_inactive(uint32_t object);
+void begin_state_two_if_active(uint32_t object);
+void rider_collision_bounce_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void player_jump_ledge_bounce(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_jump_x_result, uint32_t *p_target_slot);
+void enemy_fall_ground_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_player_landing_collision(uint16_t landing_x, uint16_t landing_y, uint32_t jump_y, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_landing_x_result, uint32_t *p_target_slot);
+void set_state_seven(uint32_t object);
+void rider_collision_direction_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void player_jump_set_direction(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_jump_x_result, uint32_t *p_target_slot);
+void rider_collision_knockback_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void reset_object_knockback(uint32_t object);
+void rider_platform_jump_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_player_platform_collision(uint16_t platform_x, uint16_t platform_y, uint32_t platform_y_base, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_platform_x_result, uint32_t *p_target_slot);
+void player_jump_collision_response(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_jump_x_result, uint32_t *p_target_slot);
+void process_rider_physics(uint32_t object, uint32_t *p_jump_flag, uint32_t *p_tile_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void rider_apply_offset_and_reset(uint32_t tile_number, uint32_t object, uint32_t *p_jump_flag, uint32_t *p_object_type, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void player_jump_set_vector(uint16_t x_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_direction, uint32_t *p_collision_speed, uint32_t *p_target_slot, uint32_t *p_target_slot_result);
+void resolve_physics_landing(uint32_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void resolve_rider_platform_contact(uint32_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+uint32_t apply_rider_sprite_offset(uint32_t coord, uint16_t speed, uint32_t object);
+void run_rider_collision_handler(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table);
+void empty_placeholder_one(void);
+void empty_placeholder_two(void);
+void dispatch_rider_direction_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table);
+void resolve_rider_direction_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void resolve_rider_direction_clear_flag(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void dispatch_rider_collision_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table);
+void rider_map_step_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_map_step_bounce(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void check_object_map_step_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend);
+void map_step_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void check_object_step_collision_y(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend);
+void update_object_map_step_state(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend);
+void dispatch_rider_step_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table);
 
 /* game_08.c: the game's functions, part 08 (in the order of their 68000 addresses) */
-void func_01C73E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C744(uint32_t a0);
-void func_01C766(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C76C(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01C79C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C81E(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C888(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C8C8(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C8E4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C8F4(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C910(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C920(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C934(uint32_t a0);
-void func_01C950(uint32_t a0);
-void func_01C96A(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01C992(uint32_t a0);
-void func_01C9B4(uint32_t a0);
-void func_01C9F6(uint32_t a0);
-void func_01CA26(void);
-uint32_t func_01CA28(uint32_t d0);
-void func_01CA3C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01CA64(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01CAAA(uint32_t a0);
-void func_01CAE4(uint32_t a0);
-void func_01CAF8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01CB14(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01CBD8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01CCC4(uint32_t a0);
-void func_01CCD2(uint32_t a0);
-void func_01CCD6(uint32_t a0);
-void func_01CCE0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01CD40(uint16_t d4, uint32_t a0);
-void func_01CD42(uint32_t a0);
-void func_01CD5A(uint32_t a0);
-void func_01CD62(uint32_t a0);
-void func_01CD6C(void);
-void func_01CD6E(uint32_t a0);
-void func_01CD78(uint32_t a0);
-void func_01CD82(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01CE08(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01CEB8(uint16_t d4, uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01CEFC(uint16_t d4, uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6);
-void func_01CF42(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d6);
-uint32_t func_01CF66(uint32_t a0);
-uint32_t func_01CFA2(uint32_t a0);
-void func_01CFF2(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D080(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01D1A0(uint16_t d4, uint32_t a0);
-void func_01D1A2(uint16_t d4, uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01D21C(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D2A0(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01D2AA(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01D34A(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01D35A(uint16_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6);
-void func_01D35E(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01D366(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D3EA(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01D3F4(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01D494(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01D4A4(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01D4AA(uint16_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6);
-void func_01D4AE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D4DE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_01d508(uint16_t d2, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint8_t sr_system);
-void func_01D540(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D546(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D54A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D56C(uint32_t a0);
-void func_01D5BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D620(uint32_t a0);
-void func_01D62A(uint32_t a0);
-void func_01D634(uint16_t d5, uint32_t a0);
-void func_01D63A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D66A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D698(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D6A0(uint32_t a0);
-void func_01D6E0(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D6E8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D73C(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D794(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D79A(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D79E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D7C4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D816(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_01D842(uint32_t d6, uint32_t a0);
-void func_01D86A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D86E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D894(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D8CE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D910(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D96E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_01D9A8(uint32_t count, uint32_t a0);
-void func_01D9C6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01D9EE(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01DA14(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DA6A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DADE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DB18(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DB5A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DB66(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_01DB72(uint32_t count, uint32_t a0);
-void func_01DB7E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DB8A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01DB96(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DBC4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DC06(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DC5A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DC60(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DC64(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DCC0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DCCA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DCF2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DD2C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DD3A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DDA0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DDC8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DDFC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DE08(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DE36(uint16_t d0, uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void rider_map_step_knockback_speed(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void set_knockback_speed(uint32_t object);
+void rider_map_step_launch_up(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_target_slot_out);
+void fire_object_upward(uint32_t object, uint32_t *p_speed, uint32_t *p_direction);
+void resolve_horizontal_map_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void resolve_vertical_map_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_step_face_and_decay(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_step_normal(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_map_step_set_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_step_knockback_check(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_step_clear_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_step_stop_on_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void clear_object_bit_two(uint32_t object);
+void clear_object_knockback(uint32_t object);
+void rider_step_recovery(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void start_player_recovery_walk(uint32_t player);
+void player_recovery_walk_right(uint32_t player);
+void player_recovery_walk_left(uint32_t player);
+void empty_placeholder_three(void);
+uint32_t build_word_value(uint32_t value);
+void dispatch_rider_post_step_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table);
+void clamp_object_to_ground(uint32_t object, uint32_t *p_speed, uint32_t *p_direction);
+void player_recovery_walk_stop(uint32_t player);
+void clamp_object_y_position(uint32_t object);
+void run_box_message_frame(uint32_t object, uint32_t *p_text_number, uint32_t *p_box_flags, uint32_t *p_colour, uint32_t *p_text_position, uint32_t *p_extra_flags, uint32_t *p_code_table);
+void run_rider_state_logic(uint32_t rider, uint32_t position_data, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void resolve_rider_map_sprite_hit(uint16_t x_position, uint32_t y_position, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void reset_rider_state_to_seven(uint32_t object);
+void clear_player_state_and_velocities(uint32_t player);
+void clear_object_velocities(uint32_t object);
+void check_player_double_jump_collision(uint16_t first_x, uint16_t first_y, uint16_t second_x, uint32_t second_y, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_second_x_result, uint32_t *p_target_slot);
+void set_object_state_by_bit(uint16_t flags, uint32_t object);
+void toggle_object_state_four_three(uint32_t object);
+void toggle_object_state_three_four(uint32_t object);
+void reset_player_state_for_rider(uint32_t player);
+void clear_rider_state_fields(void);
+void reset_rider_state_and_velocities(uint32_t player);
+void set_player_state_forty_six(uint32_t player);
+void resolve_rider_collision_state(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void aim_sprite_with_direction(uint32_t player, uint32_t *p_speed, uint32_t *p_direction_vector);
+void check_player_layer_and_face(uint16_t layer_flags, uint32_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void resolve_player_layer_priority(uint16_t layer_flags, uint32_t slot_index, uint32_t player, uint32_t carry, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void update_player_offscreen_flag(uint32_t player, uint32_t other_player, uint32_t *p_offscreen_flag, uint32_t *p_scroll_position);
+uint32_t set_player_offscreen_flag(uint32_t object);
+uint32_t set_object_offscreen_by_position(uint32_t object);
+void update_rider_mounted_state(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void aim_sprite_no_flag_reset(uint32_t player, uint32_t *p_speed, uint32_t *p_direction_vector);
+void set_state_from_action_flags(uint16_t action_flags, uint32_t player);
+void check_enemy_layer_transition(uint16_t spawn_flags, uint32_t object_data, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_sprite_attribute);
+void update_rider_platform_state(uint32_t tile_number, uint32_t object, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void launch_enemy_downward_shot(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction);
+void launch_downward_projectile(uint32_t object, uint32_t *p_speed, uint32_t *p_direction);
+void resolve_layer_priority_or_reset(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void apply_layer_priority_from_r44(uint16_t sprite_attribute, uint32_t player, uint32_t carry, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void resolve_layer_priority_or_reset_alt(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void check_rider_map_and_shoot(uint32_t tile_number, uint32_t object, uint32_t *p_screen_x, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_screen_y, uint32_t *p_target_slot);
+void launch_enemy_upward_shot(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction);
+void aim_rider_upward(uint32_t object, uint32_t *p_speed, uint32_t *p_direction);
+void resolve_priority_alt_or_reset(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void resolve_layer_priority_alt_inverted(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void apply_layer_priority_from_r44_alt(uint16_t sprite_attribute, uint32_t player, uint32_t carry, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void rider_step_jump_and_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void enemy_jump_ledge_bounce(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_jump_x_result, uint32_t *p_target_slot);
+void unreached_01d508(uint16_t launch_x, uint32_t launch_y, uint32_t unused_param_d4, uint32_t unused_param_d5, uint32_t object, uint8_t sr_system);
+void check_forward_landing_with_timer(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void check_forward_landing_entry(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void check_forward_landing(uint16_t y_position, uint16_t x_offset, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void set_enemy_state_32(uint32_t enemy);
+void collide_and_change_state(uint16_t angle, uint16_t distance, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void set_object_state_fourteen(uint32_t object);
+void set_object_state_fifteen(uint32_t object);
+void subtract_object_scroll_x(uint16_t amount, uint32_t object);
+void rider_dispatch_collision_substates(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_forward_bounce(uint16_t y_position, uint16_t x_offset, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void rider_step_screen_offset_landing(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void update_object_screen_offset(uint32_t object);
+void update_screen_and_check_forward_landing(uint8_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void enemy_state_collision_dispatch(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void check_forward_redirect(uint16_t y_position, uint16_t x_offset, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void collide_and_set_direction(uint16_t angle, uint32_t tile_number, uint32_t object, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_direction_vector, uint32_t *p_target_slot);
+void check_overhead_with_timer(uint8_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void check_overhead_entry(uint8_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void check_overhead_clearance(uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void collide_check_above(uint16_t angle, uint16_t distance, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void rider_movement_and_bounce(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+uint32_t bounce_object_downward(uint32_t vertical_distance, uint32_t object);
+void check_below_and_stop(uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void collide_check_below(uint16_t angle, uint16_t distance, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void rider_collision_dispatch(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void rider_sprite_collision_check(uint16_t y_position, uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void check_rider_platform_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_flag);
+void check_rider_platform_overhead(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_flag);
+uint32_t update_object_facing_direction(uint32_t count, uint32_t object);
+void check_platform_landing(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void launch_horizontal_projectile(uint32_t object, uint32_t *p_speed, uint32_t *p_direction);
+void check_rider_platform_below(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_flag);
+void check_rider_platform_transition(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_flag);
+void rider_dispatch_platform_states(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_check_and_set_state_ten(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_screen_and_check_rider_landing(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void update_screen_and_check_rider_overhead(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+uint32_t update_object_position_and_facing(uint32_t count, uint32_t object);
+void check_surface_below(uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void launch_enemy_horizontal_shot(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction);
+void rider_dispatch_jump_states(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_check_and_set_state_eleven(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_collide_and_launch(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_position_with_proximity(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot);
+void rider_check_vertical_proximity_jump(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void rider_update_position_and_collide(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_map_collide_and_change_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_vertical_proximity_walk(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void check_platform_landing_jump(uint16_t y_position, uint16_t jump_height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void rider_collide_with_offset_and_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_sprite_and_set_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void rider_check_vertical_proximity_fall(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void check_platform_landing_walk(uint16_t y_position, uint16_t walk_height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void check_rider_landing_sprite(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void rider_dispatch_platform_fall(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void rider_jump_from_platform(uint16_t x_position, uint32_t tile_number, uint32_t seed, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
 
 /* game_09.c: the game's functions, part 09 (in the order of their 68000 addresses) */
-void func_01DE72(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DECC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DED2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DED6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DF1A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DF42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DF7C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DF92(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DFBA(uint32_t a0);
-void func_01DFCE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01DFEE(uint32_t a0);
-uint32_t func_01E002(uint32_t a0);
-void func_01E026(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E04E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E076(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E0AC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E0D8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E1CC(void);
-void func_01E1CE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E1F6(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E2EA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E32A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01E350(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E45E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E470(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E512(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E516(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E582(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E5AA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E618(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E63E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E65C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E668(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E690(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E6B8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E6E0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E744(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E768(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E780(uint32_t a0, uint32_t *p_d6, uint32_t *p_extend);
-void func_01E7AC(uint32_t a0, uint32_t *p_d6, uint32_t *p_extend);
-void func_01E7C6(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry, uint32_t *p_extend);
-void func_01E7EA(uint32_t a0, uint32_t a1, uint32_t *p_d6, uint32_t *p_carry, uint32_t *p_extend);
-void func_01E814(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry);
-void func_01E83E(uint32_t a0, uint32_t a1, uint32_t *p_d6, uint32_t *p_carry);
-void func_01E888(uint32_t a0, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_01E898(uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_01E8FE(uint8_t d7, uint32_t a1);
-uint32_t func_01E920(uint32_t d7, uint32_t a0);
-uint32_t func_01E934(void);
-void func_01E956(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E9C6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01E9DC(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01EA96(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01EB6E(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01EB88(uint32_t a0);
-void func_01EB94(uint32_t a0);
-void func_01EBA0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01EBE2(uint32_t a0);
-void func_01EBE4(uint32_t a0);
-void func_01EC02(uint32_t a0);
-void func_01EC0A(uint32_t a0);
-void func_01EC16(void);
-void func_01EC18(uint32_t a0);
-void func_01EC24(uint32_t a0);
-void func_01EC30(uint32_t a0, uint32_t a5);
-void func_01EC4C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry);
-void func_01ECEE(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01EE24(uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6);
-void func_01EE54(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d6);
-void func_01EE92(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F032(uint32_t a0);
-void func_01F034(uint32_t d7, uint32_t a0, uint32_t carry, uint32_t *p_d0, uint32_t *p_d6);
-void func_01F070(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F194(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01F1AA(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01F1B2(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F2D6(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01F2E8(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_01F2F2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F31E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F342(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F37A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F3A8(uint32_t a0);
-void func_01F43C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F4A0(uint32_t a0);
-void func_01F4AC(uint32_t a0);
-void unreached_01f4b8(uint16_t d5, uint32_t a0);
-void func_01F4BE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F4EA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F516(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F51E(uint32_t a0);
-void func_01F55E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F58A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F5EC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F66E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F69A(uint32_t a0);
-void func_01F6B6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F6DE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F718(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F75A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F7BC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_01F7F6(uint32_t count, uint32_t a0);
-void func_01F814(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F83E(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01F864(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F8BC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F930(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F96A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F9AC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F9B8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_01F9C4(uint32_t count, uint32_t a0);
-void func_01F9D0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01F9DC(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_01F9E8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FA12(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FA54(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FAA8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FB06(uint16_t d0, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FB10(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void rider_handle_platform_landing(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void rider_check_platform_fall_timed(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void rider_check_platform_fall_entry(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void rider_check_platform_fall(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void rider_update_state_transitions(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void check_platform_landing_type18(uint16_t y_position, uint16_t height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void check_collision_and_clear_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void rider_dispatch_state_with_animations(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void start_object_state_transition(uint32_t object);
+void rider_dispatch_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void reset_object_if_offscreen(uint32_t object);
+uint32_t check_object_screen_position(uint32_t object);
+void start_wave_batch(uint32_t player, uint32_t *p_entity_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend);
+void dispatch_rider_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_platform_landing_type17(uint16_t y_position, uint16_t height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void check_rider_landing_from_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void handle_rider_mounted_physics(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void skip_rider_physics_step(void);
+void dispatch_rider_main_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void process_rider_object_state(uint16_t y_position, uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_after_hit(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void launch_object_toward_direction(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector);
+void resolve_object_map_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_distance, uint32_t *p_target_slot);
+void check_map_collision_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void resolve_rider_landing_offset(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_fire_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_collision_update_fire_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void dispatch_rider_hit_type_a(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void resolve_rider_hit_with_facing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void resolve_hit_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void trigger_rider_fall_sound(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_animations_apply_offset(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot);
+void update_rider_animations_fire_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot);
+void dispatch_rider_hit_type_b(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_animations_set_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot);
+void dispatch_rider_shot_hit_types(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void apply_rider_shot_knockback(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_hit_y, uint32_t *p_target_slot);
+void update_rider_direction_launch_object(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot);
+void check_enemy_ground_collision(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_vertical_proximity_with_timer(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_extend);
+void check_vertical_proximity_entry(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_extend);
+void check_vertical_proximity_four_zones(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_carry, uint32_t *p_extend);
+void check_object_vertical_proximity(uint32_t object, uint32_t other_object, uint32_t *p_vertical_distance, uint32_t *p_carry, uint32_t *p_extend);
+void check_horizontal_proximity_four_zones(uint32_t object, uint32_t *p_horizontal_distance, uint32_t *p_carry);
+void check_object_horizontal_proximity(uint32_t object, uint32_t other_object, uint32_t *p_horizontal_distance, uint32_t *p_carry);
+void find_free_sprite_slot(uint32_t object, uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_carry);
+void select_next_sprite_slot(uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_carry);
+void set_object_proximity_flag(uint8_t flag_value, uint32_t other_object);
+uint32_t randomize_sprite_attribute(uint32_t seed, uint32_t object);
+uint32_t check_screen_scroll_position(void);
+void initialise_wave_batch_for_player(uint32_t player, uint32_t *p_entity_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend);
+void rider_run_box_handler(uint32_t rider, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void run_rider_state_dispatch(uint32_t rider, uint32_t position_data, uint32_t *p_x_position, uint32_t *p_tile_data, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_handler_table);
+void handle_rider_platform_landing(uint16_t x_position, uint32_t y_position, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y, uint32_t *p_target_object);
+void check_ledge_and_set_state(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void reset_object_state_to_seven(uint32_t object);
+void set_player_state_six(uint32_t player);
+void check_enemy_platform_landing(uint16_t recheck_x, uint16_t recheck_y, uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_hit_y, uint32_t *p_target_slot);
+void set_player_state_five(uint32_t player);
+void set_player_state_from_flag_high(uint32_t player);
+void set_player_state_from_flag_low(uint32_t player);
+void reset_player_state_for_platform(uint32_t player);
+void skip_rider_collision_step(void);
+void reset_sprite_state_and_velocities(uint32_t player);
+void set_player_state_38(uint32_t player);
+void set_player_state_11(uint32_t player, uint32_t source);
+void check_ledge_ahead(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_carry);
+void resolve_rider_sprite_collisions(uint32_t tile_number, uint32_t object, uint32_t *p_updated_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void check_enemy_layer_and_face(uint32_t slot_offset, uint32_t enemy, uint32_t carry, uint32_t *p_facing, uint32_t *p_sprite_attribute);
+void update_object_facing(uint32_t object, uint32_t target_object, uint32_t *p_facing, uint32_t *p_distance);
+void update_rider_surface_state(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_surface_type, uint32_t *p_speed, uint32_t *p_y_position, uint32_t *p_source_object);
+void set_player_state_22(uint32_t player);
+void spawn_from_parts_with_delay(uint32_t slot_offset, uint32_t object, uint32_t carry, uint32_t *p_facing, uint32_t *p_sprite_index);
+void rider_check_platform_landing(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_enemy_state_and_set_sprite(uint16_t sprite_attribute, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void check_enemy_state_set_sprite_inv(uint16_t sprite_attribute, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset);
+void resolve_rider_platform_collision(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_enemy_layer_before_spawn(uint16_t layer_slot, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute);
+void spawn_enemy_with_layer_check(uint16_t layer_slot, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute);
+void resolve_state_landing(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_sprite_bounce_ledge(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot);
+void bounce_off_ledge(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_direction, uint32_t *p_collision_speed, uint32_t *p_result_vector, uint32_t *p_target_slot);
+void snap_enemy_to_ground(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot);
+void set_player_state_32(uint32_t player);
+void check_object_tile_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void set_player_state_14(uint32_t player);
+void set_player_state_15(uint32_t player);
+void unreached_01f4b8(uint16_t amount, uint32_t object);
+void rider_ground_surface_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void bounce_object_off_surface(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void snap_enemy_drift_to_ground(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot);
+void update_object_drift(uint32_t object);
+void rider_map_bounce_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void bounce_object_from_wall(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void check_enemy_vertical_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_target, uint32_t *p_target_slot);
+void rider_map_stop_or_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot);
+void launch_object_upward(uint32_t object);
+void check_object_ground_stop(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void rider_collision_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void rider_check_head_bump(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot);
+void rider_check_body_bump(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_overhead_obstacle(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot);
+uint32_t update_object_frame_direction(uint32_t count, uint32_t object);
+void check_object_ceiling_hit(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void launch_object_vertical(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector);
+void update_rider_vertical_fall(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_map_sprite_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void dispatch_rider_state_update(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot);
+void update_rider_walk_on_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_drift_body_bump(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void rider_drift_overhead_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+uint32_t update_object_drift_and_direction(uint32_t count, uint32_t object);
+void check_object_ceiling_drift(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_enemy_drift_and_launch(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction_vector);
+void rider_movement_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void update_rider_run_on_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_dismount_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_out);
+void check_rider_fall_and_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_out);
+void check_rider_surface_landing(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_mounted_hit(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
 
 /* game_10.c: the game's functions, part 10 (in the order of their 68000 addresses) */
-void func_01FB54(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FBC0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FBE8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FC1E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FC2C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FC92(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FCBA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FCEA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FCF6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FD20(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FD58(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FD80(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_01fdd2(uint8_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint8_t sr_system);
-void func_01FDDE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FE06(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FE3E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FE60(uint32_t a0);
-void func_01FEB6(uint32_t a0);
-void func_01FED8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FF00(uint32_t a0);
-void func_01FF14(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_01FF34(uint32_t d6, uint32_t a0);
-void func_01FF4C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FF74(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FF9C(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FFAC(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_01FFB0(uint32_t a0);
-void func_01FFCE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_01FFF6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02001A(uint32_t a0);
-void func_02002A(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02003A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020062(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_020100(uint32_t a0);
-void unreached_02010c(uint32_t a0);
-void func_020118(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_020172(uint8_t d4, uint16_t d5, uint32_t a0);
-void func_020184(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020294(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0202A6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02034A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02034E(uint16_t d0, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0203AA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0203D2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020416(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020444(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02046A(uint16_t d0, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020488(uint16_t d0, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_020494(uint16_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint8_t sr_system);
-void func_0204BC(uint16_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0);
-void func_0204E4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02050C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020578(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02059C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0205C6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0205F4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02065A(uint32_t a0);
-void func_020666(uint32_t a0);
-void func_020684(uint32_t a0);
-void func_02068C(uint32_t a0);
-void func_020698(uint32_t a0);
-void func_0206A4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020732(uint16_t d5, uint32_t a0);
-void func_020736(void);
-void func_020738(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0207CC(uint32_t a0);
-void func_0207D6(uint32_t a0);
-void func_0207E0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020874(uint32_t a0);
-void func_02087E(uint32_t a0);
-void func_020888(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0208AE(uint32_t a0);
-void func_0208C0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020924(uint32_t a0);
-uint32_t func_020930(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02094C(uint32_t a0);
-void func_02097C(void);
-uint32_t func_02097E(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02099A(uint32_t a0);
-uint32_t func_0209AE(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0209CA(uint32_t a0);
-uint32_t func_0209E0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0209FC(uint32_t a0);
-void func_020A12(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020A2E(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020AA2(void);
-void func_020AA4(void);
-void unreached_020aa6(uint32_t a0);
-void func_020ABC(void);
-void func_020ABE(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_020AF2(uint32_t a0);
-uint32_t func_020AFE(uint32_t a0, uint32_t a6);
-void func_020B30(uint32_t a0, uint8_t sr_system, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020CB8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3);
-void func_020CD2(uint32_t a0);
-void func_020D00(uint32_t a0);
-void func_020D1C(void);
-void func_020D1E(uint32_t a0);
-void func_020D28(uint32_t a0, uint32_t *p_d3, uint32_t *p_count);
-void func_020D7A(uint32_t a0);
-void unreached_020d98(uint32_t d3, uint32_t d4, uint32_t d5, uint16_t d7, uint32_t a0, uint8_t sr_system);
-void func_020DCC(uint32_t a0);
-void func_020DFA(uint32_t a0);
-void func_020E1C(uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint8_t sr_system);
-uint32_t func_020E76(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_020E92(uint32_t a0);
-void func_020EDA(uint32_t a0);
-void func_020EF0(uint8_t d7, uint32_t a0);
-void func_020F0A(uint32_t a0);
-void func_020F16(uint32_t a0);
-void func_020F3C(void);
-void func_020F3E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020F62(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020F8A(uint32_t a0);
-void func_020F9E(uint32_t a0, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_020FBE(uint32_t a0, uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_020FCC(uint32_t d5, uint32_t a0);
-uint32_t func_021008(uint32_t d5, uint32_t a0);
-void func_0210A6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_0210D6(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
+void rider_dismount_on_platform(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_sprite_direction, uint32_t *p_target_slot);
+void rider_map_animations_update(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void land_object_state_seven(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void rider_collision_with_offset(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_sprite_direction, uint32_t *p_target_slot);
+void resolve_object_collision_and_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x, uint32_t *p_target_slot);
+void rider_landing_animations(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void land_object_state_d(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void rider_secondary_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_sprite_direction, uint32_t *p_target_slot);
+void rider_dismount_handler(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_dismount_direction(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_sprite_direction, uint32_t *p_target_slot);
+void rider_dismount_reset(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_sprite_direction, uint32_t *p_target_slot);
+void rider_dismount_clamp_and_check(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_sprite_direction, uint32_t *p_target_slot);
+void unreached_01fdd2(uint8_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t rider, uint8_t sr_system);
+void rider_landing_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_target_slot);
+void land_object_state_twelve(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void check_collision_apply_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x, uint32_t *p_target_slot);
+void apply_object_jump_push(uint32_t object);
+void clear_player_state_on_flag(uint32_t object);
+void rider_state_twenty_update(uint32_t object, uint32_t *p_spawn_result, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_target_slot);
+void reset_object_motion(uint32_t object);
+void process_object_child_state(uint32_t object, uint32_t *p_spawn_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_out);
+uint32_t check_group_window_advance(uint32_t x_position, uint32_t group_object);
+void trigger_wave_spawn(uint32_t wave_object, uint32_t *p_spawn_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_out);
+void rider_walk_direction_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_ledge_and_flip(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y, uint32_t *p_subpixel_pointer);
+void rider_collision_update_position(uint8_t tile_number, uint32_t speed, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_subpixel_position);
+uint32_t update_object_subpixel_position(uint32_t object);
+void rider_walk_landing_direction(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void land_object_state_nineteen(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void set_object_state_and_advance_timer(uint32_t object);
+void rider_collision_apply_state(uint8_t tile_number, uint32_t speed, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_target_slot);
+void rider_multi_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_dismount_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_target_slot);
+void unreached_020100(uint32_t object);
+void unreached_02010c(uint32_t object);
+void rider_state_projectile_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot);
+uint32_t set_object_direction_vector(uint8_t direction, uint16_t speed, uint32_t object);
+void check_object_landing_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_collision_speed, uint32_t *p_facing_direction, uint32_t *p_target_slot);
+void update_map_facing_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x, uint32_t *p_target_slot);
+void check_rider_negative_y_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_object_direction_map(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_object_direction_mask(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x, uint32_t *p_target_slot);
+void dispatch_rider_collision_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_sprite_for_wave(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_below_platform(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_landing_with_sound(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_map_anim_collision_offset(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_map_anim_direction_mask(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void unreached_020494(uint16_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object, uint8_t sr_system);
+void rider_map_anim_reset_state(uint16_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object);
+void dispatch_rider_landing_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_speed, uint32_t *p_facing_direction, uint32_t *p_target_slot);
+void spawn_effect_at_sprite(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_output_y_position, uint32_t *p_target_slot);
+void rider_map_direction_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void initialise_wave_enemies(uint32_t wave_data, uint32_t *p_entity_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_out);
+void run_group_part_type_b_handler(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot);
+void rider_map_anim_sprite_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void stop_object_and_set_state(uint32_t object);
+void set_object_state_by_facing(uint32_t object);
+void set_state_from_facing(uint32_t player);
+void set_state_four_clear(uint32_t player);
+void set_state_one_clear(uint32_t player);
+void check_rider_mounted_platform(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void adjust_object_timer(uint16_t amount, uint32_t object);
+void skip_platform_collision_step(void);
+void check_rider_platform_collision_alt(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void set_state_three_if_facing_neg(uint32_t player);
+void set_state_three_if_facing_pos(uint32_t player);
+void resolve_rider_hit_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void set_state_two_if_facing_pos(uint32_t player);
+void check_object_facing_reverse(uint32_t object);
+void rider_map_movement_response(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void reset_object_fall(uint32_t object);
+void check_sprite_hit_response(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_output_y_position, uint32_t *p_target_slot);
+void reset_object_state_and_velocities(uint32_t object);
+uint32_t run_object_state_handler(uint32_t result, uint16_t state, uint32_t object);
+uint32_t spawn_object_from_parts(uint32_t object);
+void skip_object_state_handler(void);
+uint32_t dispatch_state_table(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t set_object_sprite_to_nine(uint32_t object);
+uint32_t dispatch_state_variant(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t set_object_sprite_to_ten(uint32_t object);
+uint32_t dispatch_state_alt(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t set_object_sprite_to_six(uint32_t object);
+void dispatch_wave_phase(uint16_t wave_step, uint32_t wave_object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_out);
+void spawn_multi_part_boss_wave(uint32_t wave_data, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_out);
+void skip_wave_phase_step(void);
+void empty_stub_2(void);
+void unreached_020aa6(uint32_t object);
+void empty_stub_3(void);
+void dispatch_wave_action_state(uint16_t state_index, uint32_t object, uint32_t *p_tile_number, uint32_t *p_result_value, uint32_t *p_collision_tile, uint32_t *p_y_position, uint32_t *p_target_slot);
+uint32_t spawn_type_4_object(uint32_t object);
+uint32_t spawn_object_with_table(uint32_t object, uint32_t table);
+void resolve_rider_action_landing(uint32_t object, uint8_t sr_system, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void set_object_speeds(uint32_t object, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_x_accel, uint32_t *p_y_accel);
+void update_object_timer(uint32_t object);
+void set_object_visible(uint32_t object);
+void skip_rider_action_step(void);
+void reset_sprite_position_if_flagged(uint32_t object);
+void enter_explosion_state(uint32_t object, uint32_t *p_y_speed, uint32_t *p_count);
+void reset_sprite_position_if_state(uint32_t object);
+void unreached_020d98(uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint16_t state_index, uint32_t object, uint8_t sr_system);
+void spawn_type_2_object(uint32_t object);
+void countdown_and_hide_sprite(uint32_t object);
+void check_platform_proximity(uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object, uint8_t sr_system);
+uint32_t dispatch_boss_phase(uint32_t return_value, uint16_t boss_step, uint32_t boss_object);
+uint32_t spawn_boss_simon_greedwell(uint32_t wave_data);
+void start_boss_appearance(uint32_t boss);
+void tick_boss_entry_timer(uint8_t sound_number, uint32_t boss);
+void play_boss_entry_sound(uint32_t boss);
+void trigger_sprite_death(uint32_t object);
+void skip_boss_phase_step(void);
+void dispatch_boss_step_state(uint32_t boss, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_speed_flag, uint32_t *p_wave_data, uint32_t *p_tile_pointer);
+void run_boss_state_machine(uint32_t boss, uint32_t *p_count, uint32_t *p_speed, uint32_t *p_last_palette_word, uint32_t *p_tile_pointer);
+void advance_timer_state(uint32_t object);
+void update_fade_palette(uint32_t object, uint32_t *p_count, uint32_t *p_last_palette_word, uint32_t *p_last_shifted_word, uint32_t *p_tile_pointer);
+void update_object_sprite_carry(uint32_t object, uint32_t *p_count, uint32_t *p_packed_nybbles, uint32_t *p_next_write_ptr);
+uint32_t begin_boss_walk_cycle(uint32_t return_value, uint32_t boss);
+uint32_t trigger_object_death(uint32_t result, uint32_t object);
+void run_boss_state_step(uint32_t boss, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_facing_angle, uint32_t *p_facing_vector);
+void update_boss_sprite_frame(uint32_t speed_z, uint32_t boss_object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
 
 /* game_11.c: the game's functions, part 11 (in the order of their 68000 addresses) */
-void func_02110A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02116A(uint32_t a0);
-void func_0211C2(uint32_t a0);
-void func_0211D2(uint32_t a0);
-void func_0211F6(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_02120E(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02125C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02127C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0212EA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_021318(uint32_t a0);
-void func_021346(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02136C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0213A4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0213EE(uint32_t a0);
-void func_021402(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_021466(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0214B0(uint32_t d5, uint32_t a0);
-void func_0214EC(uint32_t a0);
-uint32_t func_021502(uint32_t d5, uint32_t a0);
-void func_02152A(uint32_t a0);
-void func_02153C(void);
-void func_02153E(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_02155E(uint32_t a0);
-void func_021594(void);
-void func_021596(uint32_t a0);
-void func_0215C6(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_021636(uint32_t a0);
-void func_02164A(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_021662(uint32_t a0);
-void func_021696(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_021702(void);
-uint32_t func_021704(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_021718(uint32_t a0);
-void func_021740(void);
-uint32_t func_021742(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_021756(uint32_t a0);
-uint32_t func_021776(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_021796(uint32_t a0);
-uint32_t func_02179E(uint32_t a0);
-void func_0217DC(uint32_t a0);
-uint32_t func_0217FA(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02181A(uint32_t a0);
-uint32_t func_021826(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02184E(uint32_t a0);
-void func_021898(void);
-uint32_t func_02189A(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0218C2(uint32_t a0);
-uint32_t func_0218E4(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02190C(uint32_t a0);
-void func_02192E(uint16_t d7, uint32_t a0);
-void func_021942(uint32_t a0);
-void func_021948(void);
-uint32_t func_02194A(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_021966(uint32_t a0);
-void func_0219EE(uint32_t a0);
-void func_021A16(void);
-void func_021A18(void);
-void func_021A1A(uint32_t a0);
-uint32_t func_021A5C(uint32_t a0, uint32_t left_caller);
-void func_021A72(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_021A9E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_021ACE(uint32_t a0);
-void func_021ADA(uint32_t a0);
-void func_021AFA(uint32_t a0);
-void func_021B0E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_021B50(uint32_t d5, uint32_t a0);
-void func_021B7E(uint32_t a0);
-void func_021BA4(uint32_t a0);
-void func_021BB6(uint32_t a0);
-void func_021BCE(uint32_t a0);
-void func_021BFC(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_021C30(uint32_t a0);
-void func_021C42(uint32_t a0);
-void func_021C6C(uint32_t a0);
-void func_021C8E(uint32_t a0);
-void func_021CC2(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_021D0E(uint32_t a0);
-void func_021D30(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_021D8E(uint32_t a0);
-void func_021DAC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_021DEC(uint32_t a0);
-void func_021E10(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_021E24(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_021E88(uint32_t a0);
-void func_021EE6(uint32_t a0);
-void func_021EF6(uint32_t a0);
-void func_021F0A(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_021F22(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_021F7C(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_021FA0(uint32_t a0);
-void func_021FB0(uint32_t a0);
-void func_021FEA(uint32_t a0);
-void func_022026(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-uint32_t func_0220A2(uint32_t d5, uint32_t a0);
-void func_0220CA(uint32_t a0);
-uint32_t func_0220E0(uint32_t d5, uint32_t a0);
-void func_022102(uint32_t a0);
-void func_022132(uint32_t a0);
-void func_02215A(void);
-uint32_t func_02215C(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_022170(uint32_t a0);
-void func_02219E(uint32_t a0);
-uint32_t func_0221C2(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0221DE(uint32_t a0);
-void func_022266(uint32_t a0);
-void func_02227A(uint32_t a0);
-void func_0222A8(void);
-void func_0222AA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0222E2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_022312(uint32_t a0);
-void func_02231E(uint32_t a0);
-uint32_t func_022336(uint32_t d5, uint32_t a0);
-void func_022358(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_022386(uint32_t a0);
-void func_02239C(uint32_t a0);
-void func_0223A8(uint32_t a0);
-void func_0223C0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0223D8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02251A(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-uint32_t func_0225B0(uint8_t d6, uint32_t a0);
+void update_boss_walk_frame(uint32_t boss, uint32_t *p_facing_angle, uint32_t *p_facing_vector);
+void handle_boss_attack_transition(uint32_t boss);
+void set_timer_step_on_flag(uint32_t object);
+void reset_timer_step_on_flag(uint32_t object);
+void update_boss_delay_timer(uint32_t speed_z, uint32_t boss_object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void start_boss_jump_attack(uint32_t boss, uint32_t *p_facing_angle, uint32_t *p_facing_vector);
+void dispatch_boss_wave_phase(uint32_t boss_object, uint32_t *p_spawn_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_out);
+void advance_boss_wave_phase(uint32_t boss, uint32_t *p_sub_state, uint32_t *p_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_object_pointer);
+void advance_wave_spawner_with_delay(uint32_t object, uint32_t *p_spawn_result, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer);
+void init_object_timers(uint32_t object);
+void retreat_boss_wave_phase(uint32_t boss, uint32_t *p_sub_state, uint32_t *p_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_object_pointer);
+void boss_step_dispatch(uint32_t boss, uint32_t *p_sound_byte, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_y_distance, uint32_t *p_target_slot);
+void spawn_boss_attack_wave(uint32_t boss, uint32_t *p_sound_byte, uint32_t *p_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_object_pointer);
+void set_position_on_flag(uint32_t object);
+void boss_stomp_hit_check(uint32_t tile_number, uint32_t boss, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_y_distance, uint32_t *p_target_slot);
+void boss_downward_hit_check(uint32_t tile_number, uint32_t boss, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_y_distance, uint32_t *p_target_slot);
+uint32_t force_object_state_transition(uint32_t return_value, uint32_t object);
+void decrement_enemy_delay_timer(uint32_t enemy);
+uint32_t advance_object_death_timer(uint32_t result, uint32_t object);
+void decrement_delay_trigger_event(uint32_t enemy);
+void clear_enemy_object_state(void);
+void enemy_step_dispatch(uint32_t tile_number, uint16_t sub_index, uint32_t enemy, uint32_t *p_result_value, uint32_t *p_collision_distance, uint32_t *p_y_distance, uint32_t *p_target_slot);
+uint32_t spawn_type_8_object(uint32_t object);
+void reset_object_fields(void);
+void set_enemy_facing_direction(uint32_t enemy);
+void boss_explosion_hit_check(uint32_t tile_number, uint32_t boss, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_y_distance, uint32_t *p_target_slot);
+void clamp_enemy_horizontal_speed(uint32_t enemy);
+void dark_horse_step_dispatch(uint32_t tile_number, uint16_t sub_index, uint32_t boss, uint32_t *p_result_value, uint32_t *p_collision_distance, uint32_t *p_y_distance, uint32_t *p_target_slot);
+uint32_t load_type_13_object(uint32_t object);
+void check_dark_horse_wall_collision(uint32_t tile_number, uint32_t boss, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void skip_dark_horse_action(void);
+uint32_t dispatch_load_type_14(uint32_t result, uint16_t type_index, uint32_t object);
+uint32_t load_type_14_object(uint32_t object);
+void skip_stage_load_handler(void);
+uint32_t dispatch_load_type_15(uint32_t result, uint16_t type_index, uint32_t object);
+uint32_t load_type_15_object(uint32_t object);
+uint32_t load_boss_and_check_bounds(uint32_t result, uint16_t command, uint32_t object);
+uint32_t load_boss_object_parts(uint32_t boss);
+uint32_t load_object_parts(uint32_t object);
+void clear_object_if_flagged(uint32_t object);
+uint32_t spawn_object_and_check_bounds(uint32_t result, uint16_t command, uint32_t object);
+uint32_t spawn_simple_object(uint32_t object);
+uint32_t dispatch_load_type_16(uint32_t result, uint16_t type_index, uint32_t object);
+uint32_t load_type_16_object(uint32_t object);
+void idle_stub(void);
+uint32_t handle_state_a(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t set_object_sprite_set_a(uint32_t object);
+uint32_t handle_state_b(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t set_object_sprite_set_b(uint32_t object);
+void set_object_by_variant(uint16_t variant, uint32_t object);
+void increment_object_byte_31(uint32_t object);
+void void_stub(void);
+uint32_t dark_horse_state_dispatch(uint32_t return_value, uint16_t state, uint32_t boss);
+uint32_t spawn_dark_horse_boss(uint32_t object);
+void update_boss_spawners_and_timer(uint32_t boss);
+void enemy_idle_handler(void);
+void enemy_idle_handler_alt(void);
+void trigger_object_explosion(uint32_t object);
+uint32_t check_enemy_face_direction(uint32_t enemy, uint32_t left_caller);
+void dispatch_object_script_step(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_object, uint32_t *p_wave_data);
+void execute_object_script_command(uint32_t object, uint32_t *p_spawned_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void enemy_increment_frame_counter(uint32_t enemy);
+void enemy_decrement_frame_counter(uint32_t enemy);
+void enemy_check_speed_threshold(uint32_t enemy);
+void spawn_wave_batch(uint32_t object, uint32_t *p_spawned_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+uint32_t decrement_object_frame_timer(uint32_t value, uint32_t object);
+void enemy_step_down_from_timer(uint32_t enemy);
+void tick_object_timer(uint32_t object);
+void check_boss_death_or_switch(uint32_t object);
+void die_face_check_or_switch(uint32_t object);
+void enemy_death_dispatch(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_object, uint32_t *p_frame_extra_six);
+void die_face_check_or_increment(uint32_t object);
+void die_face_check_or_reset(uint32_t object);
+void enemy_death_fall(uint32_t enemy);
+void enemy_death_launch(uint32_t enemy);
+void dark_horse_death_sequence(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_boss, uint32_t *p_frame_extra_six);
+void enemy_death_launch_no_face_check(uint32_t enemy);
+void dark_horse_defeat_transition(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_boss, uint32_t *p_frame_extra_six);
+void enemy_death_settle(uint32_t enemy);
+void dark_horse_phase_handler(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_flag, uint32_t *p_speed_z);
+void start_object_timer(uint32_t object);
+void advance_script_state_from_sprites(uint32_t speed_z, uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_y, uint32_t *p_speed_z_output);
+void enemy_aim_and_step(uint32_t enemy, uint32_t *p_facing_angle, uint32_t *p_direction_vector);
+void enemy_step_down_transition(uint32_t enemy);
+void set_counter_on_flag(uint32_t object);
+void reset_object_on_flag(uint32_t object);
+void tick_wave_spawner_countdown(uint32_t speed_z, uint32_t spawner, uint32_t *p_sprite_index, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z_low);
+void enemy_aim_and_set_state(uint32_t enemy, uint32_t *p_facing_angle, uint32_t *p_direction_vector);
+void enemy_action_dispatch(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_object, uint32_t *p_frame_extra_six);
+void set_object_action_three(uint32_t object);
+void enemy_start_jump(uint32_t enemy);
+void enemy_death_end_flag(uint32_t enemy);
+void reset_explosion_object_state(uint32_t *p_frame_param_one, uint32_t *p_frame_param_two, uint32_t *p_frame_param_three, uint32_t *p_frame_param_four, uint32_t *p_frame_param_five, uint32_t *p_frame_param_six, uint32_t *p_frame_param_seven, uint32_t *p_object, uint32_t *p_frame_data);
+uint32_t step_explosion_state(uint32_t return_value, uint32_t object);
+void set_object_action_eight(uint32_t object);
+uint32_t update_object_phase_and_advance(uint32_t return_value, uint32_t object);
+void start_explosion(uint32_t object);
+void check_explosion_bounds(uint32_t object);
+void clear_explosion_state(void);
+uint32_t step_object_phase(uint32_t return_value, uint16_t phase_index, uint32_t object);
+uint32_t load_object_data_from_parts_table(uint32_t object);
+void check_explosion_target(uint32_t object);
+uint32_t run_boss_state_handler(uint32_t return_value, uint16_t state_index, uint32_t boss);
+uint32_t load_el_greco_boss(uint32_t boss);
+void update_boss_spawner_timers(uint32_t boss);
+void trigger_explosion(uint32_t object);
+void reset_explosion_flags(void);
+void dispatch_enemy_step_state(uint32_t enemy, uint32_t *p_spawn_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data, uint32_t *p_tile_pointer);
+void run_spawner_state_machine(uint32_t spawner, uint32_t *p_spawn_result, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void start_frame_countdown(uint32_t object);
+void tick_frame_countdown(uint32_t object);
+uint32_t update_object_phase_and_set_state(uint32_t return_value, uint32_t object);
+void advance_boss_wave_spawner(uint32_t boss, uint32_t *p_result_flag, uint32_t *p_sub_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void tick_frame_countdown_type2(uint32_t object);
+void start_single_frame_countdown(uint32_t object);
+void tick_single_frame_countdown(uint32_t object);
+void enemy_pursuit_handler(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_x_offset, uint32_t *p_y_position, uint32_t *p_y_offset, uint32_t *p_facing_direction, uint32_t *p_sprite_end);
+void set_enemy_pursuit_state(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_x_offset, uint32_t *p_y_position, uint32_t *p_y_offset, uint32_t *p_facing_direction, uint32_t *p_sprite_end);
+void find_nearest_sprite_target(uint32_t object, uint32_t *p_y_position, uint32_t *p_x_offset, uint32_t *p_y_offset, uint32_t *p_vertical_range, uint32_t *p_horizontal_range, uint32_t *p_vertical_distance, uint32_t *p_sprite_end);
+uint32_t check_object_screen_limit(uint8_t direction, uint32_t object);
 
 /* game_12.c: the game's functions, part 12 (in the order of their 68000 addresses) */
-void func_0225D0(uint32_t a0);
-void func_0225F4(uint32_t a0);
-void func_022610(uint32_t a0);
-void func_022620(uint32_t a0);
-void func_022664(uint32_t a0);
-void func_022678(uint32_t a0);
-void func_0226AE(uint32_t a0);
-void func_0226D2(uint32_t a0);
-void func_0226EE(uint32_t a0);
-void func_02270A(uint32_t a0);
-void func_022726(uint32_t a0);
-void func_022738(uint32_t a0);
-void func_022754(uint32_t a0);
-void func_022770(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0227B6(uint32_t a0);
-void func_0227C6(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_022812(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_022842(uint32_t a0);
-void func_022860(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0228CA(uint32_t a0);
-void func_0229A0(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0229DE(uint32_t a0);
-void func_022A14(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_022A6A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_022AD4(uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_022B06(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_022B76(uint32_t d5, uint32_t a0);
-void func_022C16(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_022C54(uint32_t a0);
-void func_022CAE(uint32_t a0);
-void func_022CFC(uint32_t a0);
-void func_022D2A(uint32_t a0);
-uint32_t func_022D3E(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_022D56(uint32_t a0);
-void func_022D96(uint32_t a0);
-void func_022DCC(uint32_t a0);
-uint32_t func_022DE0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_022DF8(uint32_t a0);
-void func_022E2C(uint32_t a0);
-void func_022E68(uint32_t a0);
-void func_022E88(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_022E9C(uint32_t a0, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6);
-void func_022ED6(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_022F22(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_022F3E(uint32_t a0);
-void func_022F76(void);
-uint32_t func_022F78(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_022F94(uint32_t a0);
-uint32_t func_022FA8(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_022FC4(uint32_t a0);
-void func_023034(uint32_t a0);
-void func_02303E(uint32_t a0);
-void func_02306A(void);
-void func_02306C(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_02308C(uint32_t d5, uint32_t a0);
-void func_0230B8(uint32_t a0);
-void func_0230CA(uint32_t a0);
-uint32_t func_0230E2(uint32_t d5, uint32_t a0);
-void func_02310A(uint32_t a0);
-void func_023144(uint32_t a0);
-void func_02315E(uint32_t a0);
-uint32_t func_023176(uint32_t d6, uint32_t a0);
-void func_0231B0(uint32_t a0);
-uint32_t func_0231C2(uint32_t d6, uint32_t a0);
-void func_0232E6(uint32_t a0);
-void func_02331A(uint32_t a0);
-void func_023328(uint32_t a0);
-void func_02333E(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023386(uint32_t a0);
-void func_0233A8(uint32_t a0);
-void func_0233C8(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023426(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023464(uint32_t a0);
-uint32_t func_023476(uint32_t d5, uint32_t a0);
-void func_02349E(uint32_t a0);
-void func_0234F6(uint32_t a0);
-void func_02352A(uint32_t a0);
-void func_023542(uint32_t a0);
-void func_023552(uint32_t a0);
-void func_02356E(uint32_t a0);
-void func_02357E(void);
-void func_023580(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0235AC(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0235D8(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023620(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02364C(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023678(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0236A4(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0236D0(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0236FC(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023728(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_023754(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02376A(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02377E(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023792(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0237A6(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_0237BA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0237CE(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0237E0(uint32_t d3, uint32_t a0, uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_0237EA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0237FE(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023810(uint32_t d3, uint32_t a0, uint32_t a6, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023844(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023856(uint32_t a0);
-void func_023874(void);
-void func_023876(uint32_t a0);
-void func_02387A(void);
-void func_02387C(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_02388C(uint32_t d7, uint32_t a0);
-void func_0238A0(uint32_t a0);
-void func_0238E4(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023926(uint32_t a0);
-uint32_t func_023942(uint32_t d7, uint32_t a0);
-uint32_t func_02394C(uint32_t count, uint32_t a0);
-void func_023992(uint32_t a0);
-void unreached_0239f6(uint32_t a0);
-uint32_t func_0239FE(uint32_t a0);
-uint32_t func_023A26(uint32_t count, uint32_t a0);
-uint32_t func_023A2E(uint32_t count, uint32_t a0);
-uint32_t func_023A34(uint32_t count, uint32_t a0);
+void step_walk_state(uint32_t object);
+void set_walk_state_from_dispatch(uint32_t object);
+void update_object_phase_and_clear_walk(uint32_t object);
+void clear_object_walk_flags(uint32_t object);
+void advance_object_walk_timer(uint32_t object);
+void update_object_walk_frame(uint32_t object);
+void step_run_state(uint32_t object);
+void start_object_run_state(uint32_t object);
+void step_object_animation_direction_2(uint32_t object);
+void set_directional_animation(uint32_t object);
+void step_directional_animation(uint32_t object);
+void step_object_animation_direction_3(uint32_t object);
+void set_directional_animation_3(uint32_t object);
+void run_enemy_fall_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot);
+void set_directional_animation_4(uint32_t object);
+void enemy_fall_movement_handler(uint16_t x_position, uint32_t y_position, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void enemy_vertical_speed_handler(uint16_t x_position, uint32_t y_position, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void check_object_vertical_speed(uint32_t object);
+void check_object_ahead_collisions(uint16_t forward_x, uint16_t forward_y, uint16_t upper_y, uint32_t base_y, uint32_t object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_object_hit_by_dynamite(uint32_t object);
+void run_enemy_walk_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot);
+void start_walk_cycle(uint32_t object);
+void run_boss_wave_state_handler(uint32_t boss, uint32_t *p_spawn_flag, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void spawn_boss_wave_set(uint32_t boss, uint32_t *p_result_flag, uint32_t *p_sub_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void check_object_below_collision(uint16_t below_y, uint32_t base_y, uint32_t object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_object_ground_landing(uint16_t x_position, uint16_t y_position, uint16_t scan_offset, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot);
+uint32_t set_sprite_layer_from_others(uint32_t sprite_write_position, uint32_t object);
+void continue_boss_wave_spawning(uint32_t boss, uint32_t *p_result_flag, uint32_t *p_sub_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void set_walk_speed_all_slots(uint32_t object);
+void enemy_trigger_fall(uint32_t enemy);
+void check_walk_speed_limits(uint32_t object);
+void clamp_object_x_position(uint32_t object);
+uint32_t type_45_physics_update(uint32_t count, uint16_t state, uint32_t object);
+uint32_t load_type_45_parts(uint32_t object);
+void handle_object_timer_decay(uint32_t object);
+void clamp_object_vertical_speed(uint32_t object);
+uint32_t type_46_physics_update(uint32_t count, uint16_t state, uint32_t object);
+uint32_t load_type_46_parts(uint32_t object);
+void check_enemy_facing_flip(uint32_t enemy);
+void clamp_physics_vertical_bounds(uint32_t object);
+void configure_group_spawn_part(uint16_t part_type, uint32_t part, uint32_t *p_count, uint32_t *p_speed, uint32_t *p_direction);
+void init_group_spawn_parts(uint32_t object, uint32_t *p_count, uint32_t *p_speed, uint32_t *p_direction);
+void aim_group_part_at_target(uint32_t object, uint32_t *p_speed, uint32_t *p_direction);
+uint32_t spawn_handler_dispatch(uint32_t count, uint16_t state, uint32_t object);
+uint32_t load_object_data(uint32_t enemy);
+void skip_group_action_step(void);
+uint32_t dispatch_group_part_action(uint32_t unused_value, uint16_t action_index, uint32_t object);
+uint32_t set_spawn_parts_state(uint32_t object);
+uint32_t dispatch_boss_state(uint32_t return_value, uint16_t state, uint32_t boss);
+uint32_t init_paco_loco_boss(uint32_t boss);
+void tick_paco_loco_entry(uint32_t boss);
+void clear_enemy_spawned(uint32_t enemy);
+void skip_boss_state_step(void);
+void dispatch_enemy_combat_action(uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_target_slot, uint32_t *p_sprite_flags);
+uint32_t enemy_shoot_sequence(uint32_t count, uint32_t enemy);
+void start_object_fade_in(uint32_t object);
+void update_enemy_bullet_timer(uint32_t enemy);
+uint32_t update_enemy_shot_delay(uint32_t sprite_position, uint32_t enemy);
+void finish_object_fade_in(uint32_t object);
+void check_fade_in_done(uint32_t object);
+void finish_object_transition(uint32_t object);
+uint32_t dispatch_enemy_action(uint32_t seed, uint32_t enemy);
+void begin_object_fade_out(uint32_t object);
+uint32_t load_enemy_sprite_frame(uint32_t tile_data, uint32_t enemy);
+void handle_group_part_deactivate(uint32_t object);
+void reset_fade_out_frame(uint32_t object);
+void check_horse_dismount_state(uint32_t object);
+void run_group_part_state_machine(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void trigger_group_part_transition(uint32_t object);
+void check_enemy_attack_state(uint32_t object);
+void check_projectile_wall_hit(uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot);
+void check_projectile_floor_hit(uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot);
+void check_explosion_timer(uint32_t object);
+uint32_t decrement_frame_countdown(uint32_t return_value, uint32_t object);
+void init_enemy_from_pattern(uint32_t object);
+void handle_group_part_explode(uint32_t object);
+void check_spawn_flag_advance(uint32_t object);
+void check_spawn_flag_reset(uint32_t object);
+void check_hurt_damage_timer(uint32_t object);
+void decrement_frame_countdown_with_global(uint32_t object);
+void skip_group_part_step(void);
+void dispatch_group_part_four_states(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void dispatch_group_part_five_states(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void update_group_part_sprite_collision(uint32_t tile_number, uint32_t y_position, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot);
+void dispatch_group_part_c_states(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_d_states(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_e_states(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_type_f_state(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_type_e_state(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_directional_state(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_type_b_state(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_return_value, uint32_t *p_target_slot);
+void spawn_group_part_four(uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void spawn_group_part_five(uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void spawn_group_part_type_c(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_type_d(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_type_b(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_target_slot);
+void spawn_group_part_type_e(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_type_f(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_with_collision(uint32_t tile_number, uint32_t object, uint32_t data_table, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_target_slot);
+void spawn_group_part_type_e_dir(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_directional(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_with_direction(uint32_t tile_number, uint32_t object, uint32_t data_table, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_group_part_hurt(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void advance_hurt_with_delay_check(uint32_t object);
+void empty_stub_two(void);
+void zero_object_word_fields(uint32_t object);
+void empty_stub_three(void);
+void update_group_part_hurt_or_clear(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+uint32_t advance_hurt_or_clear_slot(uint32_t return_value, uint32_t object);
+void advance_hurt_animation(uint32_t object);
+void check_ground_contact(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void tick_damage_flash(uint32_t object);
+uint32_t decrement_countdown_or_clear_slot(uint32_t return_value, uint32_t object);
+uint32_t enemy_spawn_check(uint32_t count, uint32_t enemy);
+void update_enemy_horse_state(uint32_t enemy);
+void unreached_0239f6(uint32_t enemy);
+uint32_t clear_enemy_slot_table(uint32_t table_base);
+uint32_t spawn_enemy_type_0x1c(uint32_t count, uint32_t enemy);
+uint32_t spawn_enemy_type_0x1b(uint32_t count, uint32_t enemy);
+uint32_t increment_enemy_counter_and_init(uint32_t count, uint32_t enemy);
 
 /* game_13.c: the game's functions, part 13 (in the order of their 68000 addresses) */
-uint32_t func_023A38(uint32_t count, uint32_t a0);
-void func_023A72(uint32_t a0);
-void func_023A98(uint32_t a0);
-uint32_t func_023AD2(uint8_t d0, uint32_t a1);
-void func_023AE4(uint32_t a0);
-void func_023AF0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023B32(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023B3E(uint32_t a0);
-void func_023B6C(uint32_t a0);
-void func_023B80(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_023BB2(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_023BBE(uint32_t d6, uint32_t a0);
-void func_023BF4(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5);
-void func_023C08(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5);
-void func_023C1A(uint32_t a0, uint32_t *p_count, uint32_t *p_d5);
-void func_023C72(uint32_t a0);
-void func_023C9C(uint32_t a0);
-void func_023CBC(void);
-void func_023CBE(uint32_t a0);
-void func_023CD4(uint32_t a0);
-void func_023CF0(uint32_t a0);
-void func_023D18(uint32_t a0);
-void func_023D20(uint32_t a0);
-void stream_handler_023d3c(uint32_t a0, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_023D64(uint32_t a0);
-void stream_handler_023db0(uint32_t a0, uint32_t a4);
-void stream_handler_023db4(uint32_t a4);
-void stream_handler_023dba(uint32_t a4);
-void func_023DC0(uint32_t a0);
-void func_023DDA(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023DFA(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023E16(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023E32(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023E62(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023E7E(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023E8C(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023EAE(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023EC2(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023ED4(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023EFE(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_023F6C(void);
-uint32_t func_023F6E(uint32_t d6, uint16_t d7, uint32_t a0);
-uint32_t func_023F78(uint32_t d6, uint32_t d7, uint32_t a0);
-void func_023F96(uint8_t d1, uint32_t a0);
-void func_023FC2(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_023FCA(uint32_t d7, uint32_t a0);
-void func_023FEC(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024008(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_024024(uint32_t a0);
-uint32_t func_024034(uint32_t a0);
-uint32_t func_024046(uint32_t a0, uint32_t a6);
-void func_024096(void);
-void func_024098(uint32_t a0);
-void func_0240A4(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0240AC(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0240C0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0240D4(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0240E8(uint32_t a0);
-uint32_t func_0240F0(uint32_t a0);
-uint32_t func_0240F8(uint32_t a0);
-void func_024126(void);
-void unreached_024128(uint16_t d7, uint32_t a0);
-void unreached_02413c(uint16_t d7, uint32_t a0);
-uint32_t func_024150(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_024164(uint32_t d4, uint16_t d7, uint32_t a0);
-void func_024178(uint32_t a0);
-void func_024180(uint32_t a0);
-uint32_t func_024188(uint32_t a0);
-uint32_t func_024190(uint32_t a0);
-void func_0241B8(void);
-void func_0241BA(uint32_t a0);
-void func_0241C6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0242B4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0242CA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0242D4(uint32_t a0, uint32_t a6, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0242F2(uint8_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_02430A(uint32_t a0);
-void func_024320(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024354(uint32_t a0);
-void func_02436E(uint32_t a0);
-void func_024398(uint32_t a0);
-uint32_t func_0243C2(uint32_t a0);
-void func_0243E2(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024402(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024422(uint32_t a0, uint32_t *p_count, uint32_t *p_count_2);
-void func_024466(uint32_t a0, uint32_t *p_count, uint32_t *p_count_2);
-void func_0244B8(void);
-void func_0244BA(uint32_t a0);
-void func_0244CC(uint32_t a0);
-void func_0244EE(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0244F6(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_024512(uint32_t a0);
-void func_02456C(void);
-void func_02456E(uint32_t a0);
-void func_024594(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02459C(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0245B8(uint32_t a0);
-void func_0245F0(void);
-void func_0245F2(uint32_t a0);
-void func_024614(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02461C(uint32_t a0);
-void func_024620(uint32_t a0);
-void func_024624(uint32_t a0, uint32_t a1);
-void func_02465C(uint32_t a0);
-void func_024676(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_0246A0(uint32_t d6, uint32_t d7, uint32_t a0);
-void func_0246E8(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_02471A(uint8_t d0, uint32_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_0247C6(uint32_t count, uint32_t a0);
-void stream_handler_0247fa(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5);
-void func_024818(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024834(uint32_t a0, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6);
-void func_024878(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0248E0(uint32_t a0);
-void func_0248FE(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_02497E(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02499A(uint32_t a0);
-void func_0249BC(void);
-void func_0249BE(void);
-void func_0249C0(void);
+uint32_t init_enemy_object_state(uint32_t count, uint32_t enemy);
+void spawn_enemy_horse(uint32_t enemy);
+void advance_enemy_sprite_slot(uint32_t enemy);
+uint32_t check_enemy_direction_bit(uint8_t direction_bit, uint32_t enemy);
+void set_enemy_speed(uint32_t enemy);
+void update_dying_enemy_fall(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot);
+void update_enemy_death_or_move(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot);
+void reset_enemy_death_state(uint32_t enemy);
+void update_enemy_death_timer(uint32_t enemy);
+void dispatch_enemy_type_0x0e_state(uint16_t state_index, uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_spawn_result, uint32_t *p_frame_count);
+void dispatch_enemy_type_0x0f_state(uint16_t state_index, uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_spawn_result, uint32_t *p_frame_count);
+uint32_t update_enemy_frame_bounds(uint32_t count, uint32_t enemy);
+void spawn_enemy_type_0x0e(uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_spawn_result);
+void spawn_enemy_type_0x0f(uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_spawn_result);
+void spawn_enemy_from_table(uint32_t enemy, uint32_t *p_count, uint32_t *p_spawn_result);
+void update_enemy_horse_timer(uint32_t enemy);
+void update_enemy_horse_position(uint32_t object);
+void reset_enemy_horse_state(void);
+void update_enemy_spawn_timer(uint32_t object);
+void init_enemy_spawn_object(uint32_t object);
+void tick_enemy_spawn_timer(uint32_t object);
+void update_enemy_byte_timer(uint32_t object);
+void update_enemy_spawn_direction(uint32_t object);
+void stream_handler_023d3c(uint32_t object, uint32_t *p_stream_value, uint32_t *p_table_pointer, uint32_t *p_stream_pointer);
+uint32_t lookup_spawn_table_entry(uint32_t object);
+void stream_handler_023db0(uint32_t object, uint32_t stream_data);
+void stream_handler_023db4(uint32_t object);
+void stream_handler_023dba(uint32_t object);
+void update_stream_position(uint32_t object);
+void dispatch_group_part_state_table(uint16_t state_index, uint32_t object, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot);
+void dispatch_group_part_walk(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_large_step(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_init(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_group_part_medium_step(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_facing(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_facing_walk(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_facing_large_step(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_facing_medium_step(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_group_part_with_facing(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void init_object_with_table(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_spawn_type, uint32_t *p_target_slot);
+void empty_handler_one(void);
+uint32_t hit_and_flash_enemy(uint32_t seed, uint16_t wave_seed, uint32_t enemy);
+uint32_t apply_enemy_hit_response(uint32_t seed, uint32_t wave_seed, uint32_t enemy);
+void set_enemy_hit_sprite(uint8_t sprite_id, uint32_t enemy);
+void group_part_common_handler(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+uint32_t enqueue_wave_command_if_active(uint32_t command_word, uint32_t enemy);
+void dispatch_group_part_init_from_table(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_object_spawn_states(uint16_t state, uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out);
+uint32_t init_object_from_table_0x15338(uint32_t object);
+uint32_t init_object_from_table_0x152ac(uint32_t object);
+uint32_t load_object_data_with_defaults(uint32_t object, uint32_t table_pointer);
+void skip_group_part_spawn(void);
+void apply_enemy_six_frame_hit(uint32_t enemy);
+void common_spawn_handler(uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out);
+uint32_t dispatch_load_from_part_records(uint32_t return_value, uint16_t action, uint32_t object);
+uint32_t dispatch_load_first_variant(uint32_t return_value, uint16_t action, uint32_t object);
+uint32_t dispatch_load_next_variant(uint32_t return_value, uint16_t action, uint32_t object);
+uint32_t load_object_from_part_records(uint32_t object);
+uint32_t load_part_record_first_variant(uint32_t object);
+uint32_t load_part_record_next_variant(uint32_t object);
+void empty_handler_three(void);
+void unreached_024128(uint16_t action, uint32_t object);
+void unreached_02413c(uint16_t action, uint32_t object);
+uint32_t dispatch_load_variant_two(uint32_t return_value, uint16_t action, uint32_t object);
+uint32_t dispatch_type_33_state(uint32_t pass_through_value, uint16_t state, uint32_t object);
+void load_type_33_parts_variant_zero(uint32_t object);
+void load_type_33_parts_variant_one(uint32_t object);
+uint32_t load_type_33_parts_variant_two(uint32_t object);
+uint32_t load_type_33_parts_variant_three(uint32_t object);
+void empty_handler_four(void);
+void set_object_state_four(uint32_t object);
+void tick_wave_timer_and_load(uint32_t wave, uint32_t *p_table_base, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_palette, uint32_t *p_source_data);
+void advance_wave_command(uint32_t wave_entity, uint32_t *p_command_result, uint32_t *p_table_base, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_source_data);
+void parse_delayed_wave_command(uint32_t wave_entity, uint32_t *p_table_base, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_copy_flags_2, uint32_t *p_tile_index, uint32_t *p_source_data);
+void parse_wave_command(uint32_t wave, uint32_t command_data, uint32_t *p_table_base, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_palette, uint32_t *p_source_data);
+void load_wave_map_block(uint8_t tile_offset, uint32_t enemy, uint32_t *p_table_base, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset_out, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer);
+void advance_frame_if_running(uint32_t object);
+void initialise_wave_from_enemy(uint32_t enemy, uint32_t *p_mode_out, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend);
+void clear_bit_four_advance_frame(uint32_t object);
+void count_down_frame_delay(uint32_t object);
+void check_flags_advance_frame(uint32_t object);
+uint32_t set_offsets_to_value(uint32_t object);
+void dispatch_scroll_enemy_states(uint16_t state, uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out);
+void dispatch_hit_enemy_states(uint16_t state, uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out);
+void spawn_part_records(uint32_t object, uint32_t *p_count, uint32_t *p_count_2);
+void spawn_type_minus_27_parts(uint32_t object, uint32_t *p_count, uint32_t *p_count_2);
+void empty_body_stub(void);
+void enemy_fall_state(uint32_t enemy);
+void enemy_hit_state(uint32_t enemy);
+void common_hit_handler(uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out);
+void dispatch_stumble_enemy_states(uint16_t state, uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out);
+uint32_t spawn_type_minus_8_parts(uint32_t object);
+void empty_body_placeholder(void);
+void enemy_stumble_state(uint32_t enemy);
+void run_rider_state_wrapper(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_rider_state_table(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+uint32_t spawn_type_minus_70_parts(uint32_t object);
+void empty_body_noop(void);
+void enemy_die_state(uint32_t enemy);
+void run_rider_state_common(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void apply_scroll_speed_normal(uint32_t object);
+void apply_scroll_speed_upper(uint32_t object);
+void apply_scroll_speed(uint32_t object, uint32_t scroll_position);
+void check_collision_flag(uint32_t object);
+void check_scroll_range(uint32_t object, uint32_t *p_current_position, uint32_t *p_scroll_start);
+uint32_t spawn_random_projectile(uint32_t base_data, uint32_t seed, uint32_t object);
+void tick_wave_facing(uint32_t wave, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_angle_x, uint32_t *p_angle_y);
+void aim_facing_sprite(uint8_t facing_direction, uint32_t sprite_offset, uint32_t entity, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_angle_x, uint32_t *p_angle_y);
+uint32_t set_enemy_frame_flags(uint32_t count, uint32_t enemies);
+void stream_handler_0247fa(uint32_t entity, uint32_t *p_result_byte, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_entity_out, uint32_t *p_wave_data_pointer);
+void dispatch_enemy_group_action(uint32_t tile_number, uint16_t action_index, uint32_t enemy, uint32_t *p_count, uint32_t *p_x_position, uint32_t *p_y_offset, uint32_t *p_target_slot);
+void load_enemy_parts(uint32_t enemy, uint32_t *p_count, uint32_t *p_x_position, uint32_t *p_y_offset);
+void resolve_object_fall(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_spawn_type, uint32_t *p_target_slot);
+void clear_enemy_position(uint32_t enemy);
+void set_object_sprite_position(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_offset);
+uint32_t dispatch_explosion_state(uint32_t pass_through_value, uint16_t state, uint32_t object);
+uint32_t load_explosion_parts(uint32_t object);
+void noop_empty(void);
+void noop_empty_two(void);
+void noop_empty_three(void);
 
 /* game_14.c: the game's functions, part 14 (in the order of their 68000 addresses) */
-void func_0249C2(uint32_t a0);
-void func_0249D8(uint32_t a0);
-void func_0249EE(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024A0E(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024A2E(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_024A4E(uint32_t a0);
-uint32_t func_024A62(uint32_t a0);
-uint32_t func_024A76(uint32_t a0);
-void func_024AAC(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024AE6(void);
-void func_024AE8(uint32_t a0);
-void func_024B12(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024B62(uint32_t a0);
-void func_024B68(uint32_t a0);
-uint32_t func_024B84(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_024B9C(uint32_t a0);
-void func_024BCA(void);
-uint32_t func_024BCC(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_024BE0(uint32_t a0);
-void func_024C42(void);
-uint32_t func_024C44(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_024C60(uint32_t a0);
-void func_024C8E(uint32_t a0);
-void func_024C9E(void);
-uint32_t func_024CA0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_024CB8(uint32_t a0);
-void func_024CE8(void);
-void func_024CEA(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024D16(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024D42(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_024D6E(uint32_t a0);
-uint32_t func_024D7A(uint32_t a0);
-uint32_t func_024D80(uint32_t a0);
-uint32_t func_024D8A(uint8_t d0, uint32_t a0);
-void func_024DD8(uint32_t a0);
-void func_024DDE(uint32_t a0);
-void func_024DEE(uint32_t a0);
-void func_024E10(uint32_t a0);
-void func_024E38(uint32_t a0);
-void func_024E5A(uint32_t a0);
-void func_024E6A(uint32_t a0);
-void func_024E7A(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024EDA(uint32_t a0);
-void func_024EEA(uint32_t a0);
-void func_024EFA(uint32_t a0);
-void func_024F24(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024F72(uint32_t a0);
-void func_024F80(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_024F9C(uint32_t a0);
-void func_024FE6(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_024FF8(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025056(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_025092(uint8_t d0, uint8_t d2);
-void func_0250B4(uint32_t d7, uint32_t a0, uint32_t a6, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0250D6(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0250F6(uint32_t a0);
-void func_025164(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02516C(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0251B4(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025230(uint32_t a0);
-void func_025248(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025260(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_025278(uint32_t a0);
-uint32_t func_02527E(uint32_t a0);
-void func_0252BA(uint32_t a0);
-void func_0252EA(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0253CC(uint8_t d7, uint32_t a0, uint32_t a6, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_025458(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02546C(uint32_t a0);
-void func_0254B8(uint32_t a0);
-uint32_t func_0254D0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0254E4(uint32_t a0);
-uint32_t func_025530(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_025544(uint32_t a0);
-uint32_t func_025590(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0255A4(uint32_t a0);
-uint32_t func_0255F0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_025604(uint32_t a0);
-void func_025650(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025668(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_025680(uint32_t a0);
-void func_0256CE(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025772(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025830(uint32_t a0);
-uint32_t func_02583E(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02585E(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02587E(uint32_t a0);
-uint32_t func_02588C(uint32_t a0);
-void func_0258A2(uint32_t a0);
-void func_0258F2(uint32_t a0);
-uint32_t func_025910(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02592C(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02595C(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_025978(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_025994(uint32_t a0);
-uint32_t func_02599C(uint32_t a0);
-uint32_t func_0259CE(uint32_t a0);
-uint32_t func_0259D4(uint32_t a0);
-uint32_t func_0259E2(uint32_t a0);
-void func_025A3E(void);
-void func_025A40(void);
-void func_025A42(void);
-void stream_handler_025a44(uint32_t a0, uint32_t a4);
-void stream_handler_025a4c(uint32_t a4, uint32_t *p_a5, uint32_t *p_a6);
-void stream_handler_025a5a(uint32_t a4);
-void func_025A60(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025A7C(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025A98(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_025AB4(uint32_t a0);
-uint32_t func_025ABC(uint32_t a0);
-uint32_t func_025AC2(uint32_t a0, uint32_t a6);
-uint32_t func_025AF2(uint32_t a0);
-void func_025B48(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025BAC(uint32_t a0);
-void func_025BBA(void);
-void func_025BBC(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025BD4(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025BEC(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025C04(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025C1C(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void advance_enemy_timer(uint32_t enemy);
+void set_object_flag_and_step_timer(uint32_t object);
+void dispatch_blood_effect_state(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_spawn_type, uint32_t *p_target_slot);
+void dispatch_dust_effect_state(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_spawn_type, uint32_t *p_target_slot);
+void dispatch_debris_effect_state(uint16_t state_index, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_spawn_type, uint32_t *p_target_slot);
+uint32_t spawn_blood_spray(uint32_t object);
+uint32_t spawn_dust_puff(uint32_t object);
+uint32_t spawn_debris_burst(uint32_t object);
+void find_nearest_spawn_target(uint32_t object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_spawn_type, uint32_t *p_target_slot);
+void clear_object_data_a(void);
+void set_object_state_with_timer(uint32_t object);
+void check_enemy_projectile_hit(uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void enforce_object_floor(uint32_t object);
+void enemy_pain_sound(uint32_t enemy);
+uint32_t dispatch_type_minus_62_state(uint32_t pass_through_value, uint16_t state, uint32_t object);
+uint32_t load_type_minus_62_parts(uint32_t object);
+void clear_object_data_b(void);
+uint32_t dispatch_type_minus_46_state(uint32_t pass_through_value, uint16_t state, uint32_t object);
+uint32_t load_type_minus_46_parts(uint32_t object);
+void clear_object_data_c(void);
+uint32_t dispatch_type_minus_67_state(uint32_t pass_through_value, uint16_t state, uint32_t object);
+uint32_t load_type_minus_67_parts(uint32_t object);
+void reset_object_parts(uint32_t object);
+void clear_object_data_d(void);
+uint32_t dispatch_type_minus_73_state(uint32_t return_value, uint16_t state_index, uint32_t object);
+uint32_t load_type_minus_73_parts(uint32_t object);
+void no_op_placeholder(void);
+void dispatch_type_80_state(uint16_t state_index, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_tile_offset, uint32_t *p_spawn_type, uint32_t *p_source_data_pointer);
+void run_type_80_state_handler(uint16_t state_index, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_result, uint32_t *p_tile_offset, uint32_t *p_source_data, uint32_t *p_target_slot);
+void run_type_80_flagged_state_handler(uint16_t state_index, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_result, uint32_t *p_tile_offset, uint32_t *p_source_data, uint32_t *p_target_slot);
+uint32_t spawn_type_80_with_activation(uint32_t object);
+uint32_t spawn_type_80_object(uint32_t object);
+uint32_t spawn_type_80_with_flag(uint32_t object);
+uint32_t init_type_80_object(uint8_t object_type, uint32_t object);
+void update_type_80_object(uint32_t object);
+void set_flash_flag_if_noise_active(uint32_t object);
+void update_type_80_object_alt(uint32_t object);
+void clear_animation_flags_and_tick_timer(uint32_t object);
+void clear_anim_flag_and_tick_timer(uint32_t object);
+void set_state_0x25_decrement_counter(uint32_t object);
+void set_state_0x26_decrement_counter(uint32_t object);
+void load_stage_background(uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data_pointer);
+void set_enemy_walk_left_state(uint32_t enemy);
+void set_enemy_walk_right_state(uint32_t enemy);
+void set_enemy_death_state(uint32_t enemy);
+void check_explosion_hit(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void clear_type_80_enemy_slots(uint32_t object);
+void dispatch_wave_state_handler(uint16_t state, uint32_t object, uint32_t *p_result, uint32_t *p_flags, uint32_t *p_tile_index, uint32_t *p_tile_index_2, uint32_t *p_tile_offset, uint32_t *p_source_data, uint32_t *p_source_data_2);
+uint32_t init_type_81_object(uint32_t object);
+void find_sprite_in_window_if_close(uint32_t object, uint32_t *p_y_range, uint32_t *p_x_range, uint32_t *p_y_distance, uint32_t *p_sprite_slot);
+void spawn_wave_batch_three(uint32_t entity, uint32_t *p_wave_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer);
+void start_wave_scroll_sequence(uint32_t wave, uint32_t *p_result, uint32_t *p_flags, uint32_t *p_tile_index, uint32_t *p_tile_index_2, uint32_t *p_tile_offset, uint32_t *p_source_data);
+uint32_t flash_three_sprites(uint8_t colour, uint8_t flags);
+void scroll_map_block(uint32_t tile_offset, uint32_t object, uint32_t source_pointer, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_offset_out, uint32_t *p_source_data_pointer);
+void dispatch_type_82_handler(uint16_t state_index, uint32_t object, uint32_t *p_flash_result, uint32_t *p_flash_flags, uint32_t *p_y_range, uint32_t *p_spawn_result, uint32_t *p_x_range, uint32_t *p_y_distance, uint32_t *p_sprite_slot);
+uint32_t init_type_82_object(uint32_t object);
+void find_sprite_in_window(uint32_t object, uint32_t *p_y_range, uint32_t *p_x_range, uint32_t *p_y_distance, uint32_t *p_sprite_slot);
+void spawn_wave_batch_two(uint32_t entity, uint32_t *p_wave_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer);
+void countdown_load_scroll_map(uint32_t object, uint32_t *p_flash_result, uint32_t *p_flash_flags, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_offset, uint32_t *p_source_data);
+void clear_enemy_slots_if_flag(uint32_t table);
+void dispatch_enemy_44_handler(uint16_t state_index, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_spawn_result, uint32_t *p_speed_x, uint32_t *p_table_index, uint32_t *p_tile_offset);
+void dispatch_flagged_enemy_handler(uint16_t state_index, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_spawn_result, uint32_t *p_speed_x, uint32_t *p_table_index, uint32_t *p_tile_offset);
+uint32_t spawn_enemy_44_with_flag(uint32_t object);
+uint32_t spawn_enemy_type_44(uint32_t object);
+void update_enemy_blink_cycle(uint32_t enemy);
+void spawn_wave_and_load_map(uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_speed_x, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data);
+void scroll_map_block_no_base(uint8_t tile_offset, uint32_t object, uint32_t source_pointer, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_offset_out, uint32_t *p_source_data_pointer);
+uint32_t spawn_or_update_type_46(uint32_t result, uint16_t switch_value, uint32_t object);
+uint32_t spawn_enemy_type_46(uint32_t object);
+void update_enemy_type_46_phase(uint32_t object);
+uint32_t spawn_or_update_type_47(uint32_t result, uint16_t switch_value, uint32_t object);
+uint32_t spawn_enemy_type_47(uint32_t object);
+uint32_t spawn_or_update_type_48(uint32_t result, uint16_t switch_value, uint32_t object);
+uint32_t spawn_enemy_type_48(uint32_t object);
+uint32_t spawn_or_update_type_minus_89(uint32_t result, uint16_t switch_value, uint32_t object);
+uint32_t spawn_type_minus_89(uint32_t object);
+uint32_t spawn_or_update_type_minus_90(uint32_t result, uint16_t switch_value, uint32_t object);
+uint32_t spawn_type_minus_90(uint32_t object);
+void scenery_step_handler(uint16_t step, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_result, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data);
+void stage_step_handler(uint16_t step, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_result, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data);
+uint32_t spawn_scenery_part_object(uint32_t object);
+void load_layer_background(uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data_pointer);
+void load_stage_map_blocks(uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data_pointer);
+void clear_enemy_slot_on_expiry(uint32_t object);
+uint32_t part_scenery_step_handler(uint32_t result, uint16_t step, uint32_t object);
+uint32_t type_minus_97_step_handler(uint32_t result, uint16_t step, uint32_t object);
+uint32_t load_part_records(uint32_t object);
+uint32_t spawn_type_minus_97_parts(uint32_t object);
+void spawn_scenery_wave_complete(uint32_t entity);
+void clear_enemy_position_if_hidden(uint32_t enemy);
+uint32_t scenery_state_handler_one(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t handle_scenery_spawn_state(uint32_t result, uint16_t state, uint32_t object);
+uint32_t scenery_state_handler_three(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t dispatch_scenery_state(uint32_t result, uint16_t state, uint32_t object);
+uint32_t spawn_scenery_state_one(uint32_t object);
+uint32_t spawn_type_minus_26_part2(uint32_t object);
+uint32_t spawn_scenery_state_three(uint32_t object);
+uint32_t spawn_static_type_minus_26(uint32_t object);
+uint32_t spawn_animated_type_minus_26(uint32_t object);
+void placeholder_empty_a(void);
+void placeholder_empty_b(void);
+void placeholder_empty_c(void);
+void stream_handler_025a44(uint32_t source_object, uint32_t destination_object);
+void stream_handler_025a4c(uint32_t object, uint32_t *p_data, uint32_t *p_sound_number);
+void stream_handler_025a5a(uint32_t destination_object);
+void run_scenery_b28_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_result, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_target_slot);
+void run_scenery_94_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_result, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_target_slot);
+void run_type_minus_94_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_result, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_target_slot);
+uint32_t spawn_scenery_variant_b28(uint32_t object);
+uint32_t spawn_scenery_variant_94(uint32_t object);
+uint32_t spawn_type_minus_26_variant(uint32_t object, uint32_t parts_table);
+uint32_t spawn_type_minus_94(uint32_t object);
+void check_train_car_ground(uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void advance_b28_timer(uint32_t object);
+void clear_object_group_state(void);
+void dispatch_scenery_type_1_state(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_scenery_type_2_state(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void run_scenery_type_3_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void run_scenery_type_4_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void run_scenery_type_5_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
 
 /* game_15.c: the game's functions, part 15 (in the order of their 68000 addresses) */
-void func_025C34(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025C4C(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025C64(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025C72(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025C80(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025C8E(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025C9C(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025CAA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025CB8(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025CDC(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025D06(uint32_t a0);
-void func_025DD8(uint32_t a0);
-void func_025DE6(uint32_t a0);
-void unreached_025e00(uint32_t a0);
-void func_025E14(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025E48(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_025E6C(uint32_t a0);
-void func_025EA2(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025ED0(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025EEA(void);
-void func_025EEC(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025EFA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_025FDC(uint32_t a0);
-void func_025FFE(uint32_t a0);
-void func_026016(uint32_t a0);
-void func_026028(uint32_t a0);
-void func_026062(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02608A(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void stream_handler_0260dc(uint32_t a4);
-void func_0260E4(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_026124(uint32_t a0);
-uint32_t func_026130(uint32_t a0);
-uint32_t func_02613C(uint32_t a0);
-void func_02617C(uint32_t a0);
-void func_026190(uint32_t a0);
-void func_0261B0(uint32_t a0);
-void func_0261C4(uint32_t a0);
-void func_0261E0(uint32_t a0);
-void func_0261EE(uint32_t a0);
-void func_026222(uint32_t a0);
-void func_02623E(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_026256(void);
-void func_026268(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0262A0(uint32_t a0);
-void func_0262C6(uint32_t a0);
-void func_0262D2(uint32_t a0);
-void func_026300(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_026322(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_026346(uint32_t a0);
-void func_026388(uint32_t a0);
-uint32_t func_0263A0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0263B4(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0263C8(uint32_t a0);
-uint32_t func_0263D0(uint32_t a0);
-uint32_t func_0263F6(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02640A(uint32_t a0);
-void func_026430(uint16_t d7, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_02645C(uint32_t a0);
-void func_0264E2(uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_026568(uint32_t a0);
+void run_scenery_type_6_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void run_generic_object_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void setup_scenery_type_1(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void setup_scenery_type_2(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void setup_scenery_type_3(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void setup_scenery_type_4(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void setup_scenery_type_5(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void setup_scenery_type_6(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void setup_generic_object(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_scenery_collision_state(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void clear_slot_table_if_offscreen(uint32_t object);
+void advance_object_timer(uint32_t object);
+void count_down_object_repeat_timer(uint32_t object);
+void unreached_025e00(uint32_t object);
+void dispatch_scenery_state_table(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void run_rider_scenery_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+uint32_t spawn_type_minus_49(uint32_t object);
+void init_rider_object(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void set_rider_direction_facing(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_sprite_flags);
+void clear_animation_state(void);
+void update_rider_facing_and_land(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void land_rider_on_surface(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void apply_object_scroll_offset(uint32_t object);
+void advance_scenery_state_after_delay(uint32_t object);
+void update_object_scroll_motion(uint32_t object);
+void update_scenery_scroll_state(uint32_t object);
+void dispatch_scenery_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t scenery_object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void init_type_minus_93_object(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void stream_handler_0260dc(uint32_t object);
+void dispatch_scenery_left_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_result, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_extend);
+uint32_t spawn_scenery_part_left(uint32_t object);
+uint32_t spawn_scenery_part_up(uint32_t object);
+uint32_t spawn_random_part_object(uint32_t object);
+void check_and_clear_object_flag(uint32_t object);
+void play_hit_sound_if_flagged(uint32_t object);
+void set_timer_and_advance_counter(uint32_t object);
+void tick_loop_timer_a(uint32_t object);
+void advance_counter_on_flag(uint32_t object);
+void handle_hit_flag_variants(uint32_t object);
+void tick_loop_timer_b(uint32_t object);
+void initialise_child_wave_batch(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend);
+void skip_spawn_type_step(void);
+void dispatch_scenery_up_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_result, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_extend);
+void clear_hit_and_play_death(uint32_t object);
+void decrement_timer_advance_counter(uint32_t object);
+void stop_loops_and_mark_dead(uint32_t object);
+void initialise_child_wave_no_step(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend);
+uint32_t dispatch_entity_event(uint32_t result, uint16_t event, uint32_t object);
+uint32_t spawn_type_minus_30_object(uint32_t object);
+void clear_object_flag_and_step(uint32_t object);
+uint32_t dispatch_spawn_type_four(uint32_t result, uint16_t spawn_type, uint32_t object);
+uint32_t dispatch_spawn_type_one(uint32_t result, uint16_t spawn_type, uint32_t object);
+uint32_t spawn_part_object_type_four(uint32_t object);
+uint32_t spawn_part_object_type_one(uint32_t object);
+uint32_t dispatch_spawn_type_two(uint32_t result, uint16_t spawn_type, uint32_t object);
+uint32_t spawn_part_object_type_two(uint32_t object);
+void dispatch_train_car_state(uint16_t state_index, uint32_t object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table);
+uint32_t init_train_car_object(uint32_t object);
+void scroll_scenery_layer_line(uint32_t object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table);
+void clear_flag_and_advance_step(uint32_t object);
 void unreached_026584(void);
-void func_026586(uint32_t a0);
-void func_0265A2(uint32_t a0);
-void func_0265AC(void);
-uint32_t func_0265AE(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0265D6(uint32_t a0);
-void func_02666C(uint32_t a0);
-void func_0266AE(uint32_t a0);
-void func_0266E6(uint32_t a0);
-void func_026710(uint32_t a0);
-void func_026726(uint32_t a0);
-void func_0267A0(void);
-void func_0267A2(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0267CA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_026830(uint32_t a0);
-void func_02684E(uint32_t a0);
-void func_026876(uint32_t a0);
-void func_026894(uint32_t a0);
-void func_0268BC(uint32_t a0);
-void func_0268C2(uint32_t a0);
-void func_026902(void);
-void unreached_026904(uint32_t a0);
-uint32_t stream_handler_026908(uint32_t d0, uint32_t a0);
-uint32_t func_0269BE(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0269DE(uint32_t a0);
-void func_026A5A(uint32_t a0);
-void func_026AAA(uint32_t a0);
-void func_026AB4(uint32_t a0);
-void func_026B00(uint32_t a0);
-void func_026B14(void);
-void func_026B46(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_026B5E(uint32_t a0);
-void func_026BBC(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_026C46(void);
-void func_026C62(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_026C7E(uint32_t a0);
-void func_026CC6(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_026D26(uint32_t a0);
-uint32_t func_026D3E(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_026D5E(uint32_t a0);
-void func_026DA0(uint32_t a0);
-void func_026DC6(uint32_t a0);
-void func_026DD4(uint32_t a0);
-void func_026DF8(void);
-uint32_t func_026DFA(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_026E0E(uint32_t a0);
-void func_026E66(uint32_t a0);
-void func_026E82(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_026EA6(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02705A(uint32_t a0, uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_02706E(uint32_t d6, uint32_t a0);
-void func_027098(uint32_t a0);
-void func_0270B8(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry);
-void func_0270BE(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry);
-void func_02712C(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0272E4(uint32_t a0, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0272FC(uint32_t a0, uint32_t *p_d3, uint32_t *p_d6, uint32_t *p_a5);
-void func_02730A(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_027322(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_02734C(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
+void clear_flag_and_advance_step_alt(uint32_t object);
+void handle_train_car_step(uint32_t object);
+void clear_train_car_state(void);
+uint32_t dispatch_wave_entity_action(uint32_t return_value, uint16_t state_index, uint32_t object);
+uint32_t init_platform_object(uint32_t object);
+void restart_object_animation(uint32_t object);
+void decrement_explosion_timer(uint32_t object);
+void set_explosion_state(uint32_t object);
+void update_explosion_duration(uint32_t object);
+void advance_boss_dialog_step(uint32_t boss);
+void clear_boss_dialog_state(void);
+void run_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_state_value, uint32_t *p_sprite_flags);
+void initialise_rider_from_table(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_flags, uint32_t *p_sprite_flags);
+void reset_explosion_if_needed(uint32_t object);
+void set_explosion_position(uint32_t object);
+void advance_object_step_counter(uint32_t object);
+void update_train_car_timer(uint32_t train_car);
+void check_train_car_active(uint32_t train_car);
+void deactivate_train_car(uint32_t object);
+void reset_stream_handler_state(void);
+void unreached_026904(uint32_t object);
+uint32_t stream_handler_026908(uint32_t stream_value, uint32_t object);
+uint32_t dispatch_effect_step(uint32_t return_value, uint16_t step_code, uint32_t object);
+uint32_t init_explosion_effect(uint32_t object);
+void sync_boss_sprite_position(uint32_t boss);
+void update_boss_dialog_animation(uint32_t boss);
+void play_boss_dialog_lines(uint32_t boss);
+void advance_effect_countdown(uint32_t object);
+void clear_secondary_stream_state(void);
+void dispatch_type_72_handler(uint16_t state_index, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_tile_index, uint32_t *p_spawn_result, uint32_t *p_tile_offset, uint32_t *p_source_pointer, uint32_t *p_source_data);
+uint32_t spawn_type_minus_72(uint32_t table);
+void load_wave_map_blocks(uint32_t enemy, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset_out, uint32_t *p_source_pointer);
+void reset_object_stream_buffer(void);
+void dispatch_boss_wave_handler(uint16_t state_index, uint32_t boss, uint32_t *p_wave_state, uint32_t *p_result, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_data);
+uint32_t spawn_type_minus_74(uint32_t table);
+void spawn_boss_wave(uint32_t boss, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void decrement_object_delay(uint32_t object);
+uint32_t dispatch_boss_type_handler(uint32_t return_value, uint16_t state_index, uint32_t boss);
+uint32_t spawn_type_minus_76(uint32_t table);
+void clear_boss_flash_flag(uint32_t boss);
+void set_animation_flip_flag(uint32_t object);
+void clear_boss_flash_flag_alt(uint32_t boss);
+void empty_stub_handler(void);
+uint32_t dispatch_object_spawn_command(uint32_t result, uint16_t command, uint32_t table);
+uint32_t spawn_type_minus_83(uint32_t table);
+void reset_enemy_slot_table(uint32_t table);
+void dispatch_train_stage_handler(uint16_t state_index, uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_palette_result, uint32_t *p_palette_address);
+void init_train_stage_wave(uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_address);
+void update_object_and_sprite_ram(uint32_t object, uint32_t *p_count, uint32_t *p_packed_nybbles, uint32_t *p_next_write_ptr);
+uint32_t flash_object_palette_on_timeout(uint32_t colour, uint32_t object);
+void flash_object_palette_frames(uint32_t object);
+void flash_object_byte_timer(uint32_t object, uint32_t *p_colour, uint32_t *p_carry);
+void flash_palette_colour(uint32_t object, uint32_t *p_colour, uint32_t *p_carry);
+void update_train_flash_wave(uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_address);
+void load_train_palette_data(uint32_t train_car, uint32_t *p_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_ram_address);
+void flush_sprites_and_clear_enemies(uint32_t table_base, uint32_t *p_packed_count, uint32_t *p_packed_nybbles, uint32_t *p_next_write_ptr);
+void run_train_part_state(uint16_t state, uint32_t train_object, uint32_t *p_object_count, uint32_t *p_spacing, uint32_t *p_offset);
+void init_train_part_object(uint32_t train_object, uint32_t *p_object_count, uint32_t *p_spacing, uint32_t *p_offset);
+void randomise_train_group_spacing(uint32_t train_car, uint32_t *p_spacing, uint32_t *p_offset);
 
 /* game_16.c: the game's functions, part 16 (in the order of their 68000 addresses) */
-void func_027368(uint32_t a0);
-void func_02737A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02739C(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_0273B4(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0273C8(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0273DC(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0273F0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_027404(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_027418(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02742C(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_027440(uint32_t d4, uint16_t d7, uint32_t a0);
-void func_027454(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_027468(uint32_t a0);
-uint32_t func_02747E(uint32_t a0);
-uint32_t func_027494(uint32_t a0);
-uint32_t func_0274A8(uint32_t a0);
-uint32_t func_0274BC(uint32_t a0);
-uint32_t func_0274D0(uint32_t a0);
-uint32_t func_0274E4(uint32_t a0);
-uint32_t func_0274F8(uint32_t a0);
-uint32_t func_02750A(uint8_t d0, uint16_t d1, uint16_t d2, uint32_t a0);
-void func_027536(uint32_t a0);
-void func_027548(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_027558(uint32_t a0);
-void func_02756C(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_027584(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_02759C(uint32_t a0);
-uint32_t func_0275B0(uint32_t a0);
-uint32_t func_0275C0(uint32_t a0);
-void func_027600(uint32_t a0);
-void func_02763A(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_027652(uint32_t a0);
-void func_027690(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_0276B6(uint32_t a0);
-void func_0276D2(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_02774C(uint32_t a0);
-void func_027768(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_0277E2(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0277F6(uint32_t a0);
-void func_027822(uint32_t a0);
-uint32_t func_027852(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02786E(uint32_t a0);
-void func_0278C8(uint32_t a0);
-void func_027914(uint32_t a0);
-void func_02791E(void);
-void func_02792E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_027968(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_02798C(uint32_t d0, uint32_t a0);
-void func_0279A4(uint32_t a0);
-void func_0279D8(uint32_t a0);
-void func_027A02(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_027A3C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_027A70(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_027ABC(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_027AFA(uint32_t d7, uint32_t a0);
-void unreached_027b2c(uint32_t a0);
-void func_027B44(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_027BA8(uint32_t a0);
-void func_027BEC(uint32_t a0);
-void func_027BFC(uint32_t d7, uint32_t a0);
-void func_027C38(uint32_t a0);
-void func_027C72(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_027CB0(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_027CEC(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_027D28(uint32_t d1, uint32_t a0);
-uint32_t func_027D50(uint32_t a0);
-void func_027D8A(uint32_t a0);
-void func_027DE0(uint32_t a0);
-void func_027E24(uint32_t a0);
-void func_027E68(uint32_t a0);
-uint32_t func_027EBA(uint32_t d0, uint32_t a0);
-void func_027EE6(uint32_t a0);
-uint32_t func_027F14(uint32_t d0, uint32_t a0);
-uint32_t func_027F48(uint32_t d0, uint32_t a0);
-void func_027F62(uint32_t a0);
-void func_027F7E(uint32_t a0);
-void func_027F8E(void);
-void func_027F90(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6);
-void func_027FB4(uint32_t d7, uint32_t a0);
-void func_028018(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_028060(uint32_t a0, uint32_t *p_count, uint32_t *p_d3, uint32_t *p_d5);
-void func_0280DE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_02810E(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_028130(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02818A(uint32_t a0);
-void func_0281E2(uint32_t a0);
-void func_0281F2(uint32_t a0);
-void func_02820C(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_028234(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02825C(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_0282A0(uint32_t d0, uint32_t a0);
-void func_0282D0(uint32_t a0);
-uint32_t func_028310(uint32_t a0);
-void func_028344(uint32_t a0);
-void func_028360(uint32_t a0);
-uint32_t func_0283BA(uint32_t a0);
-void func_028430(uint32_t a0);
-void func_028464(uint32_t a0);
-uint32_t func_0284C8(uint32_t a0);
-uint32_t stream_handler_028506(uint32_t d0, uint32_t a0, uint32_t a4);
-uint32_t func_028526(uint32_t a0);
-uint32_t func_02856A(uint32_t a0);
-void stream_handler_028580(uint32_t a0, uint32_t a4);
-void stream_handler_02859a(uint32_t a0, uint32_t a4);
-uint32_t func_0285A2(uint32_t d0, uint32_t a0);
-uint32_t func_0285EC(void);
-uint32_t func_028624(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_028640(uint32_t a0);
-void func_02866E(uint32_t a0);
-void func_028674(void);
-uint32_t func_028676(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_028692(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0286AE(uint32_t a0);
-uint32_t func_0286D2(uint32_t a0);
-uint32_t func_0286F6(uint32_t a0);
-void func_028756(void);
-void func_028758(uint32_t a0);
-void func_028786(void);
-void func_028788(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0287AC(uint32_t a0);
+void tick_object_and_clear_if_flagged(uint32_t object);
+void setup_train_car_group(uint32_t train_car, uint32_t *p_spacing, uint32_t *p_offset);
+void run_train_car_state(uint16_t state, uint32_t train_car, uint32_t *p_object, uint32_t *p_spacing, uint32_t *p_offset);
+uint32_t spawn_train_dispatch_object(uint32_t result, uint16_t type, uint32_t object);
+uint32_t spawn_explosion_dispatch_object(uint32_t result, uint16_t type, uint32_t object);
+uint32_t spawn_dust_dispatch_object(uint32_t result, uint16_t type, uint32_t object);
+uint32_t spawn_smoke_dispatch_object(uint32_t result, uint16_t type, uint32_t object);
+uint32_t spawn_spark_dispatch_object(uint32_t result, uint16_t type, uint32_t object);
+uint32_t boss_part_spawn_or_init(uint32_t saved_value, uint16_t state, uint32_t object);
+uint32_t boss_part_smoke_or_init(uint32_t saved_value, uint16_t state, uint32_t object);
+uint32_t boss_part_origin_or_init(uint32_t saved_value, uint16_t state, uint32_t object);
+void setup_train_car_object(uint32_t train_car, uint32_t *p_object, uint32_t *p_spacing, uint32_t *p_offset);
+uint32_t spawn_train_object(uint32_t train_car);
+uint32_t spawn_explosion_effect(uint32_t object);
+uint32_t spawn_dust_puff_effect(uint32_t object);
+uint32_t spawn_smoke_puff_effect(uint32_t object);
+uint32_t spawn_small_spark_effect(uint32_t object);
+uint32_t spawn_explosion_effect_alt(uint32_t object);
+uint32_t spawn_small_smoke_effect(uint32_t object);
+uint32_t spawn_boss_at_origin(uint32_t object);
+uint32_t load_object_from_table(uint8_t direction, uint16_t x_position, uint16_t y_position, uint32_t object);
+void tick_boss_part_timer(uint32_t object);
+void respawn_train_car(uint32_t train_car, uint32_t *p_spacing, uint32_t *p_offset);
+void init_boss_object(uint32_t table_base);
+void run_boss_part_up_state(uint16_t state, uint32_t boss_part, uint32_t *p_result, uint32_t *p_x_position, uint32_t *p_x_speed);
+void run_boss_part_down_state(uint16_t state, uint32_t boss_part, uint32_t *p_result, uint32_t *p_x_position, uint32_t *p_x_speed);
+uint32_t spawn_boss_part_upward(uint32_t object);
+uint32_t spawn_boss_part_downward(uint32_t object);
+uint32_t spawn_boss_part(uint32_t object);
+void update_boss_part_timer(uint32_t object);
+void update_boss_part_phase(uint32_t boss_part, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed);
+void advance_object_frame_counter(uint32_t object);
+void run_boss_part_phase(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed);
+void reset_object_on_speed_limit(uint32_t object);
+void move_boss_part_down(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed);
+void check_enemy_reached_player(uint32_t enemy);
+void move_boss_part_up(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed);
+uint32_t handle_boss_part_state(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t spawn_boss_part_simple(uint32_t object);
+void advance_enemy_spawn_timer(uint32_t object);
+uint32_t dispatch_hawkeye_hank_state(uint32_t return_value, uint16_t state_index, uint32_t boss);
+uint32_t init_hawkeye_hank_parts(uint32_t boss);
+void hawkeye_hank_step(uint32_t boss);
+void tick_hawkeye_hank_entry(uint32_t boss);
+void skip_hawkeye_hank_state(void);
+void dispatch_rider_state_machine(uint32_t rider, uint32_t *p_sprite_count, uint32_t *p_dismount_result, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_direction_vector);
+void dispatch_rider_wave_action(uint32_t rider, uint32_t *p_sprite_count, uint32_t *p_angle, uint32_t *p_direction_vector);
+uint32_t collect_wave_sprites(uint32_t sprite_count, uint32_t object);
+void tick_rider_dismount_timer(uint32_t rider);
+void countdown_enemy_state_timer(uint32_t enemy);
+void spawn_rider_group(uint32_t rider, uint32_t *p_spacing, uint32_t *p_group_offset);
+void step_rider_state(uint32_t rider, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void rider_aim_and_move(uint32_t unused_data, uint32_t rider, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void update_rider_group_state(uint32_t seed, uint32_t rider, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void randomize_enemy_direction(uint32_t seed, uint32_t object);
+void unreached_027b2c(uint32_t enemy);
+void update_rider_approach_state(uint32_t rider, uint32_t *p_angle, uint32_t *p_direction_vector);
+void handle_enemy_damage_and_knockback(uint32_t enemy);
+void check_enemy_knockback_state(uint32_t enemy);
+void update_rider_firing_state(uint32_t seed, uint32_t rider);
+void pick_random_wave_animation(uint32_t object);
+void update_rider_timed_group(uint32_t seed, uint32_t rider, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void update_rider_spawn_state(uint32_t rider, uint32_t *p_angle, uint32_t *p_direction_vector);
+void aim_rider_at_screen_position(uint32_t rider, uint32_t *p_combined_angle, uint32_t *p_direction_vector);
+uint32_t run_rider_dismount_state(uint32_t unused_data, uint32_t rider);
+uint32_t init_enemy_dismount_state(uint32_t object);
+void start_enemy_dismount(uint32_t object);
+void update_object_screen_position(uint32_t object);
+void land_enemy_from_horse(uint32_t object);
+void update_rider_movement_phase(uint32_t rider);
+uint32_t dispatch_rider_scroll_state(uint32_t scroll_value, uint32_t rider);
+void begin_enemy_fall(uint32_t object);
+uint32_t advance_rider_scroll_and_check(uint32_t scroll_value, uint32_t rider);
+uint32_t advance_rider_state_after_scroll(uint32_t scroll_value, uint32_t object);
+void trigger_dismount_facing_right(uint32_t object);
+void tick_dismount_timer(uint32_t object);
+void dismount_noop(void);
+void update_rider_phase_action(uint32_t rider, uint32_t *p_count, uint32_t *p_direction, uint32_t *p_spacing, uint32_t *p_group_offset);
+void launch_object_toward_rider(uint32_t seed, uint32_t object);
+void update_rider_group_advance(uint32_t rider, uint32_t *p_spacing, uint32_t *p_group_offset);
+void find_nearest_boss_direction(uint32_t object, uint32_t *p_count, uint32_t *p_direction, uint32_t *p_nearest_boss_x);
+void step_brother_state(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void update_brother_pre_spawning(uint32_t speed_x, uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x_low, uint32_t *p_speed_y);
+void aim_rider_with_proximity_check(uint32_t rider, uint32_t *p_angle, uint32_t *p_direction_vector);
+void check_boss_state_flags(uint32_t object);
+void force_boss_state_four(uint32_t object);
+void check_rider_proximity_reanimate(uint32_t rider);
+void update_brother_delay_countdown(uint32_t speed_x, uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x_low, uint32_t *p_speed_y);
+void aim_rider_and_face_forward(uint32_t rider, uint32_t *p_angle, uint32_t *p_direction_vector);
+void aim_rider_at_screen_position_wide(uint32_t rider, uint32_t *p_combined_angle, uint32_t *p_direction_vector);
+uint32_t run_rider_state(uint32_t return_value, uint32_t object);
+void set_boss_screen_speed(uint32_t object);
+uint32_t check_rider_screen_edge(uint32_t object);
+void begin_dismount_transition(uint32_t object);
+void activate_boss_walk_state(uint32_t object);
+uint32_t advance_rider_frame(uint32_t rider);
+void stop_rider_movement(uint32_t rider);
+void start_rider_jump(uint32_t rider);
+uint32_t find_nearby_rider(uint32_t rider);
+uint32_t stream_handler_028506(uint32_t target_position, uint32_t source, uint32_t destination);
+uint32_t check_rider_screen_proximity(uint32_t rider);
+uint32_t check_rider_position_threshold(uint32_t rider);
+void stream_handler_028580(uint32_t source, uint32_t destination);
+void stream_handler_02859a(uint32_t source, uint32_t destination);
+uint32_t advance_scroll_with_clamp(uint32_t scroll_value, uint32_t layer);
+uint32_t collect_active_sprites(void);
+uint32_t dispatch_type_minus_22(uint32_t return_value, uint16_t sub_type, uint32_t object);
+uint32_t load_type_minus_22_parts(uint32_t object);
+void reset_object_and_clear_stage(uint32_t object);
+void clear_stage_data(void);
+uint32_t run_brother_left_state(uint32_t return_value, uint16_t state_index, uint32_t brother);
+uint32_t run_brother_right_state(uint32_t return_value, uint16_t state_index, uint32_t brother);
+uint32_t init_brother_left(uint32_t object);
+uint32_t init_brother_right(uint32_t object);
+uint32_t load_smith_bros_parts(uint32_t object);
+void reset_stage_flags(void);
+void set_object_hit_state(uint32_t object);
+void clear_player_shot_animation(void);
+void dispatch_object_state_machine(uint32_t object, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_scroll_tile, uint32_t *p_wave_data);
+void handle_object_hit_state(uint32_t object);
 
 /* game_17.c: the game's functions, part 17 (in the order of their 68000 addresses) */
-void func_0287D0(uint32_t a0);
-void func_0287F6(uint32_t a0);
-void func_028814(uint32_t a0);
-void func_028826(uint32_t a0);
-void func_028848(uint32_t a0);
-void func_02886C(uint32_t a0);
-void func_028886(uint32_t a0);
-void func_02889E(uint32_t a0);
-void func_0288B4(uint32_t a0);
-void func_0288DC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028900(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_028928(uint32_t a0, uint32_t *p_d6, uint32_t *p_d7);
-void func_02896E(uint32_t a0);
-uint32_t func_0289C0(uint32_t a1);
-void func_0289D4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0289FE(uint32_t a0);
-void func_028A0C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028A48(uint32_t a0);
-void func_028AA4(uint32_t a0);
-void func_028AB0(void);
-void func_028AB2(uint32_t a0);
-void func_028AC8(uint32_t a0);
-void func_028ADC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028B12(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028B2C(uint32_t a0);
-void func_028B4C(uint32_t a0);
-void func_028B90(uint32_t a0);
-void func_028BA0(void);
-void func_028BA2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t stream_handler_028bd0(uint32_t d0, uint32_t a0);
-uint32_t stream_handler_028bd6(uint32_t d0, uint32_t a0);
-uint32_t func_028C0C(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_028C20(uint32_t a0);
-void func_028C3C(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028C5C(uint32_t a0, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6);
-void func_028CBC(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028D20(uint32_t a0);
-void func_028D42(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028D5E(uint32_t a0);
-void func_028D66(uint32_t a0);
-void func_028D7C(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028DA6(uint32_t a0, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6);
-void func_028DDC(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_028DEE(uint32_t d7, uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_028E0E(uint32_t d7, uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_028E2A(uint32_t a0, uint32_t a1, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_028E7C(uint32_t d6, uint32_t d7, uint32_t a0);
-void func_028EA4(uint32_t *p_a1, uint32_t *p_carry);
-uint32_t func_028EC8(uint32_t a1);
-uint32_t func_028EE4(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_028F00(uint32_t a0);
-void func_028F3C(uint32_t a0);
-void func_028F7A(void);
-void func_028F7C(uint32_t a0);
-uint32_t func_028F8C(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_028FA8(uint32_t a0);
-void func_028FF6(void);
-uint32_t func_028FF8(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_029014(uint32_t a0);
-void func_029028(uint8_t d0, uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_029040(uint8_t d0, uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_029058(uint32_t a0);
-uint32_t func_029066(uint32_t a0);
-uint32_t func_02906C(uint32_t a0);
-void func_0290A4(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0290D4(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_029116(uint32_t a0);
-void func_02913C(uint32_t a0);
-void func_029166(uint32_t a0, uint32_t *p_d0, uint32_t *p_count);
-uint32_t func_0291B8(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0291D4(uint32_t a0);
-void func_02924C(uint32_t a0);
-void func_029288(uint32_t a0);
-void func_0292A4(void);
-void func_0292A6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_0292CE(uint32_t a0);
-void func_0292F2(uint32_t a0);
-void func_029314(uint32_t a0);
-void func_029358(uint32_t a0);
-void func_029370(uint32_t a0);
-void func_0293A2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d5, uint32_t *p_d6);
-void func_0293C2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d5, uint32_t *p_d6);
-void func_029402(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02943E(uint32_t a0);
-void func_02944A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_02946C(uint32_t d0, uint32_t a0);
-void func_02948E(uint32_t a0);
-uint32_t func_02949E(uint32_t d0, uint32_t a0);
-void func_0294D2(uint32_t a0);
-void func_0294DE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_02950A(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_029516(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_029606(uint32_t a0);
-void func_029626(uint32_t a0);
-void func_02965C(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02968E(uint32_t a0);
-void func_02969A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_0296BA(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02971C(uint32_t a0);
-void func_029754(void);
-uint32_t func_02975E(uint32_t d1, uint32_t a0);
-uint32_t func_02978E(uint32_t a0);
-void func_0297DC(uint32_t a0);
-void func_02980C(uint32_t a0);
-void func_02983A(uint32_t a0);
-void func_029850(uint32_t a0);
-void func_029864(uint32_t a0);
-void func_029874(void);
-void func_029876(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_carry);
-void func_0298CE(uint8_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_carry);
-void func_0298EE(uint32_t a0, uint32_t *p_d1, uint32_t *p_carry);
-void func_029948(uint16_t d7, uint32_t a0);
-void func_029968(uint32_t a0);
-void func_029994(uint32_t a0);
-void func_0299B2(uint32_t a0);
-void func_0299C0(void);
-uint32_t func_0299C2(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0299E2(uint32_t a0);
-void func_029A60(uint32_t a0);
-void func_029AB6(uint32_t a0);
+void set_player_hit_state(uint32_t player);
+void trigger_player_hit_animation(uint32_t player);
+void decrement_player_hit_timer(uint32_t player);
+void set_player_knockback(uint32_t player);
+void handle_object_fall_fire_state(uint32_t object);
+void set_player_fall_speed(uint32_t player);
+void check_enemy_fire_and_set_state(uint32_t enemy);
+void set_global_action_flag(uint32_t enemy);
+void reset_enemy_to_idle(uint32_t enemy);
+void step_brother_scroll_state(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_scroll_tile, uint32_t *p_wave_data);
+void set_brother_sprite_scroll(uint32_t brother, uint32_t *p_spacing, uint32_t *p_scroll_tile);
+void set_brother_spawn_offsets(uint32_t object, uint32_t *p_x_offset, uint32_t *p_y_offset);
+void check_sprite_slots_and_advance(uint32_t object);
+uint32_t check_facing_and_bit_flag(uint32_t enemy);
+void spawn_brother_wave_on_flag(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_data);
+void clear_frame_counter_on_action(uint32_t enemy);
+void step_brother_state_machine(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_data);
+void trigger_brother_explosion(uint32_t brother);
+void tick_explosion_delay(uint32_t object);
+void leave_state_unchanged(void);
+void update_entity_frame_timer(uint32_t entity);
+void check_entity_animation_flag(uint32_t entity);
+void initialise_rider_wave_entry(uint32_t rider, uint32_t *p_screen_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_wave_data);
+void update_brother_wave_motion(uint32_t brother, uint32_t *p_direction, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void clear_entity_direction_bits(uint32_t entity);
+void reset_entity_long_timer(uint32_t entity);
+void advance_brother_state_timer(uint32_t object);
+void reset_entity_action_state(void);
+void spawn_rider_wave_batch(uint32_t rider, uint32_t *p_screen_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_wave_data);
+uint32_t stream_handler_028bd0(uint32_t stream_data, uint32_t object);
+uint32_t stream_handler_028bd6(uint32_t stream_data, uint32_t entity);
+uint32_t handle_boss_phase(uint32_t return_value, uint16_t index, uint32_t object);
+uint32_t spawn_explosion_object(uint32_t table_base);
+void dispatch_brother_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t brother_object, uint32_t *p_count, uint32_t *p_scroll_x, uint32_t *p_scroll_tile, uint32_t *p_x_position);
+void load_brother_group_data(uint32_t brother, uint32_t *p_count, uint32_t *p_scroll_x, uint32_t *p_scroll_tile);
+void check_rider_fall_death(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void set_explosion_sequence(uint32_t object);
+void check_rider_facing_update(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_flags, uint32_t *p_sprite_flags);
+void clear_motion_on_flag(uint32_t object);
+void clear_object_motion_fields(uint32_t object);
+void dispatch_scenery_state_b(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void initialise_object_sprite(uint32_t object, uint32_t *p_count, uint32_t *p_scroll_offset, uint32_t *p_encoded_scroll);
+void clear_landing_flag_and_land(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void compute_sprite_scroll_offset(uint32_t random_seed, uint32_t object, uint32_t *p_scroll_x, uint32_t *p_encoded_scroll_word);
+void compute_sprite_scroll_offset_swapped(uint32_t random_seed, uint32_t object, uint32_t *p_scroll_x, uint32_t *p_encoded_scroll_word);
+void set_scroll_offsets(uint32_t object, uint32_t source_object, uint32_t *p_x_value, uint32_t *p_y_value);
+uint32_t encode_sprite_ram_word(uint32_t seed, uint32_t random_seed, uint32_t object);
+void find_available_sprite_slot(uint32_t *p_sprite_pointer, uint32_t *p_carry);
+uint32_t check_object_hit_condition(uint32_t object);
+uint32_t dispatch_part_state(uint32_t passthrough_value, uint16_t state, uint32_t object);
+uint32_t load_type_18_parts(uint32_t object);
+void update_object_destruction_timer(uint32_t object);
+void keep_object_state(void);
+void clear_enemy_slot_if_flag(uint32_t object);
+uint32_t dispatch_variant_a_state(uint32_t passthrough_value, uint16_t state, uint32_t object);
+uint32_t load_part_records_variant_a(uint32_t object);
+void leave_object_alone(void);
+uint32_t dispatch_variant_b_state(uint32_t passthrough_value, uint16_t state, uint32_t object);
+uint32_t load_part_records_variant_b(uint32_t object);
+void dispatch_player_slide_state(uint8_t x_position, uint32_t tile_number, uint16_t state, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dispatch_rider_jump_table(uint8_t x_position, uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
+uint32_t start_player_slide(uint32_t player);
+uint32_t set_object_slide_speed(uint32_t object);
+uint32_t init_slide_data(uint32_t player);
+void dispatch_rider_action_state(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
+void check_rider_ground_collision(uint32_t tile_number, uint32_t rider, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_carry_flag);
+void enemy_set_direction(uint32_t enemy);
+void enemy_step_timer_update(uint32_t enemy);
+void enemy_init_from_data(uint32_t enemy, uint32_t *p_direction, uint32_t *p_count);
+uint32_t dispatch_step_handler(uint32_t return_value, uint16_t handler_index, uint32_t object);
+uint32_t initialise_chief_scalpem_boss(uint32_t boss);
+void trigger_brother_death(uint32_t brother);
+void step_brother_handler(uint32_t brother);
+void enemy_step_handler_empty(void);
+void dispatch_rider_phase(uint32_t object, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_angle, uint32_t *p_facing_offset);
+void run_object_slide_state(uint32_t object);
+void enemy_set_direction_left(uint32_t enemy);
+void update_slide_landing(uint32_t player);
+void enemy_check_special_state(uint32_t enemy);
+void player_start_slide(uint32_t player);
+void update_rider_group_movement(uint32_t rider, uint32_t *p_position_x, uint32_t *p_position_y, uint32_t *p_spacing, uint32_t *p_group_offset);
+void update_object_group_position(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spacing, uint32_t *p_group_offset);
+void initialise_object_group(uint32_t object, uint32_t *p_spacing, uint32_t *p_group_offset);
+void decrement_slide_timer(uint32_t player);
+void update_object_group_reverse(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spacing, uint32_t *p_group_offset);
+uint32_t process_slide_phases(uint32_t speed, uint32_t player);
+void player_end_slide(uint32_t player);
+uint32_t player_slide_direction(uint32_t speed, uint32_t player);
+void player_reset_slide(uint32_t player);
+void dispatch_rider_phase_state(uint32_t entity, uint32_t *p_speed_x, uint32_t *p_frame_offset, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_angle, uint32_t *p_facing_offset);
+void update_brother_sprite_speeds(uint32_t speed_x, uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x_low, uint32_t *p_speed_y);
+void calculate_object_approach(uint32_t object, uint32_t *p_speed, uint32_t *p_frame_offset, uint32_t *p_target_position, uint32_t *p_object_x, uint32_t *p_spacing, uint32_t *p_group_offset);
+void player_slide_save_position(uint32_t player);
+void check_slide_height(uint32_t player);
+void update_enemy_aim_and_clamp_y(uint32_t enemy, uint32_t *p_angle, uint32_t *p_facing_offset);
+void enemy_enter_jump_state(uint32_t enemy);
+void run_enemy_aim_state(uint32_t enemy, uint32_t *p_angle, uint32_t *p_facing_offset);
+void aim_object_at_player(uint32_t object, uint32_t *p_angle, uint32_t *p_facing_offset);
+void update_slide_speed(uint32_t player);
+void enemy_state_noop(void);
+uint32_t run_enemy_jump_state(uint32_t angle, uint32_t enemy);
+uint32_t enemy_set_jump_speeds(uint32_t enemy);
+void update_slide_fall(uint32_t player);
+void trigger_object_jump(uint32_t object);
+void enemy_update_jump_timer(uint32_t enemy);
+void enemy_set_jump_speed(uint32_t enemy);
+void tick_jump_delay_counter(uint32_t object);
+void enemy_state_noop_two(void);
+void find_closest_sprite_slot(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_carry);
+void set_sprite_frame_offset(uint8_t frame_offset, uint32_t object, uint32_t *p_speed_delta, uint32_t *p_carry);
+void find_nearby_sprite_frame(uint32_t object, uint32_t *p_result, uint32_t *p_carry);
+void dispatch_object_state(uint16_t state_index, uint32_t object);
+void spawn_object(uint32_t object);
+void clamp_object_frame(uint32_t object);
+void set_object_idle_state(uint32_t object);
+void skip_idle_object_state(void);
+uint32_t dispatch_richard_rose_state(uint32_t return_value, uint16_t state_index, uint32_t boss);
+uint32_t load_richard_rose_parts(uint32_t object);
+void handle_object_death(uint32_t object);
+void trigger_boss_entry(uint32_t boss);
 
 /* game_18.c: the game's functions, part 18 (in the order of their 68000 addresses) */
-void func_029AD0(uint32_t a0);
-void func_029ADA(void);
-void func_029ADC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_029B58(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_029B90(uint32_t a0);
-void func_029BAA(uint32_t a0);
-void func_029C06(uint32_t a0);
-void func_029C32(uint32_t a0);
-void func_029C48(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_029C84(uint32_t a0);
-void func_029CE6(uint32_t a0);
-void func_029D30(uint32_t a0);
-void func_029D8E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_029DCA(uint32_t d7, uint32_t a0);
-void func_029DFA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_029E44(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_029E7E(uint32_t a0);
-void func_029E8E(uint8_t d0, uint32_t a0);
-void func_029EB8(uint32_t d7, uint32_t a0);
-void func_029EFC(uint32_t a0);
-void func_029F5A(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void tick_boss_entry(uint32_t boss);
+void skip_richard_rose_phase(void);
+void update_rider_main_state(uint32_t object, uint32_t *p_x_position, uint32_t *p_walk_speed, uint32_t *p_speed_flag, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
+void dispatch_boss_sequence_state(uint32_t boss_object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_map_row_count, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_map_flags, uint32_t *p_target_slot);
+void trigger_boss_screen_flash(uint32_t object);
+void clear_hit_flash_frames(uint32_t object);
+void stop_hit_flash_timer(uint32_t object);
+void tick_hit_flash_countdown(uint32_t object);
+void spawn_wave_from_object(uint32_t object, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_table_address);
+void trigger_hit_flash_frames(uint32_t object);
+void clear_direction_high_bit(uint32_t object);
+void decrement_bullet_timer(uint32_t object);
+void rider_hit_by_projectile(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_map_row_count, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_map_flags, uint32_t *p_target_slot);
+uint32_t generate_random_object_speed(uint32_t seed, uint32_t object);
+void update_rider_behaviour(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_state_value, uint32_t *p_target_slot);
+void update_enemy_spawn_behaviour(uint32_t seed, uint32_t enemy, uint32_t *p_timer, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_angle, uint32_t *p_facing_offset);
+uint32_t set_object_direction_by_position(uint32_t object);
+void set_object_direction(uint8_t direction, uint32_t object);
+void randomize_object_state(uint32_t seed, uint32_t object);
+void set_object_facing(uint32_t object);
+void entity_check_screen_and_respond(uint32_t seed, uint32_t entity, uint32_t *p_speed_x, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_y_distance, uint32_t *p_facing_offset, uint32_t *p_target_slot);
 void unreached_029fa6(void);
-void func_029FB8(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A018(uint32_t d7, uint32_t a0);
-uint32_t func_02A0C0(uint32_t d0, uint16_t d7, uint32_t a0);
-void unreached_02a0fc(uint32_t a0);
-uint32_t func_02A110(uint32_t d6, uint32_t a0);
-void func_02A130(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry);
-void func_02A158(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A194(uint32_t a0);
-void func_02A1E4(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A212(uint32_t a0, uint32_t a4, uint32_t a6, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A26E(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A2E0(uint32_t a0);
-void func_02A310(uint32_t a0);
-void func_02A32C(uint32_t a0);
-void func_02A384(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A3C2(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A402(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A422(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A454(uint8_t d7, uint32_t a0);
-void func_02A4AA(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void unreached_02a530(uint32_t a0);
-void func_02A558(uint32_t a0);
-void func_02A57A(uint32_t a0);
-void func_02A588(uint32_t a0);
-void func_02A5A4(uint32_t a0);
-void func_02A5B4(uint32_t a0);
-void func_02A5C2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A5E4(uint32_t d7, uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A62E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A68A(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A6AC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_02A6F4(uint32_t d6, uint32_t a0);
-void func_02A714(uint32_t d3, uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_02A73A(uint32_t a0);
-void func_02A74A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A778(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A7A8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A7CE(uint32_t a0);
-void func_02A7DE(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A80C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A832(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A860(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A888(uint32_t a0);
-void func_02A8AC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A8E6(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A91A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A952(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02A972(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_02A9CE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AA36(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AA58(uint32_t d7, uint32_t a0);
-void func_02AA70(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AAA2(uint32_t a0);
-void func_02AAE2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AB2A(uint32_t a0);
-void func_02AB40(uint32_t a0);
-void func_02AB58(uint32_t a0);
-void func_02AB66(uint32_t a0);
-void func_02AB84(uint32_t d7, uint32_t a0);
-void func_02AB9E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02ABDC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d6);
-void func_02AC28(uint32_t *p_count, uint32_t *p_d6);
-void func_02AC4C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AD24(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5);
-void func_02ADAE(uint32_t a0);
-void func_02ADDA(uint32_t a0);
-void func_02ADF4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AE28(uint32_t a0);
-void func_02AE64(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AE7E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AF1C(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5);
-void func_02AF5E(uint32_t a0);
-void func_02AF70(void);
-void func_02AF72(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_02AF9C(uint32_t a0);
-void func_02AFDC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02B038(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02B08E(uint32_t a0);
-void func_02B0BE(uint32_t a0);
-uint32_t func_02B0E2(uint32_t a0);
-uint32_t func_02B106(uint32_t a0, uint32_t a1);
-uint32_t func_02B12A(uint32_t a0);
-uint32_t func_02B17C(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_02B198(uint32_t a0);
-void func_02B1D8(uint32_t a0);
-void func_02B1FE(uint32_t a0);
-void func_02B222(uint32_t a0);
-void func_02B236(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void stream_handler_02b314(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a4, uint32_t *p_a5);
-void func_02B332(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_02B34A(uint32_t a0);
-void func_02B37E(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_02B3B6(uint32_t a0);
-uint32_t func_040FE2(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_04100A(uint32_t a0);
-void func_041034(void);
-void func_041036(void);
-uint32_t func_041038(uint32_t d4, uint16_t d7, uint32_t a0);
+void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_value, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_sprite);
+void pick_random_player_action(uint32_t seed, uint32_t player);
+uint32_t boss_enter_screen(uint32_t result, uint16_t seed, uint32_t boss);
+void unreached_02a0fc(uint32_t object);
+uint32_t compute_bullet_direction(uint32_t speed, uint32_t object);
+void compute_bullet_speed(uint32_t object, uint32_t *p_speed_low, uint32_t *p_carry);
+void handle_rider_map_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void reset_bullet_timer(uint32_t object);
+void boss_handle_facing_timer(uint32_t boss, uint32_t *p_angle, uint32_t *p_facing_offset);
+void face_toward_target_position(uint32_t object, uint32_t screen_position, uint32_t target_position, uint32_t *p_combined_angle, uint32_t *p_x_component);
+void boss_face_player(uint32_t boss, uint32_t *p_angle, uint32_t *p_facing_offset);
+void clear_bullet_landing_flags(uint32_t object);
+void advance_facing_timer(uint32_t object);
+void cycle_facing_animation(uint32_t object);
+void handle_boss_screen_state(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_angle, uint32_t *p_y_distance, uint32_t *p_target_slot);
+void boss_check_screen_position(uint32_t speed_z, uint32_t boss, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_angle, uint32_t *p_facing_offset);
+void update_boss_facing_and_action(uint32_t boss, uint32_t *p_angle, uint32_t *p_facing_offset);
+void boss_decide_action(uint32_t boss, uint32_t *p_angle, uint32_t *p_facing_offset);
+void set_all_facing_directions(uint8_t direction, uint32_t object);
+void face_toward_sprite_table(uint32_t object, uint32_t *p_combined_angle, uint32_t *p_x_component);
+void unreached_02a530(uint32_t object);
+void handle_facing_interrupt(uint32_t object);
+void tick_facing_frame(uint32_t object);
+void set_facing_frame_and_sprite(uint32_t object);
+void check_player_duck_release(uint32_t player);
+void reset_player_to_idle(uint32_t player);
+void handle_boss_vertical_state(uint32_t boss, uint32_t *p_target_x, uint32_t *p_tile_number, uint32_t *p_y_speed, uint32_t *p_y_distance, uint32_t *p_facing_offset, uint32_t *p_target_slot);
+void aim_object_at_target(uint32_t seed, uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector);
+void update_boss_vertical_movement(uint32_t boss, uint32_t *p_target_x, uint32_t *p_tile_number, uint32_t *p_y_speed, uint32_t *p_y_distance, uint32_t *p_facing_offset, uint32_t *p_target_slot);
+void handle_rider_direction_state(uint32_t tile_number, uint32_t object, uint32_t *p_direction_flag, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed_low, uint32_t *p_target_slot);
+void set_direction_and_speed(uint32_t object, uint32_t *p_direction_flag, uint32_t *p_speed_low, uint32_t *p_direction_vector);
+uint32_t check_player_speed_bounds(uint32_t result_carry, uint32_t player);
+void handle_rider_facing_knockback(uint32_t tile_number, uint32_t object, uint32_t *p_direction_flag, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed_low, uint32_t *p_target_slot);
+uint32_t set_object_facing_state(uint32_t object);
+void apply_upward_knockback(uint32_t object, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void clamp_boss_y_and_check_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t boss, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_facing_offset, uint32_t *p_target_slot);
+void handle_rider_state_move(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed_low, uint32_t *p_target_slot);
+void advance_player_state(uint32_t player);
+void start_fast_facing_move(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector);
+void update_rider_state_animations(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void start_slow_facing_move(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector);
+void run_rider_state_machine(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction_vector, uint32_t *p_target_slot);
+void player_start_running(uint32_t player);
+void rider_check_map_direction(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void start_centered_move(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector);
+void rider_update_direction_or_fall(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void run_rider_walk_state_machine(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction_vector, uint32_t *p_target_slot);
+void start_slow_facing_move_with_flags(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector);
+void rider_ground_direction_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_update_state_animations(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void start_facing_move_random(uint32_t seed, uint32_t object);
+void update_rider_player_state(uint16_t x_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void player_start_shooting(uint32_t player);
+void check_player_ground_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void update_enemy_state_timer(uint32_t enemy);
+void decrement_enemy_state_timer(uint32_t enemy);
+void copy_player_position(uint32_t player);
+void set_enemy_facing_from_screen_x(uint32_t enemy);
+void start_facing_move_random_reset_speed(uint32_t seed, uint32_t object);
+void update_rider_enemy_state_dispatch(uint32_t object, uint32_t *p_x_position, uint32_t *p_walk_speed, uint32_t *p_speed_flag, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
+void set_enemy_facing_away(uint32_t enemy, uint32_t *p_colour, uint32_t *p_direction, uint32_t *p_text_colour);
+void clear_palette_bank(uint32_t *p_count, uint32_t *p_colour);
+void init_rider_wave(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot);
+void init_rider_spawn(uint32_t rider, uint32_t *p_sprite_index, uint32_t *p_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot);
+void fill_tile_ram_pattern(uint32_t enemy);
+void stop_enemy_at_edge(uint32_t enemy);
+void spawn_wave_with_palette(uint32_t enemy, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer);
+void update_type_minus_77_timer(uint32_t enemy);
+void update_rider_group(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_result_flags, uint32_t *p_scroll_base, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type);
+void enable_rider_group(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_fill_mask, uint32_t *p_source_data, uint32_t *p_first_entry);
+void activate_rider_group(uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot);
+void decrement_enemy_timer(uint32_t enemy);
+void skip_rider_state_step(void);
+void update_rider_enemy_state(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_walk_speed, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+uint32_t set_enemy_walk_direction(uint32_t enemy);
+void check_enemy_ground_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void check_enemy_platform_snap(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void force_player_idle_state(uint32_t player);
+void stop_enemy_at_screen_edge(uint32_t enemy);
+uint32_t check_screen_proximity_four(uint32_t object);
+uint32_t check_object_screen_proximity(uint32_t object, uint32_t other_object);
+uint32_t find_nearby_sprite_slot(uint32_t object);
+uint32_t dispatch_type_minus_77_state(uint32_t return_value, uint16_t state, uint32_t enemy);
+uint32_t init_type_minus_77_parts(uint32_t object);
+void update_type_minus_77_parts(uint32_t object);
+void clamp_enemy_vertical_position(uint32_t enemy);
+void check_and_clear_enemy_slots(uint32_t table_base);
+void render_rider_scroll(uint32_t *p_scroll_accumulator, uint32_t *p_result_flags, uint32_t *p_scroll_base, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type);
+void stream_handler_02b314(uint32_t enemy, uint32_t *p_return_value, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address);
+void dispatch_platform_snap_state(uint32_t tile_number, uint16_t state, uint32_t enemy, uint32_t *p_result, uint32_t *p_collision_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+uint32_t init_type_minus_109_parts(uint32_t object);
+void check_enemy_platform_snap_down(uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void update_type_minus_109_parts(uint32_t object);
+uint32_t dispatch_state_handler(uint32_t result, uint16_t state_index, uint32_t object);
+uint32_t init_type_2_parts(uint32_t object);
+void return_zero(void);
+void return_zero_alt(void);
+uint32_t dispatch_type_35_state_a(uint32_t return_value, uint16_t state, uint32_t object);
 
 /* game_19.c: the game's functions, part 19 (in the order of their 68000 addresses) */
-uint32_t func_041060(uint32_t a0);
-uint32_t func_04106E(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041096(uint32_t a0);
-uint32_t func_0410A6(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0410CE(uint32_t a0);
-uint32_t func_0410DE(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0410FA(uint32_t a0);
-void func_041124(uint32_t d7, uint32_t a0);
-void func_041142(void);
-uint32_t func_041144(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041160(uint32_t a0);
-uint32_t func_041168(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041184(uint32_t a0);
-void func_0411AC(uint32_t a0);
-void func_0411D4(uint32_t d7, uint32_t a0);
-void func_0411FC(uint32_t a0);
-uint32_t func_04120A(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_04121E(uint32_t a0);
-void func_041254(void);
-void func_041256(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-uint32_t func_04126A(uint32_t a0);
-uint32_t func_0412C6(uint32_t d6, uint32_t a0);
-void func_0413A8(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-uint32_t func_0413BC(uint32_t a0);
-void func_0413C6(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-uint32_t func_0413DA(uint32_t a0);
-void func_0413E4(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_041404(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_041456(uint32_t a0);
-void func_041462(uint32_t a0);
-void func_041492(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6);
-void func_0414B0(uint32_t a0, uint32_t a4, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6);
-void func_0414D8(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6);
-void func_0414E8(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-uint32_t func_0414FC(uint32_t a0);
-uint32_t func_041530(uint32_t d6, uint32_t a0);
-void func_04157E(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-uint32_t func_041592(uint32_t a0);
-uint32_t func_0415C4(uint32_t d6, uint32_t a0);
-uint32_t func_041618(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041640(uint32_t a0);
-void func_0416A2(void);
-void func_0416A4(void);
-void func_0416A6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0416C2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0416EC(uint32_t a0);
-void func_041704(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041720(uint32_t a0);
-void func_041776(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041782(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041790(uint32_t a0);
-void unreached_0417c6(uint32_t a0);
-void func_0417E6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041846(uint32_t a0);
-void func_041868(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041894(uint32_t a0);
-void func_0418AE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0418E0(uint32_t a0);
-void func_041942(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041980(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041986(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04199E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0419F8(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041A0C(uint32_t a0);
-void func_041A40(uint32_t a0);
-uint32_t func_041A5A(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041A72(uint32_t a0);
-void func_041AA6(uint32_t a0);
-void func_041AE0(void);
-void func_041AE2(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-void func_041AF6(uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-void func_041AFE(uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-uint32_t func_041B60(uint32_t a0);
-uint32_t func_041B82(uint32_t a0);
-void func_041BB2(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-void func_041BC6(uint32_t a0, uint32_t *p_d4, uint32_t *p_d6);
-uint32_t func_041BD2(uint32_t a0);
-uint32_t func_041BF6(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041C16(uint32_t a0);
-void func_041C60(void);
-uint32_t func_041C62(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041C82(uint32_t a0);
-uint32_t func_041CBE(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041CDE(uint32_t a0);
-void func_041D64(void);
-void func_041D66(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041D7A(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_041DF2(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_041E1A(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_041E2E(uint32_t a0);
-void func_041E72(void);
-void func_041E74(uint32_t d0, uint16_t d7, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-uint32_t func_041E98(uint32_t a0);
-void func_041F28(uint32_t d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_041F66(uint32_t d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_041F8E(uint32_t d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_041FA2(uint32_t d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_041FB4(void);
-void func_041FB6(uint32_t d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a0, uint32_t *p_a5);
-void func_041FFA(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_042016(uint32_t a0);
-void func_0420CA(uint32_t a0);
-void func_0420CC(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0420FC(uint32_t a0);
-void func_04210E(uint32_t a0);
-void func_042134(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_042154(uint32_t a0);
-void func_042190(uint32_t a0);
-void func_0421A4(uint32_t a0);
-void func_0421B0(uint32_t a0);
-void func_0421EE(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04222E(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_042242(uint32_t a0);
-void func_042292(void);
-uint32_t func_042294(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0422A8(uint32_t a0);
-uint32_t func_0422B0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0422CC(uint32_t a0);
-void func_0422FA(uint32_t a0);
-void func_042318(uint32_t a0);
+uint32_t spawn_type_35_variant_a5(uint32_t object);
+uint32_t dispatch_type_35_state_b(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t spawn_type_35_variant_a6(uint32_t object);
+uint32_t dispatch_type_35_state_c(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t spawn_type_35_variant_a7(uint32_t object);
+uint32_t dispatch_type_9_handler(uint32_t return_value, uint16_t sub_state, uint32_t object);
+uint32_t spawn_type_9_object(uint32_t object);
+void reset_object_random_timer(uint32_t seed, uint32_t object);
+void return_zero_check(void);
+uint32_t dispatch_boss_action(uint32_t return_value, uint16_t action_index, uint32_t boss);
+uint32_t set_type_and_spawn_9(uint32_t object);
+uint32_t dispatch_type_31_handler(uint32_t return_value, uint16_t sub_state, uint32_t object);
+uint32_t spawn_type_31_object(uint32_t object);
+void trigger_type_38_explosion(uint32_t object);
+void update_object_delay_timer(uint32_t seed, uint32_t object);
+void type_31_tick_timer(uint32_t object);
+uint32_t init_spawned_object(uint32_t return_value, uint16_t spawn_type, uint32_t object);
+uint32_t spawn_type_35_object(uint32_t object);
+void init_scenery_object(void);
+void spawn_or_update_object(uint16_t spawn_type, uint32_t object, uint32_t *p_spawned_result, uint32_t *p_scenery_state);
+uint32_t spawn_type_38_object(uint32_t object);
+uint32_t update_moving_scenery(uint32_t return_value, uint32_t scenery);
+void spawn_or_update_type_38(uint16_t command, uint32_t object, uint32_t *p_return_value, uint32_t *p_scenery_state);
+uint32_t spawn_type_38_active(uint32_t object);
+void setup_or_update_type_38(uint16_t command, uint32_t object, uint32_t *p_return_value, uint32_t *p_scenery_state);
+uint32_t setup_type_38_object(uint32_t object);
+void dispatch_type_43_action(uint16_t action_code, uint32_t object, uint32_t *p_direction, uint32_t *p_count, uint32_t *p_speed, uint32_t *p_aim_result);
+void init_type_43_object(uint32_t object, uint32_t *p_count, uint32_t *p_direction, uint32_t *p_speed);
+void advance_scenery_direction(uint32_t scenery);
+void advance_scenery_phase(uint32_t scenery);
+void aim_turret_at_target(uint32_t turret, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_return_value);
+void aim_type_43_at_player(uint32_t object, uint32_t target, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_return_value);
+void aim_type_43_at_self(uint32_t object, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_aim_result);
+void dispatch_type_4_handler(uint16_t state, uint32_t object, uint32_t *p_result, uint32_t *p_sound_timer);
+uint32_t spawn_type_four_part_object(uint32_t object);
+uint32_t update_scenery_sound(uint32_t return_value, uint32_t scenery);
+void dispatch_type_17_handler(uint16_t state, uint32_t object, uint32_t *p_result, uint32_t *p_timer);
+uint32_t setup_type_17_object(uint32_t object);
+uint32_t update_scenery_position_timer(uint32_t return_value, uint32_t scenery);
+uint32_t dispatch_type_18_handler(uint32_t result, uint16_t state, uint32_t object);
+uint32_t setup_type_18_object(uint32_t object);
+void skip_type_18_handler(void);
+void skip_type_eighteen_handler(void);
+void dispatch_hit_effect_state(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void update_hit_effect_object(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void start_hit_stun(uint32_t object);
+void reset_object_and_spawn_child(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void set_hit_effect_frame(uint32_t object);
+void tick_object_timer_spawn_child(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void update_stun_direction_spawn_child(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void update_hit_stun_timer(uint32_t object);
+void unreached_0417c6(uint32_t object);
+void spawn_child_wave_from_index(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void toggle_object_direction(uint32_t object);
+void step_object_state(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void trigger_type_43_explosion(uint32_t object);
+void spawn_wave_on_timer_expiry(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void reset_object_on_timer(uint32_t object);
+void spawn_child_wave_on_position(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void update_wave_spawner_entity(uint32_t object, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer);
+void update_child_spawner_object(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void update_child_spawner_entity(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+uint32_t dispatch_type_19_handler(uint32_t result, uint16_t state, uint32_t object);
+uint32_t setup_type_19_object(uint32_t object);
+void set_object_color_from_table(uint32_t object);
+uint32_t dispatch_type_20_handler(uint32_t result, uint16_t state, uint32_t object);
+uint32_t setup_type_20_object(uint32_t object);
+void clamp_dispatch_vertical_bounds(uint32_t object);
+void skip_type_20_handler(void);
+void dispatch_type_21_variant_a(uint16_t command, uint32_t object, uint32_t *p_count, uint32_t *p_child_result);
+void setup_type_21_object_a(uint32_t object, uint32_t *p_count, uint32_t *p_child_result);
+void setup_type_21_object(uint32_t object, uint32_t *p_count, uint32_t *p_child_result);
+uint32_t update_type_21_object_position(uint32_t object);
+uint32_t update_child_object_positions(uint32_t object);
+void dispatch_type_21_variant_b(uint16_t command, uint32_t object, uint32_t *p_count, uint32_t *p_child_result);
+void setup_type_21_object_b(uint32_t object, uint32_t *p_count, uint32_t *p_child_result);
+uint32_t update_object_scroll_offset(uint32_t object);
+uint32_t update_type_22_object(uint32_t result, uint16_t part_index, uint32_t object);
+uint32_t load_type_22_object_parts(uint32_t object);
+void no_op_handler(void);
+uint32_t update_type_23_object(uint32_t result, uint16_t part_index, uint32_t object);
+uint32_t load_type_23_object_parts(uint32_t object);
+uint32_t update_type_24_object(uint32_t result, uint16_t part_index, uint32_t object);
+uint32_t load_type_24_object_parts(uint32_t object);
+void blank_handler(void);
+void process_enemy_wave_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void spawn_parts_and_child_wave(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void advance_wave_spawner_with_timer(uint32_t object, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer);
+uint32_t update_type_26_object(uint32_t result, uint16_t part_index, uint32_t object);
+uint32_t load_type_26_object_parts(uint32_t object);
+void stub_handler(void);
+void dispatch_type_30_state(uint32_t flags, uint16_t state, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six);
+uint32_t load_type_30_object_parts(uint32_t object);
+void update_camera_clear_anim_flag(uint32_t flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six);
+void update_camera_rider_dismount(uint32_t flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six);
+void update_camera_rider_mount(uint32_t flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six);
+void scroll_object_or_compute_camera(uint32_t flags, uint32_t *p_scroll_x, uint32_t *p_scroll_extra, uint32_t *p_scroll_extra_two, uint32_t *p_scroll_extra_three, uint32_t *p_scroll_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra);
+void idle_handler(void);
+void compute_camera_scroll_position(uint32_t flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six);
+void process_type_39_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_result, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+uint32_t init_type_39_parts(uint32_t object);
+void update_type_39_scroll(uint32_t object);
+void spawn_child_wave_and_scroll(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void wrap_type_39_scroll(uint32_t object);
+void update_scroll_from_offsets(uint32_t object);
+void dispatch_type_40_script_step(uint32_t tile_number, uint16_t script_step, uint32_t object, uint32_t *p_result, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot);
+uint32_t init_type_40_parts(uint32_t object);
+void reset_scroll_flag(uint32_t object);
+void tick_enemy_frame_timer(uint32_t enemy);
+void spawn_type_41_object_init(uint32_t object);
+void check_object_sprite_collision(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+uint32_t init_or_update_type_41(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t init_type_41_parts(uint32_t object);
+void skip_enemy_update_step(void);
+uint32_t dispatch_type_41_command(uint32_t speed, uint16_t command, uint32_t object);
+uint32_t spawn_type_41_object(uint32_t object);
+uint32_t init_or_update_type_50(uint32_t return_value, uint16_t state, uint32_t object);
+uint32_t init_type_50_parts(uint32_t object);
+void advance_enemy_frame(uint32_t enemy);
+void tick_enemy_subframe_timer(uint32_t enemy);
 
 /* game_20.c: the game's functions, part 20 (in the order of their 68000 addresses) */
-void func_042324(uint32_t a0);
-uint32_t func_04233C(uint32_t d4, uint16_t d7, uint32_t a0);
-void func_042348(uint32_t a0);
-uint32_t func_04235C(uint32_t a0);
-uint32_t func_042362(uint32_t a0);
-void func_04237A(void);
-uint32_t func_04238C(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0423A2(uint32_t a0);
-uint32_t func_0423B0(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_0423C6(uint32_t a0);
-void func_0423E8(void);
-void func_042400(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04242C(uint32_t a0);
-void func_04247C(uint32_t a0);
-void func_0424BE(uint32_t a0);
-void func_0424E2(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_042564(uint32_t a0);
-uint32_t func_042570(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_042590(uint32_t a0);
-void func_0425B6(uint32_t a0);
-uint32_t func_0425C4(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_042600(uint32_t a0);
-void func_042650(uint32_t a0);
-void func_042666(uint32_t a0);
-void func_042692(uint32_t a0);
-void func_04269E(uint32_t a0);
-uint32_t func_0426C8(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_042708(uint32_t a0);
-void func_04272C(uint32_t a0);
-void func_04273E(uint32_t a0);
-void func_042750(uint32_t a0);
-void func_04276C(uint32_t a0);
-void func_042778(uint32_t a0);
-void func_04278C(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0427B2(uint32_t a0);
-void func_042806(void);
-void func_042808(uint32_t a0);
-void func_042810(uint32_t a0);
-void func_04283C(uint32_t a0);
-void func_04284E(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_042968(uint16_t d7, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_042984(uint32_t a0);
-void func_0429B4(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_0429E4(uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_042A5C(uint32_t a0);
-uint32_t func_042A62(uint32_t d4, uint16_t d7, uint32_t a0);
-uint32_t func_042A76(uint32_t a0);
-void func_042A9C(uint32_t a0);
-void func_042AAA(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_042ACA(uint32_t a0);
-void func_042B36(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_0449EC(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_044A08(uint32_t a0);
-void func_044A34(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_044AA2(uint32_t a0);
-void func_044AB2(void);
-void func_044AB4(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_044AD0(uint32_t a0);
-void func_044AFC(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_044B18(uint32_t a0);
-void func_044B2A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_044B6A(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_044B86(uint32_t a0);
-void func_044BC0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-uint32_t func_044C82(uint32_t d5, uint32_t a0);
-void func_044CD6(uint16_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_044CF2(uint32_t a0);
-void func_044D40(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void unreached_0456f0(uint32_t a0);
-void func_0456F6(uint32_t a0);
-uint32_t func_045702(uint32_t a0);
-uint32_t func_045736(uint32_t a0);
-void func_045786(uint32_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_count);
-uint32_t func_0457E4(uint32_t d6, uint32_t a0);
-uint32_t func_045808(uint32_t d6, uint32_t a0);
-void func_045830(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_045842(uint32_t a0);
-void func_045858(uint32_t a0, uint32_t *p_d5, uint32_t *p_count);
-void func_04588C(uint32_t a0);
-void func_0458AA(uint32_t a0);
-void func_0458BA(uint32_t a0);
-void func_0458CC(uint32_t a0);
-void func_0458DA(uint32_t a0);
-void func_045904(uint32_t a0);
-void func_045920(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_045946(uint16_t d6, uint32_t *p_d5, uint32_t *p_d7);
-void func_045958(uint32_t a0);
-void unreached_045984(uint32_t a0, uint32_t a2);
-void func_04599A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_0459AA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_045A8E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_045B56(uint32_t a0);
-void func_045B6A(uint32_t a0);
-void func_045B7E(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_045C1A(uint16_t d4, uint32_t a0);
-void func_045C1C(uint32_t a0);
-void func_045C4A(uint32_t a0);
-void func_045C52(uint32_t a0);
-void func_045C66(uint32_t a0);
-void func_045C7A(void);
-void func_045C7C(uint32_t a0);
-void func_045C90(uint32_t a0);
-void func_045CA4(uint32_t a0);
-void func_045CB8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_045D7C(uint16_t d4, uint32_t d6, uint32_t d7, uint32_t a0);
-uint32_t func_045DC0(uint32_t d6, uint32_t a0);
-void func_045E40(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_045FB2(uint16_t d4, uint32_t a0);
-uint32_t func_045FB4(uint16_t d4, uint32_t d6, uint32_t d7, uint32_t a0);
-void func_045FE6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0460BA(uint32_t d6, uint32_t a0);
-uint32_t func_0460D4(uint32_t d6, uint32_t a0);
-uint32_t func_0460D8(uint32_t d6, uint32_t a0);
-void func_0460E0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0461B4(uint32_t d6, uint32_t a0);
-uint32_t func_0461CE(uint32_t d6, uint32_t a0);
-uint32_t func_0461D4(uint32_t d6, uint32_t a0);
-void func_0461D8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046204(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046278(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void reverse_enemy_frame(uint32_t enemy);
+uint32_t handle_type_51_state(uint32_t result, uint16_t state, uint32_t object);
+void check_group_in_bounds(uint32_t group);
+uint32_t spawn_type_51_object(uint32_t object);
+uint32_t spawn_type_51_parts(uint32_t object);
+void enemy_handler_stub_two(void);
+uint32_t handle_type_51_alt_state(uint32_t result, uint16_t state, uint32_t object);
+uint32_t spawn_type_51_alt(uint32_t object);
+uint32_t run_group_spawn_or_idle(uint32_t result, uint16_t script_step, uint32_t group);
+uint32_t spawn_type_51_reversed(uint32_t object);
+void play_idle_sound(void);
+void dispatch_type_41_script_step(uint16_t script_step, uint32_t object, uint32_t *p_result, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+uint32_t spawn_part_group(uint32_t object);
+void wait_or_advance_object_timer(uint32_t object);
+void countdown_object_timer_and_stop(uint32_t object);
+void check_object_ground_and_spawn(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void countdown_timer_and_stop_speed(uint32_t object);
+uint32_t update_simple_part_group(uint32_t speed, uint16_t state, uint32_t group);
+uint32_t spawn_part_group_40(uint32_t object);
+void stop_speed_if_flag_set(uint32_t object);
+uint32_t run_group_script_step(uint32_t result, uint16_t script_step, uint32_t group);
+uint32_t spawn_part_group_470(uint32_t object);
+void store_object_and_advance_timer(uint32_t object);
+void match_type_and_stop_movement(uint32_t object);
+void set_object_frame_timer(uint32_t object);
+void play_action_sound_and_clear_motion(uint32_t object);
+uint32_t update_animated_part_group(uint32_t speed, uint16_t state, uint32_t group);
+uint32_t spawn_flagged_part_group(uint32_t object);
+void count_down_frame_timer(uint32_t object);
+void set_frame_timer_two(uint32_t object);
+void count_down_timer_above_threshold(uint32_t object);
+void reset_frame_timer(uint32_t object);
+void clear_animation_timers(uint32_t object);
+void process_group_object_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+uint32_t init_three_segment_object(uint32_t object);
+void clear_group_object_state(void);
+void reset_object_if_inactive(uint32_t object);
+void clear_object_state_flags(uint32_t object);
+void reset_or_activate_object(uint32_t object);
+void process_group_wave_batch(uint32_t group, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void dispatch_state_handler_a(uint16_t state, uint32_t object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table);
+uint32_t init_object_with_preserved_flags(uint32_t object);
+void fire_projectile(uint32_t object, uint32_t *p_speed_and_flags, uint32_t *p_direction_vector);
+void check_scroll_tile_state(uint32_t object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table);
+void clear_object_animation_frame(uint32_t object);
+uint32_t update_four_segment_object(uint32_t speed, uint16_t state, uint32_t object);
+uint32_t init_four_segment_object(uint32_t object);
+void clear_object_frame_if_active(uint32_t object);
+void update_seven_segment_group(uint16_t state, uint32_t group, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_formation);
+uint32_t init_seven_segment_object(uint32_t object);
+void set_group_formation(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction);
+void dispatch_object_state_handler_b(uint16_t state, uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_data_table);
+void init_object_from_table(uint32_t object);
+void check_sprite_scroll_state(uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_data_table);
+void advance_object_phase(uint32_t object);
+void skip_object_state_step(void);
+void dispatch_object_state_handler_c(uint16_t state, uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_data_table);
+void setup_object_with_data_table(uint32_t object);
+void dispatch_rider_state_handler(uint16_t state, uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_tile_index, uint32_t *p_tile_data_table);
+void setup_object_with_start_values(uint32_t object);
+void check_simple_rider_transition(uint32_t rider, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_number, uint32_t *p_tile_index, uint32_t *p_y_distance, uint32_t *p_tile_data_table);
+void dispatch_type_51_state_handler(uint16_t state, uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_tile_index, uint32_t *p_tile_data_table);
+void init_type_51_object(uint32_t object);
+void check_full_rider_transition(uint32_t rider, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_number, uint32_t *p_tile_index, uint32_t *p_y_distance, uint32_t *p_tile_data_table);
+uint32_t update_sprite_facing_timer(uint32_t speed, uint32_t sprite);
+void dispatch_projectile_state_handler(uint16_t state, uint32_t object, uint32_t *p_sub_state, uint32_t *p_tile_number, uint32_t *p_target_tile, uint32_t *p_y_distance, uint32_t *p_facing_timer, uint32_t *p_target_slot);
+void setup_sprite_animation(uint32_t sprite);
+void update_projectile_flight(uint32_t projectile, uint32_t *p_sub_state, uint32_t *p_tile_number, uint32_t *p_target_tile, uint32_t *p_y_distance, uint32_t *p_facing_timer, uint32_t *p_target_slot);
+void unreached_0456f0(uint32_t object);
+void advance_object_data_pointer(uint32_t object);
+uint32_t init_object_sprite_group(uint32_t object);
+uint32_t setup_enemy_group(uint32_t group);
+void spawn_group_from_data(uint32_t seed, uint32_t group_object, uint32_t *p_offset, uint32_t *p_count);
+uint32_t check_group_x_bounds(uint32_t x_position, uint32_t group);
+uint32_t check_group_x_and_advance(uint32_t x_position, uint32_t group);
+void update_group_sprite_speeds(uint32_t group, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void group_check_member_flag(uint32_t group);
+void spawn_group_facing_player(uint32_t player, uint32_t *p_speed, uint32_t *p_count);
+void clear_group_member_flags(uint32_t group);
+void group_check_member_flag_no_advance(uint32_t group);
+void set_object_state_and_delay(uint32_t object);
+void set_object_script_flag(uint32_t object);
+void clear_object_flag_with_delay(uint32_t object);
+void clear_flag_advance_script(uint32_t object);
+void stagger_group_spacing(uint32_t group, uint32_t *p_direction, uint32_t *p_base_offset);
+void randomise_group_spacing(uint16_t base_offset, uint32_t *p_spacing, uint32_t *p_offset);
+void load_delay_and_count_down(uint32_t object);
+void unreached_045984(uint32_t group_object, uint32_t source_data);
+void update_sprite_direction_frame(uint32_t sprite, uint32_t *p_speed, uint32_t *p_direction);
+void dispatch_rider_physics_state(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_rider_landing_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void reset_object_script_state(uint32_t object);
+void set_object_state_six(uint32_t object);
+void check_rider_landing_surface(uint16_t x_low, uint16_t x_high, uint16_t y_low, uint32_t y_high, uint32_t object, uint32_t *p_tile_result, uint32_t *p_tile_line, uint32_t *p_x_position, uint32_t *p_target_slot);
+void set_object_state_from_direction(uint16_t direction_flags, uint32_t object);
+void set_object_state_facing_right(uint32_t object);
+void set_object_state_facing_left(uint32_t object);
+void set_object_state_two(uint32_t object);
+void set_object_state_seventeen(uint32_t object);
+void clear_object_data(void);
+void set_object_state_one(uint32_t object);
+void set_object_state_38(uint32_t object);
+void set_object_state_18(uint32_t object);
+void check_rider_mounting_surface(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+uint32_t enemy_group_window_check(uint16_t flags, uint32_t x_position, uint32_t timer, uint32_t group);
+uint32_t update_group_window_facing(uint32_t x_position, uint32_t group_object);
+void check_rider_map_sprite_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void set_object_state_from_flags(uint16_t flags, uint32_t object);
+uint32_t enemy_group_window_check_alt(uint16_t flags, uint32_t x_position, uint32_t timer, uint32_t group);
+void rider_check_landing_target(uint16_t x_position, uint32_t y_position, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+uint32_t refresh_group_facing_right(uint32_t x_position, uint32_t group);
+uint32_t refresh_group_window_facing(uint32_t x_position, uint32_t group_object);
+uint32_t refresh_group_facing_left(uint32_t x_position, uint32_t group);
+void check_rider_map_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+uint32_t stop_facing_left_window_enemy(uint32_t speed_data, uint32_t enemy);
+uint32_t stop_facing_right_window_enemy(uint32_t speed_data, uint32_t enemy);
+uint32_t refresh_group_window_facing_alias(uint32_t x_position, uint32_t group_object);
+void check_rider_direction_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void check_rider_direction_hit(uint16_t tile_low, uint16_t distance, uint16_t tile_high, uint32_t screen_x, uint32_t object, uint32_t *p_tile_result, uint32_t *p_distance_result, uint32_t *p_tile_high_result, uint32_t *p_target_slot);
+void check_group_window_response(uint16_t tile_low, uint16_t distance, uint16_t tile_high, uint32_t screen_x, uint32_t object, uint32_t *p_tile_result, uint32_t *p_distance_result, uint32_t *p_tile_high_result, uint32_t *p_target_slot);
 
 /* game_21.c: the game's functions, part 21 (in the order of their 68000 addresses) */
-void func_0462EA(uint32_t a0);
-void func_046374(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0463D8(uint32_t a0);
-void func_0463EC(uint32_t a0);
-void func_046400(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04642C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04646E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046478(uint32_t a0);
-void func_0464B8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0464BE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0464EA(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046586(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046642(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0466A6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0466D2(uint32_t a0);
-void func_0466F0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046744(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0467A8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0467E2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04681C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046882(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_0468BC(uint32_t count, uint32_t a0);
-void func_0468DA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04690E(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_046936(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046996(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046A0A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046A44(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046A7E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046A8A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_046A96(uint32_t count, uint32_t a0);
-void func_046AA2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046AAE(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_046ABA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046AE4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046B1E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046B78(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046BE4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046C4E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046C76(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046CA6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046D1A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046D42(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046D6C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046DDA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046E04(uint8_t d0, uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046E18(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046E40(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046E58(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_046E84(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_046EB8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046F0E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046F78(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046FA2(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046FAC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_046FBE(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047064(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047070(uint8_t d4, uint32_t a0, uint32_t a5);
-uint32_t func_047098(uint32_t a0, uint32_t left_caller);
-void func_0470CE(uint32_t a0);
-void func_0470E4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_0470E8(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count, uint32_t *p_d7, uint32_t *p_a5);
-void func_047158(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04715C(uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count, uint32_t *p_a5);
-uint32_t func_04719A(uint32_t count, uint32_t a0);
-void func_0471C6(uint32_t a0, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_0471CE(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry);
-void func_0471D6(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry);
-void func_0471DC(uint32_t a0, uint32_t a6, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_047226(uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_carry, uint32_t *p_extend);
-void func_047258(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_04727E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0472A6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0472CC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047304(uint32_t a0);
-void func_04732C(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_04736E(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_0473AC(uint32_t a0);
-void func_0473B2(uint32_t a0);
-void func_047400(uint32_t a0);
-void func_04741A(uint32_t a0);
-void func_047428(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047440(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_047478(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04749E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0474C2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047532(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047536(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_047590(uint32_t d6, uint32_t a0);
-void func_04760C(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047630(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_047672(uint32_t a0);
-void func_047678(uint32_t a0);
-void func_0476CC(uint32_t a0);
-void func_0476DC(uint32_t a0);
-void func_0476E8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047714(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047716(uint32_t d7, uint32_t a0);
-uint32_t func_04777E(uint32_t d6, uint32_t a0);
-void func_0477AE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0477DA(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047806(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047820(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047884(uint32_t a0);
-void func_0478E0(uint32_t a0);
-void func_04793E(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047958(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_047998(uint32_t a0);
-void func_0479AC(uint32_t a0);
-void func_0479FA(uint32_t a0);
-void func_047A14(uint16_t d7, uint32_t a0);
-void func_047A1C(uint32_t d7, uint32_t a0);
-void func_047A4E(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047A66(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_047A9E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047AC4(uint32_t a0);
-void func_047B38(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047B3A(uint32_t a0);
-uint32_t func_047B8C(uint32_t d6, uint32_t a0);
-void func_047B96(uint32_t a0);
+void set_object_state_32(uint32_t object);
+void check_collision_set_state(uint16_t angle, uint16_t speed, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void set_object_state_e(uint32_t object);
+void set_object_state_f(uint32_t object);
+void rider_map_knock_move(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_collision_knock_back(uint16_t angle, uint16_t speed, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void move_and_check_window_collision(uint16_t tile_low, uint32_t tile_high, uint32_t object, uint32_t *p_tile_result, uint32_t *p_distance_result, uint32_t *p_tile_high_result, uint32_t *p_target_slot);
+void advance_position_from_speed_table(uint32_t object);
+void move_and_check_sprite_collision(uint16_t tile_low, uint32_t tile_high, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void rider_aimed_knock_ground(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_collision_aimed_knock(uint16_t angle, uint16_t speed, uint16_t alternate_angle, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void check_enemy_ground_ahead(uint16_t left_x_offset, uint16_t right_x_offset, uint16_t center_x_offset, uint32_t map_tile_base, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_enemy_front_collision(uint16_t x_offset, uint16_t y_offset, uint32_t map_tile_base, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_y_position, uint32_t *p_target_slot);
+void rider_landing_head_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void init_object_facing_left(uint32_t object);
+void check_landing_from_above(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void check_object_head_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void run_rider_script_state_machine(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction_vector, uint32_t *p_target_slot);
+void rider_script_collision_step(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_directional_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+uint32_t update_group_sprite_frame(uint32_t count, uint32_t group_object);
+void check_object_low_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void launch_group_upward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_result);
+void check_rider_dismount(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_landing_on_mount(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void dispatch_rider_phase_a(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot);
+void check_rider_phase_platform(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void move_rider_and_check_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction_vector, uint32_t *p_target_slot);
+void update_rider_movement_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+uint32_t move_and_animate_group(uint32_t count, uint32_t group_object);
+void move_and_check_low_collision(uint16_t tile_low, uint32_t tile_high, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void move_group_launching_upward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction_result);
+void dispatch_rider_contact_state(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_rider_map_and_sprite_hit(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_hit_and_set_direction(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_climb_progress(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_hit_and_switch_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_ground_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void check_object_ground_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void check_rider_script_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_ground_ahead(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void check_ground_ahead_for_enemy(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_x_position, uint32_t *p_target_slot);
+void check_rider_secondary_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void dispatch_rider_phase_b(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot);
+void randomize_rider_direction(uint8_t x_position, uint32_t tile_number, uint32_t random_seed, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_rider_map_direction_step(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void update_rider_direction_launch_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void move_group_launching_downward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction_result);
+void launch_group_downward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_result);
+void update_rider_speed_and_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void update_rider_collision_transition(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_collision_x, uint32_t *p_target_slot);
+void dispatch_rider_phase_c(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot);
+void force_rider_direction_reset(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_rider_map_and_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_map_animations_step(uint16_t x_position, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_collision_apply_offset(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_x_position, uint32_t *p_target_slot);
+void apply_offset_to_position(uint8_t type, uint32_t object, uint32_t source);
+uint32_t enter_state_20(uint32_t object, uint32_t left_caller);
+void refresh_sprite_visibility(uint32_t object);
+void update_rider_map_animations(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_sprite_flags, uint32_t *p_target_slot);
+void update_map_collision_animations(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_sprite_flags, uint32_t *p_target_slot);
+void update_rider_map_direction(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_map_collision_direction(uint32_t tile_number, uint32_t sprite_flags, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
+uint32_t update_sprite_frame_counter(uint32_t count, uint32_t object);
+void check_group_in_window(uint32_t group_object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_carry);
+void check_window_bounds(uint32_t object, uint32_t *p_x_position, uint32_t *p_carry);
+void check_second_window_bounds(uint32_t object, uint32_t *p_x_position, uint32_t *p_carry);
+void check_sprite_in_window(uint32_t object, uint32_t region, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_carry);
+void check_sprite_collision(uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_carry, uint32_t *p_extend);
+void check_map_collision(uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_target_slot);
+void mounted_ground_walk_handler(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_ground_ahead_for_flip_enemy(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_x_position, uint32_t *p_target_slot);
+void mounted_idle_state_dispatch(uint32_t enemy, uint32_t *p_player_x, uint32_t *p_tile_number, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_direction);
+void reset_sprite_after_rank_change(uint32_t object);
+void mounted_shoot_advance(uint32_t flags, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void update_group_window_facing_on_tick(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction_result);
+void tick_mounted_shoot_anim(uint32_t object);
+void handle_sprite_state_transitions(uint32_t object);
+void transition_to_wanted_state(uint32_t object);
+void enemy_clear_hurt_state(uint32_t enemy);
+void mounted_aim_step(uint32_t flags, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void set_group_window_facing_state(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction_result);
+void update_mounted_state(uint32_t mounted_enemy, uint32_t *p_x_position, uint32_t *p_tile_line, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void mounted_platform_snap_handler(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void mounted_check_ground_platform(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_adjusted_x, uint32_t *p_target_slot);
+void mounted_step_active_state(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_adjusted_x, uint32_t *p_target_slot);
+void mounted_init_spawn_state(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_adjusted_x, uint32_t *p_target_slot);
+uint32_t enter_mounted_shoot_state(uint32_t x_position, uint32_t object);
+void mounted_walk_cycle(uint32_t flags, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void mounted_walk_step(uint32_t enemy, uint32_t *p_angle_x, uint32_t *p_angle_y);
+void advance_shoot_timer(uint32_t object);
+void enemy_update_hurt_timer(uint32_t enemy);
+void enemy_force_hurt_state(uint32_t enemy);
+void enemy_set_facing_right(uint32_t enemy);
+void update_mounted_walk_cycle(uint32_t mounted_enemy, uint32_t *p_x_position, uint32_t *p_tile_line, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void mounted_walk_state_dispatch(uint32_t enemy, uint32_t *p_player_x, uint32_t *p_tile_number, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_direction);
+void init_mounted_shoot_state(uint32_t flags, uint32_t object);
+uint32_t mounted_enter_shoot_state(uint32_t x_position, uint32_t enemy);
+void mounted_walk_shoot_handler(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void mounted_walk_collision_check(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_adjusted_x, uint32_t *p_target_slot);
+void mounted_check_collision_and_step(uint32_t enemy, uint32_t *p_position_flags, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void mounted_check_sprite_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_adjusted_x, uint32_t *p_target_slot);
+void enemy_set_flip_direction(uint32_t enemy);
+void enemy_set_sound_and_advance(uint32_t enemy);
+void mounted_shoot_cycle_step(uint32_t flags, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void mounted_shoot_step(uint32_t enemy, uint32_t *p_angle_x, uint32_t *p_angle_y);
+void advance_mounted_shoot_timer(uint32_t object);
+void handle_mounted_shoot_release(uint32_t object);
+void force_mounted_shoot_cancel(uint32_t object);
+void advance_mounted_shoot_frame(uint16_t direction, uint32_t object);
+void cycle_mounted_shoot_frame(uint32_t flags, uint32_t object);
+void mounted_aim_cycle_step(uint32_t flags, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void mounted_draw_weapon_step(uint32_t enemy, uint32_t *p_angle_x, uint32_t *p_angle_y);
+void mounted_horse_update_first(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_tile_line, uint32_t *p_adjusted_x, uint32_t *p_y_distance);
+void init_enemy_appearance(uint32_t enemy);
+void mounted_horse_state_step_first(uint32_t enemy, uint32_t *p_position_flags, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_x_position, uint32_t *p_y_position);
+void update_mounted_shoot_countdown(uint32_t object);
+uint32_t start_shoot_in_window(uint32_t x_position, uint32_t object);
+void set_mounted_shoot_animation(uint32_t object);
 
 /* game_22.c: the game's functions, part 22 (in the order of their 68000 addresses) */
-void func_047C16(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047C40(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_047C80(uint32_t a0);
-void func_047C84(uint32_t a0);
-void func_047CD2(uint32_t a0);
-void func_047CEC(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_047D10(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047D28(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_047D60(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_047D86(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_047DBE(uint32_t d6, uint32_t a0);
-void func_047DCA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_047E0A(uint32_t d6, uint32_t a0, uint32_t a1);
-void func_047E62(uint32_t a0);
-void func_047E88(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_047EC0(uint32_t d6, uint32_t a0);
-void func_047F02(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_047F2E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_047F54(uint32_t d6, uint32_t a0);
-void func_047F56(uint32_t a0);
-uint32_t func_047FA8(uint32_t d6, uint32_t a0);
-void func_047FC8(uint32_t a0);
-void func_047FD4(uint32_t a0);
-void func_047FEE(uint32_t a0);
-void func_047FF2(uint32_t a0);
-void func_048046(uint32_t a0);
-void func_04805C(uint32_t a0);
-void func_048066(uint32_t a0);
-void func_048072(uint32_t a0);
-void func_048086(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0480B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0480DC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0480EE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048102(uint32_t a0);
-void func_04815E(uint32_t a0);
-void func_04819C(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_0481B6(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_0481EE(uint32_t a0);
-void func_048202(uint32_t a0);
-void func_048250(uint32_t a0);
-void func_048260(uint16_t d7, uint32_t a0);
-void func_048268(uint32_t d7, uint32_t a0);
-void func_04829A(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_0482B2(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_0482EA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04830C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048364(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0483E4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0483EC(uint16_t d5, uint16_t d6, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4);
-void func_04840C(uint32_t a0);
-void func_04841E(uint32_t d5, uint32_t d6, uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4);
-void func_04843C(uint32_t a0);
-void func_0484D0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0485BC(void);
-void func_0485BE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0485E6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0486FA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048770(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048898(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048950(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04895E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0489BA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0489E2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048A2C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048A68(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048A8E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048AAC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048ABA(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048AE2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048AE8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048AEE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048B16(uint32_t a0);
-void func_048B2A(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048B30(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048B58(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048BD6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048C1C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048D24(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048D2A(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_048D30(uint32_t d6, uint32_t a0);
-uint32_t func_048D54(uint32_t d6, uint32_t a0);
-uint32_t func_048D90(uint32_t d6, uint32_t a0);
-void func_048DFC(uint32_t a0);
-void func_048E3E(uint32_t a0);
-void func_048E4A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048E92(uint32_t a0);
-void func_048EBC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_048EE0(uint32_t d6, uint32_t a0);
-uint32_t func_048F04(uint32_t d6, uint32_t a0);
-void func_048F24(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_048F80(uint32_t a0);
-void func_048F8E(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_048FB6(uint32_t a0);
-void func_048FFC(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_04904A(uint32_t a0);
-void func_04909E(uint32_t a0);
-void func_0490E4(void);
-void func_0490E6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0491D2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0492B8(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0492DA(uint32_t a0);
-void unreached_0492fa(uint16_t d4, uint32_t a0);
-void unreached_04931a(uint32_t a0);
-void unreached_04932e(uint32_t a0);
-void func_049342(uint32_t a0);
-void func_049344(uint32_t a0);
-void func_049372(uint32_t a0);
-void func_04937A(uint32_t a0);
-void func_04938E(void);
-void func_049390(void);
-void func_049392(uint32_t a0);
-void func_0493A6(uint32_t a0);
-void func_0493BA(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049478(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_04947a(uint8_t d0, uint32_t d3, uint16_t d4, uint32_t d7, uint32_t a0);
-void func_0494AC(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0494E0(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0495D2(uint32_t a0);
-void unreached_0495f2(uint16_t d4, uint32_t a0);
-void unreached_049612(uint32_t a0);
+void update_horse_wave_rider_state(uint32_t speed_z, uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void mounted_crouch_step(uint32_t enemy, uint32_t *p_angle_x, uint32_t *p_angle_y);
+void update_mounted_shoot_state(uint32_t enemy);
+void handle_walk_up_shoot_release(uint32_t object);
+void enemy_transition_to_next_state(uint32_t enemy);
+void reset_mounted_shoot_timer(uint32_t object, uint32_t *p_spacing, uint32_t *p_offset);
+void update_horse_jump_timer(uint32_t speed_z, uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void mounted_lean_back_step(uint32_t enemy, uint32_t *p_angle_x, uint32_t *p_angle_y);
+void mounted_horse_update_second(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_tile_line, uint32_t *p_adjusted_x, uint32_t *p_y_distance);
+void mounted_horse_state_step_second(uint32_t enemy, uint32_t *p_position_flags, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_x_position, uint32_t *p_y_position);
+uint32_t start_shoot_in_second_window(uint32_t x_position, uint32_t object);
+void mounted_enemy_update(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_tile_line, uint32_t *p_angle_x, uint32_t *p_angle_y);
+uint32_t set_enemy_position_and_direction(uint32_t coordinates, uint32_t enemy, uint32_t source_data);
+void enemy_start_animation_cycle(uint32_t enemy);
+void mounted_enemy_state_handler(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_tile_line, uint32_t *p_angle_x, uint32_t *p_angle_y);
+uint32_t exit_shoot_window_state(uint32_t x_position, uint32_t object);
+void mounted_face_hit_handler(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void mounted_enemy_face_or_hit(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_angle_x, uint32_t *p_target_slot);
+uint32_t run_enemy_state(uint32_t speed_data, uint32_t enemy);
+void enemy_reset_state(uint32_t enemy);
+uint32_t check_group_window_set_position(uint32_t x_position, uint32_t group_object);
+void enemy_countdown_timer(uint32_t enemy);
+void enemy_set_facing_direction(uint32_t enemy);
+void tick_mounted_shoot_timer(uint32_t enemy);
+void enemy_check_reactions(uint32_t enemy);
+void enemy_update_stun_timer(uint32_t enemy);
+void enemy_set_state_zero(uint32_t enemy);
+void enemy_countdown_and_advance(uint32_t enemy);
+void start_enemy_facing_action(uint32_t enemy);
+void mounted_spawn_approach_handler(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void mounted_enemy_face_or_hit_b(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_angle_x, uint32_t *p_target_slot);
+void horse_enemy_spawn_handler(uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_tile_line, uint32_t *p_angle_x, uint32_t *p_angle_y, uint32_t *p_target_slot);
+void enemy_face_or_set_state_seventeen(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_angle_x, uint32_t *p_target_slot);
+void enemy_face_player_direction(uint32_t enemy);
+void enemy_set_spawn_animation(uint32_t enemy);
+void advance_enemy_spawn_delay(uint32_t speed_z, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void update_enemy_facing_and_window(uint32_t enemy, uint32_t *p_facing_angle, uint32_t *p_speed_component);
+void set_mount_state_mounting(uint32_t object);
+void set_mount_state_dismounting(uint32_t object);
+void set_mount_state_rider_dismount(uint32_t object);
+void enemy_facing_update_if_flagged(uint16_t flags, uint32_t enemy);
+void update_enemy_facing_and_spawn(uint32_t flags, uint32_t enemy);
+void tick_enemy_state_delay(uint32_t speed_z, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void enemy_window_check_and_shoot(uint32_t enemy, uint32_t *p_facing_angle, uint32_t *p_speed_component);
+void mounted_rider_state_dispatch(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_mount);
+void mounted_rider_sprite_check(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_mount);
+void compute_rider_mount_offset(uint32_t object, uint32_t *p_facing_index, uint32_t *p_rider_x, uint32_t *p_mount);
+void mounted_horse_draw(uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_tile_line, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_mount);
+void dispatch_horse_state(uint16_t speed_x, uint16_t speed_y, uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag);
+void check_group_window_clear_state(uint32_t group_object);
+void update_horse_jump_state(uint32_t speed_x, uint32_t speed_y, uint32_t speed_z, uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag);
+void update_mounted_enemy_sprite(uint32_t enemy);
+void dismount_rider_sprite_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_mount);
+void reset_mount_rider_data(void);
+void rider_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void handle_rider_movement(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_offset, uint32_t *p_target_slot);
+void handle_rider_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_speed, uint32_t *p_target_slot);
+void resolve_sprite_movement_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_direction, uint32_t *p_speed, uint32_t *p_frame_counter, uint32_t *p_target_slot);
+void check_ground_and_snap_object(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
+void rider_flip_and_timer(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
+void update_object_flip_and_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
+void rider_direction_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_direction_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_facing_clamp(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_shoot_and_collide(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_flag_collide(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_update_flip_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
+void dispatch_rider_mount_state(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot);
+void rider_direction_collision_update(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_facing_clamp_update(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_enter_dismount_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void set_mount_state_mounting_rider(uint32_t object);
+void update_object_direction_and_timer(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
+void dispatch_rider_spawn_phase(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot);
+void spawn_horse_rider(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t horse, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot);
+void update_rider_direction_and_dismount(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
+void resolve_enemy_platform_landing(uint16_t direction, uint32_t tile_number, uint32_t enemy, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_frame_counter, uint32_t *p_target_slot);
+void check_ground_and_update_flags(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
+void rider_collision_state_update(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
+uint32_t horse_mounted_movement_handler(uint32_t speed_data, uint32_t horse);
+uint32_t enemy_dismount_player(uint32_t speed_data, uint32_t enemy);
+uint32_t handle_enemy_jump_physics(uint32_t coordinates, uint32_t enemy);
+void horse_landing_check(uint32_t horse);
+void horse_clear_vertical_speed(uint32_t horse);
+void update_mounted_horse(uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot);
+void horse_enter_walk_state(uint32_t horse);
+void dispatch_horse_wave_action(uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_data);
+uint32_t check_group_window_set_animation(uint32_t x_position, uint32_t group_object);
+uint32_t check_group_window_decrement_timer(uint32_t x_position, uint32_t group_object);
+void horse_spawn_wave_rider(uint32_t horse, uint32_t *p_spawn_flags, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data);
+void horse_clear_jump_timer(uint32_t horse);
+void horse_mounted_action_handler(uint32_t horse, uint32_t *p_speed_data, uint32_t *p_direction);
+void reset_object_and_face_direction(uint32_t object);
+void launch_enemy_projectile(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction);
+void horse_rear_up_check(uint32_t horse);
+void horse_rear_down_check(uint32_t horse);
+void skip_mounted_action_step(void);
+void route_rider_collision_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void rider_collision_route(uint16_t x_position, uint32_t y_position, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_landing_y, uint32_t *p_target_slot);
+void check_horse_landing(uint16_t x_position, uint16_t y_position, uint16_t speed_x, uint32_t tile_number, uint32_t horse, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot);
+void flip_object_direction(uint32_t object);
+void unreached_0492fa(uint16_t flags, uint32_t object);
+void unreached_04931a(uint32_t object);
+void unreached_04932e(uint32_t object);
+void flip_object_direction_wrapper(uint32_t object);
+void face_right_walk_state(uint32_t object);
+void face_left_walk_state(uint32_t object);
+void enemy_set_walk_state(uint32_t enemy);
+void enemy_state_noop_a(void);
+void enemy_state_noop_b(void);
+void enemy_set_idle_state(uint32_t enemy);
+void enemy_set_special_state(uint32_t enemy);
+void check_rider_mount_landing(uint16_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot);
+void aim_at_sprite_from_window_wrapper(uint8_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void unreached_04947a(uint8_t aim_angle, uint32_t found_flags, uint16_t state_flags, uint32_t random_seed, uint32_t object);
+void aim_at_sprite_from_window(uint16_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void check_rider_ground_and_collisions(uint16_t direction, uint32_t rider, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_collision_y, uint32_t *p_target_slot);
+void enemy_flip_facing_walk(uint32_t enemy);
+void unreached_0495f2(uint16_t flags, uint32_t object);
+void unreached_049612(uint32_t object);
 
 /* game_23.c: the game's functions, part 23 (in the order of their 68000 addresses) */
-void unreached_049626(uint32_t a0);
-void func_04963A(uint32_t a0);
-void func_04963C(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_04963e(uint8_t d0, uint32_t d3, uint16_t d4, uint32_t d7, uint32_t a0);
-void func_04966C(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049670(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049744(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04975E(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049762(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04976A(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04983E(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049858(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04985E(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049862(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04988E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0498D0(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049946(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0499AA(uint32_t a0);
-void func_0499BE(uint32_t a0);
-void func_0499D2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_0499FE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049A40(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049A4A(uint32_t a0);
-void func_049A8A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049A90(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049ABC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049AFE(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049B6E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049BD2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049BFE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049C28(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049C5E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049CC2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049CFC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049D36(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049D9C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_049DD6(uint32_t count, uint32_t a0);
-void func_049DF4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049E20(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_049E48(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049EA8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049F1C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049F56(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049F90(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049F9C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_049FA8(uint32_t count, uint32_t a0);
-void func_049FB4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049FC0(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_049FCC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_049FF6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A030(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A08A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A0F0(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A15A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A182(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A1AC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A21A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A242(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A26C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A2DA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A304(uint8_t d0, uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A318(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A340(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A358(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_04A384(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_04A3B8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A40E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A478(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A4A2(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A4A6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A4B8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A4E4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A50A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A51E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A57C(uint32_t a0);
-void func_04A5D8(uint32_t a0);
-void func_04A5E4(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_04A602(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_04A63A(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_04A6BE(uint32_t a0);
-void func_04A6D6(uint32_t a0);
-void func_04A6EE(uint32_t a0);
-uint32_t func_04A70C(uint32_t d6, uint32_t a0);
-void func_04A742(uint32_t a0);
-void func_04A74A(uint32_t a0);
-void func_04A76C(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry);
-void func_04A7BE(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A7EE(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A81A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A83C(uint16_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A88E(uint32_t a0);
-void func_04A8BC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A9A2(void);
-void func_04A9A4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04A9CC(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AACA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AB40(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AC0E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AC2E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AC90(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04ACB8(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04ACF6(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AD32(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AD52(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AD6C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AD72(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AD9A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04ADA0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04ADA6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04ADBC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04ADD6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04ADDC(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AE04(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AE78(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AEBE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AF86(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AF8C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04AF92(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04B05E(void);
-void func_04B060(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_left_caller);
+void unreached_049626(uint32_t object);
+void enemy_flip_facing_walk_wrapper(uint32_t enemy);
+void horse_aim_at_sprite(uint8_t aim_angle, uint32_t horse, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void unreached_04963e(uint8_t aim_angle, uint32_t found_flags, uint16_t spawn_flags, uint32_t seed, uint32_t enemy);
+void aim_at_sprite_from_window_merge(uint8_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void rider_jump_fall_collision(uint16_t y_position, uint32_t horse, uint32_t *p_tile_number, uint32_t *p_collision_result, uint32_t *p_y_distance, uint32_t *p_y_offset, uint32_t *p_target_slot);
+void aim_or_reset_if_facing_right(uint8_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void aim_at_sprite_from_window_call(uint8_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void aim_or_reset_if_facing_left(uint8_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void horse_jump_collision_check(uint16_t y_position, uint32_t horse, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot);
+void aim_or_reset_state_three(uint8_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void reset_state_three_or_aim(uint8_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void aim_at_sprite_from_window_invoke(uint8_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot);
+void shot_environment_collision_check(uint16_t y_position, uint32_t tile_number, uint32_t shot, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot);
+void check_shot_ground_hit(uint16_t direction, uint16_t speed, uint32_t tile_number, uint32_t shot, uint32_t *p_tile_result, uint32_t *p_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_shot_platform_collision(uint16_t direction, uint16_t speed, uint16_t vertical_speed, uint32_t tile_number, uint32_t shot, uint32_t *p_tile_result, uint32_t *p_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_explosion_hit_enemy(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_result_y_position, uint32_t *p_target_slot);
+void set_enemy_type_ten(uint32_t object);
+void set_enemy_type_fifteen(uint32_t object);
+void check_light_explosion_hit(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_result_y_position, uint32_t *p_target_slot);
+void check_explosion_hit_enemy_light(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_result_y_position, uint32_t *p_target_slot);
+void check_shot_platform_drift(uint16_t direction, uint32_t tile_number, uint32_t shot, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_enemy_drift(uint32_t object);
+void check_explosion_damage(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_result_y_position, uint32_t *p_target_slot);
+void check_heavy_explosion_hit(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_result_y_position, uint32_t *p_target_slot);
+void check_explosion_hit_enemy_heavy(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_result_y_position, uint32_t *p_target_slot);
+void check_enemy_foot_ground(uint16_t new_x, uint16_t new_y, uint16_t old_x, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile, uint32_t *p_distance, uint32_t *p_final_y, uint32_t *p_target_slot);
+void check_enemy_body_hit(uint16_t x, uint16_t y, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile, uint32_t *p_distance, uint32_t *p_final_y, uint32_t *p_target_slot);
+void check_enemy_directional_hit(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_speed, uint32_t *p_target_slot);
+void check_enemy_forward_hit(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_x_speed, uint32_t *p_target_slot);
+void check_enemy_upward_hit(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_x_speed, uint32_t *p_target_slot);
+void check_enemy_downward_hit(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_x_speed, uint32_t *p_target_slot);
+void dispatch_enemy_collision_phase(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void check_enemy_sprite_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_enemy_explosion_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_rider_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+uint32_t update_facing_sprite_frame(uint32_t count, uint32_t object);
+void check_enemy_side_hit(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_x_speed, uint32_t *p_target_slot);
+void launch_enemy_upward(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction);
+void rider_check_rider_contact(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_rider_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void dispatch_enemy_drift_state(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void rider_check_rider_dismount(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void drift_and_check_explosion(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void drift_and_check_rider(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+uint32_t drift_and_animate_facing(uint32_t count, uint32_t enemy);
+void enemy_drift_side_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void enemy_drift_and_launch(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction);
+void dispatch_ground_collision_phase(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void rider_check_ground_hit(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_ground_hit_bounce(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_ground_hit_slide(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_ground_hit_transform(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_state14_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void enemy_check_collision_state_14(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void enemy_upper_collision_resolve(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot);
+void rider_state15_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void enemy_check_collision_state_15(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void enemy_lower_collision_resolve(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot);
+void dispatch_rider_combat_state(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void randomize_direction_and_check(uint8_t x_position, uint32_t tile_number, uint32_t seed_value, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void rider_update_direction_reset(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void rider_launch_upward_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void enemy_launch_fast_upward(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction);
+void launch_faster_upward_projectile(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction);
+void rider_landing_collision_resolve(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void check_rider_full_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void dispatch_rider_motion_state(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void check_direction_and_reset(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void launch_rider_upward_projectile(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_collision_dispatch_state_0(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void enemy_check_collision_state_0(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void enemy_collision_dispatch(uint32_t enemy, uint32_t *p_position_data, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_position, uint32_t *p_target_slot);
+void check_sprite_collision_and_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_new_x_position, uint32_t *p_target_slot);
+void set_enemy_flip_direction(uint32_t object);
+void set_object_animation_frame(uint32_t object);
+void tick_entity_sprite_frame(uint32_t sprite_slot, uint32_t entity, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void enemy_face_and_window_check(uint32_t enemy, uint32_t *p_angle, uint32_t *p_direction);
+void mount_object_on_rider(uint32_t object, uint32_t *p_speed, uint32_t *p_vector);
+void enemy_set_animation_state_20(uint32_t object);
+void enemy_set_animation_state_21(uint32_t object);
+void enemy_set_animation_state_80(uint32_t object);
+uint32_t update_enemy_aim_timer(uint32_t distance, uint32_t enemy);
+void flip_facing_if_flagged(uint32_t enemy);
+void enemy_flip_facing_direction(uint32_t object);
+void face_nearby_sprite(uint32_t object, uint32_t *p_distance, uint32_t *p_carry);
+void check_sprite_type_for_aim(uint16_t x_position, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_y_position, uint32_t *p_sprite_slot);
+void rider_check_shot_collision_state_10(uint16_t x_position, uint32_t enemy, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void enemy_check_collision_state_10(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void enemy_check_shot_collision(uint16_t x_position, uint32_t enemy, uint32_t *p_tile_number, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void set_object_state(uint32_t object);
+void rider_check_ground_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void dummy_stub(void);
+void dispatch_rider_map_fall(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void handle_rider_fall_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void update_rider_map_movement(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_map_collision_and_fall(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_new_x_position, uint32_t *p_target_slot);
+void check_map_collision_landing(uint16_t tile_number, uint32_t target_object, uint32_t self_object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void check_map_collision_on_surface(uint16_t tile_number, uint32_t target_object, uint32_t self_object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void dispatch_rider_step_update(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_rider_running_step(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_falling_step(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_dismount_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_idle_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_surface_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void dispatch_rider_position_update(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_position, uint32_t *p_target_slot);
+void update_rider_running_position(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_falling_position(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void update_rider_mount_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_map_animations(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_surface_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void dispatch_rider_spawn_map_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void enemy_set_spawn_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot);
+void check_rider_map_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_object_surface_collision(uint16_t tile_number, uint32_t target_object, uint32_t self_object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void check_rider_map_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_landing_on_surface(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot);
+void dispatch_enemy_action_state(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_target_slot);
+void skip_enemy_action_state(void);
+void start_enemy_cart_riding(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_left_caller);
 
 /* game_24.c: the game's functions, part 24 (in the order of their 68000 addresses) */
-void func_04B09C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_left_caller);
-void unreached_04b0d0(uint32_t a0);
-void func_04B0F8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_left_caller);
-void func_04B0FE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_left_caller);
-void func_04B14A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_left_caller);
-void func_04B150(void);
-void func_04B152(void);
-void func_04B154(void);
-void func_04B156(void);
-void func_04B158(uint32_t a0);
-void func_04B172(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-uint32_t func_04B1A2(uint32_t d6, uint32_t a0);
-void func_04B1D6(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_04B1FA(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_04B23A(uint32_t a0);
-void func_04B24E(uint32_t a0);
-void func_04B296(uint32_t a0);
-void func_04B2A6(uint32_t a0);
-void func_04B2B4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_left_caller);
-void func_04B2EE(uint32_t a0);
-void func_04B30C(uint32_t a0);
-void func_04B31C(uint32_t d7, uint32_t a0);
-void func_04B33E(uint32_t a0);
-void func_04B36E(uint16_t d5, uint16_t d6, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4);
-void func_04B374(uint32_t d5, uint32_t d6, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4);
-void func_04B3A4(uint32_t a0);
-void func_04B3D8(uint32_t a0);
-void func_04B3F4(void);
-void func_04B3F6(uint32_t a0);
-void func_04B416(uint32_t a0);
-void unreached_04b432(uint32_t a0);
-void func_04B43E(uint32_t a0);
-void func_04B4E6(uint32_t a0);
-void func_04B4FA(uint32_t a0);
-void func_04B51E(uint32_t a0);
-void func_04B540(uint32_t a0);
-void func_04B58E(uint32_t a0);
-void func_04B5B6(void);
-void unreached_04b5b8(uint16_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0);
-void func_04B61A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_left_caller);
-void func_04B642(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04B6B2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04B6F8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04B7DE(uint32_t a0, uint32_t left_caller);
-void func_04B7FA(uint32_t a0, uint32_t *p_d5, uint32_t *p_count);
-void func_04B850(uint32_t a0);
-void func_04B894(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04B964(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04BA32(uint32_t a0);
-void func_04BA46(uint32_t a0);
-void func_04BA5A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04BABC(uint32_t a0);
-void func_04BABE(uint32_t a0);
-void func_04BAEC(uint32_t a0);
-void func_04BAF4(uint32_t a0);
-void func_04BB08(uint32_t a0);
-void func_04BB1C(uint32_t a0);
-void func_04BB30(uint32_t a0);
-void func_04BB44(uint32_t a0, uint32_t a5);
-void func_04BB68(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04BC32(uint32_t d6, uint32_t a0);
-void func_04BCB2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04BDF2(uint32_t a0);
-uint32_t func_04BDF4(uint32_t d6, uint32_t a0);
-void func_04BDF8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04BECC(uint32_t d6, uint32_t a0);
-uint32_t func_04BEEA(uint32_t d6, uint32_t a0);
-void func_04BEF2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04BFC6(uint32_t d6, uint32_t a0);
-uint32_t func_04BFE0(uint32_t d6, uint32_t a0);
-void func_04BFEA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C016(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C08A(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C10E(uint32_t a0);
-void func_04C1A4(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C208(uint32_t a0);
-void func_04C21C(uint32_t a0);
-void func_04C230(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C25C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C29E(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C2A8(uint32_t a0);
-void func_04C2E8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C2EE(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C31A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C390(uint16_t d0, uint16_t d1, uint16_t d2, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C464(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C4C8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C4F4(uint32_t a0);
-void func_04C512(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C566(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C5CA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04C63E(uint32_t d6, uint32_t a0);
-void func_04C668(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C6FA(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C722(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C752(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C7C6(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C7EE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C818(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C886(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C8B0(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C8F4(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C92E(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04C988(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_04c9fc(uint16_t d0, uint16_t d2, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint8_t sr_system);
-void func_04CAA2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CAD2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04CB0C(uint32_t d6, uint32_t a0);
-void func_04CB2A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_04CB2E(uint32_t a0);
-void func_04CB56(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CB7C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CBAE(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CC3C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CC42(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04CC8C(uint32_t d6, uint32_t a0);
-void func_04CC98(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CCC4(uint32_t d7, uint32_t a0);
-void func_04CD08(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CD34(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
+void step_enemy_action_ground(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_left_caller);
+void unreached_04b0d0(uint32_t enemy);
+void step_enemy_ground_action(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_left_caller);
+void step_enemy_action_airborne(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_left_caller);
+void step_airborne_enemy_action(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_left_caller);
+void skip_enemy_action_step(void);
+void skip_enemy_state_step(void);
+void skip_enemy_action_tail(void);
+void skip_enemy_action_handler(void);
+void set_object_direction_flags(uint32_t object);
+void enemy_step_action_with_speed(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+uint32_t check_cart_position_limit(uint32_t x_position, uint32_t cart);
+void tick_entity_action_state(uint32_t sprite_slot, uint32_t entity, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void enemy_step_down_check_bounds(uint32_t enemy, uint32_t *p_angle, uint32_t *p_direction);
+void update_object_action_timer(uint32_t object);
+void handle_object_action_state(uint32_t object);
+void force_object_action_complete(uint32_t object);
+void reset_object_action_state(uint32_t object);
+void step_cart_riding_action(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_nearest_offset, uint32_t *p_cart_count, uint32_t *p_left_caller);
+void set_cart_riding_direction(uint32_t cart);
+void set_enemy_state_3(uint32_t enemy);
+void reset_enemy_action_state(uint32_t random_seed, uint32_t enemy);
+void check_enemy_reached_position(uint32_t enemy);
+void step_enemy_action_no_speed(uint16_t speed_x, uint16_t speed_y, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag);
+void enemy_step_action_no_speed(uint32_t speed_x, uint32_t speed_y, uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag);
+void check_cart_position_limit_alt(uint32_t cart);
+void set_enemy_state_11(uint32_t enemy);
+void enemy_state_handler_stub(void);
+void enemy_hit_response(uint32_t enemy);
+void enemy_play_hit_sound(uint32_t enemy);
+void unreached_04b432(uint32_t enemy);
+void enemy_spawn_explosion_child(uint32_t enemy);
+void reset_enemy_if_timer_low(uint32_t enemy);
+void dispatch_cart_arrival_state(uint32_t cart);
+void start_cart_arrival(uint32_t cart);
+void update_cart_arrival(uint32_t cart);
+void handle_enemy_arrival_state(uint32_t enemy);
+void cart_arrival_check(void);
+void unreached_04b5b8(uint16_t linked_index, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t sprite_flags, uint32_t object);
+void dispatch_rider_spawn_direction(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_left_caller);
+void enemy_start_facing_direction(uint16_t angle, uint16_t seed, uint32_t map_tile, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void update_rider_direction(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void enemy_check_ground_landing(uint16_t direction, uint32_t tile_number, uint32_t enemy, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_frame_counter, uint32_t *p_target_slot);
+uint32_t start_cart_riding(uint32_t object, uint32_t left_caller);
+void find_nearest_cart(uint32_t object, uint32_t *p_nearest_offset, uint32_t *p_count);
+void set_riding_directions(uint32_t object);
+void dispatch_rider_state_collision(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void rider_update_map_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void enemy_set_state_seven(uint32_t object);
+void enemy_set_state_six(uint32_t object);
+void enemy_check_collision_react(uint16_t angle, uint16_t speed, uint16_t initial_angle, uint32_t map_tile, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void enemy_set_state_five(uint32_t object);
+void enemy_set_state_by_direction(uint32_t object);
+void enemy_set_state_by_direction_reversed(uint32_t object);
+void enemy_set_state_two(uint32_t object);
+void start_walk_left_state(uint32_t object);
+void start_walk_right_state(uint32_t object);
+void start_idle_state(uint32_t object);
+void start_clone_from_source(uint32_t object, uint32_t source_object);
+void rider_check_map_sprite_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+uint32_t handle_group_window_position(uint32_t x_position, uint32_t object);
+void resolve_rider_wall_contact(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void start_shoot_state(uint32_t object);
+uint32_t handle_window_group_position(uint32_t x_position, uint32_t group_object);
+void resolve_rider_collision_direction(uint16_t angle, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+uint32_t handle_left_window_group(uint32_t x_position, uint32_t group_object);
+uint32_t handle_right_window_group(uint32_t x_position, uint32_t group_object);
+void rider_handle_ramp_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+uint32_t handle_right_window_group_slow(uint32_t x_position, uint32_t group_object);
+uint32_t handle_left_window_group_slow(uint32_t x_position, uint32_t group_object);
+void rider_handle_jump_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void enemy_check_collision_jump(uint16_t angle, uint16_t speed, uint16_t secondary_angle, uint32_t map_tile, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void enemy_check_jump_landing(uint16_t target_x, uint16_t target_y, uint16_t fallback_x, uint32_t target_tile, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_adjusted_x, uint32_t *p_target_slot);
+void start_special_state(uint32_t object);
+void enemy_resolve_landing(uint16_t target_x, uint16_t target_y, uint32_t target_tile, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_adjusted_x, uint32_t *p_target_slot);
+void set_state_eighteen(uint32_t object);
+void set_state_nineteen(uint32_t object);
+void enemy_rider_check_recoil(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_sprite_hit_recoil(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_target, uint32_t *p_target_slot);
+void enemy_drift_and_check_landing(uint16_t direction, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_frame_counter, uint32_t *p_target_slot);
+void move_object_with_drift(uint32_t object);
+void enemy_set_landing_state(uint16_t direction, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_frame_counter, uint32_t *p_target_slot);
+void enemy_rider_check_knockback(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_sprite_hit_knockback(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_target, uint32_t *p_target_slot);
+void enemy_check_window_and_collide(uint16_t x_position, uint16_t y_position, uint16_t alternate_x, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_collision_y, uint32_t *p_target_slot);
+void enemy_check_collision_set_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_collision_y, uint32_t *p_target_slot);
+void enemy_rider_walk_left_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void set_state_forty_three(uint32_t object);
+void check_walk_left_platform(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void check_transition_tile(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void enemy_rider_window_timeout(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+uint32_t handle_group_window_timeout(uint32_t x_position, uint32_t object);
+void rider_jump_up(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_result, uint32_t *p_target_slot);
+void rider_climb_up_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_result, uint32_t *p_target_slot);
+void check_climb_up_tile(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void check_enemy_collision_react(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_result, uint32_t *p_target_slot);
+void rider_climb_down_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_result, uint32_t *p_target_slot);
+void check_climb_down_tile(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+void check_window_collision_react(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_result, uint32_t *p_target_slot);
+void dispatch_rider_substate(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_land_on_map(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_result, uint32_t *p_target_slot);
+void rider_substate_projectile_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_result, uint32_t *p_target_slot);
+void check_rider_sprite_in_substate(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void check_rider_sprite_collision_grab(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void unreached_04c9fc(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object, uint8_t sr_system);
+void update_rider_dispatch_state(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_walk_left_ledge(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot);
+uint32_t update_group_window_frame(uint32_t x_position, uint32_t object);
+void dispatch_entity_phase_state(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_tile_line, uint32_t *p_angle, uint32_t *p_direction);
+void set_state_forty_four(uint32_t object);
+void dispatch_rider_window_phase(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void advance_rider_window_entry(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void check_window_offset(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_direction, uint32_t *p_target_slot);
+void update_window_group_state(uint32_t group_object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_x_result, uint32_t *p_target_slot);
+void check_window_and_set_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_direction, uint32_t *p_target_slot);
+uint32_t trigger_group_window_explosion(uint32_t x_position, uint32_t object);
+void dispatch_rider_map_substate(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void spawn_enemy_with_direction(uint32_t random_seed, uint32_t enemy);
+void update_rider_collision(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_direction, uint32_t *p_target_slot);
+void check_bounce_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_direction, uint32_t *p_target_slot);
 
 /* game_25.c: the game's functions, part 25 (in the order of their 68000 addresses) */
-void func_04CD6E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CD8A(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CE22(uint32_t a0);
-void func_04CE76(uint32_t a0);
-void func_04CEB2(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_04CEDC(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_04CF32(uint32_t a0);
-void func_04CF46(uint32_t a0);
-void func_04CF92(uint32_t a0);
-void func_04CFA2(uint32_t a0);
-void func_04CFAC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04CFD8(uint32_t a0);
-void func_04D00E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_04D010(uint32_t a0);
-void func_04D070(uint32_t a0);
-void func_04D0AC(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6);
-void func_04D102(uint32_t a0);
-void func_04D150(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D17C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04D1A2(uint32_t d6, uint32_t a0);
-void func_04D1A4(uint32_t a0);
-uint32_t func_04D1E4(uint32_t d6, uint32_t a0);
-void func_04D238(uint32_t d7, uint32_t a0);
-void func_04D29E(uint32_t a0);
-void func_04D2AA(uint32_t a0);
-void func_04D2F2(uint32_t a0);
-void func_04D310(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D338(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_04d412(uint32_t a0);
-void func_04D44C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D4C2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D602(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D6BA(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D6C8(uint16_t d0, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D724(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D74C(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D796(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint8_t sr_system, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D7D2(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D7F8(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D816(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void unreached_04d824(uint8_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint8_t sr_system);
-void func_04D84C(uint16_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint8_t sr_system);
-void func_04D852(uint16_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0, uint8_t sr_system);
-void func_04D858(uint16_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t a0);
-void func_04D880(uint32_t a0);
-void func_04D894(uint8_t d0, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a0, uint8_t sr_system);
-void func_04D89A(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D8C2(uint16_t d0, uint16_t d1, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D936(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04D97C(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t extend, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04DA84(uint16_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04DA8A(uint8_t d0, uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04DA90(void);
-void func_04DAC8(void);
-void func_04DAFE(void);
-void func_04DB4A(void);
-void func_04DB4C(void);
-void func_04DB9A(void);
-void func_04DCDC(void);
-void func_04DD02(void);
-void func_04DDE8(void);
-void func_04DDF8(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_04DF12(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5);
-void func_04DFF8(uint32_t d1, uint8_t d7, uint32_t *p_d3, uint32_t *p_d4);
-void func_04E042(uint32_t d1, uint32_t *p_d3, uint32_t *p_d4);
-void func_04E04E(void);
-void func_04E0C2(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5);
-void func_04E190(uint32_t d1, uint8_t d7, uint32_t *p_d3, uint32_t *p_d4);
-void func_04E1DC(uint8_t d0, uint32_t a3, uint32_t *p_d5, uint32_t *p_a5);
-void func_04E25A(void);
-void func_04E278(void);
-void func_04E280(void);
-void func_04E292(uint32_t a3);
-void func_04E2B4(uint8_t d1, uint32_t a3);
-void func_04E2EE(void);
-void func_04E2F0(void);
-void func_04E302(void);
-void func_04E30C(void);
-void func_04E316(void);
-void func_04E33C(void);
-void func_04E346(void);
-void func_04E350(void);
-void func_04E362(void);
-void func_04E374(void);
-void func_04E37E(void);
-void func_04E388(uint32_t *p_d5, uint32_t *p_a5);
-void func_04E3A0(void);
-void func_04E3AA(void);
-void func_04E3B4(void);
-void func_04E3C6(void);
-void func_04E3D8(void);
-void func_04E3E2(void);
-void func_04E3EC(void);
-void func_04E422(void);
-void func_04E438(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04E530(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_a6);
-void func_04E566(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_a6);
-uint32_t func_04E5A2(uint32_t a6);
-void func_04E5DE(void);
-void func_04E5F8(void);
-void func_04E608(void);
-void func_04E630(void);
-void func_04E658(uint32_t *p_d1, uint32_t *p_d6, uint32_t *p_d7);
-void func_04E6A6(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04E7B0(uint32_t *p_d0, uint32_t *p_d1);
-void func_04E7E6(uint32_t *p_d0, uint32_t *p_d1);
-void func_04E820(uint32_t *p_d1, uint32_t *p_d6, uint32_t *p_d7);
-void func_04E8B0(uint32_t *p_d1, uint32_t *p_d6, uint32_t *p_d7);
-void func_04E8C0(uint32_t d3, uint32_t d4, uint32_t *p_d1, uint32_t *p_d6);
-void func_04E8D6(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04EA60(uint32_t a1, uint32_t *p_d2, uint32_t *p_d5, uint32_t *p_d6);
-void func_04EAA2(uint32_t a1, uint32_t *p_d2, uint32_t *p_d5, uint32_t *p_d6);
-void func_04EAE8(uint32_t d2, uint16_t d3, uint16_t d4, uint8_t d7, uint32_t a2, uint32_t a3, uint32_t *p_d1, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1);
-void func_04EB8E(uint32_t a1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d6);
-void func_04EBCA(uint32_t a1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d6);
-void func_04EC0A(uint32_t d2, uint16_t d3, uint16_t d4, uint8_t d5, uint8_t d7, uint32_t a2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d6, uint32_t *p_a1);
-uint32_t func_04EC98(uint32_t d3);
-uint32_t func_04ECD0(uint32_t d3);
-void func_04ECFA(uint16_t d1, uint16_t d2, uint8_t d7, uint32_t *p_d3, uint32_t *p_a2, uint32_t *p_a3);
-uint32_t func_04ED2C(uint32_t d3);
+void collide_and_switch_entity_state(uint32_t object, uint32_t *p_direction, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_speed, uint32_t *p_target_slot);
+void check_sprite_collision_react(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t direction, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_new_direction, uint32_t *p_target_slot);
+void set_state_seven_flip_direction(uint32_t object);
+void init_explosion_object(uint32_t object);
+void tick_entity_delayed_sprite(uint32_t sprite_slot, uint32_t entity, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y);
+void update_window_group(uint32_t group_object, uint32_t *p_combined_angle, uint32_t *p_x_component);
+void advance_explosion_frame(uint32_t object);
+void start_explosion_state(uint32_t object);
+void force_explosion_final_frame(uint32_t object);
+void start_explosion_cleanup(uint32_t object);
+void update_explosion_entity(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_direction, uint32_t *p_target_slot);
+void finish_explosion_cleanup(uint32_t object);
+void dispatch_entity_state_handler(uint32_t object, uint32_t *p_direction, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_speed, uint32_t *p_y_direction);
+void restore_explosion_direction(uint32_t object);
+void init_boss_wanted_object(uint32_t object);
+void update_enemy_sprite_direction(uint32_t object, uint32_t *p_combined_angle, uint32_t *p_x_component);
+void start_explosion_variant(uint32_t object);
+void process_rider_collision_substate(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_direction, uint32_t *p_target_slot);
+void collide_hit_set_explosion(uint16_t direction, uint16_t y_speed, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_component, uint32_t *p_target_slot);
+uint32_t run_enemy_state_machine(uint32_t unused_data, uint32_t object);
+void start_boss_object_animation(uint32_t object);
+uint32_t init_window_group(uint32_t camera_x, uint32_t group);
+void set_object_speed(uint32_t seed, uint32_t object);
+void advance_boss_animation_frame(uint32_t object);
+void start_explosion_large(uint32_t object);
+void check_boss_reached_player(uint32_t object);
+void dispatch_rider_motion_substate(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot);
+void process_rider_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
+void unreached_04d412(uint32_t object);
+void update_rider_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot);
+void resolve_motion_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_distance, uint32_t *p_frame_counter, uint32_t *p_target_slot);
+void snap_object_to_ground(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
+void update_rider_platform_contact(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot);
+void check_object_platform_contact(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_platform_flags, uint32_t *p_target_slot);
+void dispatch_rider_action_substate(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void resolve_rider_map_direction(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_ground_below(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_shoot_and_check_hit(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_update_state_and_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
+void rider_check_platform_contact(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_platform_flags, uint32_t *p_target_slot);
+void unreached_04d824(uint8_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t platform_flags, uint32_t rider, uint8_t sr_system);
+void check_rider_landing_for_system(uint16_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t rider, uint8_t sr_system);
+void check_rider_ground(uint16_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object, uint8_t sr_system);
+void rider_set_disembark_state(uint16_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object);
+void update_boss_hit_animation(uint32_t object);
+void check_rider_platform_contact(uint8_t direction, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t platform_flags, uint32_t object, uint8_t sr_system);
+void dispatch_rider_substate_group(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
+void collide_hit_init_explosion(uint16_t direction, uint16_t y_speed, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_component, uint32_t *p_target_slot);
+void handle_rider_dismount(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_landing_count, uint32_t *p_target_slot);
+void resolve_substate_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_frame_counter, uint32_t *p_target_slot);
+void snap_rider_to_ground(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_landing_count, uint32_t *p_target_slot);
+void update_rider_platform(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot);
+void reset_scroll_and_stage_state(void);
+void update_stage_display(void);
+void reset_stage_display(void);
+void clear_stage_display(void);
+void start_stage_display(void);
+void load_stage_record(void);
+void trigger_camera_event(void);
+void init_camera_speeds(void);
+void clear_stage_flag(void);
+void render_scroll_and_camera(uint32_t *p_scroll_command_byte, uint32_t *p_flipped_scroll_accumulator, uint32_t *p_camera_x, uint32_t *p_camera_y, uint32_t *p_vertical_speed, uint32_t *p_horizontal_speed, uint32_t *p_source_table);
+void update_camera_scroll(uint32_t *p_camera_x, uint32_t *p_scroll_speed, uint32_t *p_vertical_speed, uint32_t *p_horizontal_speed);
+void get_horizontal_camera_speed(uint32_t speed_factor, uint8_t snap_flag, uint32_t *p_x_speed, uint32_t *p_y_speed);
+void scale_speed_pair(uint32_t factor, uint32_t *p_scaled_x_speed, uint32_t *p_scaled_y_speed);
+void set_stage_camera_pan(void);
+void update_vertical_camera_scroll(uint32_t *p_scroll_position, uint32_t *p_vertical_speed, uint32_t *p_vertical_subpixel_speed, uint32_t *p_scroll_distance);
+void get_vertical_camera_speed(uint32_t speed_factor, uint8_t snap_flag, uint32_t *p_x_speed, uint32_t *p_y_speed);
+void dispatch_screen_command(uint8_t command, uint32_t axis_value, uint32_t *p_palette_entry_count, uint32_t *p_palette_entry_pointer);
+void reset_screen_state(void);
+void clear_screen_flag(void);
+void enable_screen_scroll(void);
+void start_camera_axis_move(uint32_t axis_config);
+void set_camera_axis_table(uint8_t axis_and_sign, uint32_t register_address);
+void skip_camera_command(void);
+void set_screen_flags(void);
+void set_screen_active_flag(void);
+void set_scroll_update_pending(void);
+void update_scroll_layer_params(void);
+void set_scroll_update_flag(void);
+void set_text_update_pending(void);
+void enable_text_layer_display(void);
+void disable_text_layer_display(void);
+void set_game_state_flag(void);
+void clear_game_state_flags(void);
+void load_palette_cycle_record(uint32_t *p_entry_count, uint32_t *p_first_entry);
+void set_video_flag(void);
+void clear_video_flag(void);
+void set_display_flags(void);
+void clear_display_flags(void);
+void enable_overlay_flag(void);
+void disable_overlay_flag(void);
+void trigger_saloon_scene_sound(void);
+void reset_stage_counters(void);
+void render_normal_scroll_layer(uint32_t *p_scroll_offset, uint32_t *p_camera_position, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_scroll_state);
+void tick_scroll_camera_position(uint32_t *p_scroll_offset, uint32_t *p_camera_position, uint32_t *p_scroll_state);
+void tick_scroll_state_machine(uint32_t *p_scroll_offset, uint32_t *p_camera_position, uint32_t *p_scroll_state);
+uint32_t run_scroll_state_machine(uint32_t state);
+void clear_shot_state(void);
+void start_shot_burst(void);
+void tick_shot_burst(void);
+void tick_scroll_delay(void);
+void compute_scroll_speed(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_frame_flag);
+void render_flipped_scroll_layer(uint32_t *p_scroll_accumulator, uint32_t *p_scroll_x_position, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_scroll_y_position, uint32_t *p_sprite_flags, uint32_t *p_tile_value);
+void update_scroll_accumulator_pair(uint32_t *p_x_accumulator, uint32_t *p_y_accumulator);
+void update_scroll_accumulator(uint32_t *p_scroll_accumulator, uint32_t *p_scroll_position);
+void compute_scroll_speed_multi(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_subpixel_flag);
+void read_scroll_subpixel_offset(uint32_t *p_scroll_x, uint32_t *p_scroll_y, uint32_t *p_subpixel_offset);
+void scale_scroll_speed(uint32_t x_speed, uint32_t y_speed, uint32_t *p_scaled_x_speed, uint32_t *p_scaled_y_speed);
+void render_scroll_phases(uint32_t *p_scroll_accumulator, uint32_t *p_result_flags, uint32_t *p_scroll_base, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state);
+void update_scroll_layer_one(uint32_t scroll_accumulator, uint32_t *p_scroll_base, uint32_t *p_speed_flags, uint32_t *p_extra_flags);
+void update_scroll_layer_two(uint32_t scroll_accumulator, uint32_t *p_scroll_base, uint32_t *p_speed_flags, uint32_t *p_extra_flags);
+void compute_scroll_offset(uint32_t x_position, uint16_t scroll_base, uint16_t tile_offset, uint8_t flags, uint32_t tile_ram, uint32_t priority_register, uint32_t *p_tile_index, uint32_t *p_speed, uint32_t *p_extra_offset, uint32_t *p_scroll_accumulator);
+void compute_layer_a_background_scroll(uint32_t scroll_address, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_scroll_flags);
+void compute_layer_b_background_scroll(uint32_t scroll_address, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_scroll_flags);
+void compute_tile_scroll_offset(uint32_t x_position, uint16_t y_position, uint16_t tile_x, uint8_t tile_flags, uint8_t scroll_flags, uint32_t tile_data, uint32_t *p_tile_index, uint32_t *p_y_offset, uint32_t *p_scroll_flags_out, uint32_t *p_scroll_address);
+uint32_t accumulate_layer_a_sprite_scroll(uint32_t y_offset);
+uint32_t accumulate_layer_b_sprite_scroll(uint32_t y_offset);
+void accumulate_sprite_scroll(uint16_t y_position, uint16_t tile_x, uint8_t scroll_flags, uint32_t *p_y_offset, uint32_t *p_scroll_address, uint32_t *p_tile_index);
+uint32_t accumulate_layer_a_wide_sprite_scroll(uint32_t y_offset);
 
 /* game_26.c: the game's functions, part 26 (in the order of their 68000 addresses) */
-uint32_t func_04ED6A(uint32_t d3);
-void func_04EDAC(uint16_t d1, uint16_t d2, uint8_t d7, uint32_t *p_d3, uint32_t *p_a2, uint32_t *p_a3);
-void func_04EDF4(uint32_t *p_count, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04EE32(uint32_t *p_count, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04EE70(uint8_t d1, uint8_t d5, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t *p_count, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04EEC0(uint32_t a4, uint32_t *p_a1, uint32_t *p_a6);
-void func_04EEE4(uint32_t a4, uint32_t *p_count, uint32_t *p_a1, uint32_t *p_a6);
-uint32_t func_04EEFE(uint8_t d1, uint32_t d4);
-void func_04EF0A(uint8_t d1, uint8_t d5, uint32_t a0, uint32_t a2, uint32_t *p_d6, uint32_t *p_a5);
-void func_04EF2C(uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5);
-void func_04EF66(uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5);
-void func_04EFA0(uint8_t d1, uint8_t d5, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_d6, uint32_t *p_a5);
-uint32_t func_04F028(uint32_t a1, uint32_t a4);
-uint32_t func_04F052(uint32_t a1);
-void func_04F078(uint32_t *p_count, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F0EC(uint32_t a4, uint32_t *p_a1, uint32_t *p_a6);
-void func_04F110(uint32_t a4, uint32_t *p_count, uint32_t *p_a1, uint32_t *p_a6);
-void func_04F124(uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_04F1DA(uint32_t a1, uint32_t a4);
-void func_04F204(uint8_t d1, uint32_t a0, uint32_t a2, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_04F21A(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F222(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F22A(void);
-void func_04F23C(uint32_t *p_d2, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F250(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
+uint32_t accumulate_layer_b_wide_sprite_scroll(uint32_t y_offset);
+void accumulate_sprite_scroll_wide(uint16_t y_position, uint16_t tile_x, uint8_t scroll_flags, uint32_t *p_y_offset, uint32_t *p_scroll_address, uint32_t *p_tile_index);
+void draw_scroll_layer_rows(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address);
+void render_scroll_layer_c(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_wrapped_address);
+void render_scroll_layer_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_base, uint32_t tile_ram_address, uint32_t source_start, uint32_t source_end, uint32_t tile_ram_end, uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_wrapped_address);
+void wrap_scroll_address(uint32_t wrap_boundary, uint32_t *p_scroll_address, uint32_t *p_wrapped_address);
+void fill_scroll_rows_with_blank(uint32_t tile_address, uint32_t *p_count, uint32_t *p_tile_ram_address, uint32_t *p_wrapped_address);
+uint32_t compute_scroll_byte(uint8_t low_byte, uint32_t scroll_word);
+void read_tile_scroll_data(uint8_t tile_index, uint8_t read_flags, uint32_t base_address, uint32_t tile_data, uint32_t *p_tile_value, uint32_t *p_data_address);
+void render_scroll_layer_a(uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address);
+void render_scroll_layer_b(uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address);
+void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_base, uint32_t tile_ram_address, uint32_t source_index, uint32_t source_end, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_value, uint32_t *p_source_address);
+uint32_t wrap_address_past_limit(uint32_t address, uint32_t limit);
+uint32_t write_tile_data_entry(uint32_t tile_address);
+void build_scroll_tile_map(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_byte_offset, uint32_t *p_layer_flags, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset);
+void wrap_tile_address_range(uint32_t limit, uint32_t *p_tile_address, uint32_t *p_offset);
+void clear_tile_ram_block(uint32_t tile_address, uint32_t *p_count, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset);
+void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_attributes, uint32_t *p_colour, uint32_t *p_map_entry, uint32_t *p_metatile_table);
+uint32_t wrap_address_by_sixty_four(uint32_t address, uint32_t limit);
+void compute_sprite_offset_from_map(uint8_t index, uint32_t base_address, uint32_t map_entry, uint32_t *p_byte_offset, uint32_t *p_combined_result, uint32_t *p_final_address);
+void render_normal_layer(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address);
+void render_flipped_layer(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address);
+void run_layer_c_handler(void);
+void run_sprite_scroll_handler(uint32_t *p_scroll_base, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state);
+void render_scroll_layer_normal(uint32_t *p_scroll_word, uint32_t *p_row_count, uint32_t *p_tile_value, uint32_t *p_layer_flags, uint32_t *p_tile_base, uint32_t *p_data_address, uint32_t *p_wrap_offset);
 void unreached_04f270(void);
-void func_04F272(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F292(uint32_t a1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F2AC(uint32_t a1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F30E(uint8_t d5, uint32_t a1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F316(uint8_t d5, uint32_t a1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F32C(uint32_t a1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F346(void);
-void func_04F3C2(uint8_t d5, uint32_t a1, uint32_t *p_d3, uint32_t *p_d4);
-void func_04F462(void);
-void func_04F464(uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6);
-void func_04F476(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F48A(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
+void render_scroll_layer_flipped(uint32_t *p_scroll_word, uint32_t *p_row_count, uint32_t *p_tile_value, uint32_t *p_layer_flags, uint32_t *p_tile_base, uint32_t *p_data_address, uint32_t *p_wrap_offset);
+void render_scroll_layer(uint32_t layer_handler, uint32_t *p_scroll_word, uint32_t *p_row_count, uint32_t *p_tile_value, uint32_t *p_layer_flags, uint32_t *p_tile_base, uint32_t *p_data_address, uint32_t *p_wrap_offset);
+void run_scroll_layer_handler(uint32_t handler_object, uint32_t *p_scroll_base, uint32_t *p_scroll_accumulator, uint32_t *p_column_offset, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state);
+void dispatch_scroll_render_if_enabled(uint8_t flags, uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address);
+void dispatch_scroll_render_if_disabled(uint8_t flags, uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address);
+void dispatch_scroll_handler(uint32_t handler_record, uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_byte_offset, uint32_t *p_layer_flags, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset);
+void clear_scroll_render_state(void);
+void blit_sprite_row_strip(uint8_t flags, uint32_t sprite_data, uint32_t *p_rows_remaining, uint32_t *p_column_offset);
+void reset_unused_state(void);
+void render_background_layer(uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_layer_flags, uint32_t *p_tile_base);
+void render_layer_with_flags(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_y_offset, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_scroll_flags, uint32_t *p_tile_value, uint32_t *p_data_address);
+void dispatch_layer_render_normal(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_metatile_table);
 void unreached_04f49c(void);
-void func_04F49E(uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F4B0(uint32_t a1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F4DE(uint32_t a1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F528(uint32_t a1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5);
-void func_04F538(uint32_t a1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-void func_04F552(void);
-void func_04F5AE(void);
-void func_04F5B8(void);
-void func_04F82C(uint8_t d0, uint32_t a0, uint32_t a1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7);
-void func_04F850(uint32_t a0, uint32_t a1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7);
-void func_04F868(uint16_t d5, uint32_t a0, uint32_t a1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7);
-void func_04F8BE(uint32_t a0);
-void func_04F8C4(uint32_t a0);
-uint32_t func_04F9EA(uint32_t a0);
-void func_04FA02(uint32_t d1, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d7, uint32_t a5);
-void func_04FA18(uint32_t d1, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d7, uint32_t a5);
-void func_04FA2E(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_04FB00(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5);
-void func_04FB26(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_carry);
-uint32_t func_04FB76(uint32_t a0);
-uint32_t func_04FB9C(uint32_t a5);
-uint32_t func_04FBBA(uint32_t a0, uint32_t a5);
-uint32_t func_04FC18(uint32_t a0, uint32_t negative);
-void func_04FC2A(uint32_t *p_d0, uint32_t *p_count, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_04FC50(uint32_t a0, uint32_t *p_d0, uint32_t *p_count, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-uint32_t func_04FD9C(uint32_t d7, uint32_t a0);
-uint32_t func_04FDC8(uint32_t d7, uint32_t a0);
-void func_04FDF0(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_04FE16(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5);
-void func_04FEE0(uint32_t a0);
-void func_04FF58(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_04FF90(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_04FF9A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_04FFD0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_04FFD8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05000E(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0500B6(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0500C2(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050110(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050140(uint32_t a0, uint32_t *p_count, uint32_t *p_carry);
-void func_05016C(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0501C4(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0501E6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0501EC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05022E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05026A(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0502C0(uint32_t a0, uint32_t *p_count, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0503A6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_carry);
-void func_0504B2(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_carry);
-void func_050508(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2);
-void func_050532(uint32_t a0, uint32_t *p_d0, uint32_t *p_a5);
-uint32_t func_05054C(uint32_t d1, uint32_t a0, uint32_t a1);
-void func_050852(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0508A2(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0508EE(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050924(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050974(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050986(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0509DE(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050AD8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_050B5E(uint32_t a0);
-void func_050B64(uint32_t a0, uint32_t *p_d0, uint32_t *p_a6);
-void func_050B68(uint16_t d1, uint32_t a0, uint32_t *p_d0, uint32_t *p_a6);
-void func_050B8E(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050BDC(uint32_t d0, uint32_t d1, uint32_t a0, uint32_t a1);
-void func_050C6C(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050CFE(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050D5E(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050D84(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050D96(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050DCC(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050DF0(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_050E20(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_050E2C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_050EB0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d7);
-void func_050ED6(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count);
-void unreached_05106c(uint16_t d0, uint16_t d1);
-uint32_t func_051078(uint32_t d6, uint32_t a0);
-void func_0510B2(uint32_t d2, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_negative);
-uint32_t func_0510CA(uint32_t d0, uint32_t d2);
-uint32_t func_0510D2(uint32_t d1, uint32_t d2);
+void dispatch_layer_render_flipped(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_metatile_table);
+void dispatch_layer_render(uint32_t handler_record, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_metatile_table);
+void prepare_layer_render_state(uint32_t handler_record, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_y_offset, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_scroll_flags, uint32_t *p_tile_value, uint32_t *p_data_address);
+void dispatch_scroll_render(uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address);
+void run_sprite_layer_handler(uint32_t handler_object, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_attributes, uint32_t *p_colour, uint32_t *p_map_entry, uint32_t *p_metatile_table);
+void clear_unused_flags(void);
+void enable_unused_flag(void);
+void disable_unused_flag(void);
+void initialise_boss_attack_variant(uint8_t variant_flag, uint32_t object, uint32_t source_data, uint32_t *p_tile_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_flags_out, uint32_t *p_slot_count);
+void initialise_boss_attack_layer(uint32_t object, uint32_t source_data, uint32_t *p_tile_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_flags_out, uint32_t *p_slot_count);
+void setup_boss_attack_layer(uint16_t word_value, uint32_t object, uint32_t source_data, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_slot_count);
+void set_sprite_priority_flags(uint32_t object);
+void set_object_priority_flags(uint32_t object);
+uint32_t clear_object_word_fields(uint32_t object);
+void update_mounts_and_draw(uint32_t mount_data, uint32_t scroll_state, uint32_t sprite_flags, uint32_t scroll_limit, uint32_t camera_state, uint32_t mount_record);
+void update_riding_and_draw(uint32_t mount_data, uint32_t scroll_state, uint32_t sprite_flags, uint32_t scroll_limit, uint32_t camera_state, uint32_t mount_record);
+void check_riding_and_spawn_boss(uint32_t *p_action_id, uint32_t *p_sprite_index, uint32_t *p_result_flags, uint32_t *p_sprite_attributes, uint32_t *p_distance, uint32_t *p_result_slot, uint32_t *p_found_sprite);
+void boss_spawn_entry_group(uint32_t boss, uint32_t *p_action_id, uint32_t *p_sprite_index, uint32_t *p_followup_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data_2);
+void find_nearest_riding_sprite(uint32_t object, uint32_t *p_result_flags, uint32_t *p_result_distance, uint32_t *p_result_slot, uint32_t *p_found_sprite, uint32_t *p_carry);
+uint32_t check_object_state_active(uint32_t object);
+uint32_t apply_all_mount_speeds(uint32_t mount_record);
+uint32_t apply_mount_speed_delta(uint32_t object, uint32_t mount_record);
+uint32_t check_object_direction_bit(uint32_t object, uint32_t negative);
+void process_four_sprite_groups(uint32_t *p_last_group_index, uint32_t *p_count, uint32_t *p_scroll_state, uint32_t *p_sprite_flags, uint32_t *p_scroll_limit, uint32_t *p_camera_state, uint32_t *p_mount_record);
+void update_mounted_boss(uint32_t boss, uint32_t *p_spawn_flag, uint32_t *p_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_flags_out, uint32_t *p_scroll_flags, uint32_t *p_velocity, uint32_t *p_source_data);
+uint32_t apply_object_x_velocity(uint32_t delta, uint32_t object);
+uint32_t apply_object_y_velocity(uint32_t delta, uint32_t object);
+void update_horse_rider_boss_slots(uint32_t *p_slot_count, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_animation_link, uint32_t *p_animation_flags, uint32_t *p_speed, uint32_t *p_object_slot);
+void update_horse_rider_slot(uint32_t sprite_slot, uint32_t *p_slot_index, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_animation_link, uint32_t *p_animation_flags, uint32_t *p_speed, uint32_t *p_object_slot);
+void set_mount_vertical_speed(uint32_t object);
+void run_horse_rider_state_handler(uint32_t *p_state, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_animation_link, uint32_t *p_animation_flags, uint32_t *p_carry_value, uint32_t *p_speed, uint32_t *p_object, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void reset_horse_rider_speeds(uint32_t object, uint32_t *p_state, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_animation_link, uint32_t *p_animation_flags, uint32_t *p_carry_value, uint32_t *p_speed, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void dismount_horse_rider(uint32_t object, uint32_t *p_state, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_animation_link, uint32_t *p_animation_flags, uint32_t *p_carry_value, uint32_t *p_speed, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void boss_update_or_spawn_group(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_sprite_attributes, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_speed_offset, uint32_t *p_camera_table, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_carry);
+void boss_spawn_group_and_update(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_sprite_attributes, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_speed_offset, uint32_t *p_camera_table, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_carry);
+void boss_entrance_sequence(uint32_t *p_screen_x, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_sprite_attributes, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_speed_offset, uint32_t *p_boss, uint32_t *p_camera_table, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_carry);
+void boss_group_countdown(uint32_t *p_screen_x, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_sprite_attributes, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_speed_offset, uint32_t *p_boss, uint32_t *p_camera_table, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_carry);
+void boss_entrance_screen_check(uint32_t *p_screen_x, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_sprite_attributes, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_speed_offset, uint32_t *p_boss, uint32_t *p_camera_table, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_carry);
+void boss_set_entry_window(uint32_t *p_scroll_x, uint32_t *p_screen_x, uint32_t *p_sprite_data, uint32_t *p_speed_offset, uint32_t *p_new_screen_x, uint32_t *p_sprite_y_low, uint32_t *p_sprite_y_high, uint32_t *p_boss, uint32_t *p_spawn_flags, uint32_t *p_linked_object, uint32_t *p_source_data, uint32_t *p_carry);
+void check_sprite_slot_free(uint32_t object, uint32_t *p_count, uint32_t *p_carry);
+void boss_update_state(uint32_t *p_sub_state, uint32_t *p_screen_x, uint32_t *p_sprite_data, uint32_t *p_speed_offset, uint32_t *p_new_screen_x, uint32_t *p_sprite_y_low, uint32_t *p_timer_value, uint32_t *p_boss, uint32_t *p_spawn_flags, uint32_t *p_linked_object, uint32_t *p_source_data, uint32_t *p_carry);
+void boss_spawn_group_entry(uint32_t *p_spawn_flags, uint32_t *p_screen_x, uint32_t *p_sprite_data, uint32_t *p_speed_offset, uint32_t *p_new_screen_x, uint32_t *p_sprite_y_low, uint32_t *p_sprite_y_high, uint32_t *p_boss, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void boss_spawn_with_facing(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_d6, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void spawn_boss_group_with_facing(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_count_3, uint32_t *p_sprite_attributes, uint32_t *p_d6, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void select_boss_group_facing_direction(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_count_3_2, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void update_boss_state(uint32_t *p_scroll_position, uint32_t *p_boss_flags, uint32_t *p_count, uint32_t *p_sprite_attributes, uint32_t *p_extra_data, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_boss, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_sound_data, uint32_t *p_carry);
+void spawn_or_clear_boss_group(uint32_t boss, uint32_t *p_count_2, uint32_t *p_sprite_index, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry_result, uint32_t *p_carry);
+void update_object_screen_x_clamped(uint32_t object, uint32_t *p_sprite_flags, uint32_t *p_screen_x, uint32_t *p_sprite_data, uint32_t *p_speed_offset, uint32_t *p_new_screen_x, uint32_t *p_sprite_y_low, uint32_t *p_sprite_y_high, uint32_t *p_linked_object, uint32_t *p_carry);
+void update_object_screen_x(uint32_t object, uint32_t *p_x_offset, uint32_t *p_new_screen_x, uint32_t *p_carry);
+void get_object_speed_offset(uint32_t object, uint32_t *p_speed_offset, uint32_t *p_new_position, uint32_t *p_current_position);
+void add_linked_object_offset(uint32_t object, uint32_t *p_speed_offset, uint32_t *p_linked_object);
+uint32_t apply_mounted_sprite_offset(uint32_t screen_x, uint32_t object, uint32_t linked_object);
+void boss_spawn_group_with_action(uint32_t *p_sprite_word, uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_unused_data, uint32_t *p_sprite_attributes, uint32_t *p_sound_number, uint32_t *p_boss, uint32_t *p_unused_address, uint32_t *p_unused_pointer, uint32_t *p_sound_data, uint32_t *p_carry);
+void boss_spawn_first_group_with_action(uint32_t *p_sprite_word, uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_unused_data, uint32_t *p_sprite_attributes, uint32_t *p_sound_number, uint32_t *p_boss, uint32_t *p_unused_address, uint32_t *p_unused_pointer, uint32_t *p_sound_data, uint32_t *p_carry);
+void boss_spawn_mounted_or_foot_group(uint32_t *p_sprite_word, uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_unused_data, uint32_t *p_sprite_attributes, uint32_t *p_sound_number, uint32_t *p_boss, uint32_t *p_unused_address, uint32_t *p_unused_pointer, uint32_t *p_sound_data, uint32_t *p_carry);
+void boss_spawn_secondary_group(uint32_t *p_sprite_word, uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_unused_data, uint32_t *p_sprite_attributes, uint32_t *p_sound_number, uint32_t *p_boss, uint32_t *p_unused_address, uint32_t *p_unused_pointer, uint32_t *p_sound_data, uint32_t *p_carry);
+void boss_clear_velocities_finish(uint32_t *p_sprite_word, uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_unused_data, uint32_t *p_sprite_attributes, uint32_t *p_sound_number, uint32_t *p_boss, uint32_t *p_unused_address, uint32_t *p_unused_pointer, uint32_t *p_sound_data, uint32_t *p_carry);
+void boss_check_attack_transition(uint32_t *p_sprite_word, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_boss, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_enter_attack_state(uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_sound_number, uint32_t *p_boss, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void spawn_boss_entry_group(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+uint32_t get_mount_scale_from_object(uint32_t object);
+void set_default_mount_scale(uint32_t object, uint32_t *p_scale_factor, uint32_t *p_table_address);
+void init_mount_scale(uint16_t scale_index, uint32_t object, uint32_t *p_scale_factor, uint32_t *p_table_address);
+void boss_spawn_attack_group(uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_sound_number, uint32_t *p_boss, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void apply_position_offset_table(uint32_t x_position, uint32_t y_position, uint32_t source_object, uint32_t target_object);
+void update_horse_rider_mount(uint32_t *p_sprite_flags, uint32_t *p_mount_y_position, uint32_t *p_sprite_priority, uint32_t *p_sprite_colour, uint32_t *p_base_x, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_horse_rider, uint32_t *p_source_data, uint32_t *p_linked_object, uint32_t *p_table_address, uint32_t *p_carry);
+void update_boss_group_with_screen_trigger(uint32_t *p_sprite_index, uint32_t *p_mount_y_position, uint32_t *p_sprite_priority, uint32_t *p_sprite_colour, uint32_t *p_base_x, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_boss_group, uint32_t *p_source_data, uint32_t *p_linked_object, uint32_t *p_table_address, uint32_t *p_carry);
+void update_boss_group_linked_objects(uint32_t *p_sprite_index, uint32_t *p_mount_y_position, uint32_t *p_sprite_priority, uint32_t *p_sprite_colour, uint32_t *p_base_x, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_boss_group, uint32_t *p_source_data, uint32_t *p_linked_object, uint32_t *p_table_address, uint32_t *p_carry);
+void process_boss_group_linked_objects(uint32_t *p_sprite_index, uint32_t *p_mount_y_position, uint32_t *p_sprite_priority, uint32_t *p_sprite_colour, uint32_t *p_base_x, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_boss_group, uint32_t *p_source_data, uint32_t *p_linked_object, uint32_t *p_table_address, uint32_t *p_carry);
+void update_boss_group_mount_and_render(uint32_t boss_group, uint32_t *p_sprite_index, uint32_t *p_mount_y_position, uint32_t *p_sprite_priority, uint32_t *p_sprite_colour, uint32_t *p_base_x, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_source_data, uint32_t *p_linked_object, uint32_t *p_table_address, uint32_t *p_carry);
+void update_boss_group_variant_with_linked(uint32_t *p_sprite_index, uint32_t *p_mount_y_position, uint32_t *p_sprite_priority, uint32_t *p_sprite_colour, uint32_t *p_base_x, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_boss_group, uint32_t *p_source_data, uint32_t *p_linked_object, uint32_t *p_table_address, uint32_t *p_carry);
+void tick_mounted_boss_render(uint32_t *p_sprite_flags, uint32_t *p_y_position, uint32_t *p_sprite_word, uint32_t *p_unused_data, uint32_t *p_unused_data_2, uint32_t *p_source_data, uint32_t *p_y_offset, uint32_t *p_boss, uint32_t *p_unused_data_3, uint32_t *p_unused_data_4, uint32_t *p_source_data_2, uint32_t *p_carry);
+void refresh_mounted_sprite_render(uint32_t object, uint32_t *p_sprite_flags, uint32_t *p_sprite_priority, uint32_t *p_sprite_colour, uint32_t *p_base_x, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_carry);
+void update_mounted_sprite_batch(uint32_t object, uint32_t *p_sprite_flags, uint32_t *p_sprite_priority, uint32_t *p_sprite_colour, uint32_t *p_base_x, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_carry);
+void update_mount_position(uint32_t object, uint32_t *p_new_x, uint32_t *p_new_y, uint32_t *p_vertical_speed);
+void calculate_camera_scroll_bounds(uint32_t *p_min_x, uint32_t *p_max_x, uint32_t *p_min_y, uint32_t *p_max_y, uint32_t *p_scroll_limit, uint32_t *p_count);
+void unreached_05106c(uint16_t threshold, uint16_t value);
+uint32_t clamp_speed_to_one(uint32_t speed, uint32_t object);
+void clamp_mount_position(uint32_t boundary, uint32_t *p_new_x, uint32_t *p_new_y, uint32_t *p_negative);
+uint32_t clamp_signed_minimum(uint32_t value, uint32_t minimum);
+uint32_t clamp_position_byte(uint32_t coordinate, uint32_t minimum);
 
 /* game_27.c: the game's functions, part 27 (in the order of their 68000 addresses) */
-void func_0510DA(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_051442(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_051486(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0514EA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05150E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_051574(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_051594(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_051624(uint16_t d5, uint32_t a0, uint32_t a5);
-uint32_t func_05163C(uint32_t a0, uint32_t a5, uint32_t a6);
-void func_051696(void);
-uint32_t func_0516A0(uint32_t a0, uint32_t a5);
-void func_0516D8(uint16_t d5, uint32_t a0, uint32_t a5);
-void func_0516F8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05179A(uint16_t d5, uint32_t a0, uint32_t a5);
-void func_0517CE(uint16_t d5, uint32_t a0, uint32_t a5);
-void func_051804(uint16_t d5, uint32_t a0, uint32_t a5);
-void func_051822(uint16_t d5, uint32_t a0, uint32_t a5);
-void func_051850(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0518A4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05191C(uint32_t a0);
-uint32_t func_0519AC(uint32_t d7, uint32_t a0);
-void func_0519BA(uint32_t a0);
-void func_0519C6(uint32_t a0);
-void func_051A0E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_051B7E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_051BF0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_051C2A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_051E42(uint32_t a0);
-void func_051E68(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_051E70(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_051F54(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a5, uint32_t *p_a6);
-void func_051FA0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_052052(uint32_t a0);
-uint32_t func_05206A(uint32_t a0);
-void func_05209A(uint8_t d0, uint32_t a0);
-void func_052106(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05221A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_05233A(uint32_t a0);
-void func_0523DA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_052400(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05242A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_052450(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_052456(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05247A(uint16_t d0, uint32_t a0, uint32_t a1);
-uint32_t func_0524E6(uint32_t a0);
-void func_0524F8(uint32_t a0);
-void func_05251A(uint32_t a0);
-void func_052534(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05267E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_052758(uint32_t a0);
-uint32_t func_052830(uint32_t a0);
-void func_05283C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_052884(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_052972(uint32_t a0);
-uint32_t func_052996(uint32_t a0);
-uint32_t func_05299A(uint16_t d0, uint32_t a0);
-void func_052A82(uint8_t d0, uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_052B5E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_052C4E(uint32_t a0);
-uint32_t func_052C72(uint32_t a0);
-void func_052D52(uint8_t d0, uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_052E2C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_052E4E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_052E82(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_052F88(uint32_t a0);
-uint32_t func_052F98(uint32_t a0);
-uint32_t func_052FC8(uint32_t d3, uint32_t a0);
-void func_0530D4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_0531D8(uint32_t a0);
-uint32_t func_0531E6(uint32_t a0);
-uint32_t func_053216(uint32_t d3, uint32_t a0);
-void func_05331E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_05342E(uint32_t a0);
-uint32_t func_053438(uint32_t a0);
-uint32_t func_053544(uint32_t d3, uint32_t a0);
-void func_05366C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_05377C(uint32_t a0);
-uint32_t func_053786(uint32_t a0);
-uint32_t func_05388E(uint32_t d3, uint32_t a0);
-void func_0539B2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0539D0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0539DE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053A0A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053A1A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053A38(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053A56(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053A6C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053A88(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053AA6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053ABC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_053AE8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_053B02(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_053B1C(uint32_t a0);
-uint32_t func_053B3C(uint8_t d2, uint32_t d3, uint32_t a0);
-void func_053B4A(uint32_t a0, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_a6);
-void func_053BF2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_a6);
-void func_053C5C(uint32_t a0, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_a6);
-void func_053C9C(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_053CB2(uint8_t d0, uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a6, uint32_t *p_carry);
-void func_053CF6(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a6);
-uint32_t func_053D2A(uint32_t a0);
-uint32_t func_053D3E(uint32_t a0);
-void func_053D78(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_053DA0(uint16_t d0, uint32_t a0);
-void func_053E62(uint32_t d0, uint32_t a5, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a6);
-void func_053E66(uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a6);
-void func_053EAE(uint32_t d0, uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_053F10(uint32_t d0, uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_053F14(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_053F16(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_053FBA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_053FC8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void unreached_053fe8(uint32_t d0, uint32_t d1, uint32_t d4, uint32_t d7, uint32_t a0, uint32_t a5);
-void func_053FF4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054014(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054020(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05403E(uint32_t d2, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05408E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05409C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0540BE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
+void update_boss_scroll_layer(uint32_t *p_scroll_flags, uint32_t *p_action_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_boss, uint32_t *p_source_data, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void fetch_scroll_line_with_sprite_check(uint32_t boss, uint32_t *p_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void boss_update_stage_transition(uint32_t boss, uint32_t *p_result_flags, uint32_t *p_sprite_index, uint32_t *p_state_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_source_data, uint32_t *p_tile_pattern_table, uint32_t *p_tile_data_table, uint32_t *p_carry);
+void boss_check_riding_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_result_flags, uint32_t *p_sprite_attributes, uint32_t *p_d6, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_handle_riding_transition(uint32_t boss, uint32_t *p_facing_flags, uint32_t *p_spawn_flags, uint32_t *p_state_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_source_data, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void fetch_scroll_line_offset_position(uint32_t boss, uint32_t *p_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void process_horse_rider_action(uint32_t *p_sprite_data, uint32_t *p_sprite_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_closest_distance, uint32_t *p_horse_rider, uint32_t *p_source_data, uint32_t *p_closest_sprite, uint32_t *p_source_data_2);
+void horse_rider_try_mount(uint16_t sprite_flags, uint32_t horse_rider, uint32_t target);
+uint32_t horse_rider_charge_check(uint32_t horse_rider, uint32_t player, uint32_t sound_data);
+void skip_horse_rider_action(void);
+uint32_t check_horse_rider_facing(uint32_t horse_rider, uint32_t player);
+void mount_object(uint16_t vertical_speed, uint32_t object, uint32_t mount_record);
+void spawn_boss_group_on_signal(uint32_t boss, uint32_t *p_sprite_data, uint32_t *p_count_out, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_sub_object, uint32_t *p_source_data_2);
+void horse_rider_approach_target(uint16_t speed, uint32_t horse_rider, uint32_t target);
+void horse_rider_dismount(uint16_t speed, uint32_t horse_rider, uint32_t target);
+void horse_rider_check_mount(uint16_t speed, uint32_t horse_rider, uint32_t target);
+void horse_rider_mount(uint16_t speed, uint32_t horse_rider, uint32_t target);
+void boss_update_riding_state(uint32_t boss, uint32_t *p_action_word, uint32_t *p_sprite_word, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_update_combat_state(uint32_t boss, uint32_t *p_action_word, uint32_t *p_sprite_word, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void horse_rider_face_left(uint32_t horse_rider);
+uint32_t horse_rider_adjust_speed(uint32_t speed, uint32_t horse_rider);
+void horse_rider_update_dismount_timer(uint32_t horse_rider);
+void horse_rider_reset_animations(uint32_t horse_rider);
+void boss_spawn_on_clear(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_animation_link, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags_2, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void check_boss_spawn_ready(uint32_t boss, uint32_t *p_action_flags, uint32_t *p_sprite_flags, uint32_t *p_y_position, uint32_t *p_sprite_word, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void reset_boss_after_spawn(uint32_t boss, uint32_t *p_action_flags, uint32_t *p_sprite_flags, uint32_t *p_y_position, uint32_t *p_sprite_word, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void init_boss_from_spawn_params(uint32_t boss, uint32_t *p_action_type, uint32_t *p_sprite_word, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void set_horse_walk_speed(uint32_t object);
+void decrement_boss_timer_and_tick(uint32_t boss, uint32_t *p_timer, uint32_t *p_sprite_flags, uint32_t *p_y_position, uint32_t *p_sprite_word, uint32_t *p_unused_data, uint32_t *p_unused_data_a3, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void horse_rider_leave_mount(uint32_t horse_rider, uint32_t *p_dismount_type, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_sound_handle);
+void run_horse_rider_state_step(uint32_t *p_action_word, uint32_t *p_sprite_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_closest_distance, uint32_t *p_source_data_2, uint32_t *p_horse_rider, uint32_t *p_source_data, uint32_t *p_object_slot);
+void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction, uint32_t *p_action_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_pointer, uint32_t *p_carry);
+uint32_t horse_rider_set_mount_anim(uint32_t horse_rider);
+uint32_t reset_horse_anim_state(uint32_t object);
+void clamp_horse_anim_frame(uint8_t frame, uint32_t object);
+void spawn_boss_group_with_sprite_data(uint32_t boss, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_count_out, uint32_t *p_sprite_attributes, uint32_t *p_count_3_2, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void horse_rider_update_state(uint32_t horse_rider, uint32_t *p_direction_flags, uint32_t *p_state_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry);
+uint32_t horse_rider_reset_after_mount(uint32_t horse_rider);
+void spawn_boss_group_alt_sprite(uint32_t boss, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_count_out, uint32_t *p_sprite_attributes, uint32_t *p_count_3_2, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void boss_turn_and_charge(uint32_t boss, uint32_t *p_frame_index, uint32_t *p_animation_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_handle_riding_frame(uint32_t boss, uint32_t *p_frame_index, uint32_t *p_animation_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void init_boss_second_wave(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_handle_riding_frame_reverse(uint32_t boss, uint32_t *p_frame_index, uint32_t *p_animation_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void set_horse_anim_sequence(uint16_t direction, uint32_t object, uint32_t table);
+uint32_t check_horse_facing_right(uint32_t object);
+void clear_horse_anim_fields(uint32_t object);
+void set_object_scroll_position(uint32_t object);
+void boss_horse_rider_action(uint32_t boss, uint32_t *p_direction, uint32_t *p_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags, uint32_t *p_timer, uint32_t *p_sprite_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_spawn_phase_transition(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+uint32_t reset_boss_rider_sprite(uint32_t object);
+uint32_t reset_object_facing(uint32_t object);
+void update_horse_rider_facing(uint32_t boss, uint32_t *p_frame_index, uint32_t *p_animation_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_rider_combat_update(uint32_t boss, uint32_t *p_state_word, uint32_t *p_action_word, uint32_t *p_direction, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry);
+uint32_t set_object_direction_two(uint32_t object);
+uint32_t horse_rider_update_x_position(uint32_t horse_rider);
+uint32_t set_object_x_position(uint16_t x_position, uint32_t object);
+void boss_enter_state_two(uint8_t action_id, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_followup_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void boss_update_state_machine(uint32_t boss, uint32_t *p_direction, uint32_t *p_action_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry);
+uint32_t set_object_direction_three(uint32_t object);
+uint32_t flip_object_x_velocity(uint32_t object);
+void boss_enter_state_six(uint8_t action_id, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_followup_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void spawn_boss_group_from_timer(uint32_t boss, uint32_t *p_sprite_data, uint32_t *p_count_out, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void boss_spawn_rotating_group(uint32_t boss, uint32_t *p_action_id, uint32_t *p_sprite_index, uint32_t *p_followup_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void boss_horse_rider_update(uint32_t boss, uint32_t *p_direction_flags, uint32_t *p_action_flags, uint32_t *p_facing_state, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+uint32_t turn_object_to_face_right(uint32_t object);
+uint32_t set_object_facing_right(uint32_t object);
+uint32_t turn_object_to_face_right_check(uint32_t direction, uint32_t object);
+void boss_battle_phase_handler(uint32_t boss, uint32_t *p_action_word, uint32_t *p_flags_word, uint32_t *p_direction, uint32_t *p_sprite_attributes, uint32_t *p_timer, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+uint32_t turn_object_to_face_left(uint32_t object);
+uint32_t set_object_facing_left(uint32_t object);
+uint32_t turn_object_to_face_left_check(uint32_t direction, uint32_t object);
+void boss_battle_state_handler(uint32_t boss, uint32_t *p_action_data, uint32_t *p_state_flags, uint32_t *p_direction, uint32_t *p_sprite_flags, uint32_t *p_projectile_data, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry);
+uint32_t turn_object_to_face_left_wide(uint32_t object);
+uint32_t set_object_facing_left_wide(uint32_t object);
+uint32_t set_direction_down_with_check(uint32_t direction, uint32_t object);
+void boss_phase_state_handler(uint32_t boss, uint32_t *p_flags, uint32_t *p_direction, uint32_t *p_state, uint32_t *p_colour, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_sound_data, uint32_t *p_sprite_table, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry);
+uint32_t reset_scroll_and_face_right(uint32_t object);
+uint32_t set_object_facing_right_wide(uint32_t object);
+uint32_t set_direction_up_with_check(uint32_t direction, uint32_t object);
+void boss_load_sprites_or_spawn(uint32_t boss, uint32_t *p_direction, uint32_t *p_flags, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_sprite_table, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void load_boss_sprites_set_state(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void spawn_boss_group_6e_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void spawn_boss_group_6e_direction(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_spawn_group_6e(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void spawn_boss_group_6a_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void spawn_boss_group_6a_direction(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_spawn_group_6a(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void spawn_boss_group_72_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void spawn_boss_phase_group(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_offset);
+void boss_spawn_group_72(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void horse_rider_tick_if_dismounted(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry);
+void horse_rider_reset_dismount_timer(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry);
+void set_script_pointer_from_index(uint32_t object);
+uint32_t check_direction_and_reset_timer(uint8_t expected_direction, uint32_t direction, uint32_t object);
+void spawn_boss_group_from_direction(uint32_t boss, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2);
+void spawn_boss_group_wrap_direction(uint32_t boss, uint32_t *p_direction, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2);
+void spawn_boss_group_with_wraparound(uint32_t boss, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2);
+void draw_scroll_or_find_sprite(uint32_t scroll_object, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry, uint32_t *p_carry);
+void boss_projectile_and_vertical_step(uint8_t direction, uint32_t boss, uint32_t *p_vertical_speed, uint32_t *p_attack_timer, uint32_t *p_sprite_flags, uint32_t *p_sound_data, uint32_t *p_source_data_2, uint32_t *p_carry);
+void boss_countdown_spawn_projectile(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_priority, uint32_t *p_sound_number, uint32_t *p_sound_data);
+uint32_t advance_sprite_scroll(uint32_t object);
+uint32_t apply_scroll_speed_offset(uint32_t object);
+void spawn_boss_group_with_phase_data(uint32_t boss, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_count_out, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void set_sprite_flip_priority(uint16_t flags, uint32_t object);
+void run_horse_rider_spawn_step(uint32_t sprite_flags, uint32_t object_slot, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_count, uint32_t *p_source_data_2, uint32_t *p_horse_rider, uint32_t *p_state);
+void run_horse_rider_action_step(uint32_t object_slot, uint32_t *p_action_word, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_count, uint32_t *p_source_data_2, uint32_t *p_horse_rider, uint32_t *p_state);
+void dispatch_horse_rider_substate(uint32_t substate_index, uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void horse_rider_enter_next_state(uint32_t substate_index, uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void horse_rider_clear_active_flag(uint32_t horse_rider, uint32_t *p_substate_index, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry_result, uint32_t *p_carry);
+void dispatch_horse_rider_action(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_source_data_3, uint32_t *p_carry_flag, uint32_t *p_carry);
+void spawn_horse_rider_phase(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_offset, uint32_t *p_carry);
+void spawn_horse_rider_facing_variant(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_offset, uint32_t *p_carry);
+void unreached_053fe8(uint32_t sprite_flags, uint32_t sprite_index, uint32_t sprite_count, uint32_t object_slot, uint32_t boss, uint32_t spawn_offset);
+void spawn_horse_rider_state_variant(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_offset, uint32_t *p_carry);
+void spawn_horse_rider_set(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_offset, uint32_t *p_carry);
+void horse_rider_group_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_source_data_3, uint32_t *p_carry);
+void horse_rider_phase_action(uint32_t screen_base, uint32_t horse_rider, uint32_t *p_spawn_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_carry);
+void horse_rider_sprite_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_source_data_3, uint32_t *p_carry);
+void horse_rider_directional_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_source_data_3, uint32_t *p_carry);
+void horse_rider_ne_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_source_data_3, uint32_t *p_carry);
 
 /* game_28.c: the game's functions, part 28 (in the order of their 68000 addresses) */
-void func_0540CA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0540D6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0540E2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0540EE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05410E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05412C(uint32_t d2, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054176(void);
-void func_054192(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05419E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0541AA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0541B6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0541C2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0541CC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054238(uint32_t a0);
-void func_05424E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054254(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05428E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_0542DE(uint32_t a0);
-void func_054306(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054346(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0543C2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0543D2(uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0543F8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054410(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054434(void);
-void func_054436(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054458(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054468(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054496(uint32_t a0, uint32_t extend, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0544A8(uint32_t a0, uint32_t extend, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054526(uint32_t *p_d0, uint32_t *p_d2);
-void func_054568(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0545DA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0545EC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054692(uint32_t a0, uint32_t *p_d1, uint32_t *p_carry);
-void func_054738(uint32_t a0);
-void func_054746(uint32_t a0);
-void func_054752(uint32_t a0);
-void func_05475E(uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_05478A(uint32_t a0);
-void func_05479C(uint32_t a0);
-void func_0547AE(void);
-void func_0547B0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_054898(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0548D2(uint8_t d0, uint32_t a0);
-void func_054956(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_054992(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0549CE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0549E8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_054A28(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054A6A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_054A86(uint32_t a0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_count_3, uint32_t *p_a6);
-void func_054AB2(uint32_t a0);
-void func_054AD2(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a5, uint32_t *p_a6);
-void func_054B5A(uint32_t a1, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_054C26(uint32_t a0);
-void func_054C34(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054C3E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_054C78(uint32_t a0);
-void func_054C94(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054CA0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054CDC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054CFC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_054D2A(uint32_t a0);
-void func_054D52(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054D80(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054D8C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054D9A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054DC0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054DC8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054DCE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054DDE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054E02(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054E36(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054E3E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054E44(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_054E56(uint32_t a0);
-void unreached_054e80(uint32_t d4, uint32_t a0);
-void func_054EBC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0550AA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0550AE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0550E8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_055116(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_055128(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_055154(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05517E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0551DE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0551F2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_a6);
-void func_0551FC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_a6);
-void func_055216(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_055234(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a6);
-void func_055240(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05524C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_055268(uint8_t d0, uint32_t a0);
-void func_055278(uint32_t d0, uint32_t d1, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0552D6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0552EA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a6);
-void func_0552FC(uint32_t d0, uint32_t a0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05530E(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_055326(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05535C(uint32_t a0, uint32_t a3, uint32_t *p_d0, uint32_t *p_count, uint32_t *p_a5, uint32_t *p_a6);
-void func_0553B8(uint32_t count, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0553F6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d7, uint32_t *p_a1, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_055444(uint32_t a0);
-void func_05544A(void);
-void func_05544C(uint32_t a0);
-void func_055452(void);
-void func_05545E(void);
-void func_05546A(uint32_t a0);
-void func_055490(void);
-void func_05549C(void);
-void func_0554A8(void);
-void func_0554B4(void);
-void func_0554C0(void);
-void func_0554CC(uint32_t a0, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_a6);
-void func_0554D4(uint32_t a0, uint32_t *p_count, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0554D8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_a6);
-void func_0554E4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_a6);
-void func_055500(uint32_t a0, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_055518(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
+void horse_rider_sw_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_source_data_3, uint32_t *p_carry);
+void horse_rider_md_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_source_data_3, uint32_t *p_carry);
+void horse_rider_stand_phase_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_state, uint32_t *p_carry);
+void horse_rider_walk_phase_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_state, uint32_t *p_carry);
+void horse_rider_run_phase_action(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_state, uint32_t *p_carry);
+void horse_rider_phase_action_b(uint32_t screen_base, uint32_t horse_rider, uint32_t *p_spawn_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_carry);
+void clear_horse_rider_action_state(void);
+void horse_rider_attack_54(uint32_t horse_rider, uint32_t *p_spawn_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_carry);
+void horse_rider_attack_58(uint32_t horse_rider, uint32_t *p_spawn_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_facing_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_carry);
+void horse_rider_attack_variant_a(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry);
+void horse_rider_attack_variant_b(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry);
+void horse_rider_attack_variant_c(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry);
+void horse_rider_spawn_or_attack(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry);
+void trigger_sprite_effect(uint32_t object);
+void horse_rider_update_if_idle(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry);
+void horse_rider_update(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count_3, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry);
+void update_horse_rider_timers(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_source_data_3, uint32_t *p_carry_flag, uint32_t *p_carry);
+uint32_t reset_sprite_state(uint32_t object);
+void horse_rider_process_state(uint32_t horse_rider, uint32_t *p_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_state, uint32_t *p_carry);
+void boss_spawn_and_next_wave(uint32_t boss, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_d6, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void horse_rider_check_spawn_or_advance(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_d6, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_state, uint32_t *p_carry);
+void horse_rider_face_and_spawn(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_count, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_state);
+void boss_increment_wave_and_spawn(uint32_t boss, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void horse_rider_spawn_group(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_spawn_result, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_data, uint32_t *p_carry);
+void skip_horse_rider_substate(void);
+void boss_wait_or_spawn_next_wave(uint32_t boss, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_active_flag, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry_value, uint32_t *p_carry);
+void horse_rider_transition_check(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sprite_data, uint32_t *p_source_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_state, uint32_t *p_carry);
+void horse_rider_mount_rider(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_spawn_result, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_data, uint32_t *p_carry);
+void boss_enter_state(uint32_t boss, uint32_t extend, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_sprite_attributes, uint32_t *p_facing_direction, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void setup_boss_first_group(uint32_t boss, uint32_t extend, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_facing_direction, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void set_sprite_size_and_offset(uint32_t *p_animation_offset, uint32_t *p_size_and_flags);
+void horse_rider_advance_state(uint32_t horse_rider, uint32_t *p_state_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_animation_link, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_data, uint32_t *p_carry);
+void horse_rider_enter_state(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_spawn_result, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_spawn_data, uint32_t *p_carry);
+void boss_update_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void update_sprite_frame_timer(uint32_t sprite, uint32_t *p_animation_offset, uint32_t *p_carry);
+void reset_sprite_frame_timers(uint32_t sprite);
+void decrement_sprite_frame_timer(uint32_t sprite);
+void set_sprite_frame_timer_short(uint32_t sprite);
+void boss_group_spawn_next(uint32_t boss, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void start_object_delay(uint32_t object);
+void tick_rider_timer_countdown(uint32_t object);
+void set_player_default_state(void);
+void horse_rider_update_animation(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_d6, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2);
+void horse_rider_dismount_check(uint32_t horse_rider, uint32_t *p_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_count, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_state);
+void load_object_frame_data(uint8_t frame_index, uint32_t object);
+void horse_rider_init_spawn_check(uint32_t horse_rider, uint32_t *p_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_count, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_state);
+void horse_rider_dismount_or_step_down(uint32_t horse_rider, uint32_t *p_state_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_animation_link, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void horse_rider_step_down(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void horse_rider_spawn_dismount(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void select_sprite_index_and_spawn_boss_groups(uint32_t boss, uint32_t *p_action_type, uint32_t *p_sprite_word, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void boss_load_sprites_next_wave(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void horse_rider_spawn_mounted(uint32_t horse_rider, uint32_t *p_animation_link, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count_3, uint32_t *p_source_data_2);
+void play_player_sounds_table(uint32_t object);
+void check_player_fire_input(uint32_t *p_buttons, uint32_t *p_fire_state, uint32_t *p_shot_data, uint32_t *p_extra, uint32_t *p_extra2, uint32_t *p_extra3, uint32_t *p_object, uint32_t *p_extra4, uint32_t *p_extra5);
+void run_object_action_dispatch(uint32_t action_table, uint32_t *p_state_word, uint32_t *p_action_word, uint32_t *p_scroll_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_object, uint32_t *p_object_slot, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+uint32_t set_walk_state_with_action(uint32_t object);
+void horse_rider_spawn_dispatch(uint32_t horse_rider, uint32_t *p_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_data, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_spawn_offset, uint32_t *p_source_data_2, uint32_t *p_state, uint32_t *p_carry);
+void boss_group_spawn_and_reset(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_tile_data, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_pattern, uint32_t *p_source_data, uint32_t *p_carry_data, uint32_t *p_sound_data, uint32_t *p_carry);
+uint32_t reset_object_combat_state(uint32_t object);
+void boss_enter_right_no_scroll(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_stage_enter_right(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_stage_enter_left(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_enter_left(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+uint32_t start_object_idle_state(uint32_t object);
+void boss_enter_right(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_reappear_setup_group(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_spawn_riders_if_ready(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_spawn_riders_with_flags(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void set_direction_two_and_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void set_facing_left_and_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void clear_state_and_spawn_riders(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void spawn_riders_with_direction_check(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_spawn_rider_group(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void set_direction_three_and_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void set_facing_right_and_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_face_right_reappear(uint32_t boss, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void clear_object_walk_counter(uint32_t object);
+void unreached_054e80(uint32_t sprite_attributes, uint32_t horse_rider);
+void horse_rider_spawn_facing_right(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void boss_reappear_center_right(uint32_t boss, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_reappear_with_group(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_spawn_offset, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_check_right_reappear(uint32_t boss, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_face_right_enter(uint32_t boss, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_check_left_reappear(uint32_t boss, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_spawn_group_or_advance(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_scroll_flags, uint32_t *p_tile_data, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_pattern, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_spawn_group_with_speed(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_vertical_speed, uint32_t *p_tile_data, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_pattern, uint32_t *p_source_data, uint32_t *p_carry_data, uint32_t *p_sound_data, uint32_t *p_carry);
+void boss_face_left_reappear(uint32_t boss, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_spawn_group_mirrored(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_source_data_2);
+void boss_spawn_group_reversed(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_source_data_2);
+void boss_spawn_first_group(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_spawn_followup_mirrored(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot);
+void boss_spawn_next_wave(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void boss_spawn_followup_group(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+uint32_t read_sprite_ram_word(uint8_t index, uint32_t object);
+void boss_spawn_wave_group(uint32_t spawn_index, uint32_t wave_byte, uint32_t boss, uint32_t *p_flags_ptr, uint32_t *p_attributes_ptr, uint32_t *p_count_ptr, uint32_t *p_active_flag_ptr, uint32_t *p_source_data_ptr, uint32_t *p_extra_data_ptr, uint32_t *p_object_slot_ptr);
+void horse_rider_load_sprites(uint32_t horse_rider, uint32_t *p_direction, uint32_t *p_sprite_count, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data);
+void boss_spawn_wave_a(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_object_slot);
+void boss_spawn_wave_b(uint32_t sprite_index, uint32_t boss, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_active_flag_out, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_step_spawn_sequence(uint32_t boss, uint32_t spawn_counter, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void spawn_boss_group_with_action(uint32_t boss, uint32_t action_data, uint32_t *p_action_word, uint32_t *p_action_index, uint32_t *p_count_2, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_result_carry, uint32_t *p_carry);
+void load_sprite_sequence(uint32_t object, uint32_t sprite_table, uint32_t *p_direction, uint32_t *p_count, uint32_t *p_sprite_data, uint32_t *p_source_data);
+void boss_spawn_member_check(uint32_t count, uint32_t *p_wave_byte, uint32_t *p_flags_ptr, uint32_t *p_attributes_ptr, uint32_t *p_count_ptr, uint32_t *p_active_flag_ptr, uint32_t *p_active_flag_out, uint32_t *p_member_slot_ptr, uint32_t *p_source_data_ptr, uint32_t *p_extra_data_ptr, uint32_t *p_object_slot_ptr, uint32_t *p_carry);
+void dispatch_object_action(uint32_t object, uint32_t *p_action_word, uint32_t *p_action_index, uint32_t *p_saved_d7, uint32_t *p_saved_a1, uint32_t *p_saved_a3, uint32_t *p_saved_a5, uint32_t *p_saved_a6);
+void set_object_flags_and_reset_state(uint32_t object);
+void clear_object_action_flag(void);
+void clear_object_state_byte(uint32_t object);
+void play_sound_fifteen(void);
+void play_sound_twenty_seven(void);
+void play_hit_or_death_sound(uint32_t object);
+void play_item_pickup_sound(void);
+void play_jump_sound(void);
+void play_coin_drop_sound(void);
+void play_coin_pickup_sound(void);
+void play_explosion_sound(void);
+void spawn_boss_group_with_direction(uint32_t boss, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2);
+void spawn_boss_group_plain(uint32_t boss, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_count_4, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void spawn_boss_group_with_flip(uint32_t boss, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_sprite_attributes, uint32_t *p_source_data_2);
+void spawn_boss_group_with_special_flip(uint32_t boss, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2);
+void spawn_boss_group(uint32_t boss, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void spawn_boss_group_with_position(uint32_t boss, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
 
 /* game_29.c: the game's functions, part 29 (in the order of their 68000 addresses) */
-void func_055526(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05552E(uint32_t a0, uint32_t *p_count, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_055532(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05553E(uint32_t a0, uint32_t *p_count, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05554C(uint8_t d7, uint32_t a0, uint32_t a3, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0555F0(uint8_t d7, uint32_t a0, uint32_t a5);
-uint32_t func_05561E(uint32_t a0, uint32_t a5, uint32_t a6);
-void func_05565E(uint32_t a0, uint32_t a5, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0556A2(uint32_t a0);
-void func_0556F0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05573C(uint32_t a0);
-void func_05578E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0557E4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0557EC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05583E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7);
-void func_055862(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7);
-void func_05586C(uint16_t count, uint16_t d4, uint16_t d5, uint32_t a0, uint32_t *p_d6, uint32_t *p_d7);
-void func_0558DE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0559B6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0559E2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_055A2E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_055B2E(void);
-void func_055BAC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055C06(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055C20(uint32_t a0);
-void func_055C34(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055C4E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055CD4(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_055D10(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_carry);
-void func_055D36(uint32_t a0);
-void func_055D46(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055D90(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055D9E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_055E1E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055E9E(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_055EB6(uint32_t d3, uint32_t a0);
-void func_055F24(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055F5A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_055F60(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_055FAA(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6);
-void func_055FC8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056034(uint32_t a0, uint32_t *p_d1, uint32_t *p_d3);
-void func_05608C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056126(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_056196(uint32_t d1, uint32_t a0);
-uint32_t func_05619A(uint16_t d0, uint32_t d1, uint32_t a0);
-void func_0561BE(uint32_t a0, uint32_t *p_d1, uint32_t *p_carry);
-void func_0561D0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056202(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056230(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056266(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_05629A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0562C4(void);
-void func_0562C6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056390(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0563CA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056408(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_05642E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056442(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056456(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056470(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_05648E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0564A2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0564AE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0564DC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_056524(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_05653E(uint32_t a0);
-void func_05654A(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0565B0(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6);
-void func_0565D4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0565E8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056634(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056654(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_count, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056692(uint32_t a0, uint32_t *p_d0, uint32_t *p_d7, uint32_t *p_a6);
-void func_056698(uint32_t a0, uint32_t *p_d0, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_carry);
-void func_0566E4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056738(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056774(uint32_t a0, uint32_t *p_count, uint32_t *p_a6);
-void func_05677E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056794(uint32_t a0);
-void func_0567A6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_count, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0567D0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d7, uint32_t *p_a6);
-void func_0567DA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0567F6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056822(uint32_t a0);
-void func_056838(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056862(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_count, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05688E(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0568A0(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0568C8(uint32_t *p_d0, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a6);
-void func_05690A(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05695A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_056968(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count_3, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_0569AA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d7, uint32_t *p_a6);
-void func_0569B6(uint32_t a0, uint32_t *p_count, uint32_t *p_a6);
-void func_0569DA(uint16_t d7, uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_056B72(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056B82(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056BA6(uint32_t d6, uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056BBA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056BDC(uint32_t a0);
-void func_056C04(uint32_t a0, uint32_t *p_count, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056C5C(uint32_t a0, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5);
-void func_056C72(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056C92(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056D3A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056D48(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056D6A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056DBC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056DD8(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056E18(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056E30(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056E4C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056E52(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056E70(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056E9C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056ECA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_056F28(uint32_t a0);
-void func_056F3C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_056F7C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
+void boss_group_spawn_facing_right(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void boss_group_spawn_facing_left(uint32_t boss, uint32_t *p_count_2, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_count_3_2, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_spawn_result);
+void boss_group_spawn_with_direction(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_count_3_2, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_spawn_result, uint32_t *p_carry);
+void spawn_boss_group_continuation(uint32_t boss, uint32_t *p_count_2, uint32_t *p_count, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2, uint32_t *p_carry);
+void spawn_group_members(uint8_t active_flag, uint32_t source_object, uint32_t output_register, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_carry);
+void clear_object_flags_range(uint8_t count, uint32_t first_object, uint32_t end_object);
+uint32_t read_sprite_offsets(uint32_t object, uint32_t sprite_data, uint32_t source);
+void set_sprite_attributes(uint32_t object, uint32_t sprite_data, uint32_t *p_colour, uint32_t *p_flags, uint32_t *p_source);
+void update_sprite_animation(uint32_t object);
+void boss_reset_and_spawn_group(uint32_t boss, uint32_t *p_scroll_flags, uint32_t *p_action_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry_data, uint32_t *p_carry);
+void reset_object_combat(uint32_t object);
+void boss_init_stage_one(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_try_init_stage_two(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count_3, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_init_stage_two(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry);
+void update_projectile_batch_from_object(uint32_t object, uint32_t *p_projectile_count, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y);
+void update_single_projectile_position(uint32_t object, uint32_t *p_projectile_count, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y);
+void update_projectile_positions(uint16_t count, uint16_t base_x, uint16_t base_y, uint32_t object, uint32_t *p_final_x, uint32_t *p_final_y);
+void boss_dispatch_state_handler(uint32_t boss, uint32_t *p_sub_state, uint32_t *p_scroll_speed, uint32_t *p_tile_data, uint32_t *p_sprite_flags, uint32_t *p_tile_offset, uint32_t *p_source_data, uint32_t *p_sound_data, uint32_t *p_source_data_2);
+void boss_countdown_spawn_group(uint32_t boss, uint32_t *p_sub_state, uint32_t *p_scroll_speed, uint32_t *p_tile_data, uint32_t *p_sprite_flags, uint32_t *p_tile_offset, uint32_t *p_source_data, uint32_t *p_sound_data, uint32_t *p_source_data_2);
+void boss_spawn_group_with_sound(uint32_t boss, uint32_t *p_action_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry_data, uint32_t *p_carry);
+void boss_group_spawner(uint32_t boss, uint32_t *p_action_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_carry);
+void clear_object_fields(void);
+void boss_update_scroll_and_act(uint32_t boss, uint32_t *p_scroll_speed, uint32_t *p_tile_data, uint32_t *p_sprite_flags, uint32_t *p_tile_offset, uint32_t *p_tile_position, uint32_t *p_source_data, uint32_t *p_sound_data, uint32_t *p_source_data_2);
+void boss_check_background_tile(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_tile_index, uint32_t *p_sprite_flags, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry);
+void set_object_hitbox_state(uint32_t object);
+void advance_horse_rider_timer(uint32_t horse_rider, uint32_t *p_timer, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_data, uint32_t *p_sound_number, uint32_t *p_source_data, uint32_t *p_sound_data);
+void horse_rider_charge_or_fire(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_sound_number, uint32_t *p_source_data, uint32_t *p_sound_data);
+void draw_background_scroll_layer(uint32_t scroll_object, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry, uint32_t *p_carry);
+void find_closest_sprite_for_target(uint32_t object, uint32_t *p_result_flags, uint32_t *p_result_distance, uint32_t *p_target_y, uint32_t *p_target_x, uint32_t *p_result_slot, uint32_t *p_carry);
+void clamp_object_timer(uint32_t object);
+void boss_spawn_on_timer(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_result_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data);
+void boss_step_countdown(uint32_t boss, uint32_t *p_scroll_speed, uint32_t *p_tile_data, uint32_t *p_sprite_flags, uint32_t *p_tile_offset, uint32_t *p_tile_position, uint32_t *p_source_data, uint32_t *p_sound_data, uint32_t *p_source_data_2);
+void boss_group_spawn_and_scroll(uint32_t boss_group, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_tile_data, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_pattern, uint32_t *p_source_data, uint32_t *p_carry_data, uint32_t *p_sound_data);
+void boss_update_scroll_phases(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_tile_index, uint32_t *p_sprite_flags, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry);
+void draw_foreground_scroll_layer(uint8_t scroll_flags, uint32_t scroll_object, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry, uint32_t *p_carry);
+uint32_t apply_object_velocity(uint32_t speed, uint32_t object);
+void boss_scroll_timer_update(uint32_t boss, uint32_t *p_scroll_speed, uint32_t *p_tile_data, uint32_t *p_sprite_flags, uint32_t *p_tile_offset, uint32_t *p_tile_position, uint32_t *p_source_data, uint32_t *p_sound_data, uint32_t *p_source_data_2);
+void horse_rider_countdown_check(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_sound_number, uint32_t *p_source_data, uint32_t *p_sound_data);
+void boss_stage_enter_action(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_sound_number, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_result_carry);
+void boss_fire_projectile(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot);
+void step_horse_rider_timer(uint32_t horse_rider, uint32_t *p_timer_low, uint32_t *p_output_1, uint32_t *p_output_2, uint32_t *p_output_3, uint32_t *p_output_4, uint32_t *p_output_5, uint32_t *p_output_6);
+void boss_update_vertical_movement(uint32_t boss, uint32_t *p_vertical_speed, uint32_t *p_sprite_flags);
+void boss_fire_attack(uint32_t boss, uint32_t *p_result_flags, uint32_t *p_result_action, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_projectile_count, uint32_t *p_object_slot, uint32_t *p_projectile_slot);
+void boss_group_movement_step(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_speed, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_result_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data);
+uint32_t apply_group_vertical_speed(uint32_t speed, uint32_t group);
+uint32_t set_group_vertical_speed(uint16_t group_index, uint32_t speed, uint32_t group);
+void set_object_vertical_speed(uint32_t object, uint32_t *p_vertical_speed, uint32_t *p_carry);
+void boss_group_spawn_on_timer(uint32_t boss, uint32_t *p_speed, uint32_t *p_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_result_carry);
+void boss_tick_group_timer(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void boss_countdown_or_move(uint32_t boss, uint32_t *p_remaining_time, uint32_t *p_speed, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_result_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data);
+void boss_group_spawn_on_byte_timer(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_result_carry);
+void boss_update_group_timer(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void noop_placeholder(void);
+void boss_run_group_timer(uint32_t boss, uint32_t *p_timer_result, uint32_t *p_sprite_index, uint32_t *p_tile_index, uint32_t *p_sprite_flags, uint32_t *p_screen_y, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry);
+void boss_clear_flag_spawn_group(uint32_t boss, uint32_t *p_scroll_flags, uint32_t *p_action_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_sound_data, uint32_t *p_source_data_2);
+void boss_spawn_group_and_face_right(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void boss_scroll_spawn_reset(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_sound_data, uint32_t *p_source_data_2);
+void boss_spawn_group_and_scroll(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_tile_offset, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void boss_enter_from_left(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2);
+void boss_enter_right_check(uint32_t boss, uint32_t *p_movement_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data);
+void boss_spawn_group_on_ready(uint32_t boss, uint32_t *p_scroll_offset, uint32_t *p_sprite_index, uint32_t *p_vertical_speed, uint32_t *p_tile_data, uint32_t *p_tile_pattern, uint32_t *p_sound_data, uint32_t *p_spawn_carry);
+void horse_rider_check_spawn_flags(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_sound_data);
+void boss_group_start_walk(uint32_t boss_group, uint32_t *p_state, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void boss_group_init_walk(uint32_t boss, uint32_t *p_state, uint32_t *p_count, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void boss_horse_rider_step(uint32_t boss, uint32_t *p_velocity_x, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_result_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data);
+void step_boss_group_action_timer(uint32_t boss_group, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags, uint32_t *p_carry_state, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data);
+void decrement_timer_if_positive(uint32_t object);
+void dispatch_boss_group_action(uint32_t *p_action_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags_2, uint32_t *p_carry_state, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_boss_group, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void boss_fire_when_idle(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_spawn_result);
+void check_boss_group_timer(uint32_t boss, uint32_t *p_state_word, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void boss_group_spawn_projectile(uint32_t boss, uint32_t *p_state, uint32_t *p_count, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void boss_group_step_timer(uint32_t boss, uint32_t *p_state, uint32_t *p_count, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void boss_group_check_land(uint32_t boss, uint32_t *p_state, uint32_t *p_count, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_count_2, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void group_countdown_check(uint32_t group, uint32_t *p_player_index, uint32_t *p_member_count, uint32_t *p_end_address);
+void clear_group_state(uint32_t group, uint32_t *p_player_index, uint32_t *p_count, uint32_t *p_end_address, uint32_t *p_carry);
+void boss_set_jump_velocity(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void check_boss_group_fire_timer(uint32_t boss, uint32_t *p_state_word, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void decrement_group_timer(uint32_t group, uint32_t *p_count, uint32_t *p_end_address);
+void boss_group_check_jump(uint32_t boss, uint32_t *p_state, uint32_t *p_count, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+void decrement_timer_wrap_counter(uint32_t object);
+void advance_boss_countdown_spawn_group(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void group_clear_when_inactive(uint32_t group, uint32_t *p_player_index, uint32_t *p_member_count, uint32_t *p_end_address);
+void boss_spawn_group_on_timer(uint32_t boss, uint32_t *p_scroll_offset, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_end_address);
+void boss_spawn_group_facing_right(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void reset_timer_to_minimum(uint32_t object);
+void boss_spawn_group_with_thrown_item(uint32_t boss, uint32_t *p_scroll_offset, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_projectile_type, uint32_t *p_screen_y, uint32_t *p_object_slot, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_end_address);
+void boss_spawn_group_with_projectile(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_spawn_group_on_scroll(uint32_t *p_scroll_offset, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_count_3, uint32_t *p_group, uint32_t *p_boss, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_end_address);
+void boss_spawn_group_with_scroll(uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_scroll_offset, uint32_t *p_group, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_end_address);
+void update_group_scroll_position(uint32_t *p_player_index, uint32_t *p_scroll_offset, uint32_t *p_group, uint32_t *p_end_address);
+void check_boss_group_scroll_threshold(uint32_t *p_scroll_offset, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_threshold, uint32_t *p_count_3, uint32_t *p_group, uint32_t *p_boss, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_end_address);
+void boss_spawn_group_with_mount(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_d6, uint32_t *p_sound_number, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void boss_spawn_group_with_horse(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_d6, uint32_t *p_sound_number, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot);
+void clear_group_on_timer_expiry(uint32_t group, uint32_t *p_player_index, uint32_t *p_scroll_offset, uint32_t *p_end_address);
+void clear_object_slots(uint32_t object, uint32_t *p_count, uint32_t *p_end_address);
+void dispatch_boss_rider_state(uint16_t speed_byte, uint32_t scroll_base, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object, uint32_t *p_object_slot);
+void horse_rider_aim_and_spawn_group(uint32_t horse_rider, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags_2, uint32_t *p_carry_state, uint32_t *p_object_slot);
+void boss_aim_and_spawn_rider_group(uint32_t boss, uint32_t *p_facing, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_speed, uint32_t *p_object_slot);
+void boss_aim_and_spawn_group(uint32_t x_component, uint32_t y_component, uint32_t boss, uint32_t *p_facing, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_object_slot);
+void boss_spawn_group_set_facing(uint32_t boss, uint32_t *p_facing, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_object_slot);
+void toggle_object_flag_bit(uint32_t object);
+void boss_group_mount_horse(uint32_t boss, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_screen_data, uint32_t *p_source_data_2);
+void read_object_screen_position(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_screen_data);
+void boss_enter_stage_fight(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawned_object);
+void spawn_rider_group_phase_four(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawned_object);
+void boss_countdown_spawn_riders(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawned_object);
+void spawn_followup_group_phase_five(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawned_object);
+void advance_rider_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_source_data);
+void spawn_rider_group_phase_nine(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void boss_spawn_projectile_or_horse(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawn_result);
+void boss_horse_rider_timer_tick(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_object_slot);
+void boss_spawn_death_explosion(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_explosion_slot);
+void boss_horse_rider_enter_check(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_object_slot);
+void boss_horse_rider_enter(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_object_slot);
+void boss_horse_rider_reinforce(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_object_slot);
+void horse_rider_enter_with_scroll(uint32_t horse_rider, uint32_t *p_action_index, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags, uint32_t *p_carry_state, uint32_t *p_object_slot);
+void spawn_rider_boss(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_tile_offset, uint32_t *p_spawned_object);
+void set_object_default_direction(uint32_t object);
+void boss_spawn_wave_by_timer(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawned_object);
+void spawn_boss_group_with_offset(uint32_t object, uint32_t *p_scroll_offset, uint32_t *p_boss_index, uint32_t *p_count_2, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data_2, uint32_t *p_source_data);
 
 /* game_30.c: the game's functions, part 30 (in the order of their 68000 addresses) */
-void func_056FF6(uint32_t a0);
-void func_057054(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057078(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057082(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05719E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0571C2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_05721A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057240(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a0, uint32_t *p_a6);
-void func_05728E(uint16_t d6, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0572E8(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057342(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a1);
-void func_057398(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6, uint32_t *p_carry);
-void func_0573C4(uint32_t a0);
-void func_0573CA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0573E0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void unreached_057458(uint32_t d4, uint32_t a0);
-void func_057460(uint32_t a0);
-void func_057482(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057490(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0574D4(void);
-void unreached_0574d6(uint32_t d4, uint32_t a0);
-uint32_t func_0574EC(void);
-void func_057504(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05750C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057518(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057558(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_057564(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057574(void);
-void func_057576(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05757C(uint32_t a0, uint32_t a1, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0575B2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0575FE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05762C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_057654(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_05768C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_0576DC(uint32_t a0);
-void func_0576F6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0576FE(uint32_t a0);
-void func_05770E(uint32_t a0, uint32_t *p_a1, uint32_t *p_carry);
-void func_057726(uint32_t a0);
-void func_057738(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05774C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057762(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_05777E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05779C(uint32_t d7, uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_057880(uint32_t d7, uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_0578E0(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_0578F4(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_05790C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_057976(uint32_t a0, uint32_t *p_d0, uint32_t *p_d6);
-void func_05799A(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_0579D6(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_0579E2(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_057A16(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_057A3A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057A70(uint16_t d7, uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_057A92(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_057AA8(uint32_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057B3E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_057BAC(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_057BE0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057C04(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057C54(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_057C88(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_057CD0(uint32_t a0);
-void func_057CDC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057D3E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057D72(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057DBA(uint32_t a0);
-void func_057DCA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_057E56(uint32_t a0);
-void func_057E80(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057E94(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057EB4(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_057F14(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_057F3E(uint32_t a0);
-void func_057F60(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_057F86(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_057FA6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-uint32_t func_057FC8(uint32_t d3, uint32_t a0);
-void func_057FD4(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_058018(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_058024(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_058076(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0580BE(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_058104(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_05812A(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_058158(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_058184(uint32_t a0);
-void func_05818C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-uint32_t func_0581D2(uint16_t d3, uint32_t a0);
-void func_058206(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_05823A(uint32_t d7, uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_0582D8(uint32_t d7, uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_058380(uint16_t d7, uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_05839C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_0583E0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_0583EA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_058420(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05844A(uint16_t d7, uint32_t a5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_0584C6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05855C(uint32_t a0);
-void func_058572(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-uint32_t func_0585C2(uint32_t a0);
-void func_0585E4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_058602(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-uint32_t func_058648(uint32_t d6);
-void func_0586BC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_0586C0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_0586D2(uint32_t d0, uint32_t a0);
-void func_05872A(uint32_t a0, uint32_t *p_d0, uint32_t *p_carry);
-void func_05873C(uint32_t a0, uint32_t *p_d0, uint32_t *p_a6);
-void func_058768(void);
-uint32_t func_05876A(uint32_t a0);
-void func_0587E0(uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a0, uint32_t *p_a6);
-void func_0587FA(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_05882E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_058850(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_058864(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_058886(uint32_t a0);
+void initialize_object_position(uint32_t object);
+void check_rider_duel_or_advance(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void spawn_duel_if_flagged(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void spawn_boss_duel(uint32_t boss, uint32_t *p_state_word, uint32_t *p_direction_word, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void spawn_boss_group_facing_right(uint32_t object, uint32_t *p_sprite_index, uint32_t *p_count_2, uint32_t *p_count_3, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void update_horse_rider_group(uint32_t horse_rider, uint32_t *p_state_word, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_tile_offset, uint32_t *p_source_data);
+void boss_update_and_spawn_next(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawned_object);
+void boss_respawn_from_parent(uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_boss, uint32_t *p_spawned_object);
+void spawn_boss_group_positioned(uint16_t direction_word, uint32_t boss, uint32_t *p_next_state, uint32_t *p_direction_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_object_slot);
+void check_rider_vertical_entry(uint32_t horse_rider, uint32_t *p_vertical_result, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags, uint32_t *p_object_slot);
+void set_object_scroll_base(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_position_table);
+void fetch_scroll_line_with_direction(uint32_t object, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void update_group_speed(uint32_t group);
+void check_rider_horizontal_entry(uint32_t horse_rider, uint32_t *p_x_position, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags, uint32_t *p_object_slot);
+void boss_rider_enter_with_combat(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2);
+void unreached_057458(uint32_t spawn_param, uint32_t boss);
+void set_object_facing_direction(uint32_t object);
+void decrement_group_spawn_counter(uint32_t boss, uint32_t *p_state_word, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void spawn_mounted_boss_group_facing(uint32_t object, uint32_t *p_sprite_index, uint32_t *p_count_2, uint32_t *p_count_3, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data_2, uint32_t *p_source_data);
+void reset_object_counter(void);
+void unreached_0574d6(uint32_t sprite_attributes, uint32_t object);
+uint32_t read_global_direction_index(void);
+void spawn_boss_rider_if_needed(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void boss_rider_simple_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data);
+void boss_init_and_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data);
+void boss_rider_aim_at_scroll_position(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_object_slot);
+void boss_respawn_clear_flag(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data);
+void skip_rider_state_noop(void);
+void boss_spawn_with_rider_source(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data);
+void spawn_boss_group_facing(uint32_t boss, uint32_t rider_source, uint32_t *p_next_state, uint32_t *p_direction_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_object_slot);
+void spawn_boss_group_on_approach(uint32_t object, uint32_t *p_scroll_offset, uint32_t *p_count_2, uint32_t *p_count_3, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void spawn_boss_group_on_countdown(uint32_t boss, uint32_t *p_next_state, uint32_t *p_direction_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sound_data);
+void horse_rider_countdown_and_spawn(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_spawn_flags, uint32_t *p_spawn_data_1, uint32_t *p_spawn_data_2, uint32_t *p_sprite_index, uint32_t *p_source_data);
+void spawn_boss_rider_group(uint32_t boss, uint32_t *p_next_state, uint32_t *p_direction_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot);
+void boss_rider_transition_timer(uint32_t boss, uint32_t *p_next_state, uint32_t *p_direction_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_source_data);
+void decrement_object_counter(uint32_t object);
+void boss_position_check_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data);
+void check_group_position_threshold(uint32_t group);
+void check_object_position_threshold(uint32_t object, uint32_t *p_table_pointer, uint32_t *p_carry);
+void advance_boss_rider_timer(uint32_t object);
+void enter_boss_rider_attack_state(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void update_boss_rider_countdown(uint32_t boss, uint32_t *p_next_state, uint32_t *p_y_position, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_sound_data);
+void horse_rider_step(uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_horse_rider, uint32_t *p_object_slot);
+void boss_countdown_spawn_reset(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data);
+void boss_rider_prepare_group(uint32_t source_data, uint32_t tile_data_table, uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_source_data_2, uint32_t *p_boss_rider, uint32_t *p_object_slot);
+void boss_rider_update_state(uint32_t source_data, uint32_t tile_data_table, uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_source_data_2, uint32_t *p_boss_rider, uint32_t *p_object_slot);
+void spawn_rider_attack_group(uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_source_data_2, uint32_t *p_boss_rider, uint32_t *p_object_slot);
+void boss_rider_attack_state(uint32_t *p_direction_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_source_data_2, uint32_t *p_boss_rider, uint32_t *p_object_slot);
+void horse_rider_load_and_spawn(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_count, uint32_t *p_count_3, uint32_t *p_sprite_count, uint32_t *p_source_data);
+void compute_direction_table_values(uint32_t object, uint32_t *p_x_result, uint32_t *p_y_result);
+void update_boss_rider_combat(uint32_t *p_speed, uint32_t *p_facing, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void countdown_then_spawn_riders(uint32_t *p_speed, uint32_t *p_facing, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void spawn_riders_and_advance(uint32_t *p_speed, uint32_t *p_facing, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void update_rider_timer_and_spawn(uint32_t *p_speed, uint32_t *p_facing, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void spawn_horse_rider_with_sound(uint32_t horse_rider, uint32_t *p_state_word, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void countdown_set_state_spawn(uint16_t sound_number, uint32_t unused_data, uint32_t *p_speed, uint32_t *p_facing, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void countdown_clear_flags_advance(uint32_t *p_speed, uint32_t *p_facing, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void spawn_boss_rider_with_random(uint32_t random_seed, uint32_t boss, uint32_t *p_next_state, uint32_t *p_direction_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_object_slot);
+void initialize_boss_rider_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_extra_param, uint32_t *p_source_data);
+void boss_rider_check_distance(uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_sprite_index, uint32_t *p_sprite_y, uint32_t *p_sprite_data, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void update_boss_rider_attack(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void boss_launch_group_after_delay(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_source_data);
+void boss_charge_forward(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_followup_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawn_data, uint32_t *p_source_data);
+void spawn_boss_group_on_vertical_match(uint32_t boss, uint32_t *p_vertical_result, uint32_t *p_spawn_flags, uint32_t *p_spawn_data_1, uint32_t *p_spawn_data_2, uint32_t *p_spawn_data_3, uint32_t *p_source_data);
+void boss_rider_tick_step_timer(uint32_t object);
+void boss_scroll_charge(uint32_t boss, uint32_t *p_direction_flag, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void spawn_boss_group_range_check(uint32_t boss, uint32_t *p_vertical_result, uint32_t *p_spawn_flags, uint32_t *p_spawn_data_1, uint32_t *p_spawn_data_2, uint32_t *p_source_data);
+void boss_slide_scroll(uint32_t boss, uint32_t *p_direction_flag, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void set_timer_on_threshold(uint32_t object);
+void update_boss_rider_phases(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_attributes, uint32_t *p_extra_param, uint32_t *p_source_data);
+void set_object_position_from_table(uint32_t object);
+void set_flag_and_run_shared_handler(uint32_t object, uint32_t *p_speed_word, uint32_t *p_sub_speed, uint32_t *p_direction, uint32_t *p_animation_state, uint32_t *p_source_data);
+void boss_rider_countdown_then_spawn(uint32_t boss, uint32_t *p_action_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data);
+void boss_rider_charge_timer(uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_sprite_index, uint32_t *p_sprite_y, uint32_t *p_sprite_data, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void boss_spawn_group_while_moving(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_source_data);
+void update_object_position_from_parent(uint32_t object);
+void boss_group_spawn_when_stage_ready(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_tile_data, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_source_data);
+void boss_rider_spawn_group(uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_sprite_index, uint32_t *p_sprite_y, uint32_t *p_sprite_data, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void boss_draw_scroll_layer(uint32_t boss, uint32_t *p_scroll_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_source_data);
+uint32_t apply_group_speed_with_flag(uint32_t speed, uint32_t group);
+void boss_rider_spawn_or_charge(uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_sprite_index, uint32_t *p_sprite_y, uint32_t *p_sprite_data, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void boss_reset_rider_on_timer(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_source_data);
+void boss_spawn_group_and_reset_rider(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_source_data);
+void handle_upward_movement(uint32_t object, uint32_t *p_speed_word, uint32_t *p_sub_speed, uint32_t *p_direction, uint32_t *p_animation_state, uint32_t *p_source_data);
+void handle_downward_movement(uint32_t object, uint32_t *p_speed_word, uint32_t *p_sub_speed, uint32_t *p_direction, uint32_t *p_animation_state, uint32_t *p_source_data);
+void boss_rider_spawn_with_sound(uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_sprite_index, uint32_t *p_sprite_y, uint32_t *p_sprite_data, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void boss_rider_charge_only(uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_sprite_index, uint32_t *p_sprite_y, uint32_t *p_sprite_data, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void boss_incremental_group_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_source_data);
+void set_object_active_flag(uint32_t object);
+void horse_rider_scroll_and_direction(uint32_t horse_rider, uint32_t *p_size_result, uint32_t *p_direction_flags, uint32_t *p_tile_offset, uint32_t *p_tile_position, uint32_t *p_tile_data);
+uint32_t set_object_direction_and_size(uint16_t flags, uint32_t object);
+void boss_fetch_scroll_and_reset_rider(uint32_t boss, uint32_t *p_size, uint32_t *p_spawn_flags, uint32_t *p_direction_word, uint32_t *p_sprite_attributes, uint32_t *p_tile_offset, uint32_t *p_tile_pattern_table);
+void spawn_boss_rider_entry(uint32_t spawn_flags, uint32_t action_data, uint32_t *p_action_index, uint32_t *p_sprite_index, uint32_t *p_spawn_flags_out, uint32_t *p_sprite_attributes, uint32_t *p_count_data, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void update_boss_rider_scroll(uint32_t spawn_flags, uint32_t action_data, uint32_t *p_action_index, uint32_t *p_sprite_index, uint32_t *p_spawn_flags_out, uint32_t *p_sprite_attributes, uint32_t *p_count_data, uint32_t *p_boss_rider, uint32_t *p_source_data);
+void run_object_countdown_handler(uint16_t flags, uint32_t table, uint32_t *p_result_0, uint32_t *p_result_1, uint32_t *p_result_3, uint32_t *p_result_4, uint32_t *p_result_5, uint32_t *p_object, uint32_t *p_context);
+void boss_aim_at_player_and_spawn(uint32_t boss, uint32_t *p_size, uint32_t *p_spawn_flags, uint32_t *p_direction_word, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_object_slot);
+void boss_launch_group_at_position(uint32_t boss, uint32_t *p_y_position, uint32_t *p_group_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawn_data, uint32_t *p_wave_data);
+void boss_launch_group(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_group_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_spawn_data, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_wave_data);
+void spawn_boss_group_when_enemies_ready(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_spawn_flags, uint32_t *p_spawn_data_1, uint32_t *p_spawn_data_2, uint32_t *p_source_data);
+void dispatch_rider_state_from_script(uint16_t random_seed, uint32_t script_data, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object, uint32_t *p_object_slot);
+void horse_rider_enter_boss_state(uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_object_slot);
+void increment_object_counter(uint32_t object);
+void update_object_sprite_timing(uint32_t object, uint32_t *p_speed_word, uint32_t *p_sub_speed, uint32_t *p_direction, uint32_t *p_animation_state, uint32_t *p_source_data);
+uint32_t get_next_sprite_slot(uint32_t object);
+void spawn_boss_group_when_ready(uint32_t object, uint32_t *p_vertical_result, uint32_t *p_spawn_flags, uint32_t *p_direction_word, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void boss_spawn_group_for_direction(uint32_t boss, uint32_t *p_vertical_result, uint32_t *p_spawn_flags, uint32_t *p_direction_word, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+uint32_t adjust_vertical_speed(uint32_t speed);
+void handle_horse_rider_movement(uint32_t object, uint32_t *p_speed_word, uint32_t *p_sub_speed, uint32_t *p_direction, uint32_t *p_animation_state, uint32_t *p_scroll_offset, uint32_t *p_source_data);
+void horse_rider_spawn_followup_group(uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
+uint32_t set_object_vertical_state(uint32_t value, uint32_t object);
+void check_vertical_range(uint32_t object, uint32_t *p_result, uint32_t *p_carry);
+void boss_update_phase_timer(uint32_t boss, uint32_t *p_timer_result, uint32_t *p_sound_data);
+void skip_boss_state_noop(void);
+uint32_t advance_boss_phase_timer(uint32_t boss_object);
+void update_projectile_countdown(uint32_t *p_unused_param, uint32_t *p_unused_param_2, uint32_t *p_unused_param_3, uint32_t *p_unused_param_4, uint32_t *p_unused_param_5, uint32_t *p_projectile, uint32_t *p_unused_param_6);
+void boss_update_scroll_timer(uint32_t boss, uint32_t *p_scroll_speed, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void tick_boss_spawn_countdown(uint32_t boss, uint32_t *p_vertical_result, uint32_t *p_spawn_flags, uint32_t *p_direction_word, uint32_t *p_sprite_attributes, uint32_t *p_source_data);
+void horse_rider_spawn_facing_left(uint32_t horse_rider, uint32_t *p_sprite_flags, uint32_t *p_spawn_flags, uint32_t *p_spawn_data_1, uint32_t *p_spawn_data_2, uint32_t *p_sprite_index, uint32_t *p_source_data);
+void horse_rider_load_group(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot);
+void reset_object_state_if_stopped(uint32_t object);
 
 /* game_31.c: the game's functions, part 31 (in the order of their 68000 addresses) */
-void func_058894(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_0588D6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-uint32_t func_0588F4(uint32_t a0);
-void func_05890A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_058936(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_058958(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_058966(uint8_t d7, uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_05898C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_0589B0(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_0589E6(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a6);
-void func_058A02(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_058A16(void);
-void func_058A18(uint32_t count, uint32_t d1, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d7, uint32_t a5);
-void func_058AE6(uint32_t a0, uint32_t *p_d0, uint32_t *p_count, uint32_t *p_carry);
-uint32_t func_058B1C(uint32_t a0);
-void func_058B24(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4);
-void func_058B2E(uint32_t a0, uint32_t a1, uint32_t *p_d3, uint32_t *p_d4);
-uint32_t func_058BA2(uint32_t a0);
-void func_058BBE(uint32_t count, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a5);
-void func_058BEE(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a0, uint32_t *p_a3, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_058CE4(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6, uint32_t *p_carry);
-void func_05908A(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_0590EA(uint32_t a0);
-void func_0590FC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_carry);
-void func_059108(uint32_t a0, uint32_t *p_count, uint32_t *p_carry);
-void func_059142(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_059204(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_05923A(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_059270(uint8_t d3, uint16_t d7, uint32_t a0);
-void func_059290(uint32_t a0, uint32_t a5, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_carry);
-void func_0592E4(uint8_t d2, uint32_t a0, uint32_t a5, uint32_t *p_d1, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6);
-void func_059348(uint8_t d1, uint8_t d2, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6);
-void func_05953E(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_05955E(uint32_t *p_count, uint32_t *p_a1, uint32_t *p_zero);
-void func_059592(uint32_t a0, uint32_t *p_count, uint32_t *p_a4);
-uint32_t func_0595C4(uint32_t a0);
-void func_0595DC(uint32_t a0, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void unreached_05965c(uint32_t a0);
-void func_059694(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6);
-void func_0596E0(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4);
-void func_059712(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05973C(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_059764(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a3, uint32_t *p_carry);
-void func_05978E(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_0597B4(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6, uint32_t *p_carry);
-void func_0597EE(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6);
-void func_05982A(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6, uint32_t *p_carry);
-void func_059848(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_0598B2(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_0598EC(uint32_t a0, uint32_t *p_d0, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_05992E(uint32_t a0);
-void func_05993C(uint32_t a0);
-void func_059958(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6);
-void func_0599C0(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6);
-void func_059A26(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a6);
-void func_059A8C(uint32_t a0, uint32_t a1, uint32_t a6, uint32_t *p_d3, uint32_t *p_d4);
-void func_059AD4(uint8_t d0, uint16_t d1, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6);
-void func_059B3E(uint8_t d0, uint16_t d1, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_count, uint32_t *p_a6);
-void func_059BAE(uint32_t a0, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_carry);
-void func_059BCC(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_059C66(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6, uint32_t *p_carry);
-void func_059CD2(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6, uint32_t *p_carry);
-void func_059D54(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_059DB0(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_059E0C(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_a6);
-void func_059E68(uint32_t a0);
-void func_059EA2(uint32_t a0, uint32_t *p_count, uint32_t *p_carry);
-void func_059EC6(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d7);
-void func_059ED6(uint32_t a0, uint32_t a6, uint32_t *p_d3, uint32_t *p_d4);
-void func_059F58(uint32_t a0, uint32_t *p_count, uint32_t *p_a6, uint32_t *p_carry);
-uint32_t func_059F7C(uint32_t a1, uint32_t a2);
-void func_059FD2(uint32_t a6);
-void func_05A01C(uint8_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05A022(uint32_t a0, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05A028(uint8_t d0, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_carry);
-void func_05A02E(uint32_t d0, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
-void func_05A034(uint32_t d0, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05A038(uint32_t a0, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
-void func_05A04A(uint8_t d0, uint32_t d7, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5, uint32_t *p_carry);
-void func_05A04E(uint32_t d0, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_carry);
-void func_05A05A(uint8_t d1, uint32_t *p_d0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a5, uint32_t *p_a6, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
-void func_05A1DC(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_05A2E0(uint32_t d0, uint8_t d4);
-void func_05A2E6(uint16_t d2, uint16_t d6, uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7);
-void func_05A318(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d7, uint32_t *p_carry);
-void func_05A346(uint16_t d4, uint16_t d5, uint16_t d6, uint32_t *p_d0, uint32_t *p_d7, uint32_t *p_carry);
-void func_05A3CE(uint32_t a0, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_carry);
-void func_05A432(uint16_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A50C(void);
-void func_05A520(uint16_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A640(uint32_t a6, uint32_t *p_d0, uint32_t *p_a5);
-void func_05A666(uint32_t d0, uint16_t count, uint16_t d2, uint32_t d3, uint32_t a4, uint32_t a5, uint32_t a6);
-void func_05A6BE(void);
-void func_05A6C0(uint32_t *p_a5, uint32_t *p_a6);
-void func_05A6DC(void);
-void func_05A6F2(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A6FE(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A70A(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A71A(uint32_t *p_a5, uint32_t *p_a6);
-void func_05A726(uint32_t *p_a5, uint32_t *p_a6);
-void func_05A732(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A742(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A76C(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A796(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05A7A2(void);
-void func_05A806(void);
-void func_05A808(uint32_t *p_a5, uint32_t *p_a6);
-void func_05A88E(uint32_t *p_a5, uint32_t *p_a6);
-void func_05A914(void);
-uint32_t func_05ABA4(uint8_t d7);
-uint32_t func_05ABBC(uint8_t d7);
-uint32_t func_05ABE8(uint8_t d0, uint8_t d1, uint16_t d5, uint16_t count, uint32_t a6);
-void func_05AC0E(uint32_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
+void horse_rider_face_direction(uint32_t horse_rider, uint32_t *p_position_x, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot);
+void spawn_horse_rider_group(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_a, uint32_t *p_count_b, uint32_t *p_animation_state, uint32_t *p_source_data);
+uint32_t advance_boss_phase(uint32_t boss);
+void spawn_child_wave_on_timer(uint32_t entity, uint32_t *p_spawn_count, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_next_script);
+void horse_rider_charge_sound_on_state(uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot);
+void horse_rider_charge_sound_on_timer(uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot);
+void horse_rider_play_sound_charge(uint8_t sound_number, uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot);
+void tick_horse_rider_spawn_timer(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count_a, uint32_t *p_count_b, uint32_t *p_animation_state, uint32_t *p_source_data);
+void horse_rider_countdown_spawn(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot);
+void horse_rider_spawn_next_wave(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_object_slot);
+void spawn_boss_on_first_activation(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_sound_data);
+void skip_mount_update(void);
+void update_boss_projectiles(uint32_t count, uint32_t priority_flags, uint32_t sprite_index, uint32_t sprite_flags, uint32_t base_y, uint32_t final_y, uint32_t unused);
+void clear_object_records(uint32_t object, uint32_t *p_pointer, uint32_t *p_count, uint32_t *p_carry);
+uint32_t check_object_bit_clear(uint32_t object);
+void load_next_boss_sprite_frame(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags);
+void load_boss_sprite_data(uint32_t boss_object, uint32_t sprite_data_source, uint32_t *p_updated_sprite_index, uint32_t *p_sprite_flags);
+uint32_t scale_object_size(uint32_t object);
+void dispatch_boss_projectile(uint32_t count, uint32_t *p_priority_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_final_y, uint32_t *p_projectile, uint32_t *p_unused);
+void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_sprite_flags, uint32_t *p_updated_sprite_index, uint32_t *p_updated_speed, uint32_t *p_updated_x_velocity, uint32_t *p_updated_y_velocity, uint32_t *p_boss_object, uint32_t *p_data_pointer, uint32_t *p_tile_pattern_table, uint32_t *p_vector_table, uint32_t *p_carry);
+void update_boss_movement_vector(uint32_t boss_object, uint32_t *p_updated_speed, uint32_t *p_x_velocity, uint32_t *p_y_velocity, uint32_t *p_vector_table, uint32_t *p_carry);
+void load_stage_scroll_sprite(uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+uint32_t reset_object_counters(uint32_t object);
+void clear_boss_records_on_end(uint32_t boss_object, uint32_t *p_updated_pointer, uint32_t *p_updated_count, uint32_t *p_carry);
+void update_scroll_object_position(uint32_t object, uint32_t *p_count, uint32_t *p_carry);
+void update_stage_scroll_sprite(uint32_t object, uint32_t *p_speed_flags, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void fetch_scroll_layer_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_scroll_offset, uint32_t *p_tile_data, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table);
+void fetch_scroll_line_with_speed(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table);
+void set_object_anim_value(uint8_t state_and_flags, uint16_t animation_value, uint32_t object);
+void spawn_boss_projectile_by_state(uint32_t boss, uint32_t spawn_offset, uint32_t *p_speed_x, uint32_t *p_wave_state, uint32_t *p_speed_y, uint32_t *p_count, uint32_t *p_projectile, uint32_t *p_carry);
+void spawn_boss_projectile_shot(uint8_t direction, uint32_t boss, uint32_t spawn_offset, uint32_t *p_speed_x, uint32_t *p_wave_state, uint32_t *p_speed_y, uint32_t *p_count, uint32_t *p_projectile);
+void spawn_boss_projectile_child(uint8_t speed_x, uint8_t direction, uint32_t boss, uint32_t sprite_data_source, uint32_t animation_table, uint32_t *p_x_position, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile);
+void refresh_scroll_object_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table);
+void find_next_object_in_memory(uint32_t *p_count, uint32_t *p_object_record, uint32_t *p_zero);
+void find_next_object_in_io(uint32_t object, uint32_t *p_count, uint32_t *p_object_record);
+uint32_t check_object_below_threshold(uint32_t object);
+void check_sprite_row_collisions(uint32_t object, uint32_t *p_scan_pointer, uint32_t *p_row_pointer, uint32_t *p_carry);
+void unreached_05965c(uint32_t object);
+void handle_scroll_layer_transition(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table);
+void advance_boss_sprite_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags);
+void update_wave_object_state(uint32_t wave_object, uint32_t *p_screen_x, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void update_boss_sprite_projectile(uint32_t projectile, uint32_t *p_scroll_x, uint32_t *p_wave_state, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry);
+void update_timed_boss_projectile(uint32_t projectile, uint32_t *p_scroll_x, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_sprite_position, uint32_t *p_carry);
+void update_boss_sprite_child(uint32_t projectile, uint32_t *p_scroll_x, uint32_t *p_wave_state, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry);
+void update_boss_projectile_position(uint32_t boss, uint32_t *p_projectile_count, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_projectile, uint32_t *p_carry);
+void spawn_boss_projectile_on_frame_change(uint32_t boss, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_projectile);
+void update_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_scale_value, uint32_t *p_carry);
+void update_boss_spawn_state(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_scale_value);
+void update_scaled_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry);
+void update_boss_projectile_screen_pos(uint32_t projectile, uint32_t *p_x_position, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry);
+void clear_explosion_object(uint32_t object);
+void clear_projectile_object(uint32_t object);
+void spawn_boss_projectile_attack(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile);
+void spawn_boss_projectile_type_a(uint32_t boss, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_projectile);
+void spawn_boss_projectile_type_b(uint32_t boss, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_projectile);
+void position_boss_projectile_relative(uint32_t boss, uint32_t sprite_data, uint32_t projectile, uint32_t *p_sprite_index, uint32_t *p_sprite_flags);
+void spawn_boss_projectile(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot);
+void spawn_boss_projectile_type2(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot);
+void find_active_slot_in_group(uint32_t group, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_carry);
+void spawn_boss_explosion(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_explosion_slot);
+void spawn_boss_projectile_slot(uint32_t boss_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_projectile_slot, uint32_t *p_carry);
+void spawn_boss_horse(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object, uint32_t *p_carry);
+void spawn_boss_rider(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object);
+void spawn_boss_rider_variant(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object);
+void spawn_boss_rider_third(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object);
+void clear_or_flag_group_slot(uint32_t group);
+void check_group_slot_state(uint32_t group, uint32_t *p_count, uint32_t *p_carry);
+void spawn_boss_attack_variant(uint32_t boss_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_slot_count);
+void spawn_boss_variant_sprite(uint32_t source_object, uint32_t target_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags);
+void find_active_slot_in_projectile_group(uint32_t object, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_carry);
+uint32_t compute_sprite_position(uint32_t source, uint32_t dest);
+void clear_word_array(uint32_t array);
+void fetch_scroll_line_scroll_layer(uint8_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void fetch_scroll_line_full_scroll_layer(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void fetch_scroll_line_map_layer(uint8_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_carry);
+void fetch_scroll_line_full_map_layer(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
+void fetch_scroll_line_full(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void fetch_scroll_tile_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
+void fetch_scroll_line_simple(uint8_t scroll_flags, uint32_t tile_position, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table, uint32_t *p_carry);
+void fetch_scroll_tile_line_simple(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry);
+void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_speed, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
+void set_scroll_layer_parameters(uint32_t *p_flags, uint32_t *p_map_base, uint32_t *p_scroll_x, uint32_t *p_scroll_y, uint32_t *p_tile_base, uint32_t *p_palette_base);
+uint32_t combine_byte_pair(uint32_t value, uint8_t low_byte);
+void adjust_scroll_position(uint16_t screen_width, uint16_t scroll_speed, uint32_t *p_flags, uint32_t *p_map_base, uint32_t *p_scroll_x, uint32_t *p_scroll_y, uint32_t *p_new_offset);
+void subtract_and_check_range(uint32_t *p_flags, uint32_t *p_low_result, uint32_t *p_low_byte, uint32_t *p_difference, uint32_t *p_old_value, uint32_t *p_carry);
+void set_screen_offset(uint16_t x_value, uint16_t y_value, uint16_t scroll_pos, uint32_t *p_flags, uint32_t *p_new_offset, uint32_t *p_carry);
+void check_screen_boundary(uint32_t object, uint32_t *p_tile_value, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_carry);
+void init_scroll_layer_display(uint16_t row_count, uint32_t *p_scroll_index, uint32_t *p_tile_data, uint32_t *p_tile_pattern);
+void clear_all_sprite_ram(void);
+void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators, uint32_t *p_fill_mask, uint32_t *p_command_stream);
+void process_display_command(uint32_t command_stream, uint32_t *p_tile_ram_address, uint32_t *p_source_data);
+void fill_tile_ram_layers(uint32_t tile_ram_limit, uint16_t count, uint16_t rows_per_plane, uint32_t row_stride, uint32_t tile_ram_address, uint32_t source_data, uint32_t command_stream);
+void set_video_mode_reset(void);
+void load_palette_and_clear_screen(uint32_t *p_fill_mask, uint32_t *p_record_base);
+void set_pose_table_pointers(void);
+void parse_picture_block_fc(uint32_t *p_map_block_result, uint32_t *p_record_base, uint32_t *p_command_stream);
+void parse_picture_block_fd(uint32_t *p_map_block_result, uint32_t *p_record_base, uint32_t *p_command_stream);
+void clear_and_parse_picture_block(uint32_t *p_map_block_result, uint32_t *p_record_base, uint32_t *p_command_stream);
+void load_first_object_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer);
+void load_second_object_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer);
+void load_picture_script_with_palette_clear(uint32_t *p_command_stream, uint32_t *p_record_base, uint32_t *p_script_pointer);
+void load_third_object_batch(uint32_t *p_map_block_result, uint32_t *p_speed_result, uint32_t *p_data_pointer);
+void load_fourth_object_batch(uint32_t *p_map_block_result, uint32_t *p_speed_result, uint32_t *p_data_pointer);
+void load_picture_script(uint32_t *p_command_stream, uint32_t *p_record_base, uint32_t *p_script_pointer);
+void init_scroll_layer_state(void);
+void clear_background_color(void);
+void init_wave_stage_scene(uint32_t *p_speed_result, uint32_t *p_data_pointer);
+void init_sprite_ram_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer);
+void clear_palette_ram(void);
+uint32_t fill_screen_tile_background(uint8_t clear_flags);
+uint32_t clear_tile_ram_region(uint8_t flags);
+uint32_t fill_tile_ram_pairs(uint8_t first_value, uint8_t second_value, uint16_t pair_count, uint16_t count, uint32_t tile_ram_address);
+void init_stage_display(uint32_t fill_mask, uint32_t *p_scroll_index, uint32_t *p_first_entry, uint32_t *p_command_stream);
 void unreached_05ac64(void);
-uint32_t func_05ACA8(uint16_t d7);
+uint32_t decompress_tile_data(uint16_t compressed_index);
 void unreached_05acfa(void);
-void func_05ACFC(uint16_t count, uint32_t *p_d0, uint32_t *p_a6);
-void func_05AD4A(uint16_t d7, uint32_t *p_d0, uint32_t *p_a6);
-void func_05ADBA(uint16_t d7);
-void unreached_05adce(uint16_t d7);
+void init_display_for_stage(uint16_t count, uint32_t *p_scroll_index, uint32_t *p_command_stream);
+void init_display_with_protection(uint16_t protection_index, uint32_t *p_scroll_index, uint32_t *p_command_stream);
+void queue_scroll_wave_data(uint16_t wave_value);
+void unreached_05adce(uint16_t wave_value);
 
 /* game_32.c: the game's functions, part 32 (in the order of their 68000 addresses) */
-void func_05AE0A(uint16_t d7);
+void queue_or_wave_data(uint16_t wave_value);
 void unreached_05ae1e(void);
-void func_05AE3A(uint16_t d7);
-void func_05AE4E(uint16_t count);
-uint32_t func_05AEC2(void);
-void func_05AF22(uint32_t *p_count, uint32_t *p_a6);
-void func_05AF46(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05AFCA(uint16_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05AFFE(uint8_t d7, uint32_t carry);
-void func_05B024(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05B026(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6);
-void func_05B028(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-uint32_t func_05B05E(uint32_t a6);
-void func_05B096(uint32_t a1);
-void func_05B0AA(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5, uint32_t *p_a6);
-void func_05B0D2(void);
-void func_05B0DA(void);
-void func_05B0F0(void);
-void func_05B110(uint32_t *p_a1, uint32_t *p_zero);
-uint32_t func_05B13A(uint32_t a1);
-void func_05B146(void);
-void func_05B15C(void);
-void func_05B184(uint32_t a1);
-void func_05B192(void);
-uint32_t func_05B1C2(uint32_t a1);
-void func_05B1D0(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_05B22A(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_05B2A2(uint32_t a1);
-void func_05B2B6(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
-void func_05B30E(uint32_t *p_d0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_a5);
+void play_wave_sound(uint16_t sound_number);
+void clear_scroll_layer_tiles(uint16_t count);
+uint32_t init_tile_ram_pattern(void);
+void load_graphics_table(uint32_t *p_count, uint32_t *p_source_address);
+void send_wave_intro_data(uint32_t *p_command_byte, uint32_t *p_data_pointer, uint32_t *p_next_state);
+void run_wave_command_handler(uint16_t command_id, uint32_t *p_command_stream, uint32_t *p_table_address, uint32_t *p_result);
+void set_scroll_priority(uint8_t priority, uint32_t carry);
+void dispatch_wave_setup_phase(uint32_t *p_command_stream, uint32_t *p_table_address, uint32_t *p_result);
+void dispatch_wave_command_phase(uint32_t *p_command_stream, uint32_t *p_table_address, uint32_t *p_result);
+void dispatch_wave_command(uint32_t *p_command_stream, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address, uint32_t *p_result);
+uint32_t spawn_wave_boss_group(uint32_t unused_data);
+void set_object_sprite_config(uint32_t object);
+void spawn_wave_from_table(uint32_t *p_wave_index, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address, uint32_t *p_command_stream);
+void advance_wave_editor_frame(void);
+void check_object_and_increment(void);
+void update_wave_sprite_counter(void);
+void find_idle_sprite_slot(uint32_t *p_sprite_slot, uint32_t *p_zero);
+uint32_t is_object_idle(uint32_t object);
+void check_enemy_state_seven(void);
+void reset_sprite_states(void);
+void set_enemy_state_byte_35(uint32_t enemy);
+void clear_ready_sprite_flag(void);
+uint32_t check_enemy_below_threshold(uint32_t enemy);
+void update_boss_wave_state(uint32_t *p_wave_entity, uint32_t *p_spawn_delay, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_table);
+void spawn_boss_wave_group(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address);
+void set_enemy_state_to_five(uint32_t enemy);
+void update_boss_wave_spawner(uint32_t *p_command_stream, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address);
+void spawn_boss_delayed_wave(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address);
 void unreached_05b332(void);
-void func_05B366(void);
-void func_05B380(void);
-void func_05B3A4(void);
-void func_05B3B4(void);
-void func_05B3D2(void);
-void func_05B402(uint32_t a1);
-void func_05B422(void);
-uint32_t func_05B452(uint32_t a1);
-void func_05B46C(void);
-void func_05B656(void);
-void func_05B68E(void);
+void countdown_wave_spawn_timer(void);
+void trigger_boss_spawn_sound(void);
+void decrement_global_counter(void);
+void process_boss_group_state(void);
+void activate_boss_with_offset(void);
+void set_enemy_state_with_offset(uint32_t enemy);
+void clear_active_sprite_flag(void);
+uint32_t check_sprite_active(uint32_t object);
+void dispatch_wave_sequence(void);
+void play_round_start_sequence(void);
+void reset_timer_if_stopped(void);
 void unreached_05b6a4(void);
-void func_05B6DA(void);
-void func_05B6F6(void);
-void func_05B70E(void);
-void func_05B758(void);
+void load_wave_fade_palette(void);
+void flush_sprites_and_set_delay(void);
+void start_wave_scene(void);
+void advance_boss_countdown_timer(void);
 void unreached_05b78e(void);
 void unreached_05b7a2(void);
-void func_05B7B0(uint32_t a1);
-void func_05B7BC(void);
-void func_05B7D8(void);
-void func_05B7FA(void);
-void func_05B800(void);
-void func_05B81E(void);
-void func_05B832(void);
-void func_05B868(void);
-void func_05B880(void);
-void func_05B8AC(void);
-void func_05B8D0(void);
-void func_05B8E8(void);
-void func_05B90A(void);
-void func_05B91A(void);
-void func_05B922(void);
-void func_05B934(void);
-void func_05B944(void);
-void func_05B962(void);
-void func_05B98E(void);
-void func_05B9A6(void);
-void func_05BA02(void);
-void func_05BA1A(void);
-void func_05BA36(void);
-void func_05BA5C(void);
-void func_05BA8E(void);
-void func_05BAC0(void);
-void func_05BAEA(void);
-void func_05BB14(void);
-void func_05BB3E(void);
-void func_05BB74(void);
-void func_05BB8C(void);
-void func_05BBB2(void);
-void func_05BBDC(void);
-void func_05BC10(void);
-void func_05BCB4(void);
-void func_05BD24(void);
-void func_05BD42(void);
-void func_05BD8A(void);
-void func_05BDCC(void);
-void func_05BE0E(void);
-void func_05BE50(void);
-void func_05BE90(void);
-void func_05BEB4(void);
-void func_05BED0(uint32_t *p_d7, uint32_t *p_carry);
-void func_05BF00(uint32_t a3, uint32_t *p_a5, uint32_t *p_a6);
-void func_05BF08(uint32_t a3, uint32_t a4, uint32_t *p_a5, uint32_t *p_a6);
-void func_05BF3C(void);
-void func_05BF64(uint32_t a0);
-void func_05BFB0(uint32_t a0);
-void func_05BFBC(uint32_t a4, uint32_t *p_d7, uint32_t *p_a6);
-uint32_t func_05C02A(uint32_t a0);
-uint32_t func_05C066(uint32_t d3, uint32_t a0);
-uint32_t func_05C078(void);
-void func_05C0F4(void);
-void func_05C10A(void);
-void func_05C11C(uint32_t d0, uint32_t a2, uint32_t a5);
-void func_05C152(uint32_t a6);
-void func_05C20A(void);
-uint32_t func_05C21C(void);
-void func_05C236(void);
-uint32_t func_05C248(void);
-void func_05C262(void);
-uint32_t func_05C274(uint32_t d6);
-void func_05C292(uint32_t a6, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5);
-void func_05C312(uint32_t *p_a3, uint32_t *p_a5);
-uint32_t func_05C340(uint32_t count);
-void func_05C370(void);
-void func_05C396(void);
-void func_05C3B4(void);
-void func_05C424(void);
-void func_05C454(void);
+void clear_sprite_if_inactive(uint32_t object);
+void start_picture_script_step(void);
+void advance_wave_step_or_reset(void);
+void run_wave_substate(void);
+void advance_wave_timer(void);
+void queue_wave_six_and_advance(void);
+void advance_boss_palette_phase(void);
+void play_wave_completion_sound(void);
+void start_wave_timer(void);
+void tick_wave_timer(void);
+void set_explosion_sprite_position(void);
+void play_stage_clear_sound(void);
+void advance_explosion_animation_step(void);
+void advance_wave_step_and_sound(void);
+void run_wave_sequence_step(void);
+void start_wave_sound(void);
+void reset_explosion_frames(void);
+void set_explosion_sprite_colors(void);
+void update_wave_countdown(void);
+void set_explosion_sprite_size(void);
+void set_explosion_animation_delay(void);
+void start_second_script_step(void);
+void advance_wave_step_or_fade(void);
+void run_wave_step_one(void);
+void advance_wave_sequence_two(void);
+void draw_steve_name_digits(void);
+void draw_billy_name_digits(void);
+void draw_bob_name_digits(void);
+void show_bob_name_transition(void);
+void flush_sprites_and_set_short_delay(void);
+void advance_wave_sequence_three(void);
+void draw_cormano_name_digits(void);
+void start_colour_cycle_phase(void);
+void tick_wave_display_sequence(void);
+void process_display_list_and_clear_sprites(void);
+void end_colour_cycle_phase(void);
+void init_scroll_layer_pointers(void);
+void advance_boss_countdown_phase(void);
+void advance_boss_name_phase(void);
+void play_countdown_and_advance_wave(void);
+void play_countdown_and_advance_wave_variant(void);
+void countdown_and_remove_palette_entry(void);
+void play_countdown_beep(void);
+void copy_next_palette_record(uint32_t *p_palette_record_index, uint32_t *p_carry);
+void load_stage_object_batch_setup(uint32_t object_table, uint32_t *p_speed_result, uint32_t *p_data_pointer);
+void load_stage_object_batch(uint32_t object_table, uint32_t object_ram_base, uint32_t *p_speed_result, uint32_t *p_data_pointer);
+void update_active_sprite_objects(void);
+void move_object_by_speed(uint32_t object);
+void tick_object_spawn_timer(uint32_t object);
+void load_stage_object_entry(uint32_t object, uint32_t *p_sound_number, uint32_t *p_data_pointer);
+uint32_t update_object_speed_fields(uint32_t object);
+uint32_t scale_speed_by_object_speed(uint32_t speed, uint32_t object);
+uint32_t update_scroll_accumulators(void);
+void render_scroll_tile_layers(void);
+void load_background_layer(void);
+void load_tile_layer_if_visible(uint32_t scroll_position, uint32_t table_pointer, uint32_t scroll_pointer);
+void run_wave_command_list(uint32_t command_list);
+void set_priority_layer_four(void);
+uint32_t fill_palette_with_black(void);
+void set_priority_layer_four_alt(void);
+uint32_t fill_palette_with_white(void);
+void set_priority_layer_four_max(void);
+uint32_t fill_palette_range(uint32_t colour);
+void decompress_palette_records(uint32_t source, uint32_t *p_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_ram_address);
+void read_palette_record_entry(uint32_t *p_record_pointer, uint32_t *p_palette_ram_address);
+uint32_t clear_palette_banks(uint32_t count);
+void dispatch_wave_substate(void);
+void tick_sprite_scroll_timer(void);
+void respawn_wave_object_batch(void);
+void reset_sprite_positions(void);
+void empty_handler_placeholder(void);
 
 /* game_33.c: the game's functions, part 33 (in the order of their 68000 addresses) */
-void func_05C52C(void);
-void func_05C55E(void);
-void func_05C57E(void);
-void func_05C594(void);
-void func_05C5BC(void);
-void func_05C5D6(void);
-void func_05C5F2(void);
-void func_05C616(void);
-void func_05C63A(void);
-void func_05C65E(void);
-void func_05C674(void);
-void func_05C6F2(void);
-void func_05C722(void);
-void func_05C750(uint32_t a6);
-void func_05C76E(uint32_t a6);
-void func_05C788(void);
-void func_05C7AA(void);
-void func_05C7CA(uint32_t a1);
-void func_05C7F8(void);
-void func_05C81C(void);
-void func_05C84C(uint32_t a1);
-void func_05C860(void);
-void func_05C8CA(void);
-void func_05C92E(void);
-void func_05C99A(void);
-void func_05CA0E(void);
-void func_05CA2C(uint32_t a1);
-void func_05CA84(uint32_t a1);
-void func_05CB44(void);
-void func_05CB96(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_a5);
-void func_05CBBA(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_a5);
-void func_05CBDC(uint16_t d0, uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a1, uint32_t *p_carry);
-void func_05CC30(uint8_t d5, uint16_t d6, uint16_t d7, uint32_t a2, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_a5);
-void func_05CC7A(uint32_t *p_a3, uint32_t *p_carry);
-uint32_t func_05CC98(uint32_t a3);
-void func_05CCA4(uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_a5);
-uint32_t func_05CCE4(uint32_t a1);
-uint32_t func_05CD36(uint32_t a1);
-void func_05CD86(uint32_t a1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_a5);
-void func_05CE66(uint32_t a1);
+void play_stage_start_cue(void);
+void append_wave_stop_command(void);
+void clear_frame_transition_flag(void);
+void advance_palette_wave(void);
+void play_wave_sound_command(void);
+void apply_wave_fade_palette(void);
+void flush_wave_sprite_ram(void);
+void finish_wave_colour_cycle(void);
+void start_wave_colour_cycle(void);
+void advance_display_list_countdown(void);
+void update_text_scroll_position(void);
+void advance_wave_text_display(void);
+void flush_sprite_text_and_advance(void);
+void copy_text_string_table(uint32_t source_table);
+void build_text_line(uint32_t source_data);
+void advance_wave_palette_display(void);
+void build_and_display_next_text_line(void);
+void start_text_display(uint32_t text_command);
+void advance_wave_fade_display(void);
+void init_wave_display(void);
+void clear_text_rows(uint32_t display_base);
+void run_stage_wave_handler(void);
+void tick_wave_scroll_sequence(void);
+void run_stage_wave_handler_alt(void);
+void tick_wave_wait_clear(void);
+void set_all_scroll_speeds(void);
+void set_scroll_speed(uint32_t scroll_object);
+void set_enemy_facing_state(uint32_t enemy);
+void update_wave_sprite_scroll(void);
+void draw_sprites_scroll_x(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table);
+void draw_sprites_scroll_y(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table);
+void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t *p_y_screen, uint32_t *p_entry_pointer, uint32_t *p_carry);
+void draw_sprite_batch(uint8_t flags, uint16_t start_x, uint16_t start_y, uint32_t table, uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_source_table);
+void find_next_sprite_slot(uint32_t *p_slot_pointer, uint32_t *p_carry);
+uint32_t clear_sprite_pair_slots(uint32_t sprite_table);
+void scroll_camera_layer_rows(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_row_offset, uint32_t *p_source_table);
+uint32_t check_camera_x_bounds(uint32_t camera_record);
+uint32_t check_camera_y_bounds(uint32_t camera_record);
+void advance_text_layer_row(uint32_t layer_state, uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_row_offset, uint32_t *p_source_table);
+void update_camera_position(uint32_t camera_record);
 void unreached_05ce9e(void);
-void func_05CEC0(void);
-void func_05CF76(void);
-void func_05CFE6(uint16_t d0, uint8_t d5, uint8_t d6, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6);
-void func_05D03E(void);
-uint32_t func_05D102(uint16_t d1, uint16_t d4, uint32_t a5, uint32_t a6);
-void func_05D122(void);
-void func_05D134(uint8_t d5, uint32_t a1, uint32_t a2);
-void func_05D15A(uint8_t d5, uint32_t a1, uint32_t a2);
-void func_05D224(void);
+void init_bonus_stage_scene(void);
+void update_map_cursors(void);
+void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t enabled, uint32_t direction_byte, uint32_t current_direction, uint32_t mask_byte, uint32_t compare_byte, uint32_t transition_flag, uint32_t sprite_ram);
+void init_text_layer_sprites(void);
+uint32_t write_sprite_entry(uint16_t y_position, uint16_t x_position, uint32_t source_data, uint32_t sprite_ram);
+void noop_camera_placeholder(void);
+void cycle_direction_backwards(uint8_t check_match, uint32_t direction_byte, uint32_t current_direction);
+void cycle_direction_forwards(uint8_t check_match, uint32_t direction_byte, uint32_t current_direction);
+void clear_camera_scroll_flag(void);
 void unreached_05d22c(void);
-void func_05D23C(void);
-void func_05D29C(uint32_t a6);
-void unreached_05d2a0(uint32_t a6);
-void func_05D2A2(uint8_t d5, uint32_t a6);
-uint32_t func_05D2C8(uint8_t d5, uint8_t d6, uint8_t d7, uint32_t a4);
-void func_05D322(void);
-void func_05D356(void);
-void func_05D39C(void);
-void func_05D3BC(void);
-void func_05D3D8(void);
-void func_05D3FC(void);
-void func_05D414(void);
-void func_05D440(void);
-uint32_t func_05D450(void);
-uint32_t func_05D472(void);
-uint32_t func_05D4A4(void);
-uint32_t func_05D4D4(void);
-void func_05D4F0(void);
+void tick_delay_frame_counter(void);
+void fill_sprite_row_normal(uint32_t table_pointer);
+void unreached_05d2a0(uint32_t table_pointer);
+void fill_sprite_row_from_table(uint8_t fill_mode, uint32_t table_pointer);
+uint32_t fill_sprite_row_pair(uint8_t fill_mode, uint8_t colour, uint8_t y_position, uint32_t sprite_ram);
+void run_stage_setup_step(void);
+void setup_bonus_stage(void);
+void load_stage_palette_on_ready(void);
+void setup_stage_objects(void);
+void fill_tile_ram_block(void);
+void advance_map_script_step(void);
+void execute_final_map_command(void);
+void tick_delay_frame_counter_b(void);
+uint32_t dispatch_sprite_scroll_action(void);
+uint32_t scroll_sprite_window_up(void);
+uint32_t scroll_sprite_window_down(void);
+uint32_t clear_sprite_ram_batch(void);
+void load_stage_palette(void);
 
 #endif

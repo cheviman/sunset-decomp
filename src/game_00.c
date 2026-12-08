@@ -3,7 +3,7 @@
  *    Description: the game's functions, part 00 (in the order of their 68000 addresses)
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -11,12 +11,14 @@
  */
 #include "game.h"
 
-void func_001000(void)
+/* Sets the CPU to supervisor mode, clears the tile RAM and palette, sets the layer priorities and sprite
+   display settings, then loads the palette data and sends the initial wave data to the sound CPU. */
+void init_video_and_palette(void)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
 	uint8_t d5 = 0, d6 = 0;
-	uint16_t a2 = 0, a4 = 0, count = 0, d2 = 0, d7 = 0;
-	uint32_t a0 = 0, a1 = 0, a5 = 0, a6 = 0, d1 = 0, d7_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint16_t count = 0, d7 = 0, score_high = 0, score_low = 0, score_mid = 0;
+	uint32_t a0 = 0, a1 = 0, a6 = 0, d7_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, source_data = 0, switch_value = 0;
 	uint8_t t1 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0;
 	uint16_t t2 = 0;
 
@@ -25,7 +27,7 @@ void func_001000(void)
 	mem_write8(0x60B801u, 0x13u);
 	t1 = io_read8(IO_1C0401);
 	io_write8(TILES_603A00, 0u);
-	func_0197DE(&ignored, &ignored_2, &carry);
+	send_sound_wave_data(&ignored, &ignored_2, &carry);
 	io_write8(PRIORITY_5C0717, 0u);
 	io_write8(PRIORITY_5C0719, 4u);
 	io_write8(PRIORITY_5C0705, 0x24u);
@@ -55,13 +57,13 @@ void func_001000(void)
 	io_write8(SPRITE_CONTROL_5A0005, 0xF9u);
 	if ((io_read8(IO_1C0103) & 0x80u) != 0u)
 	{
-		func_001102(&ignored, &ignored_2, &ignored_3);
+		run_selected_test_mode(&ignored, &ignored_2, &ignored_3);
 		return;
 	}
-	func_0017EA();
-	a5 = checking_eeprom_text_ADDRESS;
-	extend = func_001870(a5);
-	a0 = func_0016A8_ADDRESS;
+	clear_palette_and_tile_ram();
+	source_data = checking_eeprom_text_ADDRESS;
+	extend = load_palette_data(source_data);
+	a0 = check_eeprom_and_display_ADDRESS;
 	a6 = PALETTE_RAM;
 	a1 = palettes_00e1c0_ADDRESS;
 	count = 0xFu;
@@ -73,13 +75,13 @@ void func_001000(void)
 		a1 += 2u;
 		a6 += 2u;
 	} while (t2 != 0xFFFFu);
-	func_01977A();
+	send_sound_stop_command();
 	d7 = 0xFE00u;
 	d5 = 0u;
 	do
 	{
 		r82 = d5;
-		func_0197EE(d7);
+		send_sound_data_bits(d7);
 		t3 = io_read8(IO_1C0401);
 		d7 -= 0x200u;
 		d5++;
@@ -88,9 +90,9 @@ void func_001000(void)
 	d6 = 0u;
 	for (;;)
 	{
-		func_0196CE((uint16_t)d7_2, &ignored, &d1, &ignored_2);
+		read_dip_switches((uint16_t)d7_2, &ignored, &switch_value, &ignored_2);
 		t4 = io_read8(IO_1C0401);
-		if ((uint8_t)d1 == d6)
+		if ((uint8_t)switch_value == d6)
 		{
 			d7_2 = (uint16_t)(d7_2 - 0x200u);
 			d6++;
@@ -98,32 +100,32 @@ void func_001000(void)
 				break;
 			continue;
 		}
-		func_0197DE(&ignored, &ignored_2, &carry);
+		send_sound_wave_data(&ignored, &ignored_2, &carry);
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		switch (a0)
 		{
-		case func_00110E_ADDRESS:
-			func_00110E((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
+		case enable_sprite_display_ADDRESS:
+			enable_sprite_display((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
 			return;
-		case func_0016A8_ADDRESS:
-			func_0016A8(carry, &ignored, &ignored_2, &ignored_3);
+		case check_eeprom_and_display_ADDRESS:
+			check_eeprom_and_display(carry, &ignored, &ignored_2, &ignored_3);
 			return;
-		case func_0016B8_ADDRESS:
+		case eeprom_init_check_screen_ADDRESS:
 			r49 = a1;
-			func_0016B8(&ignored, &ignored_2, &ignored_3);
+			eeprom_init_check_screen(&ignored, &ignored_2, &ignored_3);
 			return;
-		case func_0019A4_ADDRESS:
-			d2 = (uint16_t)(r70 & 0xFFFFu);
+		case setup_score_display_ADDRESS:
+			score_low = (uint16_t)(r70 & 0xFFFFu);
 			d7_2 |= r47 & ~0xFFFFu;
-			a2 = (uint16_t)(r50 & 0xFFFFu);
-			a4 = (uint16_t)(r52 & 0xFFFFu);
-			func_0019A4(d2, d7_2, a2, a4, carry, &ignored, &ignored_2, &ignored_3);
+			score_mid = (uint16_t)(r50 & 0xFFFFu);
+			score_high = (uint16_t)(r52 & 0xFFFFu);
+			setup_score_display(score_low, d7_2, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
 			return;
-		case func_05AFFE_ADDRESS:
+		case set_scroll_priority_ADDRESS:
 			r49 = a1;
 			r79 = d5;
 			r82 = d6;
-			func_05AFFE((uint8_t)d7_2, carry);
+			set_scroll_priority((uint8_t)d7_2, carry);
 			return;
 		}
 	}
@@ -132,7 +134,7 @@ void func_001000(void)
 	do
 	{
 		r82 = d5;
-		func_0197EE(d7);
+		send_sound_data_bits(d7);
 		t5 = io_read8(IO_1C0401);
 		d7 -= 0x200u;
 		d5--;
@@ -141,9 +143,9 @@ void func_001000(void)
 	d6 = 0xFFu;
 	for (;;)
 	{
-		func_0196CE((uint16_t)d7_2, &ignored, &d1, &ignored_2);
+		read_dip_switches((uint16_t)d7_2, &ignored, &switch_value, &ignored_2);
 		t6 = io_read8(IO_1C0401);
-		if ((uint8_t)d1 == d6)
+		if ((uint8_t)switch_value == d6)
 		{
 			d7_2 = (uint16_t)(d7_2 - 0x200u);
 			d6--;
@@ -151,111 +153,115 @@ void func_001000(void)
 				break;
 			continue;
 		}
-		func_0197DE(&ignored, &ignored_2, &carry);
+		send_sound_wave_data(&ignored, &ignored_2, &carry);
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		switch (a0)
 		{
-		case func_00110E_ADDRESS:
-			func_00110E((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
+		case enable_sprite_display_ADDRESS:
+			enable_sprite_display((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
 			return;
-		case func_0016A8_ADDRESS:
-			func_0016A8(carry, &ignored, &ignored_2, &ignored_3);
+		case check_eeprom_and_display_ADDRESS:
+			check_eeprom_and_display(carry, &ignored, &ignored_2, &ignored_3);
 			return;
-		case func_0016B8_ADDRESS:
+		case eeprom_init_check_screen_ADDRESS:
 			r49 = a1;
-			func_0016B8(&ignored, &ignored_2, &ignored_3);
+			eeprom_init_check_screen(&ignored, &ignored_2, &ignored_3);
 			return;
-		case func_0019A4_ADDRESS:
-			d2 = (uint16_t)(r70 & 0xFFFFu);
+		case setup_score_display_ADDRESS:
+			score_low = (uint16_t)(r70 & 0xFFFFu);
 			d7_2 |= r47 & ~0xFFFFu;
-			a2 = (uint16_t)(r50 & 0xFFFFu);
-			a4 = (uint16_t)(r52 & 0xFFFFu);
-			func_0019A4(d2, d7_2, a2, a4, carry, &ignored, &ignored_2, &ignored_3);
+			score_mid = (uint16_t)(r50 & 0xFFFFu);
+			score_high = (uint16_t)(r52 & 0xFFFFu);
+			setup_score_display(score_low, d7_2, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
 			return;
-		case func_05AFFE_ADDRESS:
+		case set_scroll_priority_ADDRESS:
 			r49 = a1;
 			r79 = d5;
 			r82 = d6;
-			func_05AFFE((uint8_t)d7_2, carry);
+			set_scroll_priority((uint8_t)d7_2, carry);
 			return;
 		}
 	}
-	func_0197DE(&ignored, &ignored_2, &carry);
+	send_sound_wave_data(&ignored, &ignored_2, &carry);
 	carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 	switch (a0)
 	{
-	case func_00110E_ADDRESS:
-		func_00110E((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
+	case enable_sprite_display_ADDRESS:
+		enable_sprite_display((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
 		return;
-	case func_0016A8_ADDRESS:
-		func_0016A8(carry, &ignored, &ignored_2, &ignored_3);
+	case check_eeprom_and_display_ADDRESS:
+		check_eeprom_and_display(carry, &ignored, &ignored_2, &ignored_3);
 		return;
-	case func_0016B8_ADDRESS:
+	case eeprom_init_check_screen_ADDRESS:
 		r49 = a1;
-		func_0016B8(&ignored, &ignored_2, &ignored_3);
+		eeprom_init_check_screen(&ignored, &ignored_2, &ignored_3);
 		return;
-	case func_0019A4_ADDRESS:
-		d2 = (uint16_t)(r70 & 0xFFFFu);
+	case setup_score_display_ADDRESS:
+		score_low = (uint16_t)(r70 & 0xFFFFu);
 		d7_2 |= r47 & ~0xFFFFu;
-		a2 = (uint16_t)(r50 & 0xFFFFu);
-		a4 = (uint16_t)(r52 & 0xFFFFu);
-		func_0019A4(d2, d7_2, a2, a4, carry, &ignored, &ignored_2, &ignored_3);
+		score_mid = (uint16_t)(r50 & 0xFFFFu);
+		score_high = (uint16_t)(r52 & 0xFFFFu);
+		setup_score_display(score_low, d7_2, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
 		return;
-	case func_05AFFE_ADDRESS:
+	case set_scroll_priority_ADDRESS:
 		r49 = a1;
 		r79 = d5;
 		r82 = d6;
-		func_05AFFE((uint8_t)d7_2, carry);
+		set_scroll_priority((uint8_t)d7_2, carry);
 		return;
 	}
 }
 
-void func_001102(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Reads the dip switches, then dispatches to the selected hardware test mode (sprite, scroll priority,
+   palette, or the full video and RAM check). */
+void run_selected_test_mode(uint32_t *p_test_results, uint32_t *p_next_stage, uint32_t *p_test_text_address)
 {
 	uint32_t carry = 0;
-	uint16_t a2 = 0, a4 = 0, d2 = 0, d7 = 0;
-	uint32_t a0 = 0, d1 = 0, d7_2 = 0;
+	uint16_t score_high = 0, score_low = 0, score_mid = 0, wave_value = 0;
+	uint32_t a0 = 0, d7 = 0, switch_value = 0;
 	uint8_t t1 = 0;
 
-	a0 = func_00110E_ADDRESS;
-	d7 = 0x3C00u;
-	*p_a6 = 0x1942Au;
-	func_0196CE(d7, p_d0, &d1, p_a5);
-	r67 = d1;
+	a0 = enable_sprite_display_ADDRESS;
+	wave_value = 0x3C00u;
+	*p_test_text_address = 0x1942Au;
+	read_dip_switches(wave_value, p_test_results, &switch_value, p_next_stage);
+	r67 = switch_value;
 	t1 = io_read8(IO_1C0401);
 	carry = 0u;
-	d7_2 = 0x3C00u | (uint8_t)r67;
+	d7 = 0x3C00u | (uint8_t)r67;
 	switch (a0)
 	{
-	case func_00110E_ADDRESS:
-		func_00110E((uint8_t)d7_2, p_d0, p_a5, p_a6);
+	case enable_sprite_display_ADDRESS:
+		enable_sprite_display((uint8_t)d7, p_test_results, p_next_stage, p_test_text_address);
 		return;
-	case func_0016A8_ADDRESS:
-		func_0016A8(carry, p_d0, p_a5, p_a6);
+	case check_eeprom_and_display_ADDRESS:
+		check_eeprom_and_display(carry, p_test_results, p_next_stage, p_test_text_address);
 		return;
-	case func_0016B8_ADDRESS:
-		func_0016B8(p_d0, p_a5, p_a6);
+	case eeprom_init_check_screen_ADDRESS:
+		eeprom_init_check_screen(p_test_results, p_next_stage, p_test_text_address);
 		return;
-	case func_0019A4_ADDRESS:
-		d2 = (uint16_t)(r70 & 0xFFFFu);
-		d7_2 |= r47 & ~0xFFFFu;
-		a2 = (uint16_t)(r50 & 0xFFFFu);
-		a4 = (uint16_t)(r52 & 0xFFFFu);
-		func_0019A4(d2, d7_2, a2, a4, carry, p_d0, p_a5, p_a6);
+	case setup_score_display_ADDRESS:
+		score_low = (uint16_t)(r70 & 0xFFFFu);
+		d7 |= r47 & ~0xFFFFu;
+		score_mid = (uint16_t)(r50 & 0xFFFFu);
+		score_high = (uint16_t)(r52 & 0xFFFFu);
+		setup_score_display(score_low, d7, score_mid, score_high, carry, p_test_results, p_next_stage, p_test_text_address);
 		return;
-	case func_05AFFE_ADDRESS:
-		func_05AFFE((uint8_t)d7_2, carry);
+	case set_scroll_priority_ADDRESS:
+		set_scroll_priority((uint8_t)d7, carry);
 		return;
 	}
 }
 
-void func_00110E(uint8_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Optionally configures the sprite hardware for the test, then calls the full video and RAM test
+   sequence. */
+void enable_sprite_display(uint8_t test_flags, uint32_t *p_test_results, uint32_t *p_next_stage, uint32_t *p_test_text_address)
 {
 	uint8_t d1 = 0, d2 = 0;
 
 	d1 = 0u;
 	d2 = 0u;
-	if ((uint8_t)d7 != 0u)
+	if ((uint8_t)test_flags != 0u)
 	{
 		io_write8(0x5A0000u, 0u);
 		io_write8(SPRITE_CONTROL_5A0001, 0x5Du);
@@ -266,83 +272,86 @@ void func_00110E(uint8_t d7, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 	}
 	io_write8(TILES_603D00, d1);
 	io_write8(SPRITE_CONTROL_5A0009, d2);
-	func_001150(p_d0, p_a5, p_a6);
+	run_full_hardware_test(p_test_results, p_next_stage, p_test_text_address);
 }
 
-void func_001150(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Runs the complete hardware diagnostic: palette parity, tile RAM checksums, sound status, and EEPROM
+   block verification, accumulating results into a test status word. */
+void run_full_hardware_test(uint32_t *p_test_results, uint32_t *p_next_stage, uint32_t *p_test_text_address)
 {
 	uint32_t extend = 0;
-	uint8_t d0_2 = 0;
-	uint16_t a0_2 = 0, a1 = 0, d0 = 0;
-	uint32_t a0 = 0, a2 = 0, a4 = 0, d4 = 0, d6 = 0, d7 = 0, ignored = 0;
+	uint8_t d0 = 0;
+	uint16_t a0 = 0, a1 = 0, page_count = 0, plane_count = 0;
+	uint32_t checksum_table = 0, colour_table = 0, cursor = 0, d4 = 0, d7 = 0, ignored = 0, palette_ram = 0, source_data = 0, sum = 0, test_page_address = 0, video_address = 0;
 	uint8_t t1 = 0;
 
 	d7 = 0u;
-	a2 = ram_test_bits_ADDRESS;
-	a0 = 0x140000u;
-	d0 = 0u;
-	func_001A5C(d0, a0, a2, &d4, &d7);
-	a2 = ram_test_bits_ADDRESS + 0x4u;
-	a0 = 0x600000u;
-	d0 = 0u;
-	func_001B30(d0, a0, a2, &d4, &d7);
-	a0 = TILE_RAM + 0x1000u;
-	d0 = 0u;
-	func_001B32(d0, a0, a2, &d4, &d7);
-	a0 = TILE_RAM + 0x2000u;
-	d0 = 0u;
-	func_001B32(d0, a0, a2, &d4, &d7);
-	func_0017EA();
-	*p_a5 = rom_ram_check_text_ADDRESS;
-	extend = func_001870(*p_a5);
-	a2 = ram_test_bits_ADDRESS + 0x8u;
-	a0 = unk_104000_ADDRESS;
-	d0 = 3u;
-	func_001A5C(d0, a0, a2, &ignored, &d7);
-	a2 = ram_test_bits_ADDRESS + 0xCu;
-	a0 = 0x180000u;
-	d0 = 3u;
-	func_001A5C(d0, a0, a2, &ignored, &d7);
+	colour_table = ram_test_bits_ADDRESS;
+	palette_ram = 0x140000u;
+	page_count = 0u;
+	compute_palette_parity_mask(page_count, palette_ram, colour_table, &d4, &d7);
+	checksum_table = ram_test_bits_ADDRESS + 0x4u;
+	video_address = 0x600000u;
+	plane_count = 0u;
+	verify_video_planes(plane_count, video_address, checksum_table, &d4, &d7);
+	video_address = TILE_RAM + 0x1000u;
+	plane_count = 0u;
+	verify_video_checksum(plane_count, video_address, checksum_table, &d4, &d7);
+	video_address = TILE_RAM + 0x2000u;
+	plane_count = 0u;
+	verify_video_checksum(plane_count, video_address, checksum_table, &d4, &d7);
+	clear_palette_and_tile_ram();
+	source_data = rom_ram_check_text_ADDRESS;
+	extend = load_palette_data(source_data);
+	colour_table = ram_test_bits_ADDRESS + 0x8u;
+	palette_ram = unk_104000_ADDRESS;
+	page_count = 3u;
+	compute_palette_parity_mask(page_count, palette_ram, colour_table, &ignored, &d7);
+	colour_table = ram_test_bits_ADDRESS + 0xCu;
+	palette_ram = 0x180000u;
+	page_count = 3u;
+	compute_palette_parity_mask(page_count, palette_ram, colour_table, &ignored, &d7);
 	do
 	{
 		t1 = io_read8(SOUND_5C0601);
-		d0_2 = t1;
+		d0 = t1;
 	} while ((int8_t)t1 >= 0);
 	d7 = d7 << 2;
-	d7 = d7 | (uint8_t)((d0_2 & 3u) << 1);
-	a4 = checksum_areas_ADDRESS;
-	func_001C30(&d6, &d7, &a4);
-	a0_2 = (uint16_t)d6;
-	func_001C30(&d6, &d7, &a4);
-	a1 = (uint16_t)d6;
-	func_001C30(&d6, &d7, &a4);
-	r50 = d6;
-	func_001C30(&d6, &d7, &a4);
-	r51 = d6;
-	r70 = a0_2;
+	d7 = d7 | (uint8_t)((d0 & 3u) << 1);
+	cursor = checksum_areas_ADDRESS;
+	checksum_data_block(&sum, &d7, &cursor);
+	a0 = (uint16_t)sum;
+	checksum_data_block(&sum, &d7, &cursor);
+	a1 = (uint16_t)sum;
+	checksum_data_block(&sum, &d7, &cursor);
+	r50 = sum;
+	checksum_data_block(&sum, &d7, &cursor);
+	r51 = sum;
+	r70 = a0;
 	r52 = a1;
-	a0 = func_0019A4_ADDRESS;
-	func_019578((uint16_t)d7, a0, p_d0, p_a5, p_a6);
+	test_page_address = setup_score_display_ADDRESS;
+	read_dip_switches_for_test((uint16_t)d7, test_page_address, p_test_results, p_next_stage, p_test_text_address);
 }
 
-void func_001156(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Initializes the game hardware, loads graphics and scores, then runs the main display command loop. */
+void init_game_and_run_display_loop(uint32_t *p_display_state, uint32_t *p_switch_table, uint32_t *p_switch_table_end)
 {
 	uint32_t negative = 0;
-	uint8_t d0 = 0, d1_3 = 0, d2_2 = 0, d4_2 = 0, d5_2 = 0, d6_2 = 0, d7 = 0;
+	uint8_t control_value = 0, d1_3 = 0, d2_2 = 0, d4_2 = 0, d5_2 = 0, d6 = 0, d7 = 0;
 	uint16_t count = 0, count_2 = 0, count_3 = 0, count_4 = 0, d1_2 = 0, d7_2 = 0;
-	uint32_t a0 = 0, a1 = 0, a2 = 0, a5 = 0, a6 = 0, d0_2 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0, d5 = 0, d6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, ignored_8 = 0;
+	uint32_t a0 = 0, a1 = 0, a5 = 0, a6 = 0, d0 = 0, d1 = 0, d2 = 0, d4 = 0, d5 = 0, destination = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, ignored_8 = 0, record = 0, value2 = 0, value3 = 0, value6 = 0, value8 = 0;
 	uint8_t t3 = 0, t5 = 0, t7 = 0;
 	uint16_t t1 = 0, t2 = 0, t4 = 0, t6 = 0, t8 = 0, t9 = 0, t10 = 0;
 
 	unk_1041B0 = 0u;
-	d0 = (uint8_t)(r64 & 0xFFu);
-	func_00117A(d0);
-	func_00118C();
-	func_0062F0();
-	a6 = palette_record_00d1aa_ADDRESS;
-	func_00D04E(a6, &ignored_2, &ignored, &ignored_3);
+	control_value = (uint8_t)(r64 & 0xFFu);
+	wait_and_set_sprite_control(control_value);
+	clear_tile_ram();
+	clear_main_video_ram();
+	record = palette_record_00d1aa_ADDRESS;
+	copy_palette_from_record(record, &ignored_2, &ignored, &ignored_3);
 	a6 = TILE_RAM;
-	d0_2 = 0u;
+	d0 = 0u;
 	d1 = 0x2C2D2C2Du;
 	d2 = 0x2E2F2E2Fu;
 	count_4 = 0xFu;
@@ -351,18 +360,18 @@ void func_001156(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 		count_2 = 0xFu;
 		do
 		{
-			io_write8(a6 + 0x80u, d0_2 >> 24);
-			io_write8(a6 + 0x82u, d0_2 >> 16);
-			io_write8(a6 + 0x84u, d0_2 >> 8);
-			io_write8(a6 + 0x86u, d0_2);
+			io_write8(a6 + 0x80u, d0 >> 24);
+			io_write8(a6 + 0x82u, d0 >> 16);
+			io_write8(a6 + 0x84u, d0 >> 8);
+			io_write8(a6 + 0x86u, d0);
 			io_write8(a6 + 0x81u, d2 >> 24);
 			io_write8(a6 + 0x83u, d2 >> 16);
 			io_write8(a6 + 0x85u, d2 >> 8);
 			io_write8(a6 + 0x87u, d2);
-			io_write8(a6, d0_2 >> 24);
-			io_write8(a6 + 2u, d0_2 >> 16);
-			io_write8(a6 + 4u, d0_2 >> 8);
-			io_write8(a6 + 6u, d0_2);
+			io_write8(a6, d0 >> 24);
+			io_write8(a6 + 2u, d0 >> 16);
+			io_write8(a6 + 4u, d0 >> 8);
+			io_write8(a6 + 6u, d0);
 			io_write8(a6 + 1u, d1 >> 24);
 			io_write8(a6 + 3u, d1 >> 16);
 			io_write8(a6 + 5u, d1 >> 8);
@@ -389,26 +398,26 @@ void func_001156(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 		t6 = count - 1u;
 		count = t6;
 	} while (t6 != 0xFFFFu);
-	a6 = 0x104A00u;
+	destination = 0x104A00u;
 	count = 9u;
-	func_001202(count, a6, &d1, &ignored_4, &ignored_5, &d4, &d5, &ignored_6, &a1);
-	a6 = 0x108000u;
+	clear_sprite_data_block(count, destination, &d1, &ignored_4, &ignored_5, &d4, &d5, &ignored_6, &a1);
+	destination = 0x108000u;
 	count = 0x31u;
-	d2 = r70 & 0xFF00u;
-	d3 = r74 & 0xFF00u;
-	d6 = r84 & ~0xFFFFu;
-	a2 = r50;
-	func_001212(count, d1, d2, d3, d4, d5, d6, a1, a2, a6);
+	value2 = r70 & 0xFF00u;
+	value3 = r74 & 0xFF00u;
+	value6 = r84 & ~0xFFFFu;
+	value8 = r50;
+	fill_sprite_data_block(count, d1, value2, value3, d4, d5, value6, a1, value8, destination);
 	t7 = io_read8(IO_1C0401);
 	unk_1058FC = 0u;
 	a0 = 0x104540u;
 	unk_104014 = 0x104540u;
 	unk_104010 = 0x104540u;
-	d0_2 = 0xFFFFFFFFu;
+	d0 = 0xFFFFFFFFu;
 	count_3 = 0x6Fu;
 	do
 	{
-		mem_write32(a0, d0_2);
+		mem_write32(a0, d0);
 		t8 = count_3 - 1u;
 		count_3 = t8;
 		a0 += 4u;
@@ -419,41 +428,41 @@ void func_001156(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 	count_3 = 0x1Fu;
 	do
 	{
-		mem_write32(a0, d0_2);
+		mem_write32(a0, d0);
 		t9 = count_3 - 1u;
 		count_3 = t9;
 		a0 += 4u;
 	} while (t9 != 0xFFFFu);
-	func_00AC1C();
-	func_019434(&a5, &a6);
-	d6_2 = unk_104382;
-	r82 = d6_2;
+	load_default_high_scores();
+	read_dip_switch_settings(&a5, &a6);
+	d6 = unk_104382;
+	r82 = d6;
 	d7 = unk_104383;
 	d5_2 = (uint8_t)d7;
 	r79 = d5_2;
-	d4_2 = (uint8_t)(d6_2 + unk_104381);
+	d4_2 = (uint8_t)(d6 + unk_104381);
 	r76 = (r76 & ~0xFFu) | d4_2;
 	unk_104021 = d4_2;
 	unk_104022 = d5_2;
-	unk_104023 = d6_2;
+	unk_104023 = d6;
 	unk_104024 = d7;
 	unk_104026 = d4_2;
 	unk_104027 = d5_2;
-	unk_104028 = d6_2;
+	unk_104028 = d6;
 	unk_104029 = d7;
 	unk_10402B = d4_2;
 	unk_10402C = d5_2;
-	unk_10402D = d6_2;
+	unk_10402D = d6;
 	unk_10402E = d7;
 	r49 = 0x10402Fu;
 	unk_104030 = d4_2;
 	unk_104031 = d5_2;
-	unk_104032 = d6_2;
+	unk_104032 = d6;
 	unk_104033 = d7;
 	unk_104050 = 0u;
 	unk_104051 = 0xA1u;
 	unk_104052 = 0u;
-	d0_2 = 0u;
+	d0 = 0u;
 	r64 = 0u;
 	r65 = 0u;
 	unk_1040A0 = 0u;
@@ -511,130 +520,132 @@ void func_001156(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 		switch (d1_2)
 		{
 		case 0:
-			a6 = func_008476((uint8_t)d7_2, a6);
+			a6 = fill_test_screen_layers((uint8_t)d7_2, a6);
 			break;
 		case 4:
-			a6 = func_00863A(d7_2);
+			a6 = render_score_digits(d7_2);
 			break;
 		case 8:
-			func_0086A8((uint8_t)d7_2);
+			set_score_digit_palette((uint8_t)d7_2);
 			break;
 		case 12:
-			func_0086B0((uint8_t)d7_2);
+			set_score_extra_value((uint8_t)d7_2);
 			break;
 		case 16:
-			func_0086B8((uint8_t)d7_2, &ignored_5, &ignored_8, &ignored_2, &a5, &a6);
+			update_bonus_score_display((uint8_t)d7_2, &ignored_5, &ignored_8, &ignored_2, &a5, &a6);
 			break;
 		case 20:
-			func_00894E((uint8_t)d7_2);
+			reset_score_caches((uint8_t)d7_2);
 			break;
 		case 24:
-			func_00898C((uint8_t)d7_2, &a5, &a6);
+			draw_scoreboard_entries((uint8_t)d7_2, &a5, &a6);
 			break;
 		case 28:
-			func_008D5A((uint8_t)d7_2, &d0_2, &a5, &a6);
+			execute_display_command_list((uint8_t)d7_2, &d0, &a5, &a6);
 			break;
 		case 32:
-			func_008DFE((uint8_t)d7_2, &a5, &a6);
+			update_wave_display((uint8_t)d7_2, &a5, &a6);
 			break;
 		case 36:
-			func_008E1C(d7_2, &a5, &a6);
+			expand_text_block(d7_2, &a5, &a6);
 			break;
 		case 40:
-			func_008E50(&a5, &a6);
+			load_stage_text_entry(&a5, &a6);
 			break;
 		case 44:
-			func_008E90(&a5, &a6);
+			draw_score_line(&a5, &a6);
 			break;
 		case 48:
-			func_008F02((uint8_t)d7_2, &a5, &a6);
+			draw_stage_score_header((uint8_t)d7_2, &a5, &a6);
 			break;
 		case 52:
-			func_008F5E();
+			clear_text_buffer();
 			break;
 		case 56:
-			a6 = func_008F60();
+			a6 = draw_test_mode_record_entry();
 			break;
 		case 60:
-			func_008FF4(d7_2, &a5, &a6);
+			draw_stage_score_digits(d7_2, &a5, &a6);
 			break;
 		case 64:
-			func_0093F6((uint8_t)d7_2, &a5, &a6);
+			draw_stage_text_block((uint8_t)d7_2, &a5, &a6);
 			break;
 		case 68:
 		case 92:
-			a6 = func_0097AC((uint8_t)d7_2);
+			a6 = fill_text_tile_rows((uint8_t)d7_2);
 			break;
 		case 72:
-			func_00CA86(&d0_2, &a5, &a6);
+			accumulate_scroll_offsets(&d0, &a5, &a6);
 			break;
 		case 76:
-			func_04E8D6(&d0_2, &ignored_7, &ignored_4, &ignored_5, &ignored_8, &ignored_2, &ignored_6, &a5, &a6);
+			render_scroll_phases(&d0, &ignored_7, &ignored_4, &ignored_5, &ignored_8, &ignored_2, &ignored_6, &a5, &a6);
 			break;
 		case 80:
-			func_05A432(d7_2, &d0_2, &a5, &a6);
+			init_scroll_layer_display(d7_2, &d0, &a5, &a6);
 			break;
 		case 84:
-			func_05A520(d7_2, &d0_2, &a5, &a6);
+			setup_wave_stage_scene(d7_2, &d0, &a5, &a6);
 			break;
 		case 88:
-			a6 = func_05ABA4((uint8_t)d7_2);
+			a6 = fill_screen_tile_background((uint8_t)d7_2);
 			break;
 		case 96:
-			func_05AC0E(d7_2, &d0_2, &a5, &a6);
+			init_stage_display(d7_2, &d0, &a5, &a6);
 			break;
 		case 100:
-			a6 = func_05ACA8(d7_2);
+			a6 = decompress_tile_data(d7_2);
 			break;
 		case 104:
-			func_05ACFC(d7_2, &d0_2, &a6);
+			init_display_for_stage(d7_2, &d0, &a6);
 			break;
 		case 108:
-			func_05AD4A(d7_2, &d0_2, &a6);
+			init_display_with_protection(d7_2, &d0, &a6);
 			break;
 		case 112:
-			func_05AF22(&d0_2, &a6);
+			load_graphics_table(&d0, &a6);
 			break;
 		case 116:
-			func_05AF46(&d0_2, &a5, &a6);
+			send_wave_intro_data(&d0, &a5, &a6);
 			break;
 		case 120:
-			func_05AFCA(d7_2, &d0_2, &a5, &a6);
+			run_wave_command_handler(d7_2, &d0, &a5, &a6);
 			break;
 		case 124:
-			func_05B024(&d0_2, &a5, &a6);
+			dispatch_wave_setup_phase(&d0, &a5, &a6);
 			break;
 		case 128:
-			func_05B026(&d0_2, &a5, &a6);
+			dispatch_wave_command_phase(&d0, &a5, &a6);
 			break;
 		}
 	}
 }
 
-void func_00117A(uint8_t d0)
+/* Waits until the input port bit is cleared, then writes the value to the sprite control register. */
+void wait_and_set_sprite_control(uint8_t control_value)
 {
 	do
 	{
 	} while ((io_read8(IO_1C0103) & 4u) != 0u);
-	io_write8(SPRITE_CONTROL_5A000D, d0);
+	io_write8(SPRITE_CONTROL_5A000D, control_value);
 }
 
-void func_00118C(void)
+/* Fills tile RAM banks with a repeating pattern and resets the K052109 scroll and layer registers. */
+void clear_tile_ram(void)
 {
 	uint16_t count = 0;
-	uint32_t a6 = 0, d1 = 0, d2 = 0;
+	uint32_t destination = 0, first_value = 0, second_value = 0;
 
-	d1 = 0u;
-	d2 = 0x10101010u;
-	a6 = TILE_RAM + 0x1000u;
+	first_value = 0u;
+	second_value = 0x10101010u;
+	destination = TILE_RAM + 0x1000u;
 	count = 0xFu;
-	func_00123C(count, d1, d2, a6);
-	a6 = TILE_RAM + 0x2000u;
+	fill_interleaved_word_pairs(count, first_value, second_value, destination);
+	destination = TILE_RAM + 0x2000u;
 	count = 0xFu;
-	func_00123C(count, d1, d2, a6);
-	a6 = TILE_RAM + 0x3000u;
+	fill_interleaved_word_pairs(count, first_value, second_value, destination);
+	destination = TILE_RAM + 0x3000u;
 	count = 0xFu;
-	func_00123C(count, d1, d2, a6);
+	fill_interleaved_word_pairs(count, first_value, second_value, destination);
 	io_write8(TILES_603900, 0u);
 	io_write8(TILES_603402, 0u);
 	io_write8(TILES_603400, 0u);
@@ -644,561 +655,570 @@ void func_00118C(void)
 	io_write8(TILES_603019, 0u);
 }
 
+/* Unused: Empty function body with no operations. */
 void unreached_0011f0(void)
 {
 }
 
-void func_001202(uint16_t count, uint32_t a6, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a1)
+/* Zeroes a set of result variables and then fills a block of work RAM with the resulting values. */
+void clear_sprite_data_block(uint16_t count, uint32_t destination, uint32_t *p_value_one, uint32_t *p_value_two, uint32_t *p_value_three, uint32_t *p_value_four, uint32_t *p_value_five, uint32_t *p_value_six, uint32_t *p_value_seven)
 {
-	uint32_t a2 = 0;
+	uint32_t value8 = 0;
 
-	*p_d1 = 0u;
+	*p_value_one = 0u;
 	r70 = 0u;
 	r74 = 0u;
-	*p_d4 = 0u;
-	*p_d5 = 0u;
+	*p_value_four = 0u;
+	*p_value_five = 0u;
 	r84 = 0u;
-	*p_a1 = 0u;
+	*p_value_seven = 0u;
 	r50 = 0u;
-	*p_d2 = 0u;
-	*p_d3 = 0u;
-	*p_d6 = 0u;
-	a2 = 0u;
-	func_001212(count, *p_d1, *p_d2, *p_d3, *p_d4, *p_d5, *p_d6, *p_a1, a2, a6);
+	*p_value_two = 0u;
+	*p_value_three = 0u;
+	*p_value_six = 0u;
+	value8 = 0u;
+	fill_sprite_data_block(count, *p_value_one, *p_value_two, *p_value_three, *p_value_four, *p_value_five, *p_value_six, *p_value_seven, value8, destination);
 }
 
-void func_001212(uint16_t count, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4, uint32_t d5, uint32_t d6, uint32_t a1, uint32_t a2, uint32_t a6)
+/* Fills a block of work RAM with eight repeated groups of eight 32-bit values, writing each group
+   downward from the destination pointer. */
+void fill_sprite_data_block(uint16_t count, uint32_t value1, uint32_t value2, uint32_t value3, uint32_t value4, uint32_t value5, uint32_t value6, uint32_t value7, uint32_t value8, uint32_t destination)
 {
 	uint16_t t65 = 0;
 	uint32_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0, t11 = 0, t12 = 0, t13 = 0, t14 = 0, t15 = 0, t16 = 0, t17 = 0, t18 = 0, t19 = 0, t20 = 0, t21 = 0, t22 = 0, t23 = 0, t24 = 0, t25 = 0, t26 = 0, t27 = 0, t28 = 0, t29 = 0, t30 = 0, t31 = 0, t32 = 0, t33 = 0, t34 = 0, t35 = 0, t36 = 0, t37 = 0, t38 = 0, t39 = 0, t40 = 0, t41 = 0, t42 = 0, t43 = 0, t44 = 0, t45 = 0, t46 = 0, t47 = 0, t48 = 0, t49 = 0, t50 = 0, t51 = 0, t52 = 0, t53 = 0, t54 = 0, t55 = 0, t56 = 0, t57 = 0, t58 = 0, t59 = 0, t60 = 0, t61 = 0, t62 = 0, t63 = 0, t64 = 0;
 
 	do
 	{
-		t1 = a6 - 4u;
-		mem_write16(t1 + 2u, a2);
-		mem_write16(t1, a2 >> 16);
+		t1 = destination - 4u;
+		mem_write16(t1 + 2u, value8);
+		mem_write16(t1, value8 >> 16);
 		t2 = t1 - 4u;
-		mem_write16(t2 + 2u, a1);
-		mem_write16(t2, a1 >> 16);
+		mem_write16(t2 + 2u, value7);
+		mem_write16(t2, value7 >> 16);
 		t3 = t2 - 4u;
-		mem_write16(t3 + 2u, d6);
-		mem_write16(t3, d6 >> 16);
+		mem_write16(t3 + 2u, value6);
+		mem_write16(t3, value6 >> 16);
 		t4 = t3 - 4u;
-		mem_write16(t4 + 2u, d5);
-		mem_write16(t4, d5 >> 16);
+		mem_write16(t4 + 2u, value5);
+		mem_write16(t4, value5 >> 16);
 		t5 = t4 - 4u;
-		mem_write16(t5 + 2u, d4);
-		mem_write16(t5, d4 >> 16);
+		mem_write16(t5 + 2u, value4);
+		mem_write16(t5, value4 >> 16);
 		t6 = t5 - 4u;
-		mem_write16(t6 + 2u, d3);
-		mem_write16(t6, d3 >> 16);
+		mem_write16(t6 + 2u, value3);
+		mem_write16(t6, value3 >> 16);
 		t7 = t6 - 4u;
-		mem_write16(t7 + 2u, d2);
-		mem_write16(t7, d2 >> 16);
+		mem_write16(t7 + 2u, value2);
+		mem_write16(t7, value2 >> 16);
 		t8 = t7 - 4u;
-		mem_write16(t8 + 2u, d1);
-		mem_write16(t8, d1 >> 16);
+		mem_write16(t8 + 2u, value1);
+		mem_write16(t8, value1 >> 16);
 		t9 = t8 - 4u;
-		mem_write16(t9 + 2u, a2);
-		mem_write16(t9, a2 >> 16);
+		mem_write16(t9 + 2u, value8);
+		mem_write16(t9, value8 >> 16);
 		t10 = t9 - 4u;
-		mem_write16(t10 + 2u, a1);
-		mem_write16(t10, a1 >> 16);
+		mem_write16(t10 + 2u, value7);
+		mem_write16(t10, value7 >> 16);
 		t11 = t10 - 4u;
-		mem_write16(t11 + 2u, d6);
-		mem_write16(t11, d6 >> 16);
+		mem_write16(t11 + 2u, value6);
+		mem_write16(t11, value6 >> 16);
 		t12 = t11 - 4u;
-		mem_write16(t12 + 2u, d5);
-		mem_write16(t12, d5 >> 16);
+		mem_write16(t12 + 2u, value5);
+		mem_write16(t12, value5 >> 16);
 		t13 = t12 - 4u;
-		mem_write16(t13 + 2u, d4);
-		mem_write16(t13, d4 >> 16);
+		mem_write16(t13 + 2u, value4);
+		mem_write16(t13, value4 >> 16);
 		t14 = t13 - 4u;
-		mem_write16(t14 + 2u, d3);
-		mem_write16(t14, d3 >> 16);
+		mem_write16(t14 + 2u, value3);
+		mem_write16(t14, value3 >> 16);
 		t15 = t14 - 4u;
-		mem_write16(t15 + 2u, d2);
-		mem_write16(t15, d2 >> 16);
+		mem_write16(t15 + 2u, value2);
+		mem_write16(t15, value2 >> 16);
 		t16 = t15 - 4u;
-		mem_write16(t16 + 2u, d1);
-		mem_write16(t16, d1 >> 16);
+		mem_write16(t16 + 2u, value1);
+		mem_write16(t16, value1 >> 16);
 		t17 = t16 - 4u;
-		mem_write16(t17 + 2u, a2);
-		mem_write16(t17, a2 >> 16);
+		mem_write16(t17 + 2u, value8);
+		mem_write16(t17, value8 >> 16);
 		t18 = t17 - 4u;
-		mem_write16(t18 + 2u, a1);
-		mem_write16(t18, a1 >> 16);
+		mem_write16(t18 + 2u, value7);
+		mem_write16(t18, value7 >> 16);
 		t19 = t18 - 4u;
-		mem_write16(t19 + 2u, d6);
-		mem_write16(t19, d6 >> 16);
+		mem_write16(t19 + 2u, value6);
+		mem_write16(t19, value6 >> 16);
 		t20 = t19 - 4u;
-		mem_write16(t20 + 2u, d5);
-		mem_write16(t20, d5 >> 16);
+		mem_write16(t20 + 2u, value5);
+		mem_write16(t20, value5 >> 16);
 		t21 = t20 - 4u;
-		mem_write16(t21 + 2u, d4);
-		mem_write16(t21, d4 >> 16);
+		mem_write16(t21 + 2u, value4);
+		mem_write16(t21, value4 >> 16);
 		t22 = t21 - 4u;
-		mem_write16(t22 + 2u, d3);
-		mem_write16(t22, d3 >> 16);
+		mem_write16(t22 + 2u, value3);
+		mem_write16(t22, value3 >> 16);
 		t23 = t22 - 4u;
-		mem_write16(t23 + 2u, d2);
-		mem_write16(t23, d2 >> 16);
+		mem_write16(t23 + 2u, value2);
+		mem_write16(t23, value2 >> 16);
 		t24 = t23 - 4u;
-		mem_write16(t24 + 2u, d1);
-		mem_write16(t24, d1 >> 16);
+		mem_write16(t24 + 2u, value1);
+		mem_write16(t24, value1 >> 16);
 		t25 = t24 - 4u;
-		mem_write16(t25 + 2u, a2);
-		mem_write16(t25, a2 >> 16);
+		mem_write16(t25 + 2u, value8);
+		mem_write16(t25, value8 >> 16);
 		t26 = t25 - 4u;
-		mem_write16(t26 + 2u, a1);
-		mem_write16(t26, a1 >> 16);
+		mem_write16(t26 + 2u, value7);
+		mem_write16(t26, value7 >> 16);
 		t27 = t26 - 4u;
-		mem_write16(t27 + 2u, d6);
-		mem_write16(t27, d6 >> 16);
+		mem_write16(t27 + 2u, value6);
+		mem_write16(t27, value6 >> 16);
 		t28 = t27 - 4u;
-		mem_write16(t28 + 2u, d5);
-		mem_write16(t28, d5 >> 16);
+		mem_write16(t28 + 2u, value5);
+		mem_write16(t28, value5 >> 16);
 		t29 = t28 - 4u;
-		mem_write16(t29 + 2u, d4);
-		mem_write16(t29, d4 >> 16);
+		mem_write16(t29 + 2u, value4);
+		mem_write16(t29, value4 >> 16);
 		t30 = t29 - 4u;
-		mem_write16(t30 + 2u, d3);
-		mem_write16(t30, d3 >> 16);
+		mem_write16(t30 + 2u, value3);
+		mem_write16(t30, value3 >> 16);
 		t31 = t30 - 4u;
-		mem_write16(t31 + 2u, d2);
-		mem_write16(t31, d2 >> 16);
+		mem_write16(t31 + 2u, value2);
+		mem_write16(t31, value2 >> 16);
 		t32 = t31 - 4u;
-		mem_write16(t32 + 2u, d1);
-		mem_write16(t32, d1 >> 16);
+		mem_write16(t32 + 2u, value1);
+		mem_write16(t32, value1 >> 16);
 		t33 = t32 - 4u;
-		mem_write16(t33 + 2u, a2);
-		mem_write16(t33, a2 >> 16);
+		mem_write16(t33 + 2u, value8);
+		mem_write16(t33, value8 >> 16);
 		t34 = t33 - 4u;
-		mem_write16(t34 + 2u, a1);
-		mem_write16(t34, a1 >> 16);
+		mem_write16(t34 + 2u, value7);
+		mem_write16(t34, value7 >> 16);
 		t35 = t34 - 4u;
-		mem_write16(t35 + 2u, d6);
-		mem_write16(t35, d6 >> 16);
+		mem_write16(t35 + 2u, value6);
+		mem_write16(t35, value6 >> 16);
 		t36 = t35 - 4u;
-		mem_write16(t36 + 2u, d5);
-		mem_write16(t36, d5 >> 16);
+		mem_write16(t36 + 2u, value5);
+		mem_write16(t36, value5 >> 16);
 		t37 = t36 - 4u;
-		mem_write16(t37 + 2u, d4);
-		mem_write16(t37, d4 >> 16);
+		mem_write16(t37 + 2u, value4);
+		mem_write16(t37, value4 >> 16);
 		t38 = t37 - 4u;
-		mem_write16(t38 + 2u, d3);
-		mem_write16(t38, d3 >> 16);
+		mem_write16(t38 + 2u, value3);
+		mem_write16(t38, value3 >> 16);
 		t39 = t38 - 4u;
-		mem_write16(t39 + 2u, d2);
-		mem_write16(t39, d2 >> 16);
+		mem_write16(t39 + 2u, value2);
+		mem_write16(t39, value2 >> 16);
 		t40 = t39 - 4u;
-		mem_write16(t40 + 2u, d1);
-		mem_write16(t40, d1 >> 16);
+		mem_write16(t40 + 2u, value1);
+		mem_write16(t40, value1 >> 16);
 		t41 = t40 - 4u;
-		mem_write16(t41 + 2u, a2);
-		mem_write16(t41, a2 >> 16);
+		mem_write16(t41 + 2u, value8);
+		mem_write16(t41, value8 >> 16);
 		t42 = t41 - 4u;
-		mem_write16(t42 + 2u, a1);
-		mem_write16(t42, a1 >> 16);
+		mem_write16(t42 + 2u, value7);
+		mem_write16(t42, value7 >> 16);
 		t43 = t42 - 4u;
-		mem_write16(t43 + 2u, d6);
-		mem_write16(t43, d6 >> 16);
+		mem_write16(t43 + 2u, value6);
+		mem_write16(t43, value6 >> 16);
 		t44 = t43 - 4u;
-		mem_write16(t44 + 2u, d5);
-		mem_write16(t44, d5 >> 16);
+		mem_write16(t44 + 2u, value5);
+		mem_write16(t44, value5 >> 16);
 		t45 = t44 - 4u;
-		mem_write16(t45 + 2u, d4);
-		mem_write16(t45, d4 >> 16);
+		mem_write16(t45 + 2u, value4);
+		mem_write16(t45, value4 >> 16);
 		t46 = t45 - 4u;
-		mem_write16(t46 + 2u, d3);
-		mem_write16(t46, d3 >> 16);
+		mem_write16(t46 + 2u, value3);
+		mem_write16(t46, value3 >> 16);
 		t47 = t46 - 4u;
-		mem_write16(t47 + 2u, d2);
-		mem_write16(t47, d2 >> 16);
+		mem_write16(t47 + 2u, value2);
+		mem_write16(t47, value2 >> 16);
 		t48 = t47 - 4u;
-		mem_write16(t48 + 2u, d1);
-		mem_write16(t48, d1 >> 16);
+		mem_write16(t48 + 2u, value1);
+		mem_write16(t48, value1 >> 16);
 		t49 = t48 - 4u;
-		mem_write16(t49 + 2u, a2);
-		mem_write16(t49, a2 >> 16);
+		mem_write16(t49 + 2u, value8);
+		mem_write16(t49, value8 >> 16);
 		t50 = t49 - 4u;
-		mem_write16(t50 + 2u, a1);
-		mem_write16(t50, a1 >> 16);
+		mem_write16(t50 + 2u, value7);
+		mem_write16(t50, value7 >> 16);
 		t51 = t50 - 4u;
-		mem_write16(t51 + 2u, d6);
-		mem_write16(t51, d6 >> 16);
+		mem_write16(t51 + 2u, value6);
+		mem_write16(t51, value6 >> 16);
 		t52 = t51 - 4u;
-		mem_write16(t52 + 2u, d5);
-		mem_write16(t52, d5 >> 16);
+		mem_write16(t52 + 2u, value5);
+		mem_write16(t52, value5 >> 16);
 		t53 = t52 - 4u;
-		mem_write16(t53 + 2u, d4);
-		mem_write16(t53, d4 >> 16);
+		mem_write16(t53 + 2u, value4);
+		mem_write16(t53, value4 >> 16);
 		t54 = t53 - 4u;
-		mem_write16(t54 + 2u, d3);
-		mem_write16(t54, d3 >> 16);
+		mem_write16(t54 + 2u, value3);
+		mem_write16(t54, value3 >> 16);
 		t55 = t54 - 4u;
-		mem_write16(t55 + 2u, d2);
-		mem_write16(t55, d2 >> 16);
+		mem_write16(t55 + 2u, value2);
+		mem_write16(t55, value2 >> 16);
 		t56 = t55 - 4u;
-		mem_write16(t56 + 2u, d1);
-		mem_write16(t56, d1 >> 16);
+		mem_write16(t56 + 2u, value1);
+		mem_write16(t56, value1 >> 16);
 		t57 = t56 - 4u;
-		mem_write16(t57 + 2u, a2);
-		mem_write16(t57, a2 >> 16);
+		mem_write16(t57 + 2u, value8);
+		mem_write16(t57, value8 >> 16);
 		t58 = t57 - 4u;
-		mem_write16(t58 + 2u, a1);
-		mem_write16(t58, a1 >> 16);
+		mem_write16(t58 + 2u, value7);
+		mem_write16(t58, value7 >> 16);
 		t59 = t58 - 4u;
-		mem_write16(t59 + 2u, d6);
-		mem_write16(t59, d6 >> 16);
+		mem_write16(t59 + 2u, value6);
+		mem_write16(t59, value6 >> 16);
 		t60 = t59 - 4u;
-		mem_write16(t60 + 2u, d5);
-		mem_write16(t60, d5 >> 16);
+		mem_write16(t60 + 2u, value5);
+		mem_write16(t60, value5 >> 16);
 		t61 = t60 - 4u;
-		mem_write16(t61 + 2u, d4);
-		mem_write16(t61, d4 >> 16);
+		mem_write16(t61 + 2u, value4);
+		mem_write16(t61, value4 >> 16);
 		t62 = t61 - 4u;
-		mem_write16(t62 + 2u, d3);
-		mem_write16(t62, d3 >> 16);
+		mem_write16(t62 + 2u, value3);
+		mem_write16(t62, value3 >> 16);
 		t63 = t62 - 4u;
-		mem_write16(t63 + 2u, d2);
-		mem_write16(t63, d2 >> 16);
+		mem_write16(t63 + 2u, value2);
+		mem_write16(t63, value2 >> 16);
 		t64 = t63 - 4u;
-		mem_write16(t64 + 2u, d1);
-		mem_write16(t64, d1 >> 16);
-		a6 = t64;
+		mem_write16(t64 + 2u, value1);
+		mem_write16(t64, value1 >> 16);
+		destination = t64;
 		t65 = count - 1u;
 		count = t65;
 	} while (t65 != 0xFFFFu);
 }
 
-void unreached_001238(uint16_t count, uint32_t a6)
+/* Unused: Fills a buffer with a repeating pair of zero words. */
+void unreached_001238(uint16_t count, uint32_t destination)
 {
-	uint32_t d1 = 0, d2 = 0;
+	uint32_t first_value = 0, second_value = 0;
 
-	d1 = 0u;
-	d2 = 0u;
-	func_00123C(count, d1, d2, a6);
+	first_value = 0u;
+	second_value = 0u;
+	fill_interleaved_word_pairs(count, first_value, second_value, destination);
 }
 
-void func_00123C(uint16_t count, uint32_t d1, uint32_t d2, uint32_t a6)
+/* Fills a buffer with the same pair of 32-bit values written as interleaved byte quads, repeating for
+   the given count. */
+void fill_interleaved_word_pairs(uint16_t count, uint32_t first_value, uint32_t second_value, uint32_t destination)
 {
 	uint16_t t1 = 0;
 
 	do
 	{
-		io_write8(a6 - 8u, d1 >> 24);
-		io_write8(a6 - 6u, d1 >> 16);
-		io_write8(a6 - 4u, d1 >> 8);
-		io_write8(a6 - 2u, d1);
-		io_write8(a6 - 7u, d2 >> 24);
-		io_write8(a6 - 5u, d2 >> 16);
-		io_write8(a6 - 3u, d2 >> 8);
-		io_write8(a6 - 1u, d2);
-		io_write8(a6 - 0x10u, d1 >> 24);
-		io_write8(a6 - 0xEu, d1 >> 16);
-		io_write8(a6 - 0xCu, d1 >> 8);
-		io_write8(a6 - 0xAu, d1);
-		io_write8(a6 - 0xFu, d2 >> 24);
-		io_write8(a6 - 0xDu, d2 >> 16);
-		io_write8(a6 - 0xBu, d2 >> 8);
-		io_write8(a6 - 9u, d2);
-		io_write8(a6 - 0x18u, d1 >> 24);
-		io_write8(a6 - 0x16u, d1 >> 16);
-		io_write8(a6 - 0x14u, d1 >> 8);
-		io_write8(a6 - 0x12u, d1);
-		io_write8(a6 - 0x17u, d2 >> 24);
-		io_write8(a6 - 0x15u, d2 >> 16);
-		io_write8(a6 - 0x13u, d2 >> 8);
-		io_write8(a6 - 0x11u, d2);
-		io_write8(a6 - 0x20u, d1 >> 24);
-		io_write8(a6 - 0x1Eu, d1 >> 16);
-		io_write8(a6 - 0x1Cu, d1 >> 8);
-		io_write8(a6 - 0x1Au, d1);
-		io_write8(a6 - 0x1Fu, d2 >> 24);
-		io_write8(a6 - 0x1Du, d2 >> 16);
-		io_write8(a6 - 0x1Bu, d2 >> 8);
-		io_write8(a6 - 0x19u, d2);
-		io_write8(a6 - 0x28u, d1 >> 24);
-		io_write8(a6 - 0x26u, d1 >> 16);
-		io_write8(a6 - 0x24u, d1 >> 8);
-		io_write8(a6 - 0x22u, d1);
-		io_write8(a6 - 0x27u, d2 >> 24);
-		io_write8(a6 - 0x25u, d2 >> 16);
-		io_write8(a6 - 0x23u, d2 >> 8);
-		io_write8(a6 - 0x21u, d2);
-		io_write8(a6 - 0x30u, d1 >> 24);
-		io_write8(a6 - 0x2Eu, d1 >> 16);
-		io_write8(a6 - 0x2Cu, d1 >> 8);
-		io_write8(a6 - 0x2Au, d1);
-		io_write8(a6 - 0x2Fu, d2 >> 24);
-		io_write8(a6 - 0x2Du, d2 >> 16);
-		io_write8(a6 - 0x2Bu, d2 >> 8);
-		io_write8(a6 - 0x29u, d2);
-		io_write8(a6 - 0x38u, d1 >> 24);
-		io_write8(a6 - 0x36u, d1 >> 16);
-		io_write8(a6 - 0x34u, d1 >> 8);
-		io_write8(a6 - 0x32u, d1);
-		io_write8(a6 - 0x37u, d2 >> 24);
-		io_write8(a6 - 0x35u, d2 >> 16);
-		io_write8(a6 - 0x33u, d2 >> 8);
-		io_write8(a6 - 0x31u, d2);
-		io_write8(a6 - 0x40u, d1 >> 24);
-		io_write8(a6 - 0x3Eu, d1 >> 16);
-		io_write8(a6 - 0x3Cu, d1 >> 8);
-		io_write8(a6 - 0x3Au, d1);
-		io_write8(a6 - 0x3Fu, d2 >> 24);
-		io_write8(a6 - 0x3Du, d2 >> 16);
-		io_write8(a6 - 0x3Bu, d2 >> 8);
-		io_write8(a6 - 0x39u, d2);
-		io_write8(a6 - 0x48u, d1 >> 24);
-		io_write8(a6 - 0x46u, d1 >> 16);
-		io_write8(a6 - 0x44u, d1 >> 8);
-		io_write8(a6 - 0x42u, d1);
-		io_write8(a6 - 0x47u, d2 >> 24);
-		io_write8(a6 - 0x45u, d2 >> 16);
-		io_write8(a6 - 0x43u, d2 >> 8);
-		io_write8(a6 - 0x41u, d2);
-		io_write8(a6 - 0x50u, d1 >> 24);
-		io_write8(a6 - 0x4Eu, d1 >> 16);
-		io_write8(a6 - 0x4Cu, d1 >> 8);
-		io_write8(a6 - 0x4Au, d1);
-		io_write8(a6 - 0x4Fu, d2 >> 24);
-		io_write8(a6 - 0x4Du, d2 >> 16);
-		io_write8(a6 - 0x4Bu, d2 >> 8);
-		io_write8(a6 - 0x49u, d2);
-		io_write8(a6 - 0x58u, d1 >> 24);
-		io_write8(a6 - 0x56u, d1 >> 16);
-		io_write8(a6 - 0x54u, d1 >> 8);
-		io_write8(a6 - 0x52u, d1);
-		io_write8(a6 - 0x57u, d2 >> 24);
-		io_write8(a6 - 0x55u, d2 >> 16);
-		io_write8(a6 - 0x53u, d2 >> 8);
-		io_write8(a6 - 0x51u, d2);
-		io_write8(a6 - 0x60u, d1 >> 24);
-		io_write8(a6 - 0x5Eu, d1 >> 16);
-		io_write8(a6 - 0x5Cu, d1 >> 8);
-		io_write8(a6 - 0x5Au, d1);
-		io_write8(a6 - 0x5Fu, d2 >> 24);
-		io_write8(a6 - 0x5Du, d2 >> 16);
-		io_write8(a6 - 0x5Bu, d2 >> 8);
-		io_write8(a6 - 0x59u, d2);
-		io_write8(a6 - 0x68u, d1 >> 24);
-		io_write8(a6 - 0x66u, d1 >> 16);
-		io_write8(a6 - 0x64u, d1 >> 8);
-		io_write8(a6 - 0x62u, d1);
-		io_write8(a6 - 0x67u, d2 >> 24);
-		io_write8(a6 - 0x65u, d2 >> 16);
-		io_write8(a6 - 0x63u, d2 >> 8);
-		io_write8(a6 - 0x61u, d2);
-		io_write8(a6 - 0x70u, d1 >> 24);
-		io_write8(a6 - 0x6Eu, d1 >> 16);
-		io_write8(a6 - 0x6Cu, d1 >> 8);
-		io_write8(a6 - 0x6Au, d1);
-		io_write8(a6 - 0x6Fu, d2 >> 24);
-		io_write8(a6 - 0x6Du, d2 >> 16);
-		io_write8(a6 - 0x6Bu, d2 >> 8);
-		io_write8(a6 - 0x69u, d2);
-		io_write8(a6 - 0x78u, d1 >> 24);
-		io_write8(a6 - 0x76u, d1 >> 16);
-		io_write8(a6 - 0x74u, d1 >> 8);
-		io_write8(a6 - 0x72u, d1);
-		io_write8(a6 - 0x77u, d2 >> 24);
-		io_write8(a6 - 0x75u, d2 >> 16);
-		io_write8(a6 - 0x73u, d2 >> 8);
-		io_write8(a6 - 0x71u, d2);
-		io_write8(a6 - 0x80u, d1 >> 24);
-		io_write8(a6 - 0x7Eu, d1 >> 16);
-		io_write8(a6 - 0x7Cu, d1 >> 8);
-		io_write8(a6 - 0x7Au, d1);
-		io_write8(a6 - 0x7Fu, d2 >> 24);
-		io_write8(a6 - 0x7Du, d2 >> 16);
-		io_write8(a6 - 0x7Bu, d2 >> 8);
-		io_write8(a6 - 0x79u, d2);
-		io_write8(a6 - 0x88u, d1 >> 24);
-		io_write8(a6 - 0x86u, d1 >> 16);
-		io_write8(a6 - 0x84u, d1 >> 8);
-		io_write8(a6 - 0x82u, d1);
-		io_write8(a6 - 0x87u, d2 >> 24);
-		io_write8(a6 - 0x85u, d2 >> 16);
-		io_write8(a6 - 0x83u, d2 >> 8);
-		io_write8(a6 - 0x81u, d2);
-		io_write8(a6 - 0x90u, d1 >> 24);
-		io_write8(a6 - 0x8Eu, d1 >> 16);
-		io_write8(a6 - 0x8Cu, d1 >> 8);
-		io_write8(a6 - 0x8Au, d1);
-		io_write8(a6 - 0x8Fu, d2 >> 24);
-		io_write8(a6 - 0x8Du, d2 >> 16);
-		io_write8(a6 - 0x8Bu, d2 >> 8);
-		io_write8(a6 - 0x89u, d2);
-		io_write8(a6 - 0x98u, d1 >> 24);
-		io_write8(a6 - 0x96u, d1 >> 16);
-		io_write8(a6 - 0x94u, d1 >> 8);
-		io_write8(a6 - 0x92u, d1);
-		io_write8(a6 - 0x97u, d2 >> 24);
-		io_write8(a6 - 0x95u, d2 >> 16);
-		io_write8(a6 - 0x93u, d2 >> 8);
-		io_write8(a6 - 0x91u, d2);
-		io_write8(a6 - 0xA0u, d1 >> 24);
-		io_write8(a6 - 0x9Eu, d1 >> 16);
-		io_write8(a6 - 0x9Cu, d1 >> 8);
-		io_write8(a6 - 0x9Au, d1);
-		io_write8(a6 - 0x9Fu, d2 >> 24);
-		io_write8(a6 - 0x9Du, d2 >> 16);
-		io_write8(a6 - 0x9Bu, d2 >> 8);
-		io_write8(a6 - 0x99u, d2);
-		io_write8(a6 - 0xA8u, d1 >> 24);
-		io_write8(a6 - 0xA6u, d1 >> 16);
-		io_write8(a6 - 0xA4u, d1 >> 8);
-		io_write8(a6 - 0xA2u, d1);
-		io_write8(a6 - 0xA7u, d2 >> 24);
-		io_write8(a6 - 0xA5u, d2 >> 16);
-		io_write8(a6 - 0xA3u, d2 >> 8);
-		io_write8(a6 - 0xA1u, d2);
-		io_write8(a6 - 0xB0u, d1 >> 24);
-		io_write8(a6 - 0xAEu, d1 >> 16);
-		io_write8(a6 - 0xACu, d1 >> 8);
-		io_write8(a6 - 0xAAu, d1);
-		io_write8(a6 - 0xAFu, d2 >> 24);
-		io_write8(a6 - 0xADu, d2 >> 16);
-		io_write8(a6 - 0xABu, d2 >> 8);
-		io_write8(a6 - 0xA9u, d2);
-		io_write8(a6 - 0xB8u, d1 >> 24);
-		io_write8(a6 - 0xB6u, d1 >> 16);
-		io_write8(a6 - 0xB4u, d1 >> 8);
-		io_write8(a6 - 0xB2u, d1);
-		io_write8(a6 - 0xB7u, d2 >> 24);
-		io_write8(a6 - 0xB5u, d2 >> 16);
-		io_write8(a6 - 0xB3u, d2 >> 8);
-		io_write8(a6 - 0xB1u, d2);
-		io_write8(a6 - 0xC0u, d1 >> 24);
-		io_write8(a6 - 0xBEu, d1 >> 16);
-		io_write8(a6 - 0xBCu, d1 >> 8);
-		io_write8(a6 - 0xBAu, d1);
-		io_write8(a6 - 0xBFu, d2 >> 24);
-		io_write8(a6 - 0xBDu, d2 >> 16);
-		io_write8(a6 - 0xBBu, d2 >> 8);
-		io_write8(a6 - 0xB9u, d2);
-		io_write8(a6 - 0xC8u, d1 >> 24);
-		io_write8(a6 - 0xC6u, d1 >> 16);
-		io_write8(a6 - 0xC4u, d1 >> 8);
-		io_write8(a6 - 0xC2u, d1);
-		io_write8(a6 - 0xC7u, d2 >> 24);
-		io_write8(a6 - 0xC5u, d2 >> 16);
-		io_write8(a6 - 0xC3u, d2 >> 8);
-		io_write8(a6 - 0xC1u, d2);
-		io_write8(a6 - 0xD0u, d1 >> 24);
-		io_write8(a6 - 0xCEu, d1 >> 16);
-		io_write8(a6 - 0xCCu, d1 >> 8);
-		io_write8(a6 - 0xCAu, d1);
-		io_write8(a6 - 0xCFu, d2 >> 24);
-		io_write8(a6 - 0xCDu, d2 >> 16);
-		io_write8(a6 - 0xCBu, d2 >> 8);
-		io_write8(a6 - 0xC9u, d2);
-		io_write8(a6 - 0xD8u, d1 >> 24);
-		io_write8(a6 - 0xD6u, d1 >> 16);
-		io_write8(a6 - 0xD4u, d1 >> 8);
-		io_write8(a6 - 0xD2u, d1);
-		io_write8(a6 - 0xD7u, d2 >> 24);
-		io_write8(a6 - 0xD5u, d2 >> 16);
-		io_write8(a6 - 0xD3u, d2 >> 8);
-		io_write8(a6 - 0xD1u, d2);
-		io_write8(a6 - 0xE0u, d1 >> 24);
-		io_write8(a6 - 0xDEu, d1 >> 16);
-		io_write8(a6 - 0xDCu, d1 >> 8);
-		io_write8(a6 - 0xDAu, d1);
-		io_write8(a6 - 0xDFu, d2 >> 24);
-		io_write8(a6 - 0xDDu, d2 >> 16);
-		io_write8(a6 - 0xDBu, d2 >> 8);
-		io_write8(a6 - 0xD9u, d2);
-		io_write8(a6 - 0xE8u, d1 >> 24);
-		io_write8(a6 - 0xE6u, d1 >> 16);
-		io_write8(a6 - 0xE4u, d1 >> 8);
-		io_write8(a6 - 0xE2u, d1);
-		io_write8(a6 - 0xE7u, d2 >> 24);
-		io_write8(a6 - 0xE5u, d2 >> 16);
-		io_write8(a6 - 0xE3u, d2 >> 8);
-		io_write8(a6 - 0xE1u, d2);
-		io_write8(a6 - 0xF0u, d1 >> 24);
-		io_write8(a6 - 0xEEu, d1 >> 16);
-		io_write8(a6 - 0xECu, d1 >> 8);
-		io_write8(a6 - 0xEAu, d1);
-		io_write8(a6 - 0xEFu, d2 >> 24);
-		io_write8(a6 - 0xEDu, d2 >> 16);
-		io_write8(a6 - 0xEBu, d2 >> 8);
-		io_write8(a6 - 0xE9u, d2);
-		io_write8(a6 - 0xF8u, d1 >> 24);
-		io_write8(a6 - 0xF6u, d1 >> 16);
-		io_write8(a6 - 0xF4u, d1 >> 8);
-		io_write8(a6 - 0xF2u, d1);
-		io_write8(a6 - 0xF7u, d2 >> 24);
-		io_write8(a6 - 0xF5u, d2 >> 16);
-		io_write8(a6 - 0xF3u, d2 >> 8);
-		io_write8(a6 - 0xF1u, d2);
-		io_write8(a6 - 0x100u, d1 >> 24);
-		io_write8(a6 - 0xFEu, d1 >> 16);
-		io_write8(a6 - 0xFCu, d1 >> 8);
-		io_write8(a6 - 0xFAu, d1);
-		io_write8(a6 - 0xFFu, d2 >> 24);
-		io_write8(a6 - 0xFDu, d2 >> 16);
-		io_write8(a6 - 0xFBu, d2 >> 8);
-		io_write8(a6 - 0xF9u, d2);
-		a6 -= 0x100u;
+		io_write8(destination - 8u, first_value >> 24);
+		io_write8(destination - 6u, first_value >> 16);
+		io_write8(destination - 4u, first_value >> 8);
+		io_write8(destination - 2u, first_value);
+		io_write8(destination - 7u, second_value >> 24);
+		io_write8(destination - 5u, second_value >> 16);
+		io_write8(destination - 3u, second_value >> 8);
+		io_write8(destination - 1u, second_value);
+		io_write8(destination - 0x10u, first_value >> 24);
+		io_write8(destination - 0xEu, first_value >> 16);
+		io_write8(destination - 0xCu, first_value >> 8);
+		io_write8(destination - 0xAu, first_value);
+		io_write8(destination - 0xFu, second_value >> 24);
+		io_write8(destination - 0xDu, second_value >> 16);
+		io_write8(destination - 0xBu, second_value >> 8);
+		io_write8(destination - 9u, second_value);
+		io_write8(destination - 0x18u, first_value >> 24);
+		io_write8(destination - 0x16u, first_value >> 16);
+		io_write8(destination - 0x14u, first_value >> 8);
+		io_write8(destination - 0x12u, first_value);
+		io_write8(destination - 0x17u, second_value >> 24);
+		io_write8(destination - 0x15u, second_value >> 16);
+		io_write8(destination - 0x13u, second_value >> 8);
+		io_write8(destination - 0x11u, second_value);
+		io_write8(destination - 0x20u, first_value >> 24);
+		io_write8(destination - 0x1Eu, first_value >> 16);
+		io_write8(destination - 0x1Cu, first_value >> 8);
+		io_write8(destination - 0x1Au, first_value);
+		io_write8(destination - 0x1Fu, second_value >> 24);
+		io_write8(destination - 0x1Du, second_value >> 16);
+		io_write8(destination - 0x1Bu, second_value >> 8);
+		io_write8(destination - 0x19u, second_value);
+		io_write8(destination - 0x28u, first_value >> 24);
+		io_write8(destination - 0x26u, first_value >> 16);
+		io_write8(destination - 0x24u, first_value >> 8);
+		io_write8(destination - 0x22u, first_value);
+		io_write8(destination - 0x27u, second_value >> 24);
+		io_write8(destination - 0x25u, second_value >> 16);
+		io_write8(destination - 0x23u, second_value >> 8);
+		io_write8(destination - 0x21u, second_value);
+		io_write8(destination - 0x30u, first_value >> 24);
+		io_write8(destination - 0x2Eu, first_value >> 16);
+		io_write8(destination - 0x2Cu, first_value >> 8);
+		io_write8(destination - 0x2Au, first_value);
+		io_write8(destination - 0x2Fu, second_value >> 24);
+		io_write8(destination - 0x2Du, second_value >> 16);
+		io_write8(destination - 0x2Bu, second_value >> 8);
+		io_write8(destination - 0x29u, second_value);
+		io_write8(destination - 0x38u, first_value >> 24);
+		io_write8(destination - 0x36u, first_value >> 16);
+		io_write8(destination - 0x34u, first_value >> 8);
+		io_write8(destination - 0x32u, first_value);
+		io_write8(destination - 0x37u, second_value >> 24);
+		io_write8(destination - 0x35u, second_value >> 16);
+		io_write8(destination - 0x33u, second_value >> 8);
+		io_write8(destination - 0x31u, second_value);
+		io_write8(destination - 0x40u, first_value >> 24);
+		io_write8(destination - 0x3Eu, first_value >> 16);
+		io_write8(destination - 0x3Cu, first_value >> 8);
+		io_write8(destination - 0x3Au, first_value);
+		io_write8(destination - 0x3Fu, second_value >> 24);
+		io_write8(destination - 0x3Du, second_value >> 16);
+		io_write8(destination - 0x3Bu, second_value >> 8);
+		io_write8(destination - 0x39u, second_value);
+		io_write8(destination - 0x48u, first_value >> 24);
+		io_write8(destination - 0x46u, first_value >> 16);
+		io_write8(destination - 0x44u, first_value >> 8);
+		io_write8(destination - 0x42u, first_value);
+		io_write8(destination - 0x47u, second_value >> 24);
+		io_write8(destination - 0x45u, second_value >> 16);
+		io_write8(destination - 0x43u, second_value >> 8);
+		io_write8(destination - 0x41u, second_value);
+		io_write8(destination - 0x50u, first_value >> 24);
+		io_write8(destination - 0x4Eu, first_value >> 16);
+		io_write8(destination - 0x4Cu, first_value >> 8);
+		io_write8(destination - 0x4Au, first_value);
+		io_write8(destination - 0x4Fu, second_value >> 24);
+		io_write8(destination - 0x4Du, second_value >> 16);
+		io_write8(destination - 0x4Bu, second_value >> 8);
+		io_write8(destination - 0x49u, second_value);
+		io_write8(destination - 0x58u, first_value >> 24);
+		io_write8(destination - 0x56u, first_value >> 16);
+		io_write8(destination - 0x54u, first_value >> 8);
+		io_write8(destination - 0x52u, first_value);
+		io_write8(destination - 0x57u, second_value >> 24);
+		io_write8(destination - 0x55u, second_value >> 16);
+		io_write8(destination - 0x53u, second_value >> 8);
+		io_write8(destination - 0x51u, second_value);
+		io_write8(destination - 0x60u, first_value >> 24);
+		io_write8(destination - 0x5Eu, first_value >> 16);
+		io_write8(destination - 0x5Cu, first_value >> 8);
+		io_write8(destination - 0x5Au, first_value);
+		io_write8(destination - 0x5Fu, second_value >> 24);
+		io_write8(destination - 0x5Du, second_value >> 16);
+		io_write8(destination - 0x5Bu, second_value >> 8);
+		io_write8(destination - 0x59u, second_value);
+		io_write8(destination - 0x68u, first_value >> 24);
+		io_write8(destination - 0x66u, first_value >> 16);
+		io_write8(destination - 0x64u, first_value >> 8);
+		io_write8(destination - 0x62u, first_value);
+		io_write8(destination - 0x67u, second_value >> 24);
+		io_write8(destination - 0x65u, second_value >> 16);
+		io_write8(destination - 0x63u, second_value >> 8);
+		io_write8(destination - 0x61u, second_value);
+		io_write8(destination - 0x70u, first_value >> 24);
+		io_write8(destination - 0x6Eu, first_value >> 16);
+		io_write8(destination - 0x6Cu, first_value >> 8);
+		io_write8(destination - 0x6Au, first_value);
+		io_write8(destination - 0x6Fu, second_value >> 24);
+		io_write8(destination - 0x6Du, second_value >> 16);
+		io_write8(destination - 0x6Bu, second_value >> 8);
+		io_write8(destination - 0x69u, second_value);
+		io_write8(destination - 0x78u, first_value >> 24);
+		io_write8(destination - 0x76u, first_value >> 16);
+		io_write8(destination - 0x74u, first_value >> 8);
+		io_write8(destination - 0x72u, first_value);
+		io_write8(destination - 0x77u, second_value >> 24);
+		io_write8(destination - 0x75u, second_value >> 16);
+		io_write8(destination - 0x73u, second_value >> 8);
+		io_write8(destination - 0x71u, second_value);
+		io_write8(destination - 0x80u, first_value >> 24);
+		io_write8(destination - 0x7Eu, first_value >> 16);
+		io_write8(destination - 0x7Cu, first_value >> 8);
+		io_write8(destination - 0x7Au, first_value);
+		io_write8(destination - 0x7Fu, second_value >> 24);
+		io_write8(destination - 0x7Du, second_value >> 16);
+		io_write8(destination - 0x7Bu, second_value >> 8);
+		io_write8(destination - 0x79u, second_value);
+		io_write8(destination - 0x88u, first_value >> 24);
+		io_write8(destination - 0x86u, first_value >> 16);
+		io_write8(destination - 0x84u, first_value >> 8);
+		io_write8(destination - 0x82u, first_value);
+		io_write8(destination - 0x87u, second_value >> 24);
+		io_write8(destination - 0x85u, second_value >> 16);
+		io_write8(destination - 0x83u, second_value >> 8);
+		io_write8(destination - 0x81u, second_value);
+		io_write8(destination - 0x90u, first_value >> 24);
+		io_write8(destination - 0x8Eu, first_value >> 16);
+		io_write8(destination - 0x8Cu, first_value >> 8);
+		io_write8(destination - 0x8Au, first_value);
+		io_write8(destination - 0x8Fu, second_value >> 24);
+		io_write8(destination - 0x8Du, second_value >> 16);
+		io_write8(destination - 0x8Bu, second_value >> 8);
+		io_write8(destination - 0x89u, second_value);
+		io_write8(destination - 0x98u, first_value >> 24);
+		io_write8(destination - 0x96u, first_value >> 16);
+		io_write8(destination - 0x94u, first_value >> 8);
+		io_write8(destination - 0x92u, first_value);
+		io_write8(destination - 0x97u, second_value >> 24);
+		io_write8(destination - 0x95u, second_value >> 16);
+		io_write8(destination - 0x93u, second_value >> 8);
+		io_write8(destination - 0x91u, second_value);
+		io_write8(destination - 0xA0u, first_value >> 24);
+		io_write8(destination - 0x9Eu, first_value >> 16);
+		io_write8(destination - 0x9Cu, first_value >> 8);
+		io_write8(destination - 0x9Au, first_value);
+		io_write8(destination - 0x9Fu, second_value >> 24);
+		io_write8(destination - 0x9Du, second_value >> 16);
+		io_write8(destination - 0x9Bu, second_value >> 8);
+		io_write8(destination - 0x99u, second_value);
+		io_write8(destination - 0xA8u, first_value >> 24);
+		io_write8(destination - 0xA6u, first_value >> 16);
+		io_write8(destination - 0xA4u, first_value >> 8);
+		io_write8(destination - 0xA2u, first_value);
+		io_write8(destination - 0xA7u, second_value >> 24);
+		io_write8(destination - 0xA5u, second_value >> 16);
+		io_write8(destination - 0xA3u, second_value >> 8);
+		io_write8(destination - 0xA1u, second_value);
+		io_write8(destination - 0xB0u, first_value >> 24);
+		io_write8(destination - 0xAEu, first_value >> 16);
+		io_write8(destination - 0xACu, first_value >> 8);
+		io_write8(destination - 0xAAu, first_value);
+		io_write8(destination - 0xAFu, second_value >> 24);
+		io_write8(destination - 0xADu, second_value >> 16);
+		io_write8(destination - 0xABu, second_value >> 8);
+		io_write8(destination - 0xA9u, second_value);
+		io_write8(destination - 0xB8u, first_value >> 24);
+		io_write8(destination - 0xB6u, first_value >> 16);
+		io_write8(destination - 0xB4u, first_value >> 8);
+		io_write8(destination - 0xB2u, first_value);
+		io_write8(destination - 0xB7u, second_value >> 24);
+		io_write8(destination - 0xB5u, second_value >> 16);
+		io_write8(destination - 0xB3u, second_value >> 8);
+		io_write8(destination - 0xB1u, second_value);
+		io_write8(destination - 0xC0u, first_value >> 24);
+		io_write8(destination - 0xBEu, first_value >> 16);
+		io_write8(destination - 0xBCu, first_value >> 8);
+		io_write8(destination - 0xBAu, first_value);
+		io_write8(destination - 0xBFu, second_value >> 24);
+		io_write8(destination - 0xBDu, second_value >> 16);
+		io_write8(destination - 0xBBu, second_value >> 8);
+		io_write8(destination - 0xB9u, second_value);
+		io_write8(destination - 0xC8u, first_value >> 24);
+		io_write8(destination - 0xC6u, first_value >> 16);
+		io_write8(destination - 0xC4u, first_value >> 8);
+		io_write8(destination - 0xC2u, first_value);
+		io_write8(destination - 0xC7u, second_value >> 24);
+		io_write8(destination - 0xC5u, second_value >> 16);
+		io_write8(destination - 0xC3u, second_value >> 8);
+		io_write8(destination - 0xC1u, second_value);
+		io_write8(destination - 0xD0u, first_value >> 24);
+		io_write8(destination - 0xCEu, first_value >> 16);
+		io_write8(destination - 0xCCu, first_value >> 8);
+		io_write8(destination - 0xCAu, first_value);
+		io_write8(destination - 0xCFu, second_value >> 24);
+		io_write8(destination - 0xCDu, second_value >> 16);
+		io_write8(destination - 0xCBu, second_value >> 8);
+		io_write8(destination - 0xC9u, second_value);
+		io_write8(destination - 0xD8u, first_value >> 24);
+		io_write8(destination - 0xD6u, first_value >> 16);
+		io_write8(destination - 0xD4u, first_value >> 8);
+		io_write8(destination - 0xD2u, first_value);
+		io_write8(destination - 0xD7u, second_value >> 24);
+		io_write8(destination - 0xD5u, second_value >> 16);
+		io_write8(destination - 0xD3u, second_value >> 8);
+		io_write8(destination - 0xD1u, second_value);
+		io_write8(destination - 0xE0u, first_value >> 24);
+		io_write8(destination - 0xDEu, first_value >> 16);
+		io_write8(destination - 0xDCu, first_value >> 8);
+		io_write8(destination - 0xDAu, first_value);
+		io_write8(destination - 0xDFu, second_value >> 24);
+		io_write8(destination - 0xDDu, second_value >> 16);
+		io_write8(destination - 0xDBu, second_value >> 8);
+		io_write8(destination - 0xD9u, second_value);
+		io_write8(destination - 0xE8u, first_value >> 24);
+		io_write8(destination - 0xE6u, first_value >> 16);
+		io_write8(destination - 0xE4u, first_value >> 8);
+		io_write8(destination - 0xE2u, first_value);
+		io_write8(destination - 0xE7u, second_value >> 24);
+		io_write8(destination - 0xE5u, second_value >> 16);
+		io_write8(destination - 0xE3u, second_value >> 8);
+		io_write8(destination - 0xE1u, second_value);
+		io_write8(destination - 0xF0u, first_value >> 24);
+		io_write8(destination - 0xEEu, first_value >> 16);
+		io_write8(destination - 0xECu, first_value >> 8);
+		io_write8(destination - 0xEAu, first_value);
+		io_write8(destination - 0xEFu, second_value >> 24);
+		io_write8(destination - 0xEDu, second_value >> 16);
+		io_write8(destination - 0xEBu, second_value >> 8);
+		io_write8(destination - 0xE9u, second_value);
+		io_write8(destination - 0xF8u, first_value >> 24);
+		io_write8(destination - 0xF6u, first_value >> 16);
+		io_write8(destination - 0xF4u, first_value >> 8);
+		io_write8(destination - 0xF2u, first_value);
+		io_write8(destination - 0xF7u, second_value >> 24);
+		io_write8(destination - 0xF5u, second_value >> 16);
+		io_write8(destination - 0xF3u, second_value >> 8);
+		io_write8(destination - 0xF1u, second_value);
+		io_write8(destination - 0x100u, first_value >> 24);
+		io_write8(destination - 0xFEu, first_value >> 16);
+		io_write8(destination - 0xFCu, first_value >> 8);
+		io_write8(destination - 0xFAu, first_value);
+		io_write8(destination - 0xFFu, second_value >> 24);
+		io_write8(destination - 0xFDu, second_value >> 16);
+		io_write8(destination - 0xFBu, second_value >> 8);
+		io_write8(destination - 0xF9u, second_value);
+		destination -= 0x100u;
 		t1 = count - 1u;
 		count = t1;
 	} while (t1 != 0xFFFFu);
 }
 
-void func_0016A8(uint32_t carry, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Checks the EEPROM checksum in a loop; if it fails it clears the palette and tile RAM and shows the bad
+   EEPROM message, otherwise it sends wave sound data and dispatches through the returned address. */
+void check_eeprom_and_display(uint32_t carry, uint32_t *p_command_byte, uint32_t *p_text_table, uint32_t *p_dispatch_target)
 {
 	uint32_t extend = 0;
-	uint8_t a1 = 0, a2 = 0, a3 = 0;
-	uint16_t a2_2 = 0, a4 = 0, count = 0, d2 = 0;
-	uint32_t a0 = 0, d6 = 0, d7 = 0;
+	uint8_t parameter_four = 0, parameter_three = 0, parameter_two = 0;
+	uint16_t count = 0, score_high = 0, score_low = 0, score_mid = 0;
+	uint32_t a0 = 0, d6 = 0, d7 = 0, source_data = 0;
 	uint8_t t2 = 0;
 	uint16_t t1 = 0;
 
 	while (carry == 0u)
 	{
-		*p_a5 = func_0016B8_ADDRESS;
-		a0 = *p_a5;
-		func_01977A();
-		func_0199B0();
-		func_019892();
-		d6 = func_019924(d6);
+		*p_text_table = eeprom_init_check_screen_ADDRESS;
+		a0 = *p_text_table;
+		send_sound_stop_command();
+		send_sound_wave_default();
+		wait_for_vblank();
+		d6 = checksum_test_values(d6);
 		r52 = 0x19562u;
-		a1 = (uint8_t)(r49 & 0xFFu);
-		a2 = (uint8_t)(r50 & 0xFFu);
-		a3 = (uint8_t)(r51 & 0xFFu);
-		d7 = func_0198AA((uint8_t)d6, d7, a1, a2, a3);
-		func_019892();
-		*p_a6 = 0x19576u;
-		func_0197DE(p_d0, p_a5, &carry);
+		parameter_two = (uint8_t)(r49 & 0xFFu);
+		parameter_three = (uint8_t)(r50 & 0xFFu);
+		parameter_four = (uint8_t)(r51 & 0xFFu);
+		d7 = send_sound_wave_parameters((uint8_t)d6, d7, parameter_two, parameter_three, parameter_four);
+		wait_for_vblank();
+		*p_dispatch_target = 0x19576u;
+		send_sound_wave_data(p_command_byte, p_text_table, &carry);
 		switch (a0)
 		{
-		case func_00110E_ADDRESS:
-			func_00110E((uint8_t)d7, p_d0, p_a5, p_a6);
+		case enable_sprite_display_ADDRESS:
+			enable_sprite_display((uint8_t)d7, p_command_byte, p_text_table, p_dispatch_target);
 			return;
-		case func_0016A8_ADDRESS:
+		case check_eeprom_and_display_ADDRESS:
 			continue;
-		case func_0016B8_ADDRESS:
-			func_0016B8(p_d0, p_a5, p_a6);
+		case eeprom_init_check_screen_ADDRESS:
+			eeprom_init_check_screen(p_command_byte, p_text_table, p_dispatch_target);
 			return;
-		case func_0019A4_ADDRESS:
-			d2 = (uint16_t)(r70 & 0xFFFFu);
+		case setup_score_display_ADDRESS:
+			score_low = (uint16_t)(r70 & 0xFFFFu);
 			d7 = (d7 & 0xFFFFu) | (r47 & ~0xFFFFu);
-			a2_2 = (uint16_t)(r50 & 0xFFFFu);
-			a4 = (uint16_t)(r52 & 0xFFFFu);
-			func_0019A4(d2, d7, a2_2, a4, carry, p_d0, p_a5, p_a6);
+			score_mid = (uint16_t)(r50 & 0xFFFFu);
+			score_high = (uint16_t)(r52 & 0xFFFFu);
+			setup_score_display(score_low, d7, score_mid, score_high, carry, p_command_byte, p_text_table, p_dispatch_target);
 			return;
-		case func_05AFFE_ADDRESS:
-			func_05AFFE((uint8_t)d7, carry);
+		case set_scroll_priority_ADDRESS:
+			set_scroll_priority((uint8_t)d7, carry);
 			return;
 		}
 	}
-	func_0017EA();
-	*p_a5 = eeprom_bad_text_ADDRESS;
-	extend = func_001870(*p_a5);
+	clear_palette_and_tile_ram();
+	source_data = eeprom_bad_text_ADDRESS;
+	extend = load_palette_data(source_data);
 	for (;;)
 	{
 		count = 0x7FFFu;
@@ -1211,16 +1231,19 @@ void func_0016A8(uint32_t carry, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 	}
 }
 
-void func_0016B8(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Clears palette and tile RAM, shows the EEPROM initialized message, then waits for the test switch to
+   turn off before showing the test switch on message and dispatching onward. */
+void eeprom_init_check_screen(uint32_t *p_command_byte, uint32_t *p_text_table, uint32_t *p_dispatch_target)
 {
 	uint32_t zero = 0, extend = 0;
 	uint16_t count = 0, count_2 = 0;
+	uint32_t source_data = 0;
 	uint8_t t2 = 0, t5 = 0;
 	uint16_t t1 = 0, t3 = 0, t4 = 0;
 
-	func_0017EA();
-	*p_a5 = eeprom_initialized_text_ADDRESS;
-	extend = func_001870(*p_a5);
+	clear_palette_and_tile_ram();
+	source_data = eeprom_initialized_text_ADDRESS;
+	extend = load_palette_data(source_data);
 	count = 0x9Fu;
 	do
 	{
@@ -1236,11 +1259,11 @@ void func_0016B8(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 	} while (t3 != 0xFFFFu);
 	if ((io_read8(IO_1C0103) & 0x80u) != 0u)
 	{
-		func_001102(p_d0, p_a5, p_a6);
+		run_selected_test_mode(p_command_byte, p_text_table, p_dispatch_target);
 		return;
 	}
-	*p_a5 = test_switch_on_text_ADDRESS;
-	extend = func_001870(*p_a5);
+	source_data = test_switch_on_text_ADDRESS;
+	extend = load_palette_data(source_data);
 	for (;;)
 	{
 		count_2 = 0x7FFFu;
@@ -1262,10 +1285,12 @@ void func_0016B8(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
 		} while (t4 != 0xFFFFu);
 		t5 = io_read8(IO_1C0401);
 	}
-	func_001102(p_d0, p_a5, p_a6);
+	run_selected_test_mode(p_command_byte, p_text_table, p_dispatch_target);
 }
 
-void func_0017EA(void)
+/* Fills the palette RAM with palette entries and then zeroes the tile RAM, returning the last value
+   written. */
+void clear_palette_and_tile_ram(void)
 {
 	uint16_t count = 0, count_2 = 0;
 	uint32_t a4 = 0, a5 = 0, d5 = 0, d6 = 0;
@@ -1346,15 +1371,18 @@ void func_0017EA(void)
 	r84 = d6;
 }
 
-uint32_t func_001864(uint8_t count, uint32_t a5)
+/* Reads a palette data pointer from a table entry and loads the colour values into palette RAM. */
+uint32_t load_palette_index(uint8_t count, uint32_t table)
 {
-	uint32_t a5_2 = 0;
+	uint32_t source_data = 0;
 
-	a5_2 = mem_read32(a5 + (uint16_t)((count & 0x7Fu) << 2));
-	return func_001870(a5_2);
+	source_data = mem_read32(table + (uint16_t)((count & 0x7Fu) << 2));
+	return load_palette_data(source_data);
 }
 
-uint32_t func_001870(uint32_t a5)
+/* Reads palette entries from a data table, writing colour values into palette RAM and returning the
+   carry bit from the last entry. */
+uint32_t load_palette_data(uint32_t source_data)
 {
 	uint32_t carry = 0, extend = 0;
 	uint8_t d5 = 0;
@@ -1363,17 +1391,17 @@ uint32_t func_001870(uint32_t a5)
 
 	for (;;)
 	{
-		a4 = 0x600000u + (int16_t)mem_read16(a5);
-		a5 += 2u;
-		d5 = (uint8_t)mem_read16(a5);
+		a4 = 0x600000u + (int16_t)mem_read16(source_data);
+		source_data += 2u;
+		d5 = (uint8_t)mem_read16(source_data);
 		carry = ((uint8_t)d5 >> 3) & 1u;
 		extend = carry;
 		d5 = (uint8_t)((uint32_t)d5 << 5);
-		a5 += 2u;
+		source_data += 2u;
 		for (;;)
 		{
-			d4 = mem_read8(a5);
-			a5++;
+			d4 = mem_read8(source_data);
+			source_data++;
 			if (d4 == 0x3Fu)
 			{
 				r52 = a4;
@@ -1396,25 +1424,27 @@ uint32_t func_001870(uint32_t a5)
 	unreachable();
 }
 
-void func_0019A4(uint16_t d2, uint32_t d7, uint16_t a2, uint16_t a4, uint32_t carry, uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Clears the palette and tile RAM, loads the colour palette, optionally writes BCD score digits into the
+   display buffer, waits for the video to settle, and then sets up the display. */
+void setup_score_display(uint16_t score_low, uint32_t flags, uint16_t score_mid, uint16_t score_high, uint32_t carry, uint32_t *p_out_d0, uint32_t *p_buffer, uint32_t *p_out_a6)
 {
 	uint32_t extend = 0;
-	uint16_t a0 = 0, a1 = 0, count = 0, count_2 = 0, count_3 = 0, d4 = 0;
-	uint32_t a5 = 0, d1 = 0;
+	uint16_t a0 = 0, a1 = 0, count = 0, count_2 = 0, count_3 = 0, value = 0;
+	uint32_t cursor = 0, d1 = 0, source_data = 0, table = 0;
 	uint8_t t3 = 0;
 	uint16_t t1 = 0, t2 = 0, t4 = 0;
 
 	if (carry)
-		d7 = d7 | 1u;
-	d7 = d7 << 1;
-	a0 = (uint16_t)d2;
-	a1 = (uint16_t)a4;
-	func_0017EA();
-	a5 = rom_ram_check_ok_text_ADDRESS;
-	extend = func_001870(a5);
+		flags = flags | 1u;
+	flags = flags << 1;
+	a0 = (uint16_t)score_low;
+	a1 = (uint16_t)score_high;
+	clear_palette_and_tile_ram();
+	source_data = rom_ram_check_ok_text_ADDRESS;
+	extend = load_palette_data(source_data);
 	count = 0xEu;
-	d7 = d7 >> 1;
-	d1 = d7;
+	flags = flags >> 1;
+	d1 = flags;
 	do
 	{
 		carry = d1 & 1u;
@@ -1422,23 +1452,23 @@ void func_0019A4(uint16_t d2, uint32_t d7, uint16_t a2, uint16_t a4, uint32_t ca
 		d1 = d1 >> 1;
 		if (carry)
 		{
-			a5 = rom_ram_check_bad_texts_ADDRESS;
-			extend = func_001864((uint8_t)count, a5);
+			table = rom_ram_check_bad_texts_ADDRESS;
+			extend = load_palette_index((uint8_t)count, table);
 		}
 		t1 = count - 1u;
 		count = t1;
 	} while (t1 != 0xFFFFu);
-	if ((d7 & 0x1Eu) != 0u)
+	if ((flags & 0x1Eu) != 0u)
 	{
-		a5 = data_001e80_ADDRESS;
-		d4 = (uint16_t)a0;
-		func_001C68(d4, &a5, &extend);
-		d4 = (uint16_t)a1;
-		func_001C68(d4, &a5, &extend);
-		d4 = (uint16_t)a2;
-		func_001C68(d4, &a5, &extend);
-		d4 = (uint16_t)(r51 & 0xFFFFu);
-		func_001C68(d4, &a5, &extend);
+		cursor = data_001e80_ADDRESS;
+		value = (uint16_t)a0;
+		write_bcd_nibbles(value, &cursor, &extend);
+		value = (uint16_t)a1;
+		write_bcd_nibbles(value, &cursor, &extend);
+		value = (uint16_t)score_mid;
+		write_bcd_nibbles(value, &cursor, &extend);
+		value = (uint16_t)(r51 & 0xFFFFu);
+		write_bcd_nibbles(value, &cursor, &extend);
 	}
 	do
 	{
@@ -1455,41 +1485,44 @@ void func_0019A4(uint16_t d2, uint32_t d7, uint16_t a2, uint16_t a4, uint32_t ca
 			t4 = count_3 - 1u;
 			count_3 = t4;
 		} while (t4 != 0xFFFFu);
-	} while (d7 != 0u);
+	} while (flags != 0u);
 	r64 = count_3;
-	*p_a5 = a5;
-	func_001A56(p_d0, p_a5, p_a6);
+	run_display_setup(p_out_d0, p_buffer, p_out_a6);
 }
 
+/* Unused: Calls the display setup function with dummy output pointers. */
 void unreached_001a54(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	func_001A56(&ignored, &ignored_2, &ignored_3);
+	run_display_setup(&ignored, &ignored_2, &ignored_3);
 }
 
-void func_001A56(uint32_t *p_d0, uint32_t *p_a5, uint32_t *p_a6)
+/* Passes through to the display setup function with the same output pointers. */
+void run_display_setup(uint32_t *p_out_d0, uint32_t *p_buffer, uint32_t *p_out_a6)
 {
-	func_001156(p_d0, p_a5, p_a6);
+	init_game_and_run_display_loop(p_out_d0, p_buffer, p_out_a6);
 }
 
-void func_001A5C(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7)
+/* Fills the palette RAM with a cycling byte pattern, then compares it against the colour table to build
+   a byte-level parity mask used for the colour test mode. */
+void compute_palette_parity_mask(uint16_t page_count, uint32_t palette_ram, uint32_t colour_table, uint32_t *p_scratch_value, uint32_t *p_parity_mask)
 {
-	uint32_t d7 = *p_d7;
+	uint32_t parity_mask = *p_parity_mask;
 	uint32_t carry = 0, extend = 0;
 	uint16_t count = 0, count_2 = 0, count_3 = 0;
-	uint32_t a1 = 0, d1 = 0, d4 = 0;
+	uint32_t a1 = 0, d1 = 0, d4 = 0, scratch_value = 0;
 	uint8_t t2 = 0, t6 = 0, t9 = 0, t13 = 0;
 	uint16_t t1 = 0, t3 = 0, t4 = 0, t5 = 0, t7 = 0, t8 = 0, t10 = 0, t11 = 0, t12 = 0, t14 = 0;
 
-	carry = (d7 >> 30) & 1u;
+	carry = (parity_mask >> 30) & 1u;
 	extend = carry;
-	d7 = d7 << 2;
+	parity_mask = parity_mask << 2;
 	d1 = 0u;
 	for (;;)
 	{
-		a1 = a0;
-		count = (uint16_t)d0;
+		a1 = palette_ram;
+		count = (uint16_t)page_count;
 		do
 		{
 			count_2 = 0x3FFu;
@@ -1504,8 +1537,8 @@ void func_001A5C(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 			t3 = count - 1u;
 			count = t3;
 		} while (t3 != 0xFFFFu);
-		a1 = a0;
-		count = (uint16_t)d0;
+		a1 = palette_ram;
+		count = (uint16_t)page_count;
 		do
 		{
 			count_2 = 0x3FFu;
@@ -1519,7 +1552,7 @@ void func_001A5C(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 					do
 					{
 						if ((uint8_t)d4 != (uint8_t)d1)
-							d7 = d7 | mem_read8(a2 + (int16_t)count_3);
+							parity_mask = parity_mask | mem_read8(colour_table + (int16_t)count_3);
 						d4 = m68k_shift(M68K_ROR, d4, 8u, extend, 32);
 						t4 = count_3 - 1u;
 						count_3 = t4;
@@ -1539,8 +1572,8 @@ void func_001A5C(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 		d1 += 0x55555555u;
 	}
 	d1 = 0x10203u;
-	a1 = a0;
-	count = (uint16_t)d0;
+	a1 = palette_ram;
+	count = (uint16_t)page_count;
 	do
 	{
 		count_2 = 0x3FFu;
@@ -1561,23 +1594,23 @@ void func_001A5C(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 		count = t10;
 	} while (t10 != 0xFFFFu);
 	d1 = 0x10203u;
-	a1 = a0;
-	count = (uint16_t)d0;
+	a1 = palette_ram;
+	count = (uint16_t)page_count;
 	do
 	{
 		count_2 = 0x3FFu;
 		do
 		{
-			d4 = mem_read32(a1);
+			scratch_value = mem_read32(a1);
 			a1 += 4u;
-			if (d4 != d1)
+			if (scratch_value != d1)
 			{
 				count_3 = 3u;
 				do
 				{
-					if ((uint8_t)d4 != (uint8_t)d1)
-						d7 = d7 | mem_read8(a2 + (int16_t)count_3);
-					d4 = m68k_shift(M68K_ROR, d4, 8u, extend, 32);
+					if ((uint8_t)scratch_value != (uint8_t)d1)
+						parity_mask = parity_mask | mem_read8(colour_table + (int16_t)count_3);
+					scratch_value = m68k_shift(M68K_ROR, scratch_value, 8u, extend, 32);
 					d1 = m68k_shift(M68K_ROR, d1, 8u, extend, 32);
 					t11 = count_3 - 1u;
 					count_3 = t11;
@@ -1595,20 +1628,23 @@ void func_001A5C(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 		t14 = count - 1u;
 		count = t14;
 	} while (t14 != 0xFFFFu);
-	*p_d4 = d4;
-	*p_d7 = d7;
+	*p_scratch_value = scratch_value;
+	*p_parity_mask = parity_mask;
 }
 
-void func_001B30(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7)
+/* Shifts the checksum result and runs a video checksum verification over the given planes. */
+void verify_video_planes(uint16_t plane_count, uint32_t video_address, uint32_t checksum_table, uint32_t *p_accumulated_value, uint32_t *p_checksum_result)
 {
-	*p_d7 = *p_d7 << 2;
-	func_001B32(d0, a0, a2, p_d4, p_d7);
+	*p_checksum_result = *p_checksum_result << 2;
+	verify_video_checksum(plane_count, video_address, checksum_table, p_accumulated_value, p_checksum_result);
 }
 
-void func_001B32(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t *p_d7)
+/* Writes a fill pattern into video planes, reads it back to check against a table, then writes an
+   animated rolling pattern and verifies it again, accumulating any mismatches into a checksum result. */
+void verify_video_checksum(uint16_t plane_count, uint32_t video_address, uint32_t checksum_table, uint32_t *p_accumulated_value, uint32_t *p_checksum_result)
 {
-	uint32_t d4 = *p_d4;
-	uint8_t d7 = (uint8_t)*p_d7;
+	uint32_t accumulated_value = *p_accumulated_value;
+	uint8_t checksum_result = (uint8_t)*p_checksum_result;
 	uint32_t carry = 0, extend = 0;
 	uint16_t count = 0, count_2 = 0, count_3 = 0;
 	uint32_t a1 = 0, d1 = 0;
@@ -1618,8 +1654,8 @@ void func_001B32(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 	d1 = 0u;
 	for (;;)
 	{
-		a1 = a0;
-		count = (uint16_t)d0;
+		a1 = video_address;
+		count = (uint16_t)plane_count;
 		do
 		{
 			count_2 = 0x3FFu;
@@ -1640,31 +1676,31 @@ void func_001B32(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 			t3 = count - 1u;
 			count = t3;
 		} while (t3 != 0xFFFFu);
-		a1 = a0;
-		count = (uint16_t)d0;
+		a1 = video_address;
+		count = (uint16_t)plane_count;
 		do
 		{
 			count_2 = 0x3FFu;
 			do
 			{
-				d4 = ((d4 & ~0xFFu) | io_read8(a1)) << 8;
+				accumulated_value = ((accumulated_value & ~0xFFu) | io_read8(a1)) << 8;
 				a1++;
-				d4 = (d4 | io_read8(a1)) << 8;
+				accumulated_value = (accumulated_value | io_read8(a1)) << 8;
 				a1++;
-				d4 |= io_read8(a1);
-				carry = (d4 >> 24) & 1u;
+				accumulated_value |= io_read8(a1);
+				carry = (accumulated_value >> 24) & 1u;
 				extend = carry;
 				a1++;
-				d4 = (d4 << 8) | io_read8(a1);
+				accumulated_value = (accumulated_value << 8) | io_read8(a1);
 				a1++;
-				if (d4 != d1)
+				if (accumulated_value != d1)
 				{
 					count_3 = 3u;
 					do
 					{
-						if ((uint8_t)d4 != (uint8_t)d1)
-							d7 |= mem_read8(a2 + (int16_t)count_3);
-						d4 = m68k_shift(M68K_ROR, d4, 8u, extend, 32);
+						if ((uint8_t)accumulated_value != (uint8_t)d1)
+							checksum_result |= mem_read8(checksum_table + (int16_t)count_3);
+						accumulated_value = m68k_shift(M68K_ROR, accumulated_value, 8u, extend, 32);
 						t4 = count_3 - 1u;
 						count_3 = t4;
 					} while (t4 != 0xFFFFu);
@@ -1681,8 +1717,8 @@ void func_001B32(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 		d1 += 0x55555555u;
 	}
 	d1 = 0x10203u;
-	a1 = a0;
-	count = (uint16_t)d0;
+	a1 = video_address;
+	count = (uint16_t)plane_count;
 	do
 	{
 		count_2 = 0x3FFu;
@@ -1713,31 +1749,31 @@ void func_001B32(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 		count = t10;
 	} while (t10 != 0xFFFFu);
 	d1 = 0x10203u;
-	a1 = a0;
-	count = (uint16_t)d0;
+	a1 = video_address;
+	count = (uint16_t)plane_count;
 	do
 	{
 		count_2 = 0x3FFu;
 		do
 		{
-			d4 = ((d4 & ~0xFFu) | io_read8(a1)) << 8;
+			accumulated_value = ((accumulated_value & ~0xFFu) | io_read8(a1)) << 8;
 			a1++;
-			d4 = (d4 | io_read8(a1)) << 8;
+			accumulated_value = (accumulated_value | io_read8(a1)) << 8;
 			a1++;
-			d4 |= io_read8(a1);
-			carry = (d4 >> 24) & 1u;
+			accumulated_value |= io_read8(a1);
+			carry = (accumulated_value >> 24) & 1u;
 			extend = carry;
 			a1++;
-			d4 = (d4 << 8) | io_read8(a1);
+			accumulated_value = (accumulated_value << 8) | io_read8(a1);
 			a1++;
-			if (d4 != d1)
+			if (accumulated_value != d1)
 			{
 				count_3 = 3u;
 				do
 				{
-					if ((uint8_t)d4 != (uint8_t)d1)
-						d7 |= mem_read8(a2 + (int16_t)count_3);
-					d4 = m68k_shift(M68K_ROR, d4, 8u, extend, 32);
+					if ((uint8_t)accumulated_value != (uint8_t)d1)
+						checksum_result |= mem_read8(checksum_table + (int16_t)count_3);
+					accumulated_value = m68k_shift(M68K_ROR, accumulated_value, 8u, extend, 32);
 					d1 = m68k_shift(M68K_ROR, d1, 8u, extend, 32);
 					t11 = count_3 - 1u;
 					count_3 = t11;
@@ -1753,32 +1789,34 @@ void func_001B32(uint16_t d0, uint32_t a0, uint32_t a2, uint32_t *p_d4, uint32_t
 		t14 = count - 1u;
 		count = t14;
 	} while (t14 != 0xFFFFu);
-	*p_d4 = d4;
-	*p_d7 = (*p_d7 & 0xFFFFFF00u) | d7;
+	*p_accumulated_value = accumulated_value;
+	*p_checksum_result = (*p_checksum_result & 0xFFFFFF00u) | checksum_result;
 }
 
-void func_001C30(uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a4)
+/* Sums every byte of the EEPROM data blocks pointed to by the cursor and compares the total with the
+   stored checksum, setting a flag in the result when they do not match. */
+void checksum_data_block(uint32_t *p_sum, uint32_t *p_flags, uint32_t *p_cursor)
 {
-	uint32_t d7 = *p_d7;
-	uint32_t a4 = *p_a4;
+	uint32_t flags = *p_flags;
+	uint32_t cursor = *p_cursor;
 	uint16_t count = 0, count_2 = 0, d5 = 0;
-	uint32_t a5 = 0, d6 = 0;
+	uint32_t a5 = 0, sum = 0;
 	uint8_t t2 = 0;
 	uint16_t t1 = 0, t3 = 0;
 
-	a5 = mem_read32(a4);
-	a4 += 4u;
-	count = (uint16_t)(mem_read16(a4) - 1u);
-	d6 = 0u;
+	a5 = mem_read32(cursor);
+	cursor += 4u;
+	count = (uint16_t)(mem_read16(cursor) - 1u);
+	sum = 0u;
 	d5 = 0u;
-	a4 += 2u;
+	cursor += 2u;
 	do
 	{
 		count_2 = 0xFFFu;
 		do
 		{
 			d5 = mem_read8(a5);
-			d6 = (uint16_t)(d6 + d5);
+			sum = (uint16_t)(sum + d5);
 			a5 += 2u;
 			t1 = count_2 - 1u;
 			count_2 = t1;
@@ -1787,17 +1825,19 @@ void func_001C30(uint32_t *p_d6, uint32_t *p_d7, uint32_t *p_a4)
 		t3 = count - 1u;
 		count = t3;
 	} while (t3 != 0xFFFFu);
-	a5 = mem_read32(a4);
-	a4 += 4u;
-	if (d6 != mem_read16(a5))
-		d7 = d7 | 1u;
-	d7 = d7 << 1;
-	*p_d6 = d6;
-	*p_d7 = d7;
-	*p_a4 = a4;
+	a5 = mem_read32(cursor);
+	cursor += 4u;
+	if (sum != mem_read16(a5))
+		flags = flags | 1u;
+	flags = flags << 1;
+	*p_sum = sum;
+	*p_flags = flags;
+	*p_cursor = cursor;
 }
 
-void func_001C68(uint16_t d4, uint32_t *p_a5, uint32_t *p_extend)
+/* Writes the 16-bit value as three pairs of BCD nibbles (each nibble in a byte, low nibble first) to the
+   buffer at the cursor, leaving the carry in the extend value. */
+void write_bcd_nibbles(uint16_t value, uint32_t *p_cursor, uint32_t *p_extend)
 {
 	uint32_t extend = *p_extend;
 	uint32_t carry = 0;
@@ -1806,13 +1846,13 @@ void func_001C68(uint16_t d4, uint32_t *p_a5, uint32_t *p_extend)
 	uint32_t a4 = 0;
 	uint16_t t1 = 0;
 
-	a4 = mem_read32(*p_a5);
+	a4 = mem_read32(*p_cursor);
 	count = 3u;
-	*p_a5 += 4u;
+	*p_cursor += 4u;
 	do
 	{
-		d4 = m68k_shift(M68K_ROL, d4, 4u, extend, 16);
-		d6 = d4 & 0xFu;
+		value = m68k_shift(M68K_ROL, value, 4u, extend, 16);
+		d6 = value & 0xFu;
 		if (d6 >= 0xAu)
 		{
 			carry = (uint8_t)(d6 + 7u) < d6;
@@ -1830,7 +1870,9 @@ void func_001C68(uint16_t d4, uint32_t *p_a5, uint32_t *p_extend)
 	*p_extend = extend;
 }
 
-void func_001E90(void)
+/* Saves the status register, raises the supervisor bit and sets the interrupt mask to level 6, then
+   restores the caller's mask and re-enables interrupts. */
+void set_interrupt_mask_six(void)
 {
 	uint16_t caller_status = 0;
 
@@ -1842,7 +1884,9 @@ void func_001E90(void)
 	take_interrupts();
 }
 
-void func_001E9A(void)
+/* Saves the status register, raises the supervisor bit and clears the interrupt mask to level 0, then
+   restores the caller's mask and re-enables interrupts. */
+void set_interrupt_mask_zero(void)
 {
 	uint16_t caller_status = 0;
 
@@ -1854,34 +1898,41 @@ void func_001E9A(void)
 	take_interrupts();
 }
 
-void func_001EA4(uint32_t *p_d0, uint32_t *p_a5)
+/* Enters supervisor mode, enables interrupts, clears the tile RAM display control, and runs the display
+   setup routine. */
+void reset_and_setup_display_a(uint32_t *p_out_d0, uint32_t *p_buffer)
 {
 	uint32_t ignored = 0;
 
 	write_status(STATUS_SUPERVISOR | STATUS_MASK(6u));
 	take_interrupts();
 	io_write8(TILES_603A00, 0u);
-	func_001150(p_d0, p_a5, &ignored);
+	run_full_hardware_test(p_out_d0, p_buffer, &ignored);
 }
 
-void func_001EBC(uint32_t *p_d0, uint32_t *p_a5)
+/* Enters supervisor mode, enables interrupts, clears the tile RAM display control, and runs the
+   alternate display setup routine. */
+void reset_and_setup_display_b(uint32_t *p_out_d0, uint32_t *p_buffer)
 {
 	uint32_t ignored = 0;
 
 	write_status(STATUS_SUPERVISOR | STATUS_MASK(6u));
 	take_interrupts();
 	io_write8(TILES_603A00, 0u);
-	func_001156(p_d0, p_a5, &ignored);
+	init_game_and_run_display_loop(p_out_d0, p_buffer, &ignored);
 }
 
-void func_001ED4(void)
+/* Spins in an endless loop, never returning, as a final halt or trap. */
+void halt_forever(void)
 {
 	for (;;)
 	{
 	}
 }
 
-void unreached_001ed8(uint8_t d0)
+/* Unused: Fills a block of tile RAM rows with a two-byte pattern of zero and the given byte, stepping by
+   a fixed stride. */
+void unreached_001ed8(uint8_t pattern_byte)
 {
 	uint16_t count = 0;
 	uint32_t a0 = 0;
@@ -1892,16 +1943,18 @@ void unreached_001ed8(uint8_t d0)
 	do
 	{
 		io_write8(a0, 0u);
-		io_write8(a0 + 1u, d0);
+		io_write8(a0 + 1u, pattern_byte);
 		a0 += 0x80u;
 		t1 = count - 1u;
 		count = t1;
 	} while (t1 != 0xFFFFu);
 }
 
-void func_001EF2(void)
+/* Runs one main game frame: clears a tile flag, processes wave triggers, halts and restores the CPU,
+   reads inputs, updates video layers, waits for the watchdog, then dispatches the current game mode. */
+void run_main_frame_loop(void)
 {
-	uint8_t d5 = 0, d6_2 = 0;
+	uint8_t command = 0, sixth_input_value = 0;
 	uint32_t d0 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0, d6 = 0;
 	uint32_t saved_r50 = 0, saved_r49 = 0, stack = 0, stack_28 = 0, stack_2C = 0, stack_30 = 0, stack_34 = 0, stack_38 = 0, stack_3C = 0;
 	uint8_t t1 = 0;
@@ -1918,9 +1971,9 @@ void func_001EF2(void)
 	unk_1040A1 &= ~4u;
 	io_write8(TILES_603A00, unk_1040A1);
 	t1 = io_read8(IO_1C0401);
-	func_001FC4();
-	func_0026A2();
-	func_0025CA();
+	shift_input_history();
+	process_wave_triggers();
+	halt_cpu();
 	d0 = stack_3C;
 	r67 = stack_38;
 	r70 = stack_34;
@@ -1946,19 +1999,19 @@ void func_001EF2(void)
 	r65 = d0;
 	take_interrupts();
 	unk_104176++;
-	d6_2 = (uint8_t)(r82 & 0xFFu);
-	func_00B1D0(d6_2);
+	command = (uint8_t)(r82 & 0xFFu);
+	dequeue_sound_byte(command);
 	d1 = r67 & 0xFFFFu;
 	d2 = r70 & 0xFF00u;
 	d3 = r74 & 0xFF00u;
 	d4 = r76 & 0xFFFFu;
-	d5 = (uint8_t)(r79 & 0xFFu);
-	func_001FF2(d5, &d0, &d1, &d2, &d3, &d4);
+	sixth_input_value = (uint8_t)(r79 & 0xFFu);
+	read_and_shift_inputs(sixth_input_value, &d0, &d1, &d2, &d3, &d4);
 	r65 = d0;
 	r67 = d1;
 	r70 = d2 & 0xFF00u;
 	r76 = (r76 & ~0xFFu) | (d4 & 0xFFu);
-	func_0020B2();
+	update_video_layers();
 	unk_104162 = 0u;
 	do
 	{
@@ -1966,23 +2019,25 @@ void func_001EF2(void)
 	switch ((uint32_t)(int8_t)unk_104001)
 	{
 	case 0:
-		func_002254();
+		dispatch_wave_state();
 		break;
 	case 1:
-		func_0023BA(d0, d1, d2, d3, d4);
+		dispatch_score_screen_state(d0, d1, d2, d3, d4);
 		break;
 	case 2:
-		func_0025DC(d0, d1, d2, d3, d4);
+		dispatch_stage_setup_state(d0, d1, d2, d3, d4);
 		break;
 	case 3:
-		func_002660();
+		dispatch_wave_state_by_phase();
 		break;
 	}
 	unk_10404C = 0u;
 	unk_10473E = 0u;
 }
 
-void func_001FC4(void)
+/* Shifts the saved input port readings down a history chain, pushing the current inverted input port
+   byte as the newest entry. */
+void shift_input_history(void)
 {
 	unk_104043 = unk_104042;
 	unk_104042 = unk_104041;
@@ -1990,15 +2045,17 @@ void func_001FC4(void)
 	unk_104040 = ~io_read8(IO_1C0101);
 }
 
-void func_001FF2(uint8_t d5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4)
+/* Reads the input ports (joysticks, buttons, dip switches), saves them into shift-history chains, and
+   passes the six values through sign-extended back to the caller. */
+void read_and_shift_inputs(uint8_t sixth_input_value, uint32_t *p_first_input_value, uint32_t *p_second_input_value, uint32_t *p_third_input_value, uint32_t *p_fourth_input_value, uint32_t *p_fifth_input_value)
 {
-	uint16_t d0 = (uint16_t)*p_d0;
-	uint16_t d1 = (uint16_t)*p_d1;
-	uint16_t d2 = (uint16_t)*p_d2;
-	uint16_t d3 = (uint16_t)*p_d3;
-	uint16_t d4 = (uint16_t)*p_d4;
-	uint8_t d1_2 = 0, d2_2 = 0;
-	uint32_t d0_2 = 0, d1_3 = 0, d2_3 = 0, d3_2 = 0, d4_2 = 0;
+	uint16_t first_input_value = (uint16_t)*p_first_input_value;
+	uint16_t second_input_value = (uint16_t)*p_second_input_value;
+	uint16_t third_input_value = (uint16_t)*p_third_input_value;
+	uint16_t fourth_input_value = (uint16_t)*p_fourth_input_value;
+	uint16_t fifth_input_value = (uint16_t)*p_fifth_input_value;
+	uint8_t d1 = 0, d2 = 0;
+	uint32_t d0 = 0, d1_2 = 0, d2_2 = 0, d3 = 0, d4 = 0;
 	uint16_t stack = 0, stack_4 = 0, stack_6 = 0, stack_8 = 0, stack_A = 0, stack_C = 0;
 
 	unk_104057 = unk_104056;
@@ -2013,38 +2070,40 @@ void func_001FF2(uint8_t d5, uint32_t *p_d0, uint32_t *p_d1, uint32_t *p_d2, uin
 	unk_10405D = unk_104059;
 	unk_10405E = unk_10405A;
 	unk_10405F = unk_10405B;
-	stack_C = d0;
-	stack_A = d1;
-	stack_8 = d2;
-	stack_6 = d3;
-	stack_4 = d4;
-	stack = d5;
+	stack_C = first_input_value;
+	stack_A = second_input_value;
+	stack_8 = third_input_value;
+	stack_6 = fourth_input_value;
+	stack_4 = fifth_input_value;
+	stack = sixth_input_value;
 	unk_104054 = ~io_read8(IO_1C0101);
-	d1_2 = (uint8_t)~io_read8(IO_1C0001);
-	unk_104058 = d1_2;
-	d2_2 = (uint8_t)~io_read8(IO_1C0003);
-	unk_104059 = d2_2;
-	unk_104194 += d1_2 + d2_2;
+	d1 = (uint8_t)~io_read8(IO_1C0001);
+	unk_104058 = d1;
+	d2 = (uint8_t)~io_read8(IO_1C0003);
+	unk_104059 = d2;
+	unk_104194 += d1 + d2;
 	unk_10405A = ~io_read8(IO_1C0005);
 	unk_10405B = ~io_read8(IO_1C0007);
 	unk_104070 = ~io_read8(IO_1C0103);
-	d0_2 = (int16_t)stack_C;
-	d1_3 = (int16_t)stack_A;
-	d2_3 = (int16_t)stack_8;
-	d3_2 = (int16_t)stack_6;
-	d4_2 = (int16_t)stack_4;
-	r76 = d4_2;
+	d0 = (int16_t)stack_C;
+	d1_2 = (int16_t)stack_A;
+	d2_2 = (int16_t)stack_8;
+	d3 = (int16_t)stack_6;
+	d4 = (int16_t)stack_4;
+	r76 = d4;
 	r79 = (int16_t)stack;
-	*p_d0 = d0_2;
-	*p_d1 = d1_3;
-	*p_d2 = d2_3;
-	*p_d3 = d3_2;
-	*p_d4 = d4_2;
+	*p_first_input_value = d0;
+	*p_second_input_value = d1_2;
+	*p_third_input_value = d2_2;
+	*p_fourth_input_value = d3;
+	*p_fifth_input_value = d4;
 }
 
-void func_0020B2(void)
+/* Writes scroll and layer registers for both K052109 planes, uploading sprite pattern data when the
+   alternate mode flag is set. */
+void update_video_layers(void)
 {
-	uint32_t a3 = 0, a4 = 0, a5 = 0, a6 = 0;
+	uint32_t dest_sprite_ram = 0, first_source_table = 0, second_source_table = 0, third_source_table = 0;
 
 	if ((unk_106118 & 4u) == 0u)
 	{
@@ -2053,11 +2112,11 @@ void func_0020B2(void)
 	}
 	else
 	{
-		a3 = TILES_603400;
-		a4 = unk_1040C8_ADDRESS;
-		a5 = unk_106132_ADDRESS;
-		a6 = unk_10616C_ADDRESS;
-		func_002208(a3, a4, a5, a6);
+		dest_sprite_ram = TILES_603400;
+		third_source_table = unk_1040C8_ADDRESS;
+		first_source_table = unk_106132_ADDRESS;
+		second_source_table = unk_10616C_ADDRESS;
+		upload_sprite_pattern_data(dest_sprite_ram, third_source_table, first_source_table, second_source_table);
 		unk_10613A = unk_106136;
 		unk_106174 = unk_106170;
 		unk_106136 = unk_106132;
@@ -2075,11 +2134,11 @@ void func_0020B2(void)
 	}
 	else
 	{
-		a3 = TILES_603401;
-		a4 = unk_1040D0_ADDRESS;
-		a5 = unk_10613E_ADDRESS;
-		a6 = unk_106178_ADDRESS;
-		func_002208(a3, a4, a5, a6);
+		dest_sprite_ram = TILES_603401;
+		third_source_table = unk_1040D0_ADDRESS;
+		first_source_table = unk_10613E_ADDRESS;
+		second_source_table = unk_106178_ADDRESS;
+		upload_sprite_pattern_data(dest_sprite_ram, third_source_table, first_source_table, second_source_table);
 		unk_106146 = unk_106142;
 		unk_106180 = unk_10617C;
 		unk_106142 = unk_10613E;
@@ -2096,7 +2155,9 @@ void func_0020B2(void)
 	unk_1040F4 = unk_1040DC;
 }
 
-void func_002208(uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6)
+/* Writes sprite pattern data from three source tables into the K053245 sprite RAM in a repeating
+   two-byte-per-line format. */
+void upload_sprite_pattern_data(uint32_t dest_sprite_ram, uint32_t third_source_table, uint32_t first_source_table, uint32_t second_source_table)
 {
 	uint16_t count = 0, count_2 = 0;
 	uint8_t t1 = 0, t3 = 0;
@@ -2107,11 +2168,11 @@ void func_002208(uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6)
 	count_2 = unk_106121;
 	do
 	{
-		io_write8(a3 + 2u, mem_read8(a5));
-		io_write8(a3, mem_read8(a5 + 1u));
+		io_write8(dest_sprite_ram + 2u, mem_read8(first_source_table));
+		io_write8(dest_sprite_ram, mem_read8(first_source_table + 1u));
 		t1 = count - 1u;
 		count = t1;
-		a3 += 0x20u;
+		dest_sprite_ram += 0x20u;
 		if ((int8_t)t1 < 0)
 			return;
 		t2 = count_2 - 1u;
@@ -2121,11 +2182,11 @@ void func_002208(uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6)
 	count_2 = unk_106163;
 	do
 	{
-		io_write8(a3 + 2u, mem_read8(a6));
-		io_write8(a3, mem_read8(a6 + 1u));
+		io_write8(dest_sprite_ram + 2u, mem_read8(second_source_table));
+		io_write8(dest_sprite_ram, mem_read8(second_source_table + 1u));
 		t3 = count - 1u;
 		count = t3;
-		a3 += 0x20u;
+		dest_sprite_ram += 0x20u;
 		if ((int8_t)t3 < 0)
 			return;
 		t4 = count_2 - 1u;
@@ -2133,67 +2194,75 @@ void func_002208(uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6)
 	} while (t4 != 0xFFFFu);
 	do
 	{
-		io_write8(a3 + 2u, mem_read8(a4));
-		io_write8(a3, mem_read8(a4 + 1u));
+		io_write8(dest_sprite_ram + 2u, mem_read8(third_source_table));
+		io_write8(dest_sprite_ram, mem_read8(third_source_table + 1u));
 		t5 = count - 1u;
 		count = t5;
-		a3 += 0x20u;
+		dest_sprite_ram += 0x20u;
 	} while (t5 != 0xFFFFu);
 }
 
-void func_002254(void)
+/* Dispatches the current wave state through start_wave_playback, advance_wave_step_when_idle, or
+   update_player_countdown, then resets the wave on start. */
+void dispatch_wave_state(void)
 {
 	switch ((uint32_t)(int8_t)(uint8_t)unk_104002)
 	{
 	case 0:
-		func_00227A();
+		start_wave_playback();
 		break;
 	case 1:
-		func_0022D2();
+		advance_wave_step_when_idle();
 		break;
 	case 2:
-		func_0022F6();
+		update_player_countdown();
 		break;
 	}
-	func_002618();
+	reset_wave_on_start();
 }
 
-void func_00227A(void)
+/* Resets the scroll and wave state, sends the sound command for the wave, and writes the first wave
+   value into the buffer. */
+void start_wave_playback(void)
 {
-	uint8_t d7 = 0;
-	uint16_t d7_2 = 0;
+	uint8_t value = 0;
+	uint16_t value_2 = 0;
 
 	unk_1040A4 = 0u;
 	io_write8(TILES_603E00, 0u);
 	io_write8(TILES_603B00, 0u);
-	func_00233C();
+	set_scroll_direction();
 	unk_10418C = 0u;
-	d7 = 0xFAu;
+	value = 0xFAu;
 	if (unk_104394 != 0u)
-		d7 = 0xFBu;
-	func_00B1B2(d7);
+		value = 0xFBu;
+	enqueue_sound_byte(value);
 	unk_104164 = 1u;
 	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
 	unk_104136++;
-	d7_2 = 1u;
-	func_002666(d7_2);
+	value_2 = 1u;
+	advance_wave_buffer(value_2);
 }
 
-void func_0022D2(void)
+/* Advances the wave step counter when the wave playback counter is zero, and sets the ready flag. */
+void advance_wave_step_when_idle(void)
 {
 	if (unk_104136 == 0u)
 	{
-		func_0022E6();
+		set_flag_one();
 		unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
 	}
 }
 
-void func_0022E6(void)
+/* Sets a single-byte work-RAM flag to one, marking a state or condition for later use. */
+void set_flag_one(void)
 {
 	unk_104004 = 1u;
 }
 
-void func_0022F6(void)
+/* Decrements the player countdown; when it reaches one, or the game is not waiting, or a scroll
+   condition holds, it advances the frame counter and clears the low byte of the state word. */
+void update_player_countdown(void)
 {
 	uint8_t t1 = 0;
 
@@ -2207,7 +2276,9 @@ void func_0022F6(void)
 	}
 }
 
-void func_00233C(void)
+/* Sets the scroll direction and flips the sprite display mode, toggling between normal and reversed scan
+   order for the background and sprite layers. */
+void set_scroll_direction(void)
 {
 	uint8_t d6 = 0, d7 = 0;
 
@@ -2232,102 +2303,111 @@ void func_00233C(void)
 	io_write8(SPRITE_CONTROL_5A0009, d6);
 }
 
-void func_0023BA(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4)
+/* Dispatches the score-screen state machine, processes player wave input, and advances to the next
+   screen state when the transition flag is set. */
+void dispatch_score_screen_state(uint32_t input_byte, uint32_t input_word, uint32_t input_word_high, uint32_t input_word_mid, uint32_t input_word_low)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
 	switch ((uint32_t)(int8_t)(uint8_t)unk_104002)
 	{
 	case 0:
-		func_00296A();
+		reset_score_display();
 		break;
 	case 1:
-		func_002984();
+		dispatch_wave_display_step();
 		break;
 	case 2:
-		func_002D1E();
+		advance_score_display_counter();
 		break;
 	case 3:
-		func_002D3A();
+		reset_score_state_if_needed();
 		break;
 	case 4:
-		func_002DEC();
+		dispatch_wave_screen_state();
 		break;
 	case 5:
-		func_0030DE(d0, d1, d2, d3, d4);
+		dispatch_wave_main_state(input_byte, input_word, input_word_high, input_word_mid, input_word_low);
 		break;
 	case 6:
-		func_0032DE();
+		tick_score_display_subcounter();
 		break;
 	case 7:
-		func_00331C();
+		run_score_state_machine();
 		break;
 	case 8:
-		func_0033DA();
+		run_wave_progress_phase();
 		break;
 	case 9:
-		func_002430();
+		run_wave_state();
 		break;
 	}
-	func_003FA6();
+	process_wave_player_input();
 	if (unk_1041E0 != 0u)
 	{
-		d7 = 0u;
-		func_00B18C(d7, 0u);
+		sound_byte = 0u;
+		queue_or_play_sound(sound_byte, 0u);
 		unk_104002 &= 0xFF00u;
 		unk_104005 = 0u;
 		unk_104007 = 0u;
 		unk_104009 = 0u;
 		unk_104001++;
 	}
-	func_002618();
+	reset_wave_on_start();
 }
 
-void func_002430(void)
+/* Dispatches the wave state, clearing score and sound when the score flag is set. */
+void run_wave_state(void)
 {
 	if (unk_10404C != 0u)
 	{
-		func_002CE6();
+		clear_score_and_sound();
 		return;
 	}
 	switch ((uint32_t)(int8_t)unk_104005)
 	{
 	case 0:
-		func_00245C();
+		advance_display_sequence();
 		return;
 	case 1:
-		func_00247A();
+		restart_scroll_when_wave_idle();
 		return;
 	case 2:
-		func_002492();
+		reset_player_countdown();
 		return;
 	}
 }
 
-void func_00245C(void)
+/* Clears the display RAM, advances the display sequence counter, queues a wave buffer entry, and
+   increments the display step counter. */
+void advance_display_sequence(void)
 {
-	uint16_t d7 = 0;
+	uint16_t value = 0;
 
-	func_0062E8();
+	clear_all_display_ram();
 	unk_104136++;
-	d7 = 7u;
-	func_002666(d7);
+	value = 7u;
+	advance_wave_buffer(value);
 	unk_104005++;
 }
 
-void func_00247A(void)
+/* Reinitialises the scroll state and advances the wave step counter when the wave playback counter is
+   zero. */
+void restart_scroll_when_wave_idle(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	if (unk_104136 == 0u)
 	{
-		func_0024BA(&ignored, &ignored_2);
-		func_0022E6();
+		init_scroll_state(&ignored, &ignored_2);
+		set_flag_one();
 		unk_104005++;
 	}
 }
 
-void func_002492(void)
+/* Decrements the player countdown and when it reaches one, clears the low byte of the state word and
+   zeroes all four player position fields. */
+void reset_player_countdown(void)
 {
 	uint8_t t1 = 0;
 
@@ -2343,7 +2423,9 @@ void func_002492(void)
 	}
 }
 
-void func_0024BA(uint32_t *p_d0, uint32_t *p_d2)
+/* Resets the scroll tile pointers to the base address, zeroes the scroll offsets and tile map layer
+   registers, and clears the scroll state variables. */
+void init_scroll_state(uint32_t *p_scroll_index, uint32_t *p_map_index)
 {
 	io_write8(TILES_603900, 0u);
 	AT32(unk_1040C8, -3) = 0x60000u;
@@ -2377,88 +2459,100 @@ void func_0024BA(uint32_t *p_d0, uint32_t *p_d2)
 	unk_104118 = 0u;
 	unk_10411A = 0u;
 	io_write8(TILES_603400, 6u);
-	*p_d0 = 0u;
+	*p_scroll_index = 0u;
 	io_write8(TILES_603402, 0u);
 	io_write8(TILES_603018, 0u);
 	io_write8(TILES_603401, 6u);
-	*p_d2 = 0u;
+	*p_map_index = 0u;
 	io_write8(TILES_603403, 0u);
 	r74 = 0u;
 	io_write8(TILES_603019, 0u);
 }
 
-void func_0025C0(void)
+/* Empty function body; does nothing. */
+void skip_score_screen_step(void)
 {
 }
 
-void func_0025C2(void)
+/* Empty function body; does nothing. */
+void skip_main_loop_step(void)
 {
 }
 
-void func_0025C4(void)
+/* Stops the main game loop. */
+void stop_main_loop(void)
 {
 }
 
-void func_0025CA(void)
+/* Stops the CPU from executing further instructions. */
+void halt_cpu(void)
 {
 }
 
-void func_0025D2(void)
+/* Disables interrupt handling on the CPU. */
+void disable_interrupts(void)
 {
 }
 
-void func_0025D4(void)
+/* Resets the processor to its initial state. */
+void reset_processor(void)
 {
 }
 
-void func_0025D6(void)
+/* Jumps the program counter to the boot address. */
+void jump_to_boot(void)
 {
 }
 
-void func_0025D8(void)
+/* Enters the monitor mode for debugging. */
+void enter_monitor_mode(void)
 {
 }
 
-void func_0025DA(void)
+/* Does nothing; left as an empty stub in the wave state code. */
+void reset_wave_state(void)
 {
 }
 
-void func_0025DC(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4)
+/* Dispatches the stage-setup state machine covering stage initialization, player joins, bonus phase, and
+   wave display, then resets the wave on start. */
+void dispatch_stage_setup_state(uint32_t input_byte, uint32_t input_word, uint32_t input_word_high, uint32_t input_word_mid, uint32_t input_word_low)
 {
 	switch ((uint32_t)(int8_t)unk_104005)
 	{
 	case 0:
-		func_004AF2();
+		dispatch_stage_init_state();
 		break;
 	case 1:
-		func_004BA0();
+		reset_player_join_state();
 		break;
 	case 2:
-		func_004BCC();
+		dispatch_bonus_phase();
 		break;
 	case 3:
-		func_004E42();
+		process_wave_init_sequence();
 		break;
 	case 4:
-		func_0050F8(d2, d3, d4);
+		run_main_game_loop(input_word_high, input_word_mid, input_word_low);
 		break;
 	case 5:
-		func_005838(d0, d1, d2, d3, d4);
+		update_bounty_screen_state(input_byte, input_word, input_word_high, input_word_mid, input_word_low);
 		break;
 	case 6:
-		func_005C3A();
+		begin_wave_display();
 		break;
 	case 7:
-		func_005CAE();
+		dispatch_wave_main_phase();
 		break;
 	case 8:
-		func_00608C();
+		run_bonus_stage_phase_dispatch();
 		break;
 	}
-	func_002618();
+	reset_wave_on_start();
 }
 
-void func_002618(void)
+/* Resets the wave state to zero when the start flag is set and the state is not already reset. */
+void reset_wave_on_start(void)
 {
 	if ((unk_104070 & 0x80u) != 0u && unk_104001 != 3u)
 	{
@@ -2479,45 +2573,52 @@ void func_002618(void)
 	}
 }
 
-void func_002660(void)
+/* Dispatches the current wave state to either the plain command dispatch or the masked dispatch,
+   depending on the phase byte. */
+void dispatch_wave_state_by_phase(void)
 {
 	switch ((uint8_t)unk_104002)
 	{
 	case 0:
-		func_0179D2();
+		dispatch_wave_state_command();
 		return;
 	case 1:
-		func_017AC6();
+		dispatch_wave_state_with_mask();
 		return;
 	}
 }
 
-void func_002666(uint16_t d7)
+/* Writes a value into the wave buffer at the current pointer and advances the pointer, wrapping to the
+   buffer start. */
+void advance_wave_buffer(uint16_t value)
 {
 	uint32_t a6 = 0;
 
 	a6 = unk_104010;
-	mem_write16(a6, d7);
+	mem_write16(a6, value);
 	a6 += 2u;
 	if (a6 > 0x1046FFu)
 		a6 = 0x104540u;
 	unk_104010 = a6;
 }
 
-void func_002684(uint32_t a5)
+/* Reads sixteen-bit values from the table at the given address and writes each into the wave buffer
+   until it hits the end sentinel. */
+void load_wave_from_table(uint32_t wave_table)
 {
 	uint16_t d7 = 0;
 
 	for (;;)
 	{
-		d7 = mem_read16(a5);
-		a5 += 2u;
+		d7 = mem_read16(wave_table);
+		wave_table += 2u;
 		if (d7 == 0xFFFFu)
 			break;
-		func_002666(d7);
+		advance_wave_buffer(d7);
 	}
 }
 
+/* Unused: Clears the wave state flag and the wave buffer start, then returns from exception. */
 void unreached_002690(void)
 {
 	unk_104000 = 0u;
@@ -2525,120 +2626,126 @@ void unreached_002690(void)
 	return_from_exception();
 }
 
-void func_0026A2(void)
+/* Updates wave timers, syncs the trigger byte to the hardware, checks enemy wave triggers, then
+   processes up to four wave steps and four score counters based on the active trigger flags. */
+void process_wave_triggers(void)
 {
-	uint8_t d0 = 0, d1 = 0;
-	uint32_t a0 = 0, a1 = 0, a2 = 0, a3 = 0;
+	uint8_t counter_index = 0, d0 = 0, wave_index = 0;
+	uint32_t accumulator_a = 0, accumulator_b = 0, score_pointer = 0, step_counter = 0, timer_record = 0, unused = 0, value_pointer = 0;
 
-	a1 = unk_104034_ADDRESS;
-	func_0026FE(a1);
+	timer_record = unk_104034_ADDRESS;
+	update_wave_timer(timer_record);
 	d0 = unk_1040A0 & ~1u;
 	if (unk_104034 != 0u)
 		d0 |= 1u;
 	unk_1040A0 = d0;
 	io_write8(IO_1C0301, d0);
-	a1 = unk_104037_ADDRESS;
-	func_0026FE(a1);
+	timer_record = unk_104037_ADDRESS;
+	update_wave_timer(timer_record);
 	d0 = unk_1040A0 & ~2u;
 	if (unk_104037 != 0u)
 		d0 |= 2u;
 	unk_1040A0 = d0;
 	io_write8(IO_1C0301, d0);
-	func_002730();
+	check_enemy_wave_trigger();
 	if ((unk_10404E & 1u) != 0u)
 	{
-		a0 = 0x104020u;
-		a1 = unk_104034_ADDRESS;
-		a2 = unk_104044_ADDRESS;
-		a3 = unk_104200_ADDRESS;
-		d1 = 0u;
-		func_0028B8(d1, a0, a1, a2, a3);
+		step_counter = 0x104020u;
+		unused = unk_104034_ADDRESS;
+		accumulator_a = unk_104044_ADDRESS;
+		accumulator_b = unk_104200_ADDRESS;
+		wave_index = 0u;
+		update_wave_step(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((unk_10404E & 2u) != 0u)
 	{
-		a0 = 0x104025u;
-		a1 = unk_104034_ADDRESS;
-		a2 = unk_104046_ADDRESS;
-		a3 = unk_104240_ADDRESS;
-		d1 = 1u;
-		func_0028B8(d1, a0, a1, a2, a3);
+		step_counter = 0x104025u;
+		unused = unk_104034_ADDRESS;
+		accumulator_a = unk_104046_ADDRESS;
+		accumulator_b = unk_104240_ADDRESS;
+		wave_index = 1u;
+		update_wave_step(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((unk_10404E & 4u) != 0u)
 	{
-		a0 = 0x10402Au;
-		a1 = unk_104034_ADDRESS;
-		a2 = unk_104048_ADDRESS;
-		a3 = unk_104280_ADDRESS;
-		d1 = 2u;
-		func_0028B8(d1, a0, a1, a2, a3);
+		step_counter = 0x10402Au;
+		unused = unk_104034_ADDRESS;
+		accumulator_a = unk_104048_ADDRESS;
+		accumulator_b = unk_104280_ADDRESS;
+		wave_index = 2u;
+		update_wave_step(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((unk_10404E & 8u) != 0u)
 	{
-		a0 = 0x10402Fu;
-		a1 = unk_104034_ADDRESS;
-		a2 = unk_10404A_ADDRESS;
-		a3 = unk_1042C0_ADDRESS;
-		d1 = 3u;
-		func_0028B8(d1, a0, a1, a2, a3);
+		step_counter = 0x10402Fu;
+		unused = unk_104034_ADDRESS;
+		accumulator_a = unk_10404A_ADDRESS;
+		accumulator_b = unk_1042C0_ADDRESS;
+		wave_index = 3u;
+		update_wave_step(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((unk_10404E & 0x10u) != 0u)
 	{
-		a2 = unk_104044_ADDRESS;
-		a3 = unk_104200_ADDRESS;
-		d1 = 0u;
-		func_002932(d1, a2, a3);
+		score_pointer = unk_104044_ADDRESS;
+		value_pointer = unk_104200_ADDRESS;
+		counter_index = 0u;
+		advance_score_counter(counter_index, score_pointer, value_pointer);
 	}
 	if ((unk_10404E & 0x20u) != 0u)
 	{
-		a2 = unk_104046_ADDRESS;
-		a3 = unk_104240_ADDRESS;
-		d1 = 1u;
-		func_002932(d1, a2, a3);
+		score_pointer = unk_104046_ADDRESS;
+		value_pointer = unk_104240_ADDRESS;
+		counter_index = 1u;
+		advance_score_counter(counter_index, score_pointer, value_pointer);
 	}
 	if ((unk_10404E & 0x40u) != 0u)
 	{
-		a2 = unk_104048_ADDRESS;
-		a3 = unk_104280_ADDRESS;
-		d1 = 2u;
-		func_002932(d1, a2, a3);
+		score_pointer = unk_104048_ADDRESS;
+		value_pointer = unk_104280_ADDRESS;
+		counter_index = 2u;
+		advance_score_counter(counter_index, score_pointer, value_pointer);
 	}
 	if ((unk_10404E & 0x80u) != 0u)
 	{
-		a2 = unk_10404A_ADDRESS;
-		a3 = unk_1042C0_ADDRESS;
-		d1 = 3u;
-		func_002932(d1, a2, a3);
+		score_pointer = unk_10404A_ADDRESS;
+		value_pointer = unk_1042C0_ADDRESS;
+		counter_index = 3u;
+		advance_score_counter(counter_index, score_pointer, value_pointer);
 	}
 }
 
-void func_0026FE(uint32_t a1)
+/* Decrements a wave timer byte, resets it to a lower value when it expires and a counter is still
+   positive, and clears the timer's active flag when it reaches a threshold. */
+void update_wave_timer(uint32_t timer_record)
 {
 	uint8_t d0 = 0;
 	uint8_t t1 = 0;
 
-	t1 = mem_read8(a1 + 2u);
+	t1 = mem_read8(timer_record + 2u);
 	d0 = t1;
 	if (t1 == 0u)
 	{
-		if (mem_read8(a1 + 1u) != 0u)
+		if (mem_read8(timer_record + 1u) != 0u)
 		{
-			mem_write8(a1 + 1u, mem_read8(a1 + 1u) - 1u);
-			mem_write8(a1, 1u);
-			mem_write8(a1 + 2u, 0x3Cu);
+			mem_write8(timer_record + 1u, mem_read8(timer_record + 1u) - 1u);
+			mem_write8(timer_record, 1u);
+			mem_write8(timer_record + 2u, 0x3Cu);
 		}
 	}
 	else
 	{
 		d0--;
-		mem_write8(a1 + 2u, d0);
+		mem_write8(timer_record + 2u, d0);
 		if (d0 == 0x1Eu)
-			mem_write8(a1, 0u);
+			mem_write8(timer_record, 0u);
 	}
 }
 
-void func_002730(void)
+/* Computes the combined trigger mask from the enemy states and sends a sound command when a trigger
+   fires and the game is not in demo mode. */
+void check_enemy_wave_trigger(void)
 {
-	uint8_t d0 = 0, d7 = 0;
+	uint8_t d0 = 0, value = 0;
 
 	unk_10404E = 0u;
 	if (unk_104001 != 3u)
@@ -2649,19 +2756,21 @@ void func_002730(void)
 		{
 			if (unk_10418C != 0u)
 			{
-				d7 = 1u;
-				func_00B1B2(d7);
+				value = 1u;
+				enqueue_sound_byte(value);
 			}
 			else
 			{
-				d7 = 1u;
-				func_00B1B2(d7);
+				value = 1u;
+				enqueue_sound_byte(value);
 			}
 		}
 	}
 }
 
-void func_0028B8(uint8_t d1, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+/* Increments a wave step counter, and when it reaches the target adds a wave value (scaled or direct) to
+   one of two accumulators, clamping at 255, then marks the wave as fired. */
+void update_wave_step(uint8_t wave_index, uint32_t step_counter, uint32_t unused, uint32_t accumulator_a, uint32_t accumulator_b)
 {
 	uint32_t carry = 0;
 	uint8_t d7 = 0;
@@ -2670,70 +2779,73 @@ void func_0028B8(uint8_t d1, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 
 	d2 = 1u;
 	d3 = 2u;
-	if (unk_104381 != 0u && (unk_10404F & shl32(1u, (int)(d1))) != 0u)
+	if (unk_104381 != 0u && (unk_10404F & shl32(1u, (int)(wave_index))) != 0u)
 	{
 		d2 = 3u;
 		d3 = 4u;
 	}
 	unk_104035++;
-	mem_write8(a0, mem_read8(a0) + 1u);
-	if (mem_read8(a0) != mem_read8(a0 + d2))
+	mem_write8(step_counter, mem_read8(step_counter) + 1u);
+	if (mem_read8(step_counter) != mem_read8(step_counter + d2))
 		return;
-	if ((unk_10404D & shl32(1u, (int)(d1))) == 0u)
+	if ((unk_10404D & shl32(1u, (int)(wave_index))) == 0u)
 	{
-		unk_10404C |= shl32(1u, (int)(d1));
-		d7 = mem_read8(a0 + d3);
-		t1 = mem_read8(a2);
+		unk_10404C |= shl32(1u, (int)(wave_index));
+		d7 = mem_read8(step_counter + d3);
+		t1 = mem_read8(accumulator_a);
 		carry = (uint8_t)(d7 + t1) < d7;
 		d7 += t1;
 		if (carry)
 			d7 = 0xFFu;
-		mem_write8(a2, d7);
+		mem_write8(accumulator_a, d7);
 	}
 	else
 	{
-		d7 = (uint8_t)((uint32_t)unk_104390 * mem_read8(a0 + d3));
-		t2 = mem_read8(a3);
+		d7 = (uint8_t)((uint32_t)unk_104390 * mem_read8(step_counter + d3));
+		t2 = mem_read8(accumulator_b);
 		carry = (uint8_t)(d7 + t2) < (uint8_t)d7;
 		d7 += t2;
 		if (carry)
 			d7 = 0xFFu;
-		mem_write8(a3, d7);
+		mem_write8(accumulator_b, d7);
 	}
-	mem_write8(a0, 0u);
-	unk_10404F |= shl32(1u, (int)(d1));
+	mem_write8(step_counter, 0u);
+	unk_10404F |= shl32(1u, (int)(wave_index));
 }
 
-void func_002932(uint8_t d1, uint32_t a2, uint32_t a3)
+/* Increments a score digit at the given pointer, or adds a value from another pointer, depending on
+   which flag bit is set for the counter index. */
+void advance_score_counter(uint8_t counter_index, uint32_t score_pointer, uint32_t value_pointer)
 {
 	uint32_t carry = 0;
 	uint8_t d7 = 0;
 	uint8_t t1 = 0;
 
-	if ((unk_10404D & shl32(1u, (int)(d1))) == 0u)
+	if ((unk_10404D & shl32(1u, (int)(counter_index))) == 0u)
 	{
-		unk_10404C |= shl32(1u, (int)(d1));
-		d7 = mem_read8(a2);
+		unk_10404C |= shl32(1u, (int)(counter_index));
+		d7 = mem_read8(score_pointer);
 		carry = (uint8_t)(d7 + 1u) < d7;
 		d7++;
 		if (carry)
 			d7 = 0xFFu;
-		mem_write8(a2, d7);
+		mem_write8(score_pointer, d7);
 	}
 	else
 	{
 		d7 = unk_104390;
-		t1 = mem_read8(a3);
+		t1 = mem_read8(value_pointer);
 		carry = (uint8_t)(d7 + t1) < d7;
 		d7 += t1;
 		if (carry)
 			d7 = 0xFFu;
-		mem_write8(a3, d7);
+		mem_write8(value_pointer, d7);
 	}
-	unk_10404F |= shl32(1u, (int)(d1));
+	unk_10404F |= shl32(1u, (int)(counter_index));
 }
 
-void func_00296A(void)
+/* Resets the score display counters to zero and advances the low byte of the main counter. */
+void reset_score_display(void)
 {
 	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
 	unk_104005 = 0u;
@@ -2741,52 +2853,58 @@ void func_00296A(void)
 	unk_104009 = 0u;
 }
 
-void func_002984(void)
+/* Dispatches the wave display step, loading the stage data or advancing to the next wave sub-step. */
+void dispatch_wave_display_step(void)
 {
 	switch ((uint32_t)(int8_t)unk_104005)
 	{
 	case 0:
-		func_0029A6();
+		dispatch_display_state();
 		return;
 	case 1:
-		func_002A72();
+		load_stage_display_data();
 		return;
 	case 2:
-		func_002AA8();
+		dispatch_wave_substep();
 		return;
 	}
 }
 
-void func_0029A6(void)
+/* Dispatches the display state to start the sequence or reset layer priority when the wave is idle. */
+void dispatch_display_state(void)
 {
 	switch ((uint32_t)(int8_t)unk_104007)
 	{
 	case 0:
-		func_0029C4();
+		start_sequence_if_idle();
 		return;
 	case 1:
-		func_0029F4();
+		reset_layer_priority_on_wave_done();
 		return;
 	}
 }
 
-void func_0029C4(void)
+/* If the display sequence is not already running, clears the display RAM, advances the sequence, resets
+   the wave counter, and plays sound command zero. */
+void start_sequence_if_idle(void)
 {
-	uint8_t d7_2 = 0;
-	uint16_t d7 = 0;
+	uint8_t sound_byte = 0;
+	uint16_t value = 0;
 
 	if (unk_104136 != 0u)
 		return;
-	func_0062E8();
+	clear_all_display_ram();
 	unk_104136++;
-	d7 = 7u;
-	func_002666(d7);
+	value = 7u;
+	advance_wave_buffer(value);
 	unk_104007++;
-	d7_2 = 0u;
-	func_00B1AA(d7_2, 0u);
+	sound_byte = 0u;
+	play_sound_if_enabled(sound_byte, 0u);
 }
 
-void func_0029F4(void)
+/* Resets the layer priorities, scroll state and step counters when the wave playback counter is zero, or
+   advances the step counter if enemies are still active. */
+void reset_layer_priority_on_wave_done(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
@@ -2797,8 +2915,8 @@ void func_0029F4(void)
 	io_write8(PRIORITY_5C070B, 0x26u);
 	unk_1040A0 &= 0xFu;
 	io_write8(IO_1C0301, unk_1040A0);
-	func_0024BA(&ignored, &ignored_2);
-	func_00233C();
+	init_scroll_state(&ignored, &ignored_2);
+	set_scroll_direction();
 	if ((unk_104044 | unk_104046 | unk_104048 | unk_10404A | unk_104380) == 0u)
 	{
 		unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
@@ -2810,73 +2928,81 @@ void func_0029F4(void)
 	unk_104007 = 0u;
 }
 
-void func_002A72(void)
+/* Increments the display step, loads the stage palette from its record, builds the palette lookup table,
+   clears sprite RAM, and loads the wave table into the wave buffer. */
+void load_stage_display_data(void)
 {
-	uint32_t a5 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, record = 0, wave_table = 0;
 
 	unk_104005++;
 	unk_104007 = 0u;
-	a6 = palette_record_00dbbc_ADDRESS;
-	func_00D04E(a6, &ignored, &ignored_2, &ignored_3);
-	a6 = colour_cycles_010da4_ADDRESS;
-	func_00CDE0(a6);
-	func_00630A();
-	a5 = queued_words_002c88_ADDRESS;
-	func_002684(a5);
+	record = palette_record_00dbbc_ADDRESS;
+	copy_palette_from_record(record, &ignored, &ignored_2, &ignored_3);
+	entry_list = colour_cycles_010da4_ADDRESS;
+	build_palette_lookup_table(entry_list);
+	clear_sprite_ram_pattern();
+	wave_table = queued_words_002c88_ADDRESS;
+	load_wave_from_table(wave_table);
 }
 
-void func_002AA8(void)
+/* Dispatches the wave sub-step, writing wave sprites and loading the wave buffer or updating the score
+   display timer. */
+void dispatch_wave_substep(void)
 {
 	switch ((uint32_t)(int8_t)unk_104007)
 	{
 	case 0:
-		func_002AC6();
+		write_wave_sprites_and_load();
 		return;
 	case 1:
-		func_002C9C();
+		update_score_display_timer();
 		return;
 	}
 }
 
-void func_002AC6(void)
+/* Writes sprite table entries for each active wave slot into sprite RAM, loads the wave buffer from a
+   table when no wave is queued, and resets the wave state. */
+void write_wave_sprites_and_load(void)
 {
-	uint32_t a4 = 0, a5 = 0, a6 = 0;
+	uint32_t dest_address = 0, source_table = 0, wave_table = 0;
 
 	if ((unk_104044 | unk_104380) != 0u)
 	{
-		a6 = sprite_list_002b66_ADDRESS;
-		a4 = 0x180000u;
-		func_0034A6(a4, a6);
+		source_table = sprite_list_002b66_ADDRESS;
+		dest_address = 0x180000u;
+		write_sprite_table_entries(dest_address, source_table);
 	}
 	if ((unk_104046 | unk_104380) != 0u)
 	{
-		a6 = sprite_list_002b84_ADDRESS;
-		a4 = SPRITE_RAM + 0x100u;
-		func_0034A6(a4, a6);
+		source_table = sprite_list_002b84_ADDRESS;
+		dest_address = SPRITE_RAM + 0x100u;
+		write_sprite_table_entries(dest_address, source_table);
 	}
 	if ((unk_104048 | unk_104380) != 0u)
 	{
-		a6 = sprite_list_002ba2_ADDRESS;
-		a4 = SPRITE_RAM + 0x200u;
-		func_0034A6(a4, a6);
+		source_table = sprite_list_002ba2_ADDRESS;
+		dest_address = SPRITE_RAM + 0x200u;
+		write_sprite_table_entries(dest_address, source_table);
 	}
 	if ((unk_10404A | unk_104380) != 0u)
 	{
-		a6 = sprite_list_002bc0_ADDRESS;
-		a4 = SPRITE_RAM + 0x300u;
-		func_0034A6(a4, a6);
+		source_table = sprite_list_002bc0_ADDRESS;
+		dest_address = SPRITE_RAM + 0x300u;
+		write_sprite_table_entries(dest_address, source_table);
 	}
 	if (unk_104160 == 0u)
 	{
-		a5 = queued_words_002c94_ADDRESS;
-		func_002684(a5);
+		wave_table = queued_words_002c94_ADDRESS;
+		load_wave_from_table(wave_table);
 	}
 	unk_104004 = 0xEu;
 	unk_104006 = 0u;
 	unk_104007++;
 }
 
-void func_002C9C(void)
+/* Decrements a countdown timer when the display is active, otherwise processes the display list, fills
+   sprite RAM with zeros, and advances the display page counter each time the timer expires. */
+void update_score_display_timer(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 	uint8_t t1 = 0;
@@ -2886,15 +3012,15 @@ void func_002C9C(void)
 		unk_104007--;
 		return;
 	}
-	func_00CEA4(0u);
-	func_00465C(&ignored, &ignored_2, &ignored_3, &ignored_4);
+	process_display_list(0u);
+	draw_third_score_digit_row(&ignored, &ignored_2, &ignored_3, &ignored_4);
 	if ((unk_104176 & 0x3Fu) == 0u)
 	{
 		t1 = unk_104004;
 		unk_104004 = t1 - 1u;
 		if (t1 == 1u)
 		{
-			func_006390();
+			fill_sprite_ram_zeros();
 			unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
 			unk_104005 = 0u;
 			unk_104007 = 0u;
@@ -2902,7 +3028,9 @@ void func_002C9C(void)
 	}
 }
 
-void func_002CE6(void)
+/* Clears the score display fields, writes a masked value to the sound command register, and resets the
+   main counter. */
+void clear_score_and_sound(void)
 {
 	uint8_t d7 = 0;
 
@@ -2916,11 +3044,13 @@ void func_002CE6(void)
 	unk_104002 = (unk_104002 & 0xFF00u) | 0x1u;
 }
 
-void func_002D1E(void)
+/* Increments the score display sub-counter when the score is active, or clears the score and sound when
+   the score is being reset. */
+void advance_score_display_counter(void)
 {
 	if (unk_10404C != 0u)
 	{
-		func_002CE6();
+		clear_score_and_sound();
 		return;
 	}
 	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
@@ -2928,11 +3058,13 @@ void func_002D1E(void)
 	unk_104007 = 0u;
 }
 
-void func_002D3A(void)
+/* Checks the score-entry state: clears the score display and sound when the reset flag is set, otherwise
+   resets the score state variables or dispatches the current state. */
+void reset_score_state_if_needed(void)
 {
 	if (unk_10404C != 0u)
 	{
-		func_002CE6();
+		clear_score_and_sound();
 		return;
 	}
 	if (unk_104161 == 0u)
@@ -2940,7 +3072,7 @@ void func_002D3A(void)
 		switch ((uint32_t)(int8_t)unk_104005)
 		{
 		case 0:
-			func_002D98();
+			dispatch_score_state();
 			break;
 		}
 		return;
@@ -2954,19 +3086,22 @@ void func_002D3A(void)
 	unk_10400F = 0u;
 }
 
-void func_002D98(void)
+/* Dispatches the current score state from the state variable, then clears the score entry counters. */
+void dispatch_score_state(void)
 {
 	switch ((uint32_t)(int8_t)unk_104007)
 	{
 	case 0:
 		break;
 	}
-	func_002DB2();
+	dispatch_and_clear_scores();
 }
 
-void func_002DB2(void)
+/* Dispatches the current wave state, then clears the score entry counters when the score-entry flag is
+   inactive. */
+void dispatch_and_clear_scores(void)
 {
-	func_05B46C();
+	dispatch_wave_sequence();
 	if (unk_106157 == 0u)
 	{
 		unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
@@ -2979,65 +3114,72 @@ void func_002DB2(void)
 	}
 }
 
-void func_002DEC(void)
+/* Dispatches the wave screen state, clearing score and sound when the score flag is set. */
+void dispatch_wave_screen_state(void)
 {
 	if (unk_10404C != 0u)
 	{
-		func_002CE6();
+		clear_score_and_sound();
 		return;
 	}
 	switch ((uint32_t)(int8_t)unk_104005)
 	{
 	case 0:
-		func_002E26();
+		reset_display_for_transition();
 		break;
 	case 1:
-		func_002E42();
+		init_display_if_idle();
 		break;
 	case 2:
-		func_002E82();
+		step_wave_animation();
 		break;
 	case 3:
-		func_002EA2();
+		update_display_countdown();
 		break;
 	case 4:
-		func_002ECE();
+		reset_score_scroll_state();
 		break;
 	}
 }
 
-void func_002E26(void)
+/* Increments the display step and sequence counters, queues a wave buffer entry, and clears the display
+   RAM for a scene transition. */
+void reset_display_for_transition(void)
 {
-	uint16_t d7 = 0;
+	uint16_t value = 0;
 
 	unk_104005++;
 	unk_104136++;
-	d7 = 7u;
-	func_002666(d7);
-	func_0062E8();
+	value = 7u;
+	advance_wave_buffer(value);
+	clear_all_display_ram();
 }
 
-void func_002E42(void)
+/* When the display sequence is idle, resets the scroll state and priority register, loads the stage
+   palette, clears sprite RAM, and zeroes the display counters. */
+void init_display_if_idle(void)
 {
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, record = 0;
 
 	if (unk_104136 == 0u)
 	{
 		unk_1040A0 &= 0xFu;
 		io_write8(IO_1C0301, unk_1040A0);
-		func_0024BA(&ignored, &ignored_2);
-		a6 = palette_record_00dde0_ADDRESS;
-		func_00D04E(a6, &ignored_3, &ignored_4, &ignored_5);
-		func_00630A();
+		init_scroll_state(&ignored, &ignored_2);
+		record = palette_record_00dde0_ADDRESS;
+		copy_palette_from_record(record, &ignored_3, &ignored_4, &ignored_5);
+		clear_sprite_ram_pattern();
 		unk_104005++;
 		unk_104006 = 0u;
 		unk_104007 = 0u;
 	}
 }
 
-void func_002E82(void)
+/* Steps the wave animation sequence by processing the display list and advancing through the sprite,
+   star position, star scale and palette initialisation phases. */
+void step_wave_animation(void)
 {
-	func_00CEA4(0u);
+	process_display_list(0u);
 	if (unk_104160 != 0u)
 	{
 		unk_104004 = 1u;
@@ -3047,38 +3189,42 @@ void func_002E82(void)
 	switch ((uint32_t)(int8_t)unk_104007)
 	{
 	case 0:
-		func_002F1C();
+		load_wave_sprite_table();
 		return;
 	case 1:
-		func_002F4C();
+		update_star_sprite_position();
 		return;
 	case 2:
-		func_002F74();
+		animate_star_scale();
 		return;
 	case 3:
-		func_003072();
+		init_wave_palette_and_sprites();
 		return;
 	}
 }
 
-void func_002EA2(void)
+/* Processes the display list, decrements the countdown timer, and when it reaches one, advances the
+   display sequence and clears the display RAM. */
+void update_display_countdown(void)
 {
-	uint16_t d7 = 0;
+	uint16_t value = 0;
 	uint8_t t1 = 0;
 
-	func_00CEA4(0u);
+	process_display_list(0u);
 	t1 = unk_104004;
 	unk_104004 = t1 - 1u;
 	if (t1 != 1u)
 		return;
 	unk_104005++;
 	unk_104136++;
-	d7 = 7u;
-	func_002666(d7);
-	func_0062E8();
+	value = 7u;
+	advance_wave_buffer(value);
+	clear_all_display_ram();
 }
 
-void func_002ECE(void)
+/* Increments the score display sub-counter and resets the scroll state and counters when the scroll
+   reset flag is not set. */
+void reset_score_scroll_state(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
@@ -3088,19 +3234,23 @@ void func_002ECE(void)
 	unk_104005 = 0u;
 	unk_104007 = 0u;
 	unk_104009 = 0u;
-	func_0024BA(&ignored, &ignored_2);
+	init_scroll_state(&ignored, &ignored_2);
 }
 
-void func_002F1C(void)
+/* Loads a sprite table into the sprite RAM buffer from a fixed list and increments the wave frame
+   counter. */
+void load_wave_sprite_table(void)
 {
-	uint32_t a6 = 0;
+	uint32_t source_table = 0;
 
-	a6 = sprite_list_002f2e_ADDRESS;
-	func_0034A0(a6);
+	source_table = sprite_list_002f2e_ADDRESS;
+	load_sprite_table_to_buffer(source_table);
 	unk_104007++;
 }
 
-void func_002F4C(void)
+/* Moves two star sprites apart horizontally by two pixels each frame, and advances a frame counter when
+   one reaches its position. */
+void update_star_sprite_position(void)
 {
 	io_write16(SPRITES_18000C, io_read16(SPRITES_18000C) - 2u);
 	io_write16(SPRITES_18008C, io_read16(SPRITES_18008C) + 2u);
@@ -3111,7 +3261,9 @@ void func_002F4C(void)
 	}
 }
 
-void func_002F74(void)
+/* Animates two star sprites by scaling them from lookup tables based on a frame counter, advancing the
+   counter each frame. */
+void animate_star_scale(void)
 {
 	uint16_t d2 = 0, d3 = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0;
 
@@ -3135,72 +3287,78 @@ void func_002F74(void)
 		unk_104007++;
 }
 
-void func_003072(void)
+/* Builds the palette lookup table, loads the sprite table and wave buffer, then resets all wave state
+   variables for a fresh sequence. */
+void init_wave_palette_and_sprites(void)
 {
-	uint32_t a5 = 0, a6 = 0;
+	uint32_t entry_list = 0, source_table = 0, wave_table = 0;
 
-	a6 = colour_cycles_01116a_ADDRESS;
-	func_00CDE0(a6);
-	a6 = sprite_list_0030a8_ADDRESS;
-	func_0034A0(a6);
-	a5 = queued_words_0030d4_ADDRESS;
-	func_002684(a5);
+	entry_list = colour_cycles_01116a_ADDRESS;
+	build_palette_lookup_table(entry_list);
+	source_table = sprite_list_0030a8_ADDRESS;
+	load_sprite_table_to_buffer(source_table);
+	wave_table = queued_words_0030d4_ADDRESS;
+	load_wave_from_table(wave_table);
 	unk_104004 = 0xFFu;
 	unk_104005++;
 	unk_104006 = 0u;
 	unk_104007 = 0u;
 }
 
-void func_0030DE(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3, uint32_t d4)
+/* Dispatches the wave main state to its handler, or clears the score and sound when the clear flag is
+   set. */
+void dispatch_wave_main_state(uint32_t sound_number, uint32_t text_number, uint32_t stage_counter, uint32_t scroll_value, uint32_t direction)
 {
 	if (unk_10404C != 0u)
 	{
-		func_002CE6();
+		clear_score_and_sound();
 		return;
 	}
 	switch ((uint32_t)(int8_t)unk_104005)
 	{
 	case 0:
-		func_003122();
+		initialize_wave_stage();
 		return;
 	case 8:
-		func_003286();
+		restart_wave_sequence();
 		return;
 	case 1:
-		func_004BA0();
+		reset_player_join_state();
 		return;
 	case 2:
-		func_004BCC();
+		dispatch_bonus_phase();
 		return;
 	case 3:
-		func_004E42();
+		process_wave_init_sequence();
 		return;
 	case 4:
-		func_0050F8(d2, d3, d4);
+		run_main_game_loop(stage_counter, scroll_value, direction);
 		return;
 	case 5:
-		func_005838(d0, d1, d2, d3, d4);
+		update_bounty_screen_state(sound_number, text_number, stage_counter, scroll_value, direction);
 		return;
 	case 6:
-		func_005C3A();
+		begin_wave_display();
 		return;
 	case 7:
-		func_005CAE();
+		dispatch_wave_main_phase();
 		return;
 	}
 }
 
-void func_003122(void)
+/* Clears the display, fills work RAM with test patterns, sets up wave buffer pointers, loads demo data
+   for the current stage, and resets wave state variables. */
+void initialize_wave_stage(void)
 {
 	uint16_t d7 = 0;
 	uint32_t a6 = 0, ignored = 0, ignored_3 = 0;
 
-	func_0062E8();
-	func_0063BA();
-	func_0063C6(&ignored, &ignored_3);
-	func_0063DC(&ignored, &ignored_3);
-	func_0063F2(&ignored, &ignored_3);
-	func_006408(&ignored, &ignored_3);
+	clear_all_display_ram();
+	fill_work_ram_pattern();
+	fill_first_data_block(&ignored, &ignored_3);
+	fill_second_data_block(&ignored, &ignored_3);
+	fill_third_data_block(&ignored, &ignored_3);
+	fill_fourth_data_block(&ignored, &ignored_3);
 	unk_107000 = 0x107004u;
 	unk_107400 = 0x107404u;
 	unk_107800 = 0x107804u;
@@ -3235,15 +3393,17 @@ void func_003122(void)
 	unk_104007 = 0u;
 }
 
-void func_003286(void)
+/* Resets the wave animation state variables and sound counter, and cycles the wave palette index to
+   begin a new wave sequence. */
+void restart_wave_sequence(void)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
 	unk_104195++;
 	if (unk_104195 >= 2u)
 		unk_104195 = 0u;
-	d7 = 0u;
-	func_00B18C(d7, 0u);
+	sound_byte = 0u;
+	queue_or_play_sound(sound_byte, 0u);
 	unk_104171 = 0u;
 	unk_104170 = 0u;
 	unk_104172 = 0u;
@@ -3255,11 +3415,13 @@ void func_003286(void)
 	unk_10400B = 0u;
 }
 
-void func_0032DE(void)
+/* Advances the score display sub-counter and clears the score and sound when the score is being reset,
+   otherwise checks the sub-counter and ticks the low score byte. */
+void tick_score_display_subcounter(void)
 {
 	if (unk_10404C != 0u)
 	{
-		func_002CE6();
+		clear_score_and_sound();
 		return;
 	}
 	switch ((uint32_t)(int8_t)unk_104005)
@@ -3267,10 +3429,11 @@ void func_0032DE(void)
 	case 0:
 		break;
 	}
-	func_003302();
+	advance_score_counter_low();
 }
 
-void func_003302(void)
+/* Advances the low byte of the main score counter and resets the score display sub-counters to zero. */
+void advance_score_counter_low(void)
 {
 	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
 	unk_104005 = 0u;
@@ -3278,93 +3441,105 @@ void func_003302(void)
 	unk_104009 = 0u;
 }
 
-void func_00331C(void)
+/* Runs the score-entry state machine, dispatching one of seven states each frame or clearing the display
+   when the reset flag is active. */
+void run_score_state_machine(void)
 {
 	if (unk_10404C != 0u)
 	{
-		func_002CE6();
+		clear_score_and_sound();
 		return;
 	}
 	switch ((uint32_t)(int8_t)unk_104005)
 	{
 	case 0:
-		func_00335E();
+		advance_wave_frame();
 		break;
 	case 1:
-		func_00337C();
+		init_scroll_on_score_reset();
 		break;
 	case 2:
-		func_003394();
+		advance_player_timer();
 		break;
 	case 3:
-		func_00339C();
+		increment_timer_counter();
 		break;
 	case 4:
-		func_0033A4();
+		advance_timer_when_active();
 		break;
 	case 5:
-		func_0033B4();
+		run_high_score_phase();
 		break;
 	case 6:
-		func_0033BA();
+		reset_short_timer_counters();
 		break;
 	}
 }
 
-void func_00335E(void)
+/* Clears the display, increments the wave frame counter, advances the wave buffer with a step value, and
+   increments the main frame counter. */
+void advance_wave_frame(void)
 {
-	uint16_t d7 = 0;
+	uint16_t value = 0;
 
-	func_0062E8();
+	clear_all_display_ram();
 	unk_104136++;
-	d7 = 7u;
-	func_002666(d7);
+	value = 7u;
+	advance_wave_buffer(value);
 	unk_104005++;
 }
 
-void func_00337C(void)
+/* Increments the score display sub-counter and reinitialises the scroll state when the scroll reset flag
+   is not set. */
+void init_scroll_on_score_reset(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	if (unk_104136 == 0u)
 	{
 		unk_104005++;
-		func_00233C();
-		func_0024BA(&ignored, &ignored_2);
+		set_scroll_direction();
+		init_scroll_state(&ignored, &ignored_2);
 	}
 }
 
-void func_003394(void)
+/* Increments the low byte of the player timer counter. */
+void advance_player_timer(void)
 {
 	unk_104005++;
 }
 
-void func_00339C(void)
+/* Increments the low byte of the player timer counter. */
+void increment_timer_counter(void)
 {
 	unk_104005++;
 }
 
-void func_0033A4(void)
+/* Increments the player timer counter only when the active flag is zero. */
+void advance_timer_when_active(void)
 {
 	if (unk_104136 == 0u)
 		unk_104005++;
 }
 
-void func_0033B4(void)
+/* Dispatches the high-score phase: initialises the display or draws the next high-score entry depending
+   on the phase counter. */
+void run_high_score_phase(void)
 {
-	func_0025C0();
+	skip_score_screen_step();
 	switch ((uint32_t)(int8_t)unk_104009)
 	{
 	case 0:
-		func_00ACF0();
+		handle_wave_init_state();
 		return;
 	case 1:
-		func_00ADC0();
+		process_and_draw_high_scores();
 		return;
 	}
 }
 
-void func_0033BA(void)
+/* Increments the high byte of the timer counter and clears four short timer bytes. */
+void reset_short_timer_counters(void)
 {
 	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
 	unk_104005 = 0u;
@@ -3373,41 +3548,45 @@ void func_0033BA(void)
 	unk_10400B = 0u;
 }
 
-void func_0033DA(void)
+/* Runs the wave progress phase: clears the score and sound when the flag is set, otherwise resets
+   progress, advances the timer, or runs the stage setup step. */
+void run_wave_progress_phase(void)
 {
 	if (unk_10404C != 0u)
 	{
-		func_002CE6();
+		clear_score_and_sound();
 		return;
 	}
 	switch ((uint32_t)(int8_t)unk_104005)
 	{
 	case 0:
-		func_00340C();
+		reset_wave_progress();
 		break;
 	case 1:
-		func_003456();
+		advance_timer_if_inactive();
 		break;
 	case 2:
-		func_003466();
+		run_stage_setup_with_timers();
 		break;
 	}
 }
 
-void func_00340C(void)
+/* Resets the wave state by clearing timers and display RAM when not paused, or only resets timers when
+   the pause flag is set. */
+void reset_wave_progress(void)
 {
-	uint16_t d7 = 0;
+	uint16_t value = 0;
 
 	if (unk_104160 != 0u)
 	{
-		func_003474();
+		reset_long_timer_counters();
 		return;
 	}
 	unk_104136++;
-	d7 = 7u;
-	func_002666(d7);
-	func_0062E8();
-	func_00630A();
+	value = 7u;
+	advance_wave_buffer(value);
+	clear_all_display_ram();
+	clear_sprite_ram_pattern();
 	unk_104005++;
 	unk_104006 = 0u;
 	unk_104007 = 0u;
@@ -3421,21 +3600,24 @@ void func_00340C(void)
 	unk_10400F = 0u;
 }
 
-void func_003456(void)
+/* Increments the player timer counter only when the active flag is zero. */
+void advance_timer_if_inactive(void)
 {
 	if (unk_104136 == 0u)
 		unk_104005++;
 }
 
-void func_003466(void)
+/* Runs the current stage setup step, then resets the long timer counters when the timer flag is clear. */
+void run_stage_setup_with_timers(void)
 {
-	func_05D322();
+	run_stage_setup_step();
 	if (unk_106157 != 0u)
 		return;
-	func_003474();
+	reset_long_timer_counters();
 }
 
-void func_003474(void)
+/* Increments the high byte of the timer counter and clears twelve timer bytes. */
+void reset_long_timer_counters(void)
 {
 	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
 	unk_104004 = 0u;
@@ -3452,57 +3634,65 @@ void func_003474(void)
 	unk_10400F = 0u;
 }
 
-void func_0034A0(uint32_t a6)
+/* Copies sprite table entries from the given source table into the sprite RAM buffer at a fixed
+   destination address. */
+void load_sprite_table_to_buffer(uint32_t source_table)
 {
-	uint32_t a4 = 0;
+	uint32_t dest_address = 0;
 
-	a4 = 0x180000u;
-	func_0034A6(a4, a6);
+	dest_address = 0x180000u;
+	write_sprite_table_entries(dest_address, source_table);
 }
 
-void func_0034A6(uint32_t a4, uint32_t a6)
+/* Copies sprite entries from a source table into a destination buffer, writing one byte and five words
+   per entry with a stride of 0x80 in the destination. */
+void write_sprite_table_entries(uint32_t dest_address, uint32_t source_table)
 {
 	uint16_t count = 0;
 	uint16_t t1 = 0;
 
-	count = (uint16_t)(mem_read16(a6) - 1u);
-	a6 += 2u;
+	count = (uint16_t)(mem_read16(source_table) - 1u);
+	source_table += 2u;
 	do
 	{
-		io_write8(a4, mem_read8(a6));
-		a6 += 2u;
-		io_write16(a4 + 4u, mem_read16(a6));
-		a6 += 2u;
-		io_write16(a4 + 0x18u, mem_read16(a6));
-		a6 += 2u;
-		io_write16(a4 + 8u, mem_read16(a6));
-		a6 += 2u;
-		io_write16(a4 + 0xCu, mem_read16(a6));
-		a6 += 2u;
-		io_write16(a4 + 0x10u, mem_read16(a6));
-		a6 += 2u;
-		io_write16(a4 + 0x14u, mem_read16(a6));
-		a4 += 0x80u;
+		io_write8(dest_address, mem_read8(source_table));
+		source_table += 2u;
+		io_write16(dest_address + 4u, mem_read16(source_table));
+		source_table += 2u;
+		io_write16(dest_address + 0x18u, mem_read16(source_table));
+		source_table += 2u;
+		io_write16(dest_address + 8u, mem_read16(source_table));
+		source_table += 2u;
+		io_write16(dest_address + 0xCu, mem_read16(source_table));
+		source_table += 2u;
+		io_write16(dest_address + 0x10u, mem_read16(source_table));
+		source_table += 2u;
+		io_write16(dest_address + 0x14u, mem_read16(source_table));
+		dest_address += 0x80u;
 		t1 = count - 1u;
 		count = t1;
-		a6 += 2u;
+		source_table += 2u;
 	} while (t1 != 0xFFFFu);
 }
 
-void func_003EC2(uint32_t *p_d2, uint32_t *p_d3)
+/* Reads the player 1 through 4 input buttons and stores the masked player 2 and 3 input flags into the
+   low bytes of the given flag words. */
+void update_player23_input_flags(uint32_t *p_input_flags, uint32_t *p_player3_flags)
 {
 	uint32_t zero = 0;
 	uint32_t d2 = 0, d3 = 0;
 
-	zero = func_003ED0();
-	func_003EEA(&d2, &zero);
-	func_003F04(&d3, &zero);
-	zero = func_003F1E();
-	*p_d2 = (*p_d2 & 0xFFFFFF00u) | (d2 & 0xFFu);
-	*p_d3 = (*p_d3 & 0xFFFFFF00u) | (d3 & 0xFFu);
+	zero = check_player1_input();
+	update_player2_input_flags(&d2, &zero);
+	update_player3_input_flags(&d3, &zero);
+	zero = check_player4_input();
+	*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | (d2 & 0xFFu);
+	*p_player3_flags = (*p_player3_flags & 0xFFFFFF00u) | (d3 & 0xFFu);
 }
 
-uint32_t func_003ED0(void)
+/* Tests the player 1 input bits for a specific combination and returns whether the result is zero,
+   storing the masked value. */
+uint32_t check_player1_input(void)
 {
 	uint32_t zero = 0;
 	uint8_t t1 = 0;
@@ -3513,33 +3703,39 @@ uint32_t func_003ED0(void)
 	return zero;
 }
 
-void func_003EEA(uint32_t *p_d2, uint32_t *p_zero)
+/* Tests the player 2 input bits for a specific combination, stores the masked result in the low byte of
+   the flags word, and returns whether the result is zero. */
+void update_player2_input_flags(uint32_t *p_input_flags, uint32_t *p_zero)
 {
 	uint32_t zero = *p_zero;
-	uint8_t d2 = 0;
+	uint8_t input_flags = 0;
 	uint8_t t1 = 0;
 
 	t1 = (unk_104059 ^ unk_10405D) & unk_104059 & 0x30u;
 	zero = t1 == 0u;
-	d2 = t1;
-	*p_d2 = (*p_d2 & 0xFFFFFF00u) | d2;
+	input_flags = t1;
+	*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | input_flags;
 	*p_zero = zero;
 }
 
-void func_003F04(uint32_t *p_d3, uint32_t *p_zero)
+/* Tests the player 3 input bits for a specific combination, stores the masked result in the low byte of
+   the flags word, and returns whether the result is zero. */
+void update_player3_input_flags(uint32_t *p_input_flags, uint32_t *p_zero)
 {
 	uint32_t zero = *p_zero;
-	uint8_t d3 = 0;
+	uint8_t input_flags = 0;
 	uint8_t t1 = 0;
 
 	t1 = (unk_10405A ^ unk_10405E) & unk_10405A & 0x30u;
 	zero = t1 == 0u;
-	d3 = t1;
-	*p_d3 = (*p_d3 & 0xFFFFFF00u) | d3;
+	input_flags = t1;
+	*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | input_flags;
 	*p_zero = zero;
 }
 
-uint32_t func_003F1E(void)
+/* Tests the player 4 input bits for a specific combination and returns whether the result is zero,
+   storing the masked value. */
+uint32_t check_player4_input(void)
 {
 	uint32_t zero = 0;
 	uint8_t t1 = 0;
@@ -3550,15 +3746,19 @@ uint32_t func_003F1E(void)
 	return zero;
 }
 
+/* Unused: Calls clear_unused_state, a placeholder with no effect; nothing in the program calls this
+   function. */
 void unreached_003f38(void)
 {
-	func_003F3E();
+	no_op_stub();
 }
 
-void func_003F3E(void)
+/* Empty function with no effect, likely a placeholder or unused stub. */
+void no_op_stub(void)
 {
 }
 
+/* Unused: an empty function body with no effect. */
 void unreached_003f72(void)
 {
 }

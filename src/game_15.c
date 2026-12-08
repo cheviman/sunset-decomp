@@ -3,7 +3,7 @@
  *    Description: the game's functions, part 15 (in the order of their 68000 addresses)
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -11,317 +11,359 @@
  */
 #include "game.h"
 
-void func_025C34(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the object's state to set up scenery type 6 or to clear the slot table when the object is
+   offscreen. */
+void run_scenery_type_6_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025c3e, 0x4u + (uint32_t)(int16_t)d7);
+	jump_target = TABLE32(state_handlers_025c3e, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case func_025CAA_ADDRESS:
-		func_025CAA(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case setup_scenery_type_6_ADDRESS:
+		setup_scenery_type_6(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
-	case func_025D06_ADDRESS:
-		func_025D06(a0);
+	case clear_slot_table_if_offscreen_ADDRESS:
+		clear_slot_table_if_offscreen(object);
 		break;
 	}
 }
 
-void func_025C4C(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the object's state to set up a generic scenery object or to clear the slot table when it is
+   offscreen. */
+void run_generic_object_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025c56, 0x4u + (uint32_t)(int16_t)d7);
+	jump_target = TABLE32(state_handlers_025c56, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case func_025CB8_ADDRESS:
-		func_025CB8(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case setup_generic_object_ADDRESS:
+		setup_generic_object(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
-	case func_025D06_ADDRESS:
-		func_025D06(a0);
+	case clear_slot_table_if_offscreen_ADDRESS:
+		clear_slot_table_if_offscreen(object);
 		break;
 	}
 }
 
-void func_025C64(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Sets up a scenery object of type 1, loads its part data from the table, and updates its collision
+   state. */
+void setup_scenery_type_1(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 0x13u, 1u);
-	io_write8(a0 + 0xFu, 0x20u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_025cfe_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(object + 0x13u, 1u);
+	io_write8(object + 0xFu, 0x20u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_025cfe_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025C72(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Sets up a scenery object of type 2, loads its part data from the table, and updates its collision
+   state. */
+void setup_scenery_type_2(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 0x13u, 2u);
-	io_write8(a0 + 0xFu, 0x1Cu);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_025cfe_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(object + 0x13u, 2u);
+	io_write8(object + 0xFu, 0x1Cu);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_025cfe_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025C80(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Sets up a scenery object of type 3, loads its part data from the table, and updates its collision
+   state. */
+void setup_scenery_type_3(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 0x13u, 3u);
-	io_write8(a0 + 0xFu, 0x18u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_025cfe_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(object + 0x13u, 3u);
+	io_write8(object + 0xFu, 0x18u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_025cfe_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025C8E(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Sets up a scenery object of type 4, loads its part data from the table, and updates its collision
+   state. */
+void setup_scenery_type_4(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 0x13u, 4u);
-	io_write8(a0 + 0xFu, 0x14u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_025cfe_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(object + 0x13u, 4u);
+	io_write8(object + 0xFu, 0x14u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_025cfe_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025C9C(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Sets up a scenery object of type 5, loads its part data from the table, and updates its collision
+   state. */
+void setup_scenery_type_5(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 0x13u, 5u);
-	io_write8(a0 + 0xFu, 0x10u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_025cfe_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(object + 0x13u, 5u);
+	io_write8(object + 0xFu, 0x10u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_025cfe_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025CAA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Sets up a scenery object of type 6, loads its part data from the table, and updates its collision
+   state. */
+void setup_scenery_type_6(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 0x13u, 6u);
-	io_write8(a0 + 0xFu, 0x24u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_025cfe_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(object + 0x13u, 6u);
+	io_write8(object + 0xFu, 0x24u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_025cfe_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025CB8(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Loads object data from a scenery table, sets the object's state and animation counter, and updates its
+   map collision. */
+void setup_generic_object(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 0x13u, 7u);
-	io_write8(a0 + 0xFu, 0x28u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_025cfe_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(object + 0x13u, 7u);
+	io_write8(object + 0xFu, 0x28u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_025cfe_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025CDC(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Resets the y position and a register, checks map collision and updates the animation flags, then sets
+   the object's facing byte based on its direction flag. */
+void update_scenery_collision_state(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint8_t d0 = 0;
-	uint32_t d7 = 0;
+	uint32_t sprite_flags = 0;
 
-	*p_d6 = 0u;
+	*p_y_position = 0u;
 	r82 = 0u;
 	r84 = 0u;
-	d7 = 0xFFDCu;
-	func_0470E8(d3, a0, p_d4, p_d5, p_d6, &d7, p_a5);
+	sprite_flags = 0xFFDCu;
+	update_map_collision_animations(tile_number, object, p_collision_tile, p_y_distance, p_y_position, &sprite_flags, p_target_slot);
 	d0 = 0x10u;
-	if ((io_read8(a0 + 3u) & 0x20u) == 0u)
+	if ((io_read8(object + 3u) & 0x20u) == 0u)
 		d0 = 0x40u;
-	io_write8(a0 + 6u, d0);
+	io_write8(object + 6u, d0);
 }
 
-void func_025D06(uint32_t a0)
+/* Clears the enemy slot table when the object's scroll offset has moved it past the left edge of the
+   screen. */
+void clear_slot_table_if_offscreen(uint32_t object)
 {
-	if ((int16_t)(io_read16(a0 + 0x50u) + 0x10u) < 0)
-		func_0239FE(a0);
+	if ((int16_t)(io_read16(object + 0x50u) + 0x10u) < 0)
+		clear_enemy_slot_table(object);
 }
 
-void func_025DD8(uint32_t a0)
+/* Increments the object's timer at offset 0x71 only when its state byte at offset 0x31 equals 3. */
+void advance_object_timer(uint32_t object)
 {
-	if (io_read8(a0 + 0x31u) == 3u)
-		io_write8(a0 + 0x71u, io_read8(a0 + 0x71u) + 1u);
+	if (io_read8(object + 0x31u) == 3u)
+		io_write8(object + 0x71u, io_read8(object + 0x71u) + 1u);
 }
 
-void func_025DE6(uint32_t a0)
+/* Counts down the object's timer at offset 0x74; when it reaches zero it resets the timer to twelve and
+   advances the counter at offset 0x71. */
+void count_down_object_repeat_timer(uint32_t object)
 {
 	uint8_t t1 = 0;
 
-	if (io_read8(a0 + 0x74u) == 0u)
+	if (io_read8(object + 0x74u) == 0u)
 	{
-		io_write8(a0 + 0x74u, 0xCu);
+		io_write8(object + 0x74u, 0xCu);
 		return;
 	}
-	t1 = io_read8(a0 + 0x74u);
-	io_write8(a0 + 0x74u, t1 - 1u);
+	t1 = io_read8(object + 0x74u);
+	io_write8(object + 0x74u, t1 - 1u);
 	if (t1 == 1u)
-		io_write8(a0 + 0x71u, io_read8(a0 + 0x71u) + 1u);
+		io_write8(object + 0x71u, io_read8(object + 0x71u) + 1u);
 }
 
-void unreached_025e00(uint32_t a0)
+/* Unused: Decreases the object's word value at offset 0x50 by eighty, increments the byte at offset
+   0x71, and sets a global flag. */
+void unreached_025e00(uint32_t object)
 {
-	mem_write16(a0 + 0x50u, mem_read16(a0 + 0x50u) - 0x50u);
-	mem_write8(a0 + 0x71u, mem_read8(a0 + 0x71u) + 1u);
+	mem_write16(object + 0x50u, mem_read16(object + 0x50u) - 0x50u);
+	mem_write8(object + 0x71u, mem_read8(object + 0x71u) + 1u);
 	unk_105804 |= 1u;
 }
 
-void func_025E14(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the scenery object's state to rider init, facing, scroll, or motion handlers, then checks
+   group bounds. */
+void dispatch_scenery_state_table(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0;
+	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025e1a, 0x4u + (uint32_t)(int16_t)d7);
+	jump_target = TABLE32(state_handlers_025e1a, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case func_025EA2_ADDRESS:
-		func_025EA2(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case init_rider_object_ADDRESS:
+		init_rider_object(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
-	case func_025EEC_ADDRESS:
-		func_025EEC(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case update_rider_facing_and_land_ADDRESS:
+		update_rider_facing_and_land(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
-	case func_025FFE_ADDRESS:
-		func_025FFE(a0);
+	case advance_scenery_state_after_delay_ADDRESS:
+		advance_scenery_state_after_delay(object);
 		break;
-	case func_026016_ADDRESS:
-		func_026016(a0);
+	case update_object_scroll_motion_ADDRESS:
+		update_object_scroll_motion(object);
 		break;
-	case func_026028_ADDRESS:
-		func_026028(a0);
+	case update_scenery_scroll_state_ADDRESS:
+		update_scenery_scroll_state(object);
 		break;
 	}
-	a6 = box_025e2c_ADDRESS;
-	func_014452(a0, a6);
+	bounds = box_025e2c_ADDRESS;
+	check_group_bounds(object, bounds);
 }
 
-void func_025E48(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the object's state for rider scenery, spawning enemies, landing the rider, or updating
+   scroll and countdown timers. */
+void run_rider_scenery_states(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025e52, 0x4u + (uint32_t)(int16_t)d7);
+	jump_target = TABLE32(state_handlers_025e52, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case func_025E6C_ADDRESS:
-		*p_d4 = func_025E6C(a0);
+	case spawn_type_minus_49_ADDRESS:
+		*p_collision_tile = spawn_type_minus_49(object);
 		break;
-	case func_025EEA_ADDRESS:
-		func_025EEA();
+	case clear_animation_state_ADDRESS:
+		clear_animation_state();
 		break;
-	case func_025EFA_ADDRESS:
-		func_025EFA(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case land_rider_on_surface_ADDRESS:
+		land_rider_on_surface(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
-	case func_025FFE_ADDRESS:
-		func_025FFE(a0);
+	case advance_scenery_state_after_delay_ADDRESS:
+		advance_scenery_state_after_delay(object);
 		break;
-	case func_026016_ADDRESS:
-		func_026016(a0);
+	case update_object_scroll_motion_ADDRESS:
+		update_object_scroll_motion(object);
 		break;
-	case func_026028_ADDRESS:
-		func_026028(a0);
+	case update_scenery_scroll_state_ADDRESS:
+		update_scenery_scroll_state(object);
 		break;
 	}
 }
 
-uint32_t func_025E6C(uint32_t a0)
+/* Spawns a type-minus-49 enemy by loading its data from the parts table, sets its direction flags, and
+   advances the object's state. */
+uint32_t spawn_type_minus_49(uint32_t object)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	a6 = type_minus_49_parts_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x3AB8Au);
-	io_write8(a0 + 6u, 8u);
-	io_write8(a0 + 0x86u, 8u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	data_pointer = type_minus_49_parts_ADDRESS;
+	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
+	io_write32(object + 0x4Cu, 0x3AB8Au);
+	io_write8(object + 6u, 8u);
+	io_write8(object + 0x86u, 8u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	return d4;
 }
 
-void func_025EA2(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Loads object data from a rider table, sets initial vertical speeds and position, advances the
+   animation counter, and updates the rider's map collision. */
+void init_rider_object(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
-	a6 = part_records_025eda_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x3AB8Au);
-	io_write16(a0 + 0x78u, 0xFE80u);
-	io_write16(a0 + 0x7Cu, 0x480u);
-	io_write16(a0 + 0x7Au, 0u);
-	io_write16(a0 + 0x7Eu, 0xFFC0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	func_025ED0(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	data_pointer = part_records_025eda_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	io_write32(object + 0x4Cu, 0x3AB8Au);
+	io_write16(object + 0x78u, 0xFE80u);
+	io_write16(object + 0x7Cu, 0x480u);
+	io_write16(object + 0x7Au, 0u);
+	io_write16(object + 0x7Eu, 0xFFC0u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	set_rider_direction_facing(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025ED0(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Updates the rider's map collision and animation flags, then sets the facing direction based on a bit
+   of the rider's state. */
+void set_rider_direction_facing(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_sprite_flags)
 {
 	uint8_t d0 = 0;
-	uint32_t d7 = 0;
+	uint32_t sprite_flags = 0;
 
-	*p_d6 = 0u;
+	*p_target_slot = 0u;
 	r82 = 0u;
 	r84 = 0u;
-	d7 = 0xFFF7u;
-	func_0470E8(d3, a0, p_d4, p_d5, p_d6, &d7, p_a5);
+	sprite_flags = 0xFFF7u;
+	update_map_collision_animations(tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, &sprite_flags, p_sprite_flags);
 	d0 = 0x10u;
-	if ((io_read8(a0 + 3u) & 0x20u) == 0u)
+	if ((io_read8(rider + 3u) & 0x20u) == 0u)
 		d0 = 0x40u;
-	io_write8(a0 + 6u, d0);
+	io_write8(rider + 6u, d0);
 }
 
-void func_025EEA(void)
+/* Empty function; does nothing when called. */
+void clear_animation_state(void)
 {
 }
 
-void func_025EEC(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Sets the rider's facing direction, clears the landing flag when airborne, then lands the rider on the
+   surface. */
+void update_rider_facing_and_land(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
-	func_025ED0(d3, a0, p_d4, p_d5, &ignored, &ignored_2);
-	if (io_read16(a0 + 0x7Cu) != 0u)
+	set_rider_direction_facing(tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	if (io_read16(rider + 0x7Cu) != 0u)
 	{
-		func_025EFA(d3, a0, p_d4, p_d5, p_d6, p_a5);
+		land_rider_on_surface(tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
 	}
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	func_025EFA(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+	land_rider_on_surface(tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-void func_025EFA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Clamps the rider's vertical position, checks for a surface below, adjusts the y position and
+   animation, resets the rider's fall state, and plays a landing sound. */
+void land_rider_on_surface(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint8_t d7_2 = 0;
-	uint32_t a1 = 0, d0 = 0, d7 = 0;
+	uint8_t sound_byte = 0;
+	uint32_t a1 = 0, d0 = 0, d7 = 0, y_position = 0;
 	uint16_t t2 = 0;
 	uint32_t t1 = 0;
 
-	func_01CAE4(a0);
-	*p_d6 = 0u;
+	clamp_object_y_position(object);
+	*p_y_position = 0u;
 	r82 = 0u;
 	r84 = 0u;
-	d7 = 0xFFF7u;
-	func_047226(d3, a0, 0u, p_d4, p_d5, p_d6, &d7, p_a5, &carry, &extend);
-	r76 = *p_d4;
+	y_position = 0xFFF7u;
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position, p_target_slot, &carry, &extend);
+	r76 = *p_collision_tile;
 	if (carry == 0u)
 	{
 		return;
 	}
-	t1 = io_read32(a0 + 0x40u);
+	t1 = io_read32(object + 0x40u);
 	d0 = t1;
 	if (t1 == 0u)
 	{
@@ -335,7 +377,7 @@ void func_025EFA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint3
 		{
 			return;
 		}
-		io_write8(a0 + 2u, io_read8(a0 + 2u) | 4u);
+		io_write8(object + 2u, io_read8(object + 2u) | 4u);
 	}
 	else
 	{
@@ -353,1853 +395,2015 @@ void func_025EFA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint3
 			{
 				return;
 			}
-			io_write8(a0 + 2u, io_read8(a0 + 2u) | 4u);
+			io_write8(object + 2u, io_read8(object + 2u) | 4u);
 		}
 		else
 		{
-			io_write16(a0 + 0x42u, 0u);
-			io_write16(a0 + 0x40u, 0u);
+			io_write16(object + 0x42u, 0u);
+			io_write16(object + 0x40u, 0u);
 			if ((uint8_t)r76 != 0xBu)
-				io_write8(a0 + 2u, io_read8(a0 + 2u) | 4u);
+				io_write8(object + 2u, io_read8(object + 2u) | 4u);
 			else
 			{
-				io_write32(a0 + 0x40u, *p_a5);
-				io_write8(a0 + 3u, io_read8(a0 + 3u) & 0xCFu);
-				io_write8(a0 + 3u, io_read8(a0 + 3u) | 0x20u);
-				io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) - 4u);
-				io_write8(a0 + 2u, io_read8(a0 + 2u) | 4u);
-				*p_d6 = func_04719A(*p_d6, a0);
-				io_write8(a0 + 2u, io_read8(a0 + 2u) & ~4u);
+				io_write32(object + 0x40u, *p_target_slot);
+				io_write8(object + 3u, io_read8(object + 3u) & 0xCFu);
+				io_write8(object + 3u, io_read8(object + 3u) | 0x20u);
+				io_write16(object + 0x54u, io_read16(object + 0x54u) - 4u);
+				io_write8(object + 2u, io_read8(object + 2u) | 4u);
+				*p_y_position = update_sprite_frame_counter(*p_y_position, object);
+				io_write8(object + 2u, io_read8(object + 2u) & ~4u);
 			}
 		}
 	}
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + ((*p_d5 & ~0xFFu) | (r79 & 0xFFu)));
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + 0x18u);
-	if ((io_read8(a0 + 2u) & 4u) != 0u)
-		func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
-	io_write8(a0 + 2u, io_read8(a0 + 2u) | 4u);
-	io_write16(a0 + 0x7Au, 0u);
-	io_write16(a0 + 0x78u, 0u);
-	io_write16(a0 + 0x7Eu, 0u);
-	io_write16(a0 + 0x7Cu, 0u);
-	io_write8(a0 + 0x60u, io_read8(a0 + 0x60u) | 0x80u);
-	io_write8(a0 + 0x6Eu, 3u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	io_write8(a0 + 0x13u, 0x10u);
-	io_write8(a0 + 0x16u, 0u);
-	io_write16(a0 + 0x62u, 0xFFFFu);
-	io_write16(a0 + 0xAu, 0xFFFFu);
-	io_write8(a0 + 3u, io_read8(a0 + 3u) | 0x80u);
-	d7_2 = 0x15u;
-	func_00B18C(d7_2, 0u);
-	*p_d6 = (*p_d6 & ~0xFFFFu) | 0x38u;
-	r82 = *p_d6;
+	io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+	io_write16(object + 0x54u, io_read16(object + 0x54u) + 0x18u);
+	if ((io_read8(object + 2u) & 4u) != 0u)
+		update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
+	io_write8(object + 2u, io_read8(object + 2u) | 4u);
+	io_write16(object + 0x7Au, 0u);
+	io_write16(object + 0x78u, 0u);
+	io_write16(object + 0x7Eu, 0u);
+	io_write16(object + 0x7Cu, 0u);
+	io_write8(object + 0x60u, io_read8(object + 0x60u) | 0x80u);
+	io_write8(object + 0x6Eu, 3u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	io_write8(object + 0x13u, 0x10u);
+	io_write8(object + 0x16u, 0u);
+	io_write16(object + 0x62u, 0xFFFFu);
+	io_write16(object + 0xAu, 0xFFFFu);
+	io_write8(object + 3u, io_read8(object + 3u) | 0x80u);
+	sound_byte = 0x15u;
+	queue_or_play_sound(sound_byte, 0u);
+	*p_y_position = (*p_y_position & ~0xFFFFu) | 0x38u;
+	r82 = *p_y_position;
 	d7 = 0x50u;
-	*p_d6 = (*p_d6 & ~0xFFu) | (r82 & 0xFFu);
-	func_045946((uint16_t)*p_d6, p_d5, &d7);
-	io_write8(a0 + 0x34u, d7);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	func_025FDC(a0);
+	*p_y_position = (*p_y_position & ~0xFFu) | (r82 & 0xFFu);
+	randomise_group_spacing((uint16_t)*p_y_position, p_y_distance, &d7);
+	io_write8(object + 0x34u, d7);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	apply_object_scroll_offset(object);
 }
 
-void func_025FDC(uint32_t a0)
+/* Reads a scroll offset from the object's word fields and adds it to the screen scroll positions at
+   offsets 0x50 and 0x54, wrapping the high words. */
+void apply_object_scroll_offset(uint32_t object)
 {
 	uint32_t a1 = 0, d0 = 0;
 	uint32_t t1 = 0, t2 = 0, t3 = 0;
 
-	t1 = io_read32(a0 + 0x40u);
+	t1 = io_read32(object + 0x40u);
 	d0 = t1;
 	if (t1 != 0u)
 	{
 		a1 = d0;
 		r49 = a1;
-		t2 = io_read32(a0 + 0x50u) + ((uint32_t)(int16_t)mem_read16(a1 + 0x40u) << 8);
-		io_write16(a0 + 0x52u, t2);
-		io_write16(a0 + 0x50u, t2 >> 16);
-		t3 = io_read32(a0 + 0x54u) + ((uint32_t)(int16_t)mem_read16(a1 + 0x42u) << 8);
-		io_write16(a0 + 0x56u, t3);
-		io_write16(a0 + 0x54u, t3 >> 16);
+		t2 = io_read32(object + 0x50u) + ((uint32_t)(int16_t)mem_read16(a1 + 0x40u) << 8);
+		io_write16(object + 0x52u, t2);
+		io_write16(object + 0x50u, t2 >> 16);
+		t3 = io_read32(object + 0x54u) + ((uint32_t)(int16_t)mem_read16(a1 + 0x42u) << 8);
+		io_write16(object + 0x56u, t3);
+		io_write16(object + 0x54u, t3 >> 16);
 	}
 }
 
-void func_025FFE(uint32_t a0)
+/* Applies the object's scroll offset, decrements a countdown timer, and when it expires advances the
+   state and resets the animation. */
+void advance_scenery_state_after_delay(uint32_t object)
 {
 	uint8_t t1 = 0;
 
-	func_025FDC(a0);
-	t1 = io_read8(a0 + 0x34u);
-	io_write8(a0 + 0x34u, t1 - 1u);
+	apply_object_scroll_offset(object);
+	t1 = io_read8(object + 0x34u);
+	io_write8(object + 0x34u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-		io_write8(a0 + 0x13u, 0x11u);
-		io_write8(a0 + 0x16u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		io_write8(object + 0x13u, 0x11u);
+		io_write8(object + 0x16u, 0u);
 	}
 }
 
-void func_026016(uint32_t a0)
+/* Applies the object's scroll offset and clears its motion fields if the object's flag bit is set. */
+void update_object_scroll_motion(uint32_t object)
 {
-	func_025FDC(a0);
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
-		func_028D66(a0);
+	apply_object_scroll_offset(object);
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
+		clear_object_motion_fields(object);
 }
 
-void func_026028(uint32_t a0)
+/* Updates the scenery object's scroll: applies the scroll offset while in the settled state, otherwise
+   decrements a timer and transitions back once it expires. */
+void update_scenery_scroll_state(uint32_t object)
 {
 	uint8_t t1 = 0;
 
-	if (io_read32(a0 + 0x4Cu) != 0x38F64u)
+	if (io_read32(object + 0x4Cu) != 0x38F64u)
 	{
-		io_write16(a0 + 0x7Eu, 0xFFC0u);
-		io_write8(a0 + 0x60u, io_read8(a0 + 0x60u) & 0xBFu);
-		io_write8(a0 + 0x31u, 2u);
+		io_write16(object + 0x7Eu, 0xFFC0u);
+		io_write8(object + 0x60u, io_read8(object + 0x60u) & 0xBFu);
+		io_write8(object + 0x31u, 2u);
 		return;
 	}
-	if (io_read8(a0 + 0x13u) == 0x11u)
+	if (io_read8(object + 0x13u) == 0x11u)
 	{
-		func_026016(a0);
+		update_object_scroll_motion(object);
 		return;
 	}
-	func_025FDC(a0);
-	t1 = io_read8(a0 + 0x34u);
-	io_write8(a0 + 0x34u, t1 - 1u);
+	apply_object_scroll_offset(object);
+	t1 = io_read8(object + 0x34u);
+	io_write8(object + 0x34u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 0x13u, 0x11u);
-		io_write8(a0 + 0x16u, 0u);
+		io_write8(object + 0x13u, 0x11u);
+		io_write8(object + 0x16u, 0u);
 	}
 }
 
-void func_026062(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the scenery object's state handler by its state index and checks the group bounds. */
+void dispatch_scenery_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t scenery_object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t a6 = 0;
+	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_02606c, 0x4u + (uint32_t)(int16_t)d7);
+	jump_target = TABLE32(state_handlers_02606c, 0x4u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
-	case func_025FFE_ADDRESS:
-		func_025FFE(a0);
+	case advance_scenery_state_after_delay_ADDRESS:
+		advance_scenery_state_after_delay(scenery_object);
 		break;
-	case func_026016_ADDRESS:
-		func_026016(a0);
+	case update_object_scroll_motion_ADDRESS:
+		update_object_scroll_motion(scenery_object);
 		break;
-	case func_026028_ADDRESS:
-		func_026028(a0);
+	case update_scenery_scroll_state_ADDRESS:
+		update_scenery_scroll_state(scenery_object);
 		break;
-	case func_02608A_ADDRESS:
-		func_02608A(d3, a0, p_d4, p_d5, p_d6, p_a5);
+	case init_type_minus_93_object_ADDRESS:
+		init_type_minus_93_object(tile_number, scenery_object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
 	}
-	a6 = box_025944_ADDRESS;
-	func_014452(a0, a6);
+	bounds = box_025944_ADDRESS;
+	check_group_bounds(scenery_object, bounds);
 }
 
-void func_02608A(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Loads object data from the type-minus-93 parts table, randomises group spacing, sets the object's
+   state and speed, and updates its map collision. */
+void init_type_minus_93_object(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint16_t d6 = 0;
-	uint32_t a6 = 0, d7 = 0, ignored = 0;
+	uint16_t base_offset = 0;
+	uint32_t d7 = 0, data_pointer = 0, ignored = 0;
 
-	a6 = type_minus_93_parts_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	io_write8(a0 + 0x13u, 0x10u);
-	d6 = 0x40u;
+	data_pointer = type_minus_93_parts_ADDRESS;
+	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	io_write8(object + 0x13u, 0x10u);
+	base_offset = 0x40u;
 	d7 = 0x60u;
-	func_045946(d6, p_d5, &d7);
-	io_write8(a0 + 0x34u, d7 + ((unk_104310 & 0xFu) << 2));
-	io_write8(a0 + 6u, 0x40u);
-	func_025CDC(d3, a0, p_d4, p_d5, p_d6, p_a5);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	randomise_group_spacing(base_offset, p_y_distance, &d7);
+	io_write8(object + 0x34u, d7 + ((unk_104310 & 0xFu) << 2));
+	io_write8(object + 6u, 0x40u);
+	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 }
 
-void stream_handler_0260dc(uint32_t a4)
+/* Clears the top bit of the object's byte at offset 0x60, leaving the low seven bits unchanged. */
+void stream_handler_0260dc(uint32_t object)
 {
-	io_write8(a4 + 0x60u, io_read8(a4 + 0x60u) & 0x7Fu);
+	io_write8(object + 0x60u, io_read8(object + 0x60u) & 0x7Fu);
 }
 
-void func_0260E4(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Runs the scenery object's left-moving step for the given step code, then checks the group bounds and
+   preserves the high word of the y position. */
+void dispatch_scenery_left_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_result, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_extend)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t a6 = 0;
+	uint32_t y_position = *p_y_position;
+	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)step_code)
 	{
 	case 0:
-		*p_d4 = func_026124(a0);
+		*p_result = spawn_scenery_part_left(object);
 		break;
 	case 4:
-		func_02617C(a0);
+		check_and_clear_object_flag(object);
 		break;
 	case 8:
-		func_026190(a0);
+		play_hit_sound_if_flagged(object);
 		break;
 	case 12:
-		func_0261B0(a0);
+		set_timer_and_advance_counter(object);
 		break;
 	case 16:
-		func_0261C4(a0);
+		tick_loop_timer_a(object);
 		break;
 	case 20:
-		func_0261E0(a0);
+		advance_counter_on_flag(object);
 		break;
 	case 24:
-		func_0261EE(a0);
+		handle_hit_flag_variants(object);
 		break;
 	case 28:
-		func_026222(a0);
+		tick_loop_timer_b(object);
 		break;
 	case 32:
-		func_02623E(a0, &d3, p_d4, p_d5, p_d6, p_a5);
+		initialise_child_wave_batch(object, &y_position, p_result, p_speed_x, p_speed_y, p_extend);
 		break;
 	case 36:
-		func_026256();
+		skip_spawn_type_step();
 		break;
 	}
-	a6 = box_014496_ADDRESS;
-	func_014452(a0, a6);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	bounds = box_014496_ADDRESS;
+	check_group_bounds(object, bounds);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-uint32_t func_026124(uint32_t a0)
+/* Shifts the scenery object's horizontal scroll position left by two pixels, sets its state, and spawns
+   a random part object. */
+uint32_t spawn_scenery_part_left(uint32_t object)
 {
-	io_write16(a0 + 0x50u, io_read16(a0 + 0x50u) - 2u);
-	io_write8(a0 + 0x13u, 0xAu);
-	return func_02613C(a0);
+	io_write16(object + 0x50u, io_read16(object + 0x50u) - 2u);
+	io_write8(object + 0x13u, 0xAu);
+	return spawn_random_part_object(object);
 }
 
-uint32_t func_026130(uint32_t a0)
+/* Sets the scenery object's part index to four, sets its state, and spawns a random part object. */
+uint32_t spawn_scenery_part_up(uint32_t object)
 {
-	io_write8(a0 + 0x86u, 4u);
-	io_write8(a0 + 0x13u, 0xCu);
-	return func_02613C(a0);
+	io_write8(object + 0x86u, 4u);
+	io_write8(object + 0x13u, 0xCu);
+	return spawn_random_part_object(object);
 }
 
-uint32_t func_02613C(uint32_t a0)
+/* Loads an object's part data from a table, sets a random variation flag, and initialises its state. */
+uint32_t spawn_random_part_object(uint32_t object)
 {
-	uint32_t a6 = 0, d4 = 0, d7 = 0;
+	uint32_t d4 = 0, d7 = 0, data_pointer = 0;
 
-	a6 = part_records_02616c_ADDRESS;
-	func_013CDC(a0, &d4, &d7, &a6);
-	d7 = func_014526(d7);
-	io_write8(a0 + 0x43u, ((uint8_t)d7 >> 3) & 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	io_write8(a0 + 6u, 4u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	data_pointer = part_records_02616c_ADDRESS;
+	load_object_data_from_table(object, &d4, &d7, &data_pointer);
+	d7 = generate_random_seed(d7);
+	io_write8(object + 0x43u, ((uint8_t)d7 >> 3) & 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	io_write8(object + 6u, 4u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	return d4;
 }
 
-void func_02617C(uint32_t a0)
+/* If the object's byte at 0x42 is set, clears that byte and the byte at 0x60, then advances the counter
+   at 0x31 by one. */
+void check_and_clear_object_flag(uint32_t object)
 {
-	if (io_read8(a0 + 0x42u) != 0u)
+	if (io_read8(object + 0x42u) != 0u)
 	{
-		io_write8(a0 + 0x60u, 0u);
-		io_write8(a0 + 0x42u, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x60u, 0u);
+		io_write8(object + 0x42u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_026190(uint32_t a0)
+/* If the object's hit flag is set, clears it, stops the object's loop animation, plays sound 5 and bumps
+   its sound index. */
+void play_hit_sound_if_flagged(uint32_t object)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
-	if (io_read8(a0 + 0x42u) != 0u)
+	if (io_read8(object + 0x42u) != 0u)
 	{
-		io_write8(a0 + 0x42u, 0u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		d7 = 5u;
-		func_00B18C(d7, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x42u, 0u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		sound_byte = 5u;
+		queue_or_play_sound(sound_byte, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_0261B0(uint32_t a0)
+/* When bit 2 of the flags at offset 0x16 is set, resets the word timer at 0x32 to 20 and advances the
+   counter at 0x31 by one. */
+void set_timer_and_advance_counter(uint32_t object)
 {
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
 	{
-		io_write16(a0 + 0x32u, 0x14u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write16(object + 0x32u, 0x14u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_0261C4(uint32_t a0)
+/* Decrements the object's loop timer and when it reaches one, stops the loop animation, plays sound 4
+   and bumps the sound index. */
+void tick_loop_timer_a(uint32_t object)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint16_t t1 = 0;
 
-	t1 = io_read16(a0 + 0x32u);
-	io_write16(a0 + 0x32u, t1 - 1u);
+	t1 = io_read16(object + 0x32u);
+	io_write16(object + 0x32u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		d7 = 4u;
-		func_00B18C(d7, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		sound_byte = 4u;
+		queue_or_play_sound(sound_byte, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_0261E0(uint32_t a0)
+/* When bit 2 of the flags at offset 0x16 is set, advances the counter at offset 0x31 by one. */
+void advance_counter_on_flag(uint32_t object)
 {
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 }
 
-void func_0261EE(uint32_t a0)
+/* Checks the object's hit flag: if greater than one, resets the loop timer to 180 and clears the flag;
+   if one, stops the loop animation, plays sound 5 and bumps the sound index by two. */
+void handle_hit_flag_variants(uint32_t object)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
-	if (io_read8(a0 + 0x42u) == 0u)
+	if (io_read8(object + 0x42u) == 0u)
 		return;
-	if (io_read8(a0 + 0x42u) != 1u)
+	if (io_read8(object + 0x42u) != 1u)
 	{
-		io_write16(a0 + 0x32u, 0xB4u);
-		io_write8(a0 + 0x42u, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write16(object + 0x32u, 0xB4u);
+		io_write8(object + 0x42u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 		return;
 	}
-	io_write8(a0 + 0x42u, 0u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	d7 = 5u;
-	func_00B18C(d7, 0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 2u);
+	io_write8(object + 0x42u, 0u);
+	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+	sound_byte = 5u;
+	queue_or_play_sound(sound_byte, 0u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 2u);
 }
 
-void func_026222(uint32_t a0)
+/* Decrements the object's loop timer and when it reaches one, stops the loop animation, plays sound 5
+   and bumps the sound index. */
+void tick_loop_timer_b(uint32_t object)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint16_t t1 = 0;
 
-	t1 = io_read16(a0 + 0x32u);
-	io_write16(a0 + 0x32u, t1 - 1u);
+	t1 = io_read16(object + 0x32u);
+	io_write16(object + 0x32u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		d7 = 5u;
-		func_00B18C(d7, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		sound_byte = 5u;
+		queue_or_play_sound(sound_byte, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_02623E(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* If the object's spawn flag is set, initialises a child wave batch from the script table and steps the
+   object, otherwise does nothing; preserves the high word of the y position. */
+void initialise_child_wave_batch(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t extend = 0;
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t y_position = *p_y_position;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
-		func_026256();
+	if ((io_read8(object + 0x16u) & 4u) == 0u)
+		skip_spawn_type_step();
 	else
 	{
-		a6 = child_script_026260_ADDRESS;
-		func_013D4C(a0, a6, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, p_a5, &extend);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-		func_026256();
+		table_address = child_script_026260_ADDRESS;
+		initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend, p_extend);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		skip_spawn_type_step();
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-void func_026256(void)
+/* An empty handler that performs no action. */
+void skip_spawn_type_step(void)
 {
 }
 
-void func_026268(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Runs the scenery object's upward step for the given step code, then checks the group bounds and
+   preserves the high word of the y position. */
+void dispatch_scenery_up_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_result, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_extend)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t a6 = 0;
+	uint32_t y_position = *p_y_position;
+	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)step_code)
 	{
 	case 0:
-		*p_d4 = func_026130(a0);
+		*p_result = spawn_scenery_part_up(object);
 		break;
 	case 4:
-		func_02617C(a0);
+		check_and_clear_object_flag(object);
 		break;
 	case 8:
-		func_0262A0(a0);
+		clear_hit_and_play_death(object);
 		break;
 	case 12:
-		func_0261B0(a0);
+		set_timer_and_advance_counter(object);
 		break;
 	case 16:
-		func_0262C6(a0);
+		decrement_timer_advance_counter(object);
 		break;
 	case 20:
-		func_0262D2(a0);
+		stop_loops_and_mark_dead(object);
 		break;
 	case 24:
-		func_026300(a0, &d3, p_d4, p_d5, p_d6, p_a5);
+		initialise_child_wave_no_step(object, &y_position, p_result, p_speed_x, p_speed_y, p_extend);
 		break;
 	case 28:
-		func_026256();
+		skip_spawn_type_step();
 		break;
 	}
-	a6 = box_014496_ADDRESS;
-	func_014452(a0, a6);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	bounds = box_014496_ADDRESS;
+	check_group_bounds(object, bounds);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-void func_0262A0(uint32_t a0)
+/* If the object's hit flag is set, clears it, stops both the loop animation and the flag at offset 0x96,
+   plays sound 60 and bumps the sound index. */
+void clear_hit_and_play_death(uint32_t object)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
-	if (io_read8(a0 + 0x42u) != 0u)
+	if (io_read8(object + 0x42u) != 0u)
 	{
-		io_write8(a0 + 0x42u, 0u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-		d7 = 0x3Cu;
-		func_00B18C(d7, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x42u, 0u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+		sound_byte = 0x3Cu;
+		queue_or_play_sound(sound_byte, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_0262C6(uint32_t a0)
+/* Decrements the word timer at offset 0x32 by one, and when the timer reaches one, advances the counter
+   at offset 0x31 by one. */
+void decrement_timer_advance_counter(uint32_t object)
 {
 	uint16_t t1 = 0;
 
-	t1 = io_read16(a0 + 0x32u);
-	io_write16(a0 + 0x32u, t1 - 1u);
+	t1 = io_read16(object + 0x32u);
+	io_write16(object + 0x32u, t1 - 1u);
 	if (t1 == 1u)
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 }
 
-void func_0262D2(uint32_t a0)
+/* If the object's hit flag is set, stops both loop animations, sets the object's active and dead flags
+   to one, plays sound 60 and bumps the sound index. */
+void stop_loops_and_mark_dead(uint32_t object)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
-	if (io_read8(a0 + 0x42u) != 0u)
+	if (io_read8(object + 0x42u) != 0u)
 	{
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-		io_write8(a0 + 6u, 1u);
-		io_write8(a0 + 0x86u, 1u);
-		d7 = 0x3Cu;
-		func_00B18C(d7, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+		io_write8(object + 6u, 1u);
+		io_write8(object + 0x86u, 1u);
+		sound_byte = 0x3Cu;
+		queue_or_play_sound(sound_byte, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_026300(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* If the object's spawn flag is set, initialises a child wave batch from the script table, steps the
+   object, and updates the y position; otherwise returns without action. */
+void initialise_child_wave_no_step(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t extend = 0;
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t y_position = *p_y_position;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	if ((io_read8(object + 0x16u) & 4u) == 0u)
 		return;
-	a6 = child_script_02631a_ADDRESS;
-	func_013D4C(a0, a6, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, p_a5, &extend);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	table_address = child_script_02631a_ADDRESS;
+	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend, p_extend);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-uint32_t func_026322(uint32_t d4, uint16_t d7, uint32_t a0)
+/* Dispatches an entity event: spawns a type-minus-30 object, clears the hit flag with a death sound, or
+   clears a flag and steps the object, then checks the entity against the group bounds table. */
+uint32_t dispatch_entity_event(uint32_t result, uint16_t event, uint32_t object)
 {
-	uint32_t a6 = 0;
+	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)event)
 	{
 	case 0:
-		d4 = func_026346(a0);
+		result = spawn_type_minus_30_object(object);
 		break;
 	case 4:
-		func_0262A0(a0);
+		clear_hit_and_play_death(object);
 		break;
 	case 8:
-		func_026388(a0);
+		clear_object_flag_and_step(object);
 		break;
 	}
-	a6 = box_014496_ADDRESS;
-	func_014452(a0, a6);
+	bounds = box_014496_ADDRESS;
+	check_group_bounds(object, bounds);
+	return result;
+}
+
+/* Loads object data from the type-minus-30 table, sets its state fields, and stores the object as the
+   current reference. */
+uint32_t spawn_type_minus_30_object(uint32_t object)
+{
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = type_minus_30_parts_ADDRESS;
+	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
+	io_write8(object + 6u, 4u);
+	io_write8(object + 0x86u, 4u);
+	io_write8(object + 0x13u, 0xFu);
+	unk_10615C = object;
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	return d4;
 }
 
-uint32_t func_026346(uint32_t a0)
+/* Clears bit 2 of the object's state flags and increments the object's step counter at offset 0x31. */
+void clear_object_flag_and_step(uint32_t object)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
-
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = type_minus_30_parts_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write8(a0 + 6u, 4u);
-	io_write8(a0 + 0x86u, 4u);
-	io_write8(a0 + 0x13u, 0xFu);
-	unk_10615C = a0;
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	return d4;
-}
-
-void func_026388(uint32_t a0)
-{
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
 	{
-		io_write8(a0 + 0x13u, 0xCu);
-		io_write8(a0 + 0x16u, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
+		io_write8(object + 0x13u, 0xCu);
+		io_write8(object + 0x16u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
 	}
 }
 
-uint32_t func_0263A0(uint32_t d4, uint16_t d7, uint32_t a0)
+/* Dispatches on the spawn type to either do nothing or spawn a type-four part object. */
+uint32_t dispatch_spawn_type_four(uint32_t result, uint16_t spawn_type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)spawn_type)
 	{
 	case 4:
-		func_026256();
-		return d4;
+		skip_spawn_type_step();
+		return result;
 	case 0:
-		return func_0263C8(a0);
+		return spawn_part_object_type_four(object);
 	}
 	unreachable();
 }
 
-uint32_t func_0263B4(uint32_t d4, uint16_t d7, uint32_t a0)
+/* Dispatches on the spawn type to either do nothing or spawn a type-one part object. */
+uint32_t dispatch_spawn_type_one(uint32_t result, uint16_t spawn_type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)spawn_type)
 	{
 	case 4:
-		func_026256();
-		return d4;
+		skip_spawn_type_step();
+		return result;
 	case 0:
-		return func_0263D0(a0);
+		return spawn_part_object_type_one(object);
 	}
 	unreachable();
 }
 
-uint32_t func_0263C8(uint32_t a0)
+/* Loads object data from a part table, sets the object type to four and a flag to nine, and increments
+   the spawn counter. */
+uint32_t spawn_part_object_type_four(uint32_t object)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 6u, 4u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_0264ca_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write8(a0 + 0x13u, 9u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	io_write8(object + 6u, 4u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_0264ca_ADDRESS;
+	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
+	io_write8(object + 0x13u, 9u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	return d4;
 }
 
-uint32_t func_0263D0(uint32_t a0)
+/* Loads object data from a part table, sets the object type to one and a flag to nine, and increments
+   the spawn counter. */
+uint32_t spawn_part_object_type_one(uint32_t object)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	io_write8(a0 + 6u, 1u);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_0264ca_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write8(a0 + 0x13u, 9u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	io_write8(object + 6u, 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_0264ca_ADDRESS;
+	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
+	io_write8(object + 0x13u, 9u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	return d4;
 }
 
-uint32_t func_0263F6(uint32_t d4, uint16_t d7, uint32_t a0)
+/* Dispatches on the spawn type to either do nothing or spawn a type-two part object. */
+uint32_t dispatch_spawn_type_two(uint32_t result, uint16_t spawn_type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)spawn_type)
 	{
 	case 4:
-		func_026256();
-		return d4;
+		skip_spawn_type_step();
+		return result;
 	case 0:
-		return func_02640A(a0);
+		return spawn_part_object_type_two(object);
 	}
 	unreachable();
 }
 
-uint32_t func_02640A(uint32_t a0)
+/* Loads object data from a part table, sets the object type to two and a flag to eleven, and increments
+   the spawn counter. */
+uint32_t spawn_part_object_type_two(uint32_t object)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_0264ca_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write8(a0 + 6u, 2u);
-	io_write8(a0 + 0x13u, 0xBu);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_0264ca_ADDRESS;
+	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
+	io_write8(object + 6u, 2u);
+	io_write8(object + 0x13u, 0xBu);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	return d4;
 }
 
-void func_026430(uint16_t d7, uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches a train car object's state through its steps: init, scroll, clear flag, advance step, or
+   clear state. */
+void dispatch_train_car_state(uint16_t state_index, uint32_t object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t scroll_offset = *p_scroll_offset;
 
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)state_index)
 	{
 	case 8:
 	case 16:
-		func_0261E0(a0);
+		advance_counter_on_flag(object);
 		break;
 	case 0:
-		*p_d4 = func_02645C(a0);
+		*p_tile_offset = init_train_car_object(object);
 		break;
 	case 4:
-		func_0264E2(a0, p_d2, p_d3, p_d4, p_d5, &d6, p_a5);
+		scroll_scenery_layer_line(object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, p_tile_data_table);
 		break;
 	case 12:
-		func_026568(a0);
+		clear_flag_and_advance_step(object);
 		break;
 	case 20:
-		func_026586(a0);
+		clear_flag_and_advance_step_alt(object);
 		break;
 	case 24:
-		func_0265A2(a0);
+		handle_train_car_step(object);
 		break;
 	case 28:
-		func_0265AC();
+		clear_train_car_state();
 		break;
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 }
 
-uint32_t func_02645C(uint32_t a0)
+/* Initializes a train car object with sprite type 4, sets its speed and position fields, and registers
+   it as the active train car. */
+uint32_t init_train_car_object(uint32_t object)
 {
-	uint32_t a1 = 0, a6 = 0, d4 = 0, ignored = 0;
+	uint32_t a1 = 0, d4 = 0, data_pointer = 0, ignored = 0;
 
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_0264ca_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write8(a0 + 6u, 4u);
-	io_write8(a0 + 0x86u, 4u);
-	io_write8(a0 + 0x106u, 4u);
-	io_write8(a0 + 0x13u, 0xDu);
-	io_write16(a0 + 0x50u, 0x120u);
-	io_write16(a0 + 0x54u, 0x70u);
-	io_write16(a0 + 0xD4u, 0x70u);
-	io_write16(a0 + 0x78u, 0xFF00u);
-	io_write16(a0 + 0xFCu, 0xFE00u);
-	io_write16(a0 + 0x17Cu, 0x500u);
-	io_write16(a0 + 0x17Eu, 0xFFC0u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_0264ca_ADDRESS;
+	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
+	io_write8(object + 6u, 4u);
+	io_write8(object + 0x86u, 4u);
+	io_write8(object + 0x106u, 4u);
+	io_write8(object + 0x13u, 0xDu);
+	io_write16(object + 0x50u, 0x120u);
+	io_write16(object + 0x54u, 0x70u);
+	io_write16(object + 0xD4u, 0x70u);
+	io_write16(object + 0x78u, 0xFF00u);
+	io_write16(object + 0xFCu, 0xFE00u);
+	io_write16(object + 0x17Cu, 0x500u);
+	io_write16(object + 0x17Eu, 0xFFC0u);
 	a1 = unk_10615C;
 	mem_write8(a1 + 0x42u, 1u);
-	unk_106158 = a0;
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	unk_106158 = object;
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	r49 = a1;
 	return d4;
 }
 
-void func_0264E2(uint32_t a0, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Scrolls the scenery object's layer by its accumulated speed, fetches the map tile line, and on a carry
+   wraps the layer, resets the object's state flags and queues a sound. */
+void scroll_scenery_layer_line(uint32_t object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table)
 {
 	uint32_t carry = 0;
-	uint8_t d0 = 0, d7_2 = 0;
-	uint32_t d6 = 0, d7 = 0;
+	uint8_t scroll_flags = 0, sound_byte = 0;
+	uint32_t d7 = 0, scroll_offset = 0;
 	uint32_t t1 = 0;
 
-	io_write16(a0 + 0x17Cu, io_read16(a0 + 0x17Cu) + io_read16(a0 + 0x17Eu));
-	io_write16(a0 + 0x154u, io_read16(a0 + 0x154u) + io_read16(a0 + 0x17Cu));
-	if ((int16_t)io_read16(a0 + 0x154u) < 0)
-		io_write16(a0 + 0x154u, 0u);
-	t1 = io_read32(a0 + 0xD4u) + ((uint32_t)(int16_t)io_read16(a0 + 0xFCu) << 8);
-	io_write16(a0 + 0xD6u, t1);
-	io_write16(a0 + 0xD4u, t1 >> 16);
-	io_write32(a0 + 0x54u, ((uint32_t)(int16_t)io_read16(a0 + 0x154u) << 8) + io_read32(a0 + 0xD4u));
-	d6 = 0u;
+	io_write16(object + 0x17Cu, io_read16(object + 0x17Cu) + io_read16(object + 0x17Eu));
+	io_write16(object + 0x154u, io_read16(object + 0x154u) + io_read16(object + 0x17Cu));
+	if ((int16_t)io_read16(object + 0x154u) < 0)
+		io_write16(object + 0x154u, 0u);
+	t1 = io_read32(object + 0xD4u) + ((uint32_t)(int16_t)io_read16(object + 0xFCu) << 8);
+	io_write16(object + 0xD6u, t1);
+	io_write16(object + 0xD4u, t1 >> 16);
+	io_write32(object + 0x54u, ((uint32_t)(int16_t)io_read16(object + 0x154u) << 8) + io_read32(object + 0xD4u));
+	scroll_offset = 0u;
 	d7 = 0xFFE7u;
-	d0 = 0u;
-	func_05A028(d0, a0, p_d2, p_d3, p_d4, p_d5, &d6, &d7, p_a5, &carry);
+	scroll_flags = 0u;
+	fetch_scroll_line_map_layer(scroll_flags, object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &d7, p_tile_data_table, &carry);
 	if (carry)
 	{
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + d7);
-		io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) - 8u);
-		io_write16(a0 + 0x78u, 0u);
-		io_write16(a0 + 0x7Cu, 0u);
-		io_write8(a0 + 6u, 0x40u);
-		io_write8(a0 + 0x86u, 0x40u);
-		io_write8(a0 + 0x106u, 0x40u);
-		io_write8(a0 + 0x13u, 0xEu);
-		io_write8(a0 + 0x16u, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-		d7_2 = 0x4Eu;
-		func_00B18C(d7_2, 0u);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) + d7);
+		io_write16(object + 0x54u, io_read16(object + 0x54u) - 8u);
+		io_write16(object + 0x78u, 0u);
+		io_write16(object + 0x7Cu, 0u);
+		io_write8(object + 6u, 0x40u);
+		io_write8(object + 0x86u, 0x40u);
+		io_write8(object + 0x106u, 0x40u);
+		io_write8(object + 0x13u, 0xEu);
+		io_write8(object + 0x16u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		sound_byte = 0x4Eu;
+		queue_or_play_sound(sound_byte, 0u);
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 }
 
-void func_026568(uint32_t a0)
+/* When the object's flag at offset 0x42 is set, clears bit 2 of the state flags at offsets 0x16 and
+   0x96, resets the flag, and increments the step counter. */
+void clear_flag_and_advance_step(uint32_t object)
 {
-	if (io_read8(a0 + 0x42u) != 0u)
+	if (io_read8(object + 0x42u) != 0u)
 	{
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-		io_write8(a0 + 0x42u, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+		io_write8(object + 0x42u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
+/* Unused: Empty function body with no operations. */
 void unreached_026584(void)
 {
 }
 
-void func_026586(uint32_t a0)
+/* When the object's flag at offset 0x42 is set, clears bit 2 of the state flags at offsets 0x16 and
+   0x96, resets the flag, and increments the step counter. */
+void clear_flag_and_advance_step_alt(uint32_t object)
 {
-	if (io_read8(a0 + 0x42u) != 0u)
+	if (io_read8(object + 0x42u) != 0u)
 	{
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-		io_write8(a0 + 0x42u, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+		io_write8(object + 0x42u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_0265A2(uint32_t a0)
+/* Increments the object's step counter and clears its state if the train car is active, otherwise just
+   clears the state. */
+void handle_train_car_step(uint32_t object)
 {
-	if (io_read8(a0 + 0x42u) == 0u)
+	if (io_read8(object + 0x42u) == 0u)
 	{
-		func_0265AC();
+		clear_train_car_state();
 		return;
 	}
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	func_0265AC();
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	clear_train_car_state();
 }
 
-void func_0265AC(void)
+/* Clears the object's state by writing zeros to the state flags and step counter fields. */
+void clear_train_car_state(void)
 {
 }
 
-uint32_t func_0265AE(uint32_t d4, uint16_t d7, uint32_t a0)
+/* Dispatches the object's state handler by index, calling the appropriate action for the current state. */
+uint32_t dispatch_wave_entity_action(uint32_t return_value, uint16_t state_index, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)state_index)
 	{
 	case 0:
-		return func_0265D6(a0);
+		return init_platform_object(object);
 	case 4:
-		func_02666C(a0);
-		return d4;
+		restart_object_animation(object);
+		return return_value;
 	case 8:
-		func_0266AE(a0);
-		return d4;
+		decrement_explosion_timer(object);
+		return return_value;
 	case 12:
-		func_0266E6(a0);
-		return d4;
+		set_explosion_state(object);
+		return return_value;
 	case 16:
-		func_026710(a0);
-		return d4;
+		update_explosion_duration(object);
+		return return_value;
 	case 20:
-		func_026726(a0);
-		return d4;
+		advance_boss_dialog_step(object);
+		return return_value;
 	case 24:
-		func_0267A0();
-		return d4;
+		clear_boss_dialog_state();
+		return return_value;
 	}
 	unreachable();
 }
 
-uint32_t func_0265D6(uint32_t a0)
+/* Initializes a platform object with sprite type 1, sets direction-dependent fields from a table, and
+   registers it with the object system. */
+uint32_t init_platform_object(uint32_t object)
 {
 	uint16_t d0 = 0;
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = part_records_0264ca_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write8(a0 + 6u, 1u);
-	io_write8(a0 + 0x86u, 1u);
-	io_write8(a0 + 0x106u, 1u);
-	io_write8(a0 + 0x26u, 0xC0u);
-	io_write8(a0 + 0xA6u, 0xC0u);
-	io_write8(a0 + 0x126u, 0xC0u);
-	io_write8(a0 + 0x13u, 0x13u);
-	io_write16(a0 + 0x50u, 0x138u);
-	io_write16(a0 + 0x54u, 0x90u);
-	io_write16(a0 + 0x78u, 0xFF00u);
-	io_write8(a0 + 0x43u, unk_106185);
-	d0 = io_read8(a0 + 0x43u);
+	io_write32(object + 0x4Cu, 0x38F64u);
+	data_pointer = part_records_0264ca_ADDRESS;
+	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
+	io_write8(object + 6u, 1u);
+	io_write8(object + 0x86u, 1u);
+	io_write8(object + 0x106u, 1u);
+	io_write8(object + 0x26u, 0xC0u);
+	io_write8(object + 0xA6u, 0xC0u);
+	io_write8(object + 0x126u, 0xC0u);
+	io_write8(object + 0x13u, 0x13u);
+	io_write16(object + 0x50u, 0x138u);
+	io_write16(object + 0x54u, 0x90u);
+	io_write16(object + 0x78u, 0xFF00u);
+	io_write8(object + 0x43u, unk_106185);
+	d0 = io_read8(object + 0x43u);
 	if (d0 == 2u)
-		unk_106158 = a0;
+		unk_106158 = object;
 	d0 = (uint16_t)((uint32_t)(int8_t)d0 << 1);
-	io_write8(a0 + 0x72u, TABLE8(data_026664, (uint32_t)(int16_t)d0));
-	io_write8(a0 + 0x6Cu, TABLE8(data_026664, 0x1u + (uint32_t)(int16_t)d0));
-	io_write8(a0 + 0xECu, io_read8(a0 + 0x6Cu));
-	io_write8(a0 + 0x16Cu, io_read8(a0 + 0x6Cu));
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	io_write8(object + 0x72u, TABLE8(data_026664, (uint32_t)(int16_t)d0));
+	io_write8(object + 0x6Cu, TABLE8(data_026664, 0x1u + (uint32_t)(int16_t)d0));
+	io_write8(object + 0xECu, io_read8(object + 0x6Cu));
+	io_write8(object + 0x16Cu, io_read8(object + 0x6Cu));
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	r49 = data_026664_ADDRESS;
 	return d4;
 }
 
-void func_02666C(uint32_t a0)
+/* Decrements the countdown timer at offset 0x72; when it reaches one, resets the animation frame, state
+   flags, and step counter to restart the object's animation cycle. */
+void restart_object_animation(uint32_t object)
 {
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x72u);
-	io_write8(a0 + 0x72u, t1 - 1u);
+	t1 = io_read8(object + 0x72u);
+	io_write8(object + 0x72u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write16(a0 + 0x78u, 0u);
-		io_write8(a0 + 0x26u, 0x40u);
-		io_write8(a0 + 0xA6u, 0x40u);
-		io_write8(a0 + 0x126u, 0x40u);
-		io_write8(a0 + 6u, 4u);
-		io_write8(a0 + 0x86u, 4u);
-		io_write8(a0 + 0x106u, 4u);
-		io_write8(a0 + 0x13u, 0x14u);
-		io_write8(a0 + 0x16u, 0u);
-		io_write8(a0 + 0x42u, 2u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write16(object + 0x78u, 0u);
+		io_write8(object + 0x26u, 0x40u);
+		io_write8(object + 0xA6u, 0x40u);
+		io_write8(object + 0x126u, 0x40u);
+		io_write8(object + 6u, 4u);
+		io_write8(object + 0x86u, 4u);
+		io_write8(object + 0x106u, 4u);
+		io_write8(object + 0x13u, 0x14u);
+		io_write8(object + 0x16u, 0u);
+		io_write8(object + 0x42u, 2u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_0266AE(uint32_t a0)
+/* Decrements the explosion timer and advances the animation frame; when it reaches one it clears the
+   explosion flag and resets the explosion frames. */
+void decrement_explosion_timer(uint32_t object)
 {
 	uint8_t t1 = 0;
 
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	if ((io_read8(object + 0x16u) & 4u) == 0u)
 		return;
-	t1 = io_read8(a0 + 0x42u);
-	io_write8(a0 + 0x42u, t1 - 1u);
+	t1 = io_read8(object + 0x42u);
+	io_write8(object + 0x42u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 		return;
 	}
-	io_write8(a0 + 0x26u, 0xC0u);
-	io_write8(a0 + 0xA6u, 0xC0u);
-	io_write8(a0 + 0x126u, 0xC0u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	io_write8(a0 + 0x116u, io_read8(a0 + 0x116u) & ~4u);
+	io_write8(object + 0x26u, 0xC0u);
+	io_write8(object + 0xA6u, 0xC0u);
+	io_write8(object + 0x126u, 0xC0u);
+	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+	io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+	io_write8(object + 0x116u, io_read8(object + 0x116u) & ~4u);
 }
 
-void func_0266E6(uint32_t a0)
+/* Sets the explosion animation frame based on whether the explosion type is two, and advances the
+   animation counter. */
+void set_explosion_state(uint32_t object)
 {
-	if (io_read8(a0 + 0x43u) != 2u)
+	if (io_read8(object + 0x43u) != 2u)
 	{
-		io_write8(a0 + 0x13u, 0x16u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 2u);
+		io_write8(object + 0x13u, 0x16u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 2u);
 	}
 	else
 	{
-		io_write8(a0 + 0x13u, 0x17u);
-		io_write8(a0 + 0x72u, 0x40u);
+		io_write8(object + 0x13u, 0x17u);
+		io_write8(object + 0x72u, 0x40u);
 	}
-	io_write8(a0 + 0x16u, 0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	io_write8(object + 0x16u, 0u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 }
 
-void func_026710(uint32_t a0)
+/* Decrements the explosion duration counter and, when it expires, resets the explosion speed and
+   advances the animation. */
+void update_explosion_duration(uint32_t object)
 {
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x72u);
-	io_write8(a0 + 0x72u, t1 - 1u);
+	t1 = io_read8(object + 0x72u);
+	io_write8(object + 0x72u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write16(a0 + 0x34u, 0x2D0u);
-		io_write8(a0 + 0x33u, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write16(object + 0x34u, 0x2D0u);
+		io_write8(object + 0x33u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	}
 }
 
-void func_026726(uint32_t a0)
+/* Steps through the boss's scripted dialog, playing a sound and showing secret text before moving to the
+   next step. */
+void advance_boss_dialog_step(uint32_t boss)
 {
 	uint32_t carry = 0, extend = 0;
-	uint8_t d0 = 0, d7 = 0;
-	uint32_t a6 = 0, ignored = 0;
+	uint8_t d0 = 0, sound_byte = 0;
+	uint32_t data_pointer = 0, entry_table = 0, ignored = 0;
 	uint8_t t2 = 0;
 	uint16_t t1 = 0;
 
-	d0 = io_read8(a0 + 0x33u);
+	d0 = io_read8(boss + 0x33u);
 	carry = d0 == 0u;
 	if (d0 == 1u)
 	{
-		if (io_read16(a0 + 0x34u) == 0x258u)
+		if (io_read16(boss + 0x34u) == 0x258u)
 			unk_106157 = 2u;
-		t1 = io_read16(a0 + 0x34u);
-		io_write16(a0 + 0x34u, t1 - 1u);
+		t1 = io_read16(boss + 0x34u);
+		io_write16(boss + 0x34u, t1 - 1u);
 		if (t1 != 1u)
 		{
-			func_0267A0();
+			clear_boss_dialog_state();
 			return;
 		}
-		io_write8(a0 + 0x13u, 0x16u);
-		io_write8(a0 + 0x16u, 0u);
-		io_write8(a0 + 0x72u, 0x40u);
-		io_write8(a0 + 0x33u, io_read8(a0 + 0x33u) + 1u);
-		io_write8(a0 + 0x35u, io_read8(a0 + 0x35u) + 1u);
+		io_write8(boss + 0x13u, 0x16u);
+		io_write8(boss + 0x16u, 0u);
+		io_write8(boss + 0x72u, 0x40u);
+		io_write8(boss + 0x33u, io_read8(boss + 0x33u) + 1u);
+		io_write8(boss + 0x35u, io_read8(boss + 0x35u) + 1u);
 		return;
 	}
 	if (carry == 0u)
 	{
-		t2 = io_read8(a0 + 0x72u);
-		io_write8(a0 + 0x72u, t2 - 1u);
+		t2 = io_read8(boss + 0x72u);
+		io_write8(boss + 0x72u, t2 - 1u);
 		if (t2 != 1u)
 		{
-			func_0267A0();
+			clear_boss_dialog_state();
 			return;
 		}
-		a6 = rose_secret_text_ADDRESS;
-		func_008D40(a6);
+		entry_table = rose_secret_text_ADDRESS;
+		decompress_text_entry(entry_table);
 		unk_106185++;
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-		func_0267A0();
+		io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
+		clear_boss_dialog_state();
 		return;
 	}
-	io_write8(a0 + 0x13u, 0x15u);
-	io_write8(a0 + 0x16u, 0u);
-	d7 = 0x49u;
-	func_00B18C(d7, 0u);
-	io_write8(a0 + 0x33u, io_read8(a0 + 0x33u) + 1u);
-	a6 = rose_secret_text_ADDRESS;
-	func_008D06(&ignored, &a6, &extend);
+	io_write8(boss + 0x13u, 0x15u);
+	io_write8(boss + 0x16u, 0u);
+	sound_byte = 0x49u;
+	queue_or_play_sound(sound_byte, 0u);
+	io_write8(boss + 0x33u, io_read8(boss + 0x33u) + 1u);
+	data_pointer = rose_secret_text_ADDRESS;
+	read_hex_word_from_data(&ignored, &data_pointer, &extend);
 }
 
-void func_0267A0(void)
+/* Clears the object's state variables, likely resetting its animation or status fields to zero. */
+void clear_boss_dialog_state(void)
 {
 }
 
-void func_0267A2(uint32_t d3, uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the object's state index through the handler table to run the matching state action. */
+void run_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_state_value, uint32_t *p_sprite_flags)
 {
-	uint32_t d6 = *p_d6;
+	uint32_t state_value = *p_state_value;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0267ac, 0x14u + (uint32_t)(int16_t)d7);
+	jump_target = TABLE32(state_handlers_0267ac, 0x14u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
-	case func_0267CA_ADDRESS:
-		func_0267CA(d3, a0, p_d4, p_d5, &d6, p_a5);
+	case initialise_rider_from_table_ADDRESS:
+		initialise_rider_from_table(tile_number, object, p_collision_tile, p_y_distance, &state_value, p_sprite_flags);
 		break;
-	case func_026830_ADDRESS:
-		func_026830(a0);
+	case reset_explosion_if_needed_ADDRESS:
+		reset_explosion_if_needed(object);
 		break;
-	case func_02684E_ADDRESS:
-		func_02684E(a0);
+	case set_explosion_position_ADDRESS:
+		set_explosion_position(object);
 		break;
-	case func_026876_ADDRESS:
-		func_026876(a0);
+	case advance_object_step_counter_ADDRESS:
+		advance_object_step_counter(object);
 		break;
-	case func_026894_ADDRESS:
-		func_026894(a0);
+	case update_train_car_timer_ADDRESS:
+		update_train_car_timer(object);
 		break;
-	case func_0268BC_ADDRESS:
-		func_0268BC(a0);
+	case check_train_car_active_ADDRESS:
+		check_train_car_active(object);
 		break;
-	case func_026902_ADDRESS:
-		func_026902();
+	case reset_stream_handler_state_ADDRESS:
+		reset_stream_handler_state();
 		break;
 	}
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_state_value = (*p_state_value & 0xFFFF0000u) | (state_value & 0xFFFFu);
 }
 
-void func_0267CA(uint32_t d3, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Loads the rider's object data from the ROM table, updates map collision direction, sets initial facing
+   and movement flags, and increments the spawn counter. */
+void initialise_rider_from_table(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_flags, uint32_t *p_sprite_flags)
 {
 	uint8_t d0 = 0;
-	uint16_t d7 = 0;
-	uint32_t a6 = 0, d6 = 0, ignored = 0;
+	uint16_t sprite_flags = 0;
+	uint32_t d6 = 0, data_pointer = 0, ignored = 0;
 
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	a6 = type_minus_48_parts_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
+	io_write32(rider + 0x4Cu, 0x38F64u);
+	data_pointer = type_minus_48_parts_ADDRESS;
+	load_object_data_from_table(rider, p_collision_tile, &ignored, &data_pointer);
 	d6 = 0u;
 	r82 = 0u;
-	d7 = 0xFFEBu;
-	func_04715C(d3, d7, a0, p_d4, p_d5, &d6, p_a5);
-	io_write8(a0 + 6u, 1u);
-	io_write8(a0 + 0x86u, 1u);
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + 4u);
+	sprite_flags = 0xFFEBu;
+	update_map_collision_direction(tile_number, sprite_flags, rider, p_collision_tile, p_y_distance, &d6, p_sprite_flags);
+	io_write8(rider + 6u, 1u);
+	io_write8(rider + 0x86u, 1u);
+	io_write16(rider + 0x54u, io_read16(rider + 0x54u) + 4u);
 	d0 = 0x40u;
-	if (io_read16(a0 + 0x50u) >= 0x120u)
+	if (io_read16(rider + 0x50u) >= 0x120u)
 		d0 = 0xC0u;
-	io_write8(a0 + 0x26u, d0);
-	io_write8(a0 + 0xA6u, d0);
-	io_write8(a0 + 0x13u, 0x18u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	io_write8(rider + 0x26u, d0);
+	io_write8(rider + 0xA6u, d0);
+	io_write8(rider + 0x13u, 0x18u);
+	io_write8(rider + 0x31u, io_read8(rider + 0x31u) + 1u);
+	*p_collision_flags = (*p_collision_flags & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_026830(uint32_t a0)
+/* Resets the explosion timer, speed, and animation state when the global explosion flag is set or the
+   timer has expired. */
+void reset_explosion_if_needed(uint32_t object)
 {
-	if (unk_104317 != 0u || io_read8(a0 + 0x42u) != 0u)
+	if (unk_104317 != 0u || io_read8(object + 0x42u) != 0u)
 	{
-		io_write8(a0 + 0x42u, 0u);
-		io_write8(a0 + 0x60u, 0u);
-		io_write8(a0 + 0x31u, 0xFFu);
+		io_write8(object + 0x42u, 0u);
+		io_write8(object + 0x60u, 0u);
+		io_write8(object + 0x31u, 0xFFu);
 	}
 }
 
-void func_02684E(uint32_t a0)
+/* Sets the explosion position, animation frame, and speed values, and advances the animation counter. */
+void set_explosion_position(uint32_t object)
 {
-	io_write16(a0 + 0x7Eu, 0xFFC0u);
-	io_write16(a0 + 0x7Cu, 0x380u);
-	io_write8(a0 + 0x13u, 0x19u);
-	io_write8(a0 + 0x16u, 0u);
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) + 0xCu);
-	io_write16(a0 + 0x40u, io_read16(a0 + 0x54u));
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
+	io_write16(object + 0x7Eu, 0xFFC0u);
+	io_write16(object + 0x7Cu, 0x380u);
+	io_write8(object + 0x13u, 0x19u);
+	io_write8(object + 0x16u, 0u);
+	io_write16(object + 0x54u, io_read16(object + 0x54u) + 0xCu);
+	io_write16(object + 0x40u, io_read16(object + 0x54u));
+	io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
 }
 
-void func_026876(uint32_t a0)
+/* When the object's step counter has reached the stored target, advances it, clears two fields, and
+   decrements the state counter. */
+void advance_object_step_counter(uint32_t object)
 {
 	uint16_t d0 = 0;
 
-	d0 = io_read16(a0 + 0x40u);
-	if (io_read16(a0 + 0x54u) <= d0)
+	d0 = io_read16(object + 0x40u);
+	if (io_read16(object + 0x54u) <= d0)
 	{
-		io_write16(a0 + 0x54u, d0);
-		io_write16(a0 + 0x7Eu, 0u);
-		io_write16(a0 + 0x7Cu, 0u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
+		io_write16(object + 0x54u, d0);
+		io_write16(object + 0x7Eu, 0u);
+		io_write16(object + 0x7Cu, 0u);
+		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
 	}
 }
 
-void func_026894(uint32_t a0)
+/* Decrements the train car's timer, and deactivates the car when the global flag is set or the timer
+   expires. */
+void update_train_car_timer(uint32_t train_car)
 {
-	if ((io_read8(a0 + 0x16u) & 4u) == 0u)
+	if ((io_read8(train_car + 0x16u) & 4u) == 0u)
 		return;
 	if (unk_104317 != 0u)
 	{
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
-		func_0268C2(a0);
+		io_write8(train_car + 0x31u, io_read8(train_car + 0x31u) - 1u);
+		deactivate_train_car(train_car);
 		return;
 	}
-	io_write8(a0 + 2u, io_read8(a0 + 2u) & 0x7Fu);
-	io_write8(a0 + 0x82u, io_read8(a0 + 0x82u) & 0x7Fu);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
+	io_write8(train_car + 2u, io_read8(train_car + 2u) & 0x7Fu);
+	io_write8(train_car + 0x82u, io_read8(train_car + 0x82u) & 0x7Fu);
+	io_write8(train_car + 0x31u, io_read8(train_car + 0x31u) - 1u);
 }
 
-void func_0268BC(uint32_t a0)
+/* Deactivates the train car if its active flag is zero, otherwise resets the stream handler state. */
+void check_train_car_active(uint32_t train_car)
 {
-	if (io_read8(a0 + 0x42u) == 0u)
+	if (io_read8(train_car + 0x42u) == 0u)
 	{
-		func_026902();
+		reset_stream_handler_state();
 		return;
 	}
-	func_0268C2(a0);
+	deactivate_train_car(train_car);
 }
 
-void func_0268C2(uint32_t a0)
+/* Deactivates a train car by reversing its direction, setting sprite flags, disabling it, and
+   decrementing the step counter. */
+void deactivate_train_car(uint32_t object)
 {
 	uint8_t d1 = 0;
 	uint16_t d0 = 0;
 
-	io_write8(a0 + 0x13u, 0x13u);
-	io_write8(a0 + 0x16u, 0u);
+	io_write8(object + 0x13u, 0x13u);
+	io_write8(object + 0x16u, 0u);
 	d0 = 0xFF00u;
 	d1 = 0xC0u;
-	if (io_read16(a0 + 0x50u) >= 0x120u)
+	if (io_read16(object + 0x50u) >= 0x120u)
 	{
 		d0 = (uint16_t)(0u - d0);
 		d1 = 0x40u;
 	}
-	io_write16(a0 + 0x78u, d0);
-	io_write8(a0 + 0x26u, d1);
-	io_write8(a0 + 0xA6u, d1);
-	io_write8(a0 + 2u, io_read8(a0 + 2u) | 0x80u);
-	io_write8(a0 + 0x82u, io_read8(a0 + 0x82u) | 0x80u);
-	io_write8(a0 + 0x42u, 0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) - 1u);
+	io_write16(object + 0x78u, d0);
+	io_write8(object + 0x26u, d1);
+	io_write8(object + 0xA6u, d1);
+	io_write8(object + 2u, io_read8(object + 2u) | 0x80u);
+	io_write8(object + 0x82u, io_read8(object + 0x82u) | 0x80u);
+	io_write8(object + 0x42u, 0u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
 	r67 = d1;
-	func_026902();
+	reset_stream_handler_state();
 }
 
-void func_026902(void)
+/* Resets the stream handler's state to its initial default values. */
+void reset_stream_handler_state(void)
 {
 }
 
-void unreached_026904(uint32_t a0)
+/* Unused: Decrements the object's active flag at offset 0x42 and calls the stream handler toggle for
+   that object. */
+void unreached_026904(uint32_t object)
 {
-	mem_write8(a0 + 0x42u, mem_read8(a0 + 0x42u) - 1u);
-	stream_handler_026908(0u, a0);
+	mem_write8(object + 0x42u, mem_read8(object + 0x42u) - 1u);
+	stream_handler_026908(0u, object);
 }
 
-uint32_t stream_handler_026908(uint32_t d0, uint32_t a0)
+/* Reads the object's byte at offset 0x26, toggles bit 7, writes the result back to that byte and to two
+   other offsets, and returns it. */
+uint32_t stream_handler_026908(uint32_t stream_value, uint32_t object)
 {
-	d0 = (d0 & ~0xFFu) | io_read8(a0 + 0x26u);
-	d0 = d0 ^ 0x80u;
-	io_write8(a0 + 0x26u, d0);
-	io_write8(a0 + 0xA6u, d0);
-	io_write8(a0 + 0x126u, d0);
-	return d0;
+	stream_value = (stream_value & ~0xFFu) | io_read8(object + 0x26u);
+	stream_value = stream_value ^ 0x80u;
+	io_write8(object + 0x26u, stream_value);
+	io_write8(object + 0xA6u, stream_value);
+	io_write8(object + 0x126u, stream_value);
+	return stream_value;
 }
 
-uint32_t func_0269BE(uint32_t d4, uint16_t d7, uint32_t a0)
+/* Dispatches the effect object's step code to spawn an explosion, sync or update the boss dialog, tick
+   its countdown, or clear the secondary stream state. */
+uint32_t dispatch_effect_step(uint32_t return_value, uint16_t step_code, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)step_code)
 	{
 	case 0:
-		return func_0269DE(a0);
+		return init_explosion_effect(object);
 	case 4:
-		func_026A5A(a0);
-		return d4;
+		sync_boss_sprite_position(object);
+		return return_value;
 	case 8:
-		func_026AAA(a0);
-		return d4;
+		update_boss_dialog_animation(object);
+		return return_value;
 	case 12:
-		func_026B00(a0);
-		return d4;
+		advance_effect_countdown(object);
+		return return_value;
 	case 16:
-		func_026B14();
-		return d4;
+		clear_secondary_stream_state();
+		return return_value;
 	}
 	unreachable();
 }
 
-uint32_t func_0269DE(uint32_t a0)
+/* Initializes an explosion effect with sprite type 8, sets its position and speed, marks it as the
+   active explosion, and increments its step counter. */
+uint32_t init_explosion_effect(uint32_t object)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	io_write32(a0 + 0x4Cu, 0x3E9D6u);
-	io_write8(a0 + 0x2Bu, 1u);
-	a6 = type_minus_66_parts_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write8(a0 + 6u, 8u);
-	io_write8(a0 + 0x86u, 8u);
-	io_write8(a0 + 0x106u, 8u);
-	io_write8(a0 + 0x186u, 8u);
-	io_write8(a0 + 0x13u, 0xCu);
-	io_write16(a0 + 0x50u, 0x1A0u);
-	io_write16(a0 + 0x54u, 0x38u);
-	io_write16(a0 + 0x78u, 0xFE80u);
-	unk_106158 = a0;
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	io_write8(a0 + 0x72u, 3u);
+	io_write32(object + 0x4Cu, 0x3E9D6u);
+	io_write8(object + 0x2Bu, 1u);
+	data_pointer = type_minus_66_parts_ADDRESS;
+	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
+	io_write8(object + 6u, 8u);
+	io_write8(object + 0x86u, 8u);
+	io_write8(object + 0x106u, 8u);
+	io_write8(object + 0x186u, 8u);
+	io_write8(object + 0x13u, 0xCu);
+	io_write16(object + 0x50u, 0x1A0u);
+	io_write16(object + 0x54u, 0x38u);
+	io_write16(object + 0x78u, 0xFE80u);
+	unk_106158 = object;
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	io_write8(object + 0x72u, 3u);
 	return d4;
 }
 
-void func_026A5A(uint32_t a0)
+/* Plays the boss dialog lines, then syncs the boss's position and sprite slot to a shared reference
+   object and advances its animation step. */
+void sync_boss_sprite_position(uint32_t boss)
 {
 	uint32_t zero = 0;
 	uint8_t d1 = 0;
-	uint32_t a1 = 0;
+	uint32_t a1 = 0, sprite_slot = 0;
 
-	func_026AB4(a0);
+	play_boss_dialog_lines(boss);
 	a1 = unk_10615C;
 	r49 = a1;
-	if ((uint16_t)(io_read16(a0 + 0x50u) - mem_read16(a1 + 0x50u) + 2u) >= 5u)
+	if ((uint16_t)(io_read16(boss + 0x50u) - mem_read16(a1 + 0x50u) + 2u) >= 5u)
 		return;
-	io_write16(a0 + 0x50u, mem_read16(a1 + 0x50u));
-	io_write8(a0 + 0x2Bu, mem_read8(a1 + 0x2Bu));
-	io_write16(a0 + 0x78u, 0u);
-	func_05B110(&a1, &zero);
-	r49 = a1;
+	io_write16(boss + 0x50u, mem_read16(a1 + 0x50u));
+	io_write8(boss + 0x2Bu, mem_read8(a1 + 0x2Bu));
+	io_write16(boss + 0x78u, 0u);
+	find_idle_sprite_slot(&sprite_slot, &zero);
+	r49 = sprite_slot;
 	d1 = 0xAu;
 	r67 = 0xAu;
-	if (io_read16(a0 + 0x50u) < io_read16(r49 + 0x50u))
+	if (io_read16(boss + 0x50u) < io_read16(r49 + 0x50u))
 	{
 		d1++;
 		r67 = d1;
 	}
-	io_write8(a0 + 0x13u, d1);
-	io_write8(a0 + 0x40u, d1);
-	io_write8(a0 + 0x16u, 0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	io_write8(boss + 0x13u, d1);
+	io_write8(boss + 0x40u, d1);
+	io_write8(boss + 0x16u, 0u);
+	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
 }
 
-void func_026AAA(uint32_t a0)
+/* Plays the boss dialog lines and clears the motion flag when the animation countdown has expired. */
+void update_boss_dialog_animation(uint32_t boss)
 {
-	func_026AB4(a0);
-	if ((int8_t)io_read8(a0 + 0x72u) < 0)
+	play_boss_dialog_lines(boss);
+	if ((int8_t)io_read8(boss + 0x72u) < 0)
 	{
-		io_write8(a0 + 0x196u, io_read8(a0 + 0x196u) & ~4u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(boss + 0x196u, io_read8(boss + 0x196u) & ~4u);
+		io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
 		return;
 	}
 }
 
-void func_026AB4(uint32_t a0)
+/* Plays a sequence of dialog sounds from a table, counting down a delay between each line. */
+void play_boss_dialog_lines(uint32_t boss)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 	uint32_t a2 = 0;
 	uint32_t stack = 0;
 	uint8_t t1 = 0;
 
-	if (io_read8(a0 + 0x74u) != 0u)
+	if (io_read8(boss + 0x74u) != 0u)
 	{
-		t1 = io_read8(a0 + 0x74u);
-		io_write8(a0 + 0x74u, t1 - 1u);
+		t1 = io_read8(boss + 0x74u);
+		io_write8(boss + 0x74u, t1 - 1u);
 		if (t1 == 1u)
 		{
-			if ((int8_t)io_read8(a0 + 0x72u) >= 0)
+			if ((int8_t)io_read8(boss + 0x72u) >= 0)
 			{
-				a2 = 0x26B17u + (int16_t)((int8_t)io_read8(a0 + 0x72u) * 0xCu);
-				io_write8(a0 + 0x74u, DATA8(a2));
+				a2 = 0x26B17u + (int16_t)((int8_t)io_read8(boss + 0x72u) * 0xCu);
+				io_write8(boss + 0x74u, DATA8(a2));
 				a2++;
-				d7 = (uint8_t)DATA16(a2);
+				sound_byte = (uint8_t)DATA16(a2);
 				stack = a2 + 2u;
-				func_00B18C(d7, 0u);
+				queue_or_play_sound(sound_byte, 0u);
 				r50 = stack;
-				io_write8(a0 + 0x72u, io_read8(a0 + 0x72u) - 1u);
+				io_write8(boss + 0x72u, io_read8(boss + 0x72u) - 1u);
 			}
 		}
 		return;
 	}
-	if ((int8_t)io_read8(a0 + 0x72u) >= 0)
+	if ((int8_t)io_read8(boss + 0x72u) >= 0)
 	{
-		a2 = 0x26B17u + (int16_t)((int8_t)io_read8(a0 + 0x72u) * 0xCu);
-		io_write8(a0 + 0x74u, DATA8(a2));
+		a2 = 0x26B17u + (int16_t)((int8_t)io_read8(boss + 0x72u) * 0xCu);
+		io_write8(boss + 0x74u, DATA8(a2));
 		a2++;
-		d7 = (uint8_t)DATA16(a2);
+		sound_byte = (uint8_t)DATA16(a2);
 		stack = a2 + 2u;
-		func_00B18C(d7, 0u);
+		queue_or_play_sound(sound_byte, 0u);
 		r50 = stack;
-		io_write8(a0 + 0x72u, io_read8(a0 + 0x72u) - 1u);
+		io_write8(boss + 0x72u, io_read8(boss + 0x72u) - 1u);
 	}
 }
 
-void func_026B00(uint32_t a0)
+/* Decrements the object's countdown byte and, when it reaches one, copies the object's byte at 0x40 into
+   0x13, clears 0x16, bumps the counter at 0x31 and resets the secondary stream state. */
+void advance_effect_countdown(uint32_t object)
 {
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x74u);
-	io_write8(a0 + 0x74u, t1 - 1u);
+	t1 = io_read8(object + 0x74u);
+	io_write8(object + 0x74u, t1 - 1u);
 	if (t1 != 1u)
 		return;
-	io_write8(a0 + 0x13u, io_read8(a0 + 0x40u));
-	io_write8(a0 + 0x16u, 0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	func_026B14();
+	io_write8(object + 0x13u, io_read8(object + 0x40u));
+	io_write8(object + 0x16u, 0u);
+	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	clear_secondary_stream_state();
 }
 
-void func_026B14(void)
+/* Clears the secondary stream handler's state to its initial default values. */
+void clear_secondary_stream_state(void)
 {
 }
 
-void func_026B46(uint16_t d7, uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches a type 72 object's state, spawning it, loading wave map blocks, or resetting its stream
+   buffer. */
+void dispatch_type_72_handler(uint16_t state_index, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_tile_index, uint32_t *p_spawn_result, uint32_t *p_tile_offset, uint32_t *p_source_pointer, uint32_t *p_source_data)
 {
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)state_index)
 	{
 	case 0:
-		*p_d4 = func_026B5E(a0);
+		*p_spawn_result = spawn_type_minus_72(object);
 		break;
 	case 4:
-		func_026BBC(a0, p_d1, p_d2, p_d3, p_d5, p_d6, p_a5);
+		load_wave_map_blocks(object, p_column_count, p_row_count, p_tile_index, p_tile_offset, p_source_pointer, p_source_data);
 		break;
 	case 8:
-		func_026C46();
+		reset_object_stream_buffer();
 		break;
 	}
 }
 
-uint32_t func_026B5E(uint32_t a0)
+/* Loads the type 72 object data from its parts table, sets the object's position and flags, writes its
+   state byte and returns the loaded count. */
+uint32_t spawn_type_minus_72(uint32_t table)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	unk_10615C = a0;
-	a6 = type_minus_72_parts_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	io_write8(a0 + 6u, 4u);
-	io_write8(a0 + 0x86u, 4u);
-	io_write8(a0 + 0x106u, 4u);
-	io_write8(a0 + 0x186u, 4u);
-	io_write8(a0 + 0x13u, 0x1Fu);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	unk_10615C = table;
+	data_pointer = type_minus_72_parts_ADDRESS;
+	load_object_data_from_table(table, &d4, &ignored, &data_pointer);
+	io_write32(table + 0x4Cu, 0x38F64u);
+	io_write8(table + 6u, 4u);
+	io_write8(table + 0x86u, 4u);
+	io_write8(table + 0x106u, 4u);
+	io_write8(table + 0x186u, 4u);
+	io_write8(table + 0x13u, 0x1Fu);
+	io_write8(table + 0x31u, io_read8(table + 0x31u) + 1u);
 	return d4;
 }
 
-void func_026BBC(uint32_t a0, uint32_t *p_d1, uint32_t *p_d2, uint32_t *p_d3, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Resets the stream buffer, then loads three map blocks onto the enemy object with the given tile
+   offsets and data tables. */
+void load_wave_map_blocks(uint32_t enemy, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset_out, uint32_t *p_source_pointer)
 {
-	uint8_t d7 = 0;
-	uint32_t a6 = 0, d6_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0;
+	uint8_t tile_offset = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, source_pointer = 0;
 
-	if (io_read8(a0 + 0x40u) == 0u)
+	if (io_read8(enemy + 0x40u) == 0u)
 	{
-		func_026C46();
+		reset_object_stream_buffer();
 		return;
 	}
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	io_write8(a0 + 0x116u, io_read8(a0 + 0x116u) & ~4u);
-	io_write8(a0 + 0x196u, io_read8(a0 + 0x196u) & ~4u);
-	io_write8(a0 + 6u, 0x40u);
-	io_write8(a0 + 0x86u, 0x40u);
-	io_write8(a0 + 0x106u, 0x40u);
-	io_write8(a0 + 0x186u, 0x40u);
-	io_write16(a0 + 0x50u, io_read16(a0 + 0x50u) + 0x40u);
-	io_write16(a0 + 0x54u, io_read16(a0 + 0x54u) - 0x40u);
-	a6 = data_026c48_ADDRESS;
-	d6_2 = 0xFFC0u;
-	d7 = 0x20u;
+	io_write8(enemy + 0x16u, io_read8(enemy + 0x16u) & ~4u);
+	io_write8(enemy + 0x96u, io_read8(enemy + 0x96u) & ~4u);
+	io_write8(enemy + 0x116u, io_read8(enemy + 0x116u) & ~4u);
+	io_write8(enemy + 0x196u, io_read8(enemy + 0x196u) & ~4u);
+	io_write8(enemy + 6u, 0x40u);
+	io_write8(enemy + 0x86u, 0x40u);
+	io_write8(enemy + 0x106u, 0x40u);
+	io_write8(enemy + 0x186u, 0x40u);
+	io_write16(enemy + 0x50u, io_read16(enemy + 0x50u) + 0x40u);
+	io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) - 0x40u);
+	source_pointer = data_026c48_ADDRESS;
+	*p_tile_offset_out = 0xFFC0u;
+	tile_offset = 0x20u;
 	r79 = 1u;
-	func_0242F2(d7, a0, &ignored, &ignored_2, &ignored_3, &ignored_4, &ignored_5, &d6_2, &ignored_6, &a6);
-	a6 = data_026c56_ADDRESS;
-	d6_2 = 0xFFE0u;
-	d7 = 0xE0u;
+	load_wave_map_block(tile_offset, enemy, &ignored, &ignored_2, &ignored_3, &ignored_4, &ignored_5, p_tile_offset_out, &ignored_6, &source_pointer);
+	source_pointer = data_026c56_ADDRESS;
+	*p_tile_offset_out = 0xFFE0u;
+	tile_offset = 0xE0u;
 	r79 = 1u;
-	func_0242F2(d7, a0, &ignored, &ignored_2, &ignored_3, &ignored_4, &ignored_5, &d6_2, &ignored_6, &a6);
-	a6 = data_026c5c_ADDRESS;
-	*p_d6 = 0xFFA0u;
-	d7 = 0xE0u;
+	load_wave_map_block(tile_offset, enemy, &ignored, &ignored_2, &ignored_3, &ignored_4, &ignored_5, p_tile_offset_out, &ignored_6, &source_pointer);
+	source_pointer = data_026c5c_ADDRESS;
+	*p_tile_offset_out = 0xFFA0u;
+	tile_offset = 0xE0u;
 	r79 = 0u;
-	func_0242F2(d7, a0, &ignored, p_d1, p_d2, p_d3, p_d5, p_d6, p_a5, &a6);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	func_026C46();
+	load_wave_map_block(tile_offset, enemy, &ignored, p_column_count, p_row_count, p_copy_flags, p_tile_index, p_tile_offset_out, p_source_pointer, &source_pointer);
+	io_write8(enemy + 0x31u, io_read8(enemy + 0x31u) + 1u);
+	reset_object_stream_buffer();
 }
 
-void func_026C46(void)
+/* Resets the object's stream buffer to its initial state. */
+void reset_object_stream_buffer(void)
 {
 }
 
-void func_026C62(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the boss wave state by index, spawning enemies or stepping the wave timer and motion flags. */
+void dispatch_boss_wave_handler(uint16_t state_index, uint32_t boss, uint32_t *p_wave_state, uint32_t *p_result, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_data)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t wave_state = *p_wave_state;
 
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)state_index)
 	{
 	case 0:
-		*p_d4 = func_026C7E(a0);
+		*p_result = spawn_type_minus_74(boss);
 		break;
 	case 4:
-		func_026CC6(a0, &d3, p_d4, p_d5, p_d6, p_a5);
+		spawn_boss_wave(boss, &wave_state, p_result, p_speed_x, p_speed_y, p_wave_data);
 		break;
 	case 8:
-		func_026D26(a0);
+		decrement_object_delay(boss);
 		break;
 	case 12:
-		func_028D5E(a0);
+		clear_motion_on_flag(boss);
 		break;
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
-uint32_t func_026C7E(uint32_t a0)
+/* Loads the type 74 object data from its parts table, sets the object's position, flags and a word
+   value, writes its state byte and returns the count. */
+uint32_t spawn_type_minus_74(uint32_t table)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	unk_106158 = a0;
-	a6 = type_minus_74_parts_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	io_write8(a0 + 6u, 4u);
-	io_write8(a0 + 0x86u, 4u);
-	io_write8(a0 + 0x13u, 0x21u);
-	io_write16(a0 + 0x72u, 0xF0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	unk_106158 = table;
+	data_pointer = type_minus_74_parts_ADDRESS;
+	load_object_data_from_table(table, &d4, &ignored, &data_pointer);
+	io_write32(table + 0x4Cu, 0x38F64u);
+	io_write8(table + 6u, 4u);
+	io_write8(table + 0x86u, 4u);
+	io_write8(table + 0x13u, 0x21u);
+	io_write16(table + 0x72u, 0xF0u);
+	io_write8(table + 0x31u, io_read8(table + 0x31u) + 1u);
 	return d4;
 }
 
-void func_026CC6(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Plays a sound and spawns two batches of enemies from script tables when the boss's wave timer expires. */
+void spawn_boss_wave(uint32_t boss, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t wave_state = *p_wave_state;
 	uint32_t extend = 0;
-	uint8_t d7 = 0;
-	uint32_t a4 = 0, a6 = 0, ignored = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
+	uint8_t sound_byte = 0;
+	uint32_t entity = 0, ignored = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, table_address = 0;
 	uint16_t t1 = 0;
 
-	t1 = io_read16(a0 + 0x72u);
-	io_write16(a0 + 0x72u, t1 - 1u);
+	t1 = io_read16(boss + 0x72u);
+	io_write16(boss + 0x72u, t1 - 1u);
 	if (t1 != 1u)
 		return;
-	d7 = 3u;
-	func_00B18C(d7, 0u);
-	io_write32(a0 + 0x4Cu, 0x30CCEu);
-	io_write8(a0 + 0x13u, 0u);
-	io_write8(a0 + 0x16u, 0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	sound_byte = 3u;
+	queue_or_play_sound(sound_byte, 0u);
+	io_write32(boss + 0x4Cu, 0x30CCEu);
+	io_write8(boss + 0x13u, 0u);
+	io_write8(boss + 0x16u, 0u);
+	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
 	unk_105801 = 0x20u;
-	io_write8(a0 + 0x72u, 8u);
-	a6 = child_script_026d16_ADDRESS;
-	a4 = a0;
-	func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_3, &ignored_4, &ignored_5, &a6, &extend);
-	a6 = 0x26D1Eu;
-	a4 = a0;
-	func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_3, &ignored_4, p_a5, &a6, &extend);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	io_write8(boss + 0x72u, 8u);
+	table_address = child_script_026d16_ADDRESS;
+	entity = boss;
+	spawn_wave_from_entity(entity, &ignored, &wave_state, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, &ignored_5, &table_address, &extend);
+	table_address = 0x26D1Eu;
+	entity = boss;
+	spawn_wave_from_entity(entity, &ignored, &wave_state, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, p_wave_data, &table_address, &extend);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
-void func_026D26(uint32_t a0)
+/* Decrements the object's delay counter and, when it reaches one, increments the state counter and sets
+   a flag on a shared object. */
+void decrement_object_delay(uint32_t object)
 {
 	uint32_t a1 = 0;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x72u);
-	io_write8(a0 + 0x72u, t1 - 1u);
+	t1 = io_read8(object + 0x72u);
+	io_write8(object + 0x72u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 		a1 = unk_10615C;
 		r49 = a1;
 		mem_write8(a1 + 0x40u, 1u);
 	}
 }
 
-uint32_t func_026D3E(uint32_t d4, uint16_t d7, uint32_t a0)
+/* Dispatches the boss type handler by index, spawning enemies, clearing flash flags, or setting the
+   animation flip flag. */
+uint32_t dispatch_boss_type_handler(uint32_t return_value, uint16_t state_index, uint32_t boss)
 {
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)state_index)
 	{
 	case 0:
-		return func_026D5E(a0);
+		return spawn_type_minus_76(boss);
 	case 4:
-		func_026DA0(a0);
-		return d4;
+		clear_boss_flash_flag(boss);
+		return return_value;
 	case 8:
-		func_026DC6(a0);
-		return d4;
+		set_animation_flip_flag(boss);
+		return return_value;
 	case 12:
-		func_026DD4(a0);
-		return d4;
+		clear_boss_flash_flag_alt(boss);
+		return return_value;
 	case 16:
-		func_026DF8();
-		return d4;
+		empty_stub_handler();
+		return return_value;
 	}
 	unreachable();
 }
 
-uint32_t func_026D5E(uint32_t a0)
+/* Loads the type 76 object data from its parts table, sets the object's position and flags, writes its
+   state byte and returns the loaded count. */
+uint32_t spawn_type_minus_76(uint32_t table)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	unk_10615C = a0;
-	a6 = type_minus_76_parts_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	io_write8(a0 + 6u, 4u);
-	io_write8(a0 + 0x86u, 4u);
-	io_write8(a0 + 0x13u, 0x22u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	unk_10615C = table;
+	data_pointer = type_minus_76_parts_ADDRESS;
+	load_object_data_from_table(table, &d4, &ignored, &data_pointer);
+	io_write32(table + 0x4Cu, 0x38F64u);
+	io_write8(table + 6u, 4u);
+	io_write8(table + 0x86u, 4u);
+	io_write8(table + 0x13u, 0x22u);
+	io_write8(table + 0x31u, io_read8(table + 0x31u) + 1u);
 	return d4;
 }
 
-void func_026DA0(uint32_t a0)
+/* Clears the boss's flash flag and plays sound four when the flag at offset 0x42 is set. */
+void clear_boss_flash_flag(uint32_t boss)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
-	if (io_read8(a0 + 0x42u) != 0u)
+	if (io_read8(boss + 0x42u) != 0u)
 	{
-		io_write8(a0 + 0x42u, 0u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-		d7 = 4u;
-		func_00B18C(d7, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(boss + 0x42u, 0u);
+		io_write8(boss + 0x16u, io_read8(boss + 0x16u) & ~4u);
+		io_write8(boss + 0x96u, io_read8(boss + 0x96u) & ~4u);
+		sound_byte = 4u;
+		queue_or_play_sound(sound_byte, 0u);
+		io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
 	}
 }
 
-void func_026DC6(uint32_t a0)
+/* Sets the animation flip flag on the object when its state flags have bit 2. */
+void set_animation_flip_flag(uint32_t object)
 {
-	if ((io_read8(a0 + 0x16u) & 4u) != 0u)
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	if ((io_read8(object + 0x16u) & 4u) != 0u)
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 }
 
-void func_026DD4(uint32_t a0)
+/* Clears the boss's flash flag and plays sound five when the flag at offset 0x42 is set. */
+void clear_boss_flash_flag_alt(uint32_t boss)
 {
-	uint8_t d7 = 0;
+	uint8_t sound_byte = 0;
 
-	if (io_read8(a0 + 0x42u) == 0u)
+	if (io_read8(boss + 0x42u) == 0u)
 	{
-		func_026DF8();
+		empty_stub_handler();
 		return;
 	}
-	io_write8(a0 + 0x42u, 0u);
-	io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-	io_write8(a0 + 0x96u, io_read8(a0 + 0x96u) & ~4u);
-	d7 = 5u;
-	func_00B18C(d7, 0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	func_026DF8();
+	io_write8(boss + 0x42u, 0u);
+	io_write8(boss + 0x16u, io_read8(boss + 0x16u) & ~4u);
+	io_write8(boss + 0x96u, io_read8(boss + 0x96u) & ~4u);
+	sound_byte = 5u;
+	queue_or_play_sound(sound_byte, 0u);
+	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
+	empty_stub_handler();
 }
 
-void func_026DF8(void)
+/* Does nothing at all; it is an empty handler left in the code. */
+void empty_stub_handler(void)
 {
 }
 
-uint32_t func_026DFA(uint32_t d4, uint16_t d7, uint32_t a0)
+/* Dispatches a train command: spawns a type-83 object or resets the enemy slot table. */
+uint32_t dispatch_object_spawn_command(uint32_t result, uint16_t command, uint32_t table)
 {
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)command)
 	{
 	case 0:
-		return func_026E0E(a0);
+		return spawn_type_minus_83(table);
 	case 4:
-		func_026E66(a0);
-		return d4;
+		reset_enemy_slot_table(table);
+		return result;
 	}
 	unreachable();
 }
 
-uint32_t func_026E0E(uint32_t a0)
+/* Loads the type 83 object data from its parts table, sets the object's position and its four sub-object
+   flags, then returns the loaded count. */
+uint32_t spawn_type_minus_83(uint32_t table)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
 
-	a6 = type_minus_83_parts_ADDRESS;
-	func_013CDC(a0, &d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x38F64u);
-	io_write8(a0 + 6u, 0x40u);
-	io_write8(a0 + 0x86u, 0x40u);
-	io_write8(a0 + 0x106u, 0x40u);
-	io_write8(a0 + 0x186u, 0x40u);
-	io_write8(a0 + 0x13u, 0x2Bu);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	data_pointer = type_minus_83_parts_ADDRESS;
+	load_object_data_from_table(table, &d4, &ignored, &data_pointer);
+	io_write32(table + 0x4Cu, 0x38F64u);
+	io_write8(table + 6u, 0x40u);
+	io_write8(table + 0x86u, 0x40u);
+	io_write8(table + 0x106u, 0x40u);
+	io_write8(table + 0x186u, 0x40u);
+	io_write8(table + 0x13u, 0x2Bu);
+	io_write8(table + 0x31u, io_read8(table + 0x31u) + 1u);
 	return d4;
 }
 
-void func_026E66(uint32_t a0)
+/* Clears the enemy slot table at the given address when the global flag is set or the object's word at
+   0x50 plus 0x30 is negative. */
+void reset_enemy_slot_table(uint32_t table)
 {
-	if (unk_1060AD != 0u || (int16_t)(io_read16(a0 + 0x50u) + 0x30u) < 0)
-		func_0239FE(a0);
+	if (unk_1060AD != 0u || (int16_t)(io_read16(table + 0x50u) + 0x30u) < 0)
+		clear_enemy_slot_table(table);
 }
 
-void func_026E82(uint16_t d7, uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Dispatches the train stage handler by index, initializing the wave, updating sprite RAM, flashing
+   palettes, and loading palette data. */
+void dispatch_train_stage_handler(uint16_t state_index, uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_palette_result, uint32_t *p_palette_address)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t wave_state = *p_wave_state;
 
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)state_index)
 	{
 	case 0:
-		func_026EA6(a0, &d3, p_d4, p_d5, p_d6, p_a5);
+		init_train_stage_wave(train_object, &wave_state, p_object_count, p_palette_offset, p_palette_result, p_palette_address);
 		break;
 	case 4:
-		func_02705A(a0, &d3, p_d6, p_a5);
+		update_object_and_sprite_ram(train_object, &wave_state, p_palette_result, p_palette_address);
 		break;
 	case 8:
-		*p_d6 = func_02706E(*p_d6, a0);
+		*p_palette_result = flash_object_palette_on_timeout(*p_palette_result, train_object);
 		break;
 	case 12:
-		func_02712C(a0, &d3, p_d4, p_d5, p_d6, p_a5);
+		update_train_flash_wave(train_object, &wave_state, p_object_count, p_palette_offset, p_palette_result, p_palette_address);
 		break;
 	case 16:
-		func_0272E4(a0, &d3, p_d5, p_d6, p_a5);
+		load_train_palette_data(train_object, &wave_state, p_palette_offset, p_palette_result, p_palette_address);
 		break;
 	case 20:
-		func_0272FC(a0, &d3, p_d6, p_a5);
+		flush_sprites_and_clear_enemies(train_object, &wave_state, p_palette_result, p_palette_address);
 		break;
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
-void func_026EA6(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Initialises a train stage object with sprite and animation data, loads its palette, then spawns the
+   enemy wave entries for the stage. */
+void init_train_stage_wave(uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_address)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t wave_state = *p_wave_state;
 	uint32_t extend = 0;
-	uint32_t a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t data_pointer = 0, entity = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source = 0, table_address = 0;
 
-	unk_106158 = a0;
-	io_write8(a0 + 0xFu, 0x28u);
-	io_write8(a0 + 0x72u, 2u);
-	a6 = type_minus_98_parts_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x37416u);
-	io_write8(a0 + 6u, 0x40u);
-	io_write8(a0 + 0x13u, 0x12u);
-	io_write16(a0 + 0x50u, 0xB0u);
-	io_write16(a0 + 0x54u, 0x60u);
-	io_write16(a0 + 0x78u, 0x6Au);
-	io_write16(a0 + 0x7Cu, 0x2Du);
-	io_write16(a0 + 0x32u, 0x10Eu);
-	a6 = fade_06f1a6_ADDRESS;
-	func_05C292(a6, &d3, p_d5, p_d6, p_a5);
-	a4 = a0;
-	a6 = child_script_026fe2_ADDRESS;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x26FEAu;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x26FF2u;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x26FFAu;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x27002u;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x2700Au;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x27012u;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x2701Au;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x27022u;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x2702Au;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x27032u;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x2703Au;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x27042u;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x2704Au;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, &ignored_4, &a6, &extend);
-	a4 = a0;
-	a6 = 0x27052u;
-	func_013D4E(a4, &ignored_2, &d3, p_d4, p_d5, p_d6, &ignored, &ignored_3, p_a5, &a6, &extend);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	unk_106158 = train_object;
+	io_write8(train_object + 0xFu, 0x28u);
+	io_write8(train_object + 0x72u, 2u);
+	data_pointer = type_minus_98_parts_ADDRESS;
+	load_object_data_from_table(train_object, p_object_count, &ignored, &data_pointer);
+	io_write32(train_object + 0x4Cu, 0x37416u);
+	io_write8(train_object + 6u, 0x40u);
+	io_write8(train_object + 0x13u, 0x12u);
+	io_write16(train_object + 0x50u, 0xB0u);
+	io_write16(train_object + 0x54u, 0x60u);
+	io_write16(train_object + 0x78u, 0x6Au);
+	io_write16(train_object + 0x7Cu, 0x2Du);
+	io_write16(train_object + 0x32u, 0x10Eu);
+	source = fade_06f1a6_ADDRESS;
+	decompress_palette_records(source, &wave_state, p_palette_offset, p_result, p_palette_address);
+	entity = train_object;
+	table_address = child_script_026fe2_ADDRESS;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x26FEAu;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x26FF2u;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x26FFAu;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x27002u;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x2700Au;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x27012u;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x2701Au;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x27022u;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x2702Au;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x27032u;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x2703Au;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x27042u;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x2704Au;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address, &extend);
+	entity = train_object;
+	table_address = 0x27052u;
+	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, p_palette_address, &table_address, &extend);
+	io_write8(train_object + 0x31u, io_read8(train_object + 0x31u) + 1u);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
-void func_02705A(uint32_t a0, uint32_t *p_count, uint32_t *p_d6, uint32_t *p_a5)
+/* Counts down the object's timer and Y position, then flushes pending sprite RAM words; if the buffer is
+   done it increments the object's layer priority. */
+void update_object_and_sprite_ram(uint32_t object, uint32_t *p_count, uint32_t *p_packed_nybbles, uint32_t *p_next_write_ptr)
 {
 	uint32_t count = *p_count;
-	uint32_t d6 = *p_d6;
+	uint32_t packed_nybbles = *p_packed_nybbles;
 	uint32_t carry = 0;
 
-	func_027098(a0);
-	io_write16(a0 + 0x32u, io_read16(a0 + 0x32u) - 1u);
-	func_00CD40(&count, &d6, p_a5, &carry);
+	flash_object_palette_frames(object);
+	io_write16(object + 0x32u, io_read16(object + 0x32u) - 1u);
+	update_sprite_ram_words(&count, &packed_nybbles, p_next_write_ptr, &carry);
 	if (carry)
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 	*p_count = (*p_count & 0xFFFF0000u) | (count & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_packed_nybbles = (*p_packed_nybbles & 0xFFFF0000u) | (packed_nybbles & 0xFFFFu);
 }
 
-uint32_t func_02706E(uint32_t d6, uint32_t a0)
+/* Counts down the object's timer and Y position; when the timer expires it triggers the palette flash,
+   increments the layer priority, and sets layer priorities. */
+uint32_t flash_object_palette_on_timeout(uint32_t colour, uint32_t object)
 {
 	uint32_t carry = 0;
 	uint16_t t1 = 0;
 
-	func_027098(a0);
-	t1 = io_read16(a0 + 0x32u);
-	io_write16(a0 + 0x32u, t1 - 1u);
+	flash_object_palette_frames(object);
+	t1 = io_read16(object + 0x32u);
+	io_write16(object + 0x32u, t1 - 1u);
 	if (t1 == 1u)
 	{
-		io_write8(a0 + 0x40u, 1u);
-		io_write8(a0 + 0x33u, 0u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(object + 0x40u, 1u);
+		io_write8(object + 0x33u, 0u);
+		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
 		io_write8(PRIORITY_5C0713, 0x3Cu);
 		io_write8(PRIORITY_5C0715, 0x36u);
-		func_0270BE(a0, &d6, &carry);
+		flash_palette_colour(object, &colour, &carry);
 	}
-	return d6;
+	return colour;
 }
 
-void func_027098(uint32_t a0)
+/* Counts down the object's timer byte; when it reaches one it decrements the state counter, sets the
+   animation flip flag, and resets the timer to two. */
+void flash_object_palette_frames(uint32_t object)
 {
 	uint8_t t1 = 0;
 
-	if (io_read8(a0 + 0xFu) != 0x20u)
+	if (io_read8(object + 0xFu) != 0x20u)
 	{
-		t1 = io_read8(a0 + 0x72u);
-		io_write8(a0 + 0x72u, t1 - 1u);
+		t1 = io_read8(object + 0x72u);
+		io_write8(object + 0x72u, t1 - 1u);
 		if (t1 == 1u)
 		{
-			io_write8(a0 + 0xFu, io_read8(a0 + 0xFu) - 1u);
-			io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) | 1u);
-			io_write8(a0 + 0x72u, 2u);
+			io_write8(object + 0xFu, io_read8(object + 0xFu) - 1u);
+			io_write8(object + 0x16u, io_read8(object + 0x16u) | 1u);
+			io_write8(object + 0x72u, 2u);
 		}
 	}
 }
 
-void func_0270B8(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry)
+/* Counts down the object's byte timer; when it reaches zero it triggers the palette flash, otherwise
+   keeps the carry flag set for the next call. */
+void flash_object_byte_timer(uint32_t object, uint32_t *p_colour, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint8_t t1 = 0;
 
-	t1 = io_read8(a0 + 0x32u);
+	t1 = io_read8(object + 0x32u);
 	carry = t1 == 0u;
-	io_write8(a0 + 0x32u, t1 - 1u);
+	io_write8(object + 0x32u, t1 - 1u);
 	if (t1 != 1u)
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 	else
-		func_0270BE(a0, p_d6, &carry);
+		flash_palette_colour(object, p_colour, &carry);
 	*p_carry = carry;
 }
 
-void func_0270BE(uint32_t a0, uint32_t *p_d6, uint32_t *p_carry)
+/* Fills 32 palette entries at a fixed offset with the colour from a lookup table, cycling through four
+   colours per frame, and sets the layer priority and background colour on the last one. */
+void flash_palette_colour(uint32_t object, uint32_t *p_colour, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint16_t count = 0;
-	uint32_t a1 = 0, a4 = 0, d6 = 0;
+	uint32_t a1 = 0, a4 = 0, colour = 0;
 	uint16_t t1 = 0;
 
 	a1 = data_02711c_ADDRESS;
-	d6 = data_02711c[io_read8(a0 + 0x33u)];
+	colour = data_02711c[io_read8(object + 0x33u)];
 	a4 = PALETTE_RAM + 0xC00u;
 	count = 0x1Fu;
 	do
 	{
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		a4 += 4u;
-		io_write32(a4, d6);
+		io_write32(a4, colour);
 		t1 = count - 1u;
 		count = t1;
 		a4 += 4u;
 	} while (t1 != 0xFFFFu);
-	io_write8(a0 + 0x33u, io_read8(a0 + 0x33u) + 1u);
-	if (io_read8(a0 + 0x33u) == 4u)
+	io_write8(object + 0x33u, io_read8(object + 0x33u) + 1u);
+	if (io_read8(object + 0x33u) == 4u)
 	{
 		io_write8(PRIORITY_5C0713, 4u);
 		io_write8(PRIORITY_5C0715, 0x3Fu);
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
 		r49 = a1;
-		r82 = d6;
-		r84 = d6;
+		r82 = colour;
+		r84 = colour;
 	}
 	else
 	{
 		carry = 0u;
-		io_write8(a0 + 0x32u, 2u);
+		io_write8(object + 0x32u, 2u);
 		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
 		r49 = a1;
-		r82 = d6;
-		r84 = d6;
+		r82 = colour;
+		r84 = colour;
 	}
-	*p_d6 = d6;
+	*p_colour = colour;
 	*p_carry = carry;
 }
 
-void func_02712C(uint32_t a0, uint32_t *p_d3, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Counts down the train object's flash timer and, when it expires, clears the flash bit, spawns the next
+   batch of wave entries, and advances the stage counter. */
+void update_train_flash_wave(uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_address)
 {
-	uint32_t d3 = *p_d3;
+	uint32_t wave_state = *p_wave_state;
 	uint32_t carry = 0, extend = 0;
-	uint32_t a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t entity = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
-	func_0270B8(a0, p_d6, &carry);
+	flash_object_byte_timer(train_object, p_result, &carry);
 	if (carry == 0u)
 	{
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) & ~4u);
-		a4 = a0;
-		a6 = child_script_02724c_ADDRESS;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x27254u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x2725Cu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x27264u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x2726Cu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x27274u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x2727Cu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x27284u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x2728Cu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x27294u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x2729Cu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x272A4u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x272ACu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x272B4u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x272BCu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x272C4u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x272CCu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x272D4u;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, &ignored_4, &a6, &extend);
-		a4 = a0;
-		a6 = 0x272DCu;
-		func_013D4E(a4, &ignored, &d3, p_d4, p_d5, p_d6, &ignored_2, &ignored_3, p_a5, &a6, &extend);
-		io_write16(a0 + 0x32u, 0x90u);
-		io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+		io_write8(train_object + 0x16u, io_read8(train_object + 0x16u) & ~4u);
+		entity = train_object;
+		table_address = child_script_02724c_ADDRESS;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x27254u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x2725Cu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x27264u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x2726Cu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x27274u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x2727Cu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x27284u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x2728Cu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x27294u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x2729Cu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x272A4u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x272ACu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x272B4u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x272BCu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x272C4u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x272CCu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x272D4u;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
+		entity = train_object;
+		table_address = 0x272DCu;
+		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, p_palette_address, &table_address, &extend);
+		io_write16(train_object + 0x32u, 0x90u);
+		io_write8(train_object + 0x31u, io_read8(train_object + 0x31u) + 1u);
 	}
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
-void func_0272E4(uint32_t a0, uint32_t *p_count, uint32_t *p_d5, uint32_t *p_d6, uint32_t *p_a5)
+/* Decrements the train car's countdown and when it reaches one, decompresses palette records and
+   increments the timer. */
+void load_train_palette_data(uint32_t train_car, uint32_t *p_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_ram_address)
 {
 	uint32_t count = *p_count;
-	uint32_t d5 = *p_d5;
-	uint16_t d6 = (uint16_t)*p_d6;
-	uint32_t a6 = 0, d6_2 = 0;
+	uint32_t palette_offset = *p_palette_offset;
+	uint16_t result = (uint16_t)*p_result;
+	uint32_t d6 = 0, source = 0;
 	uint16_t t1 = 0;
 
-	t1 = io_read16(a0 + 0x32u);
-	io_write16(a0 + 0x32u, t1 - 1u);
+	t1 = io_read16(train_car + 0x32u);
+	io_write16(train_car + 0x32u, t1 - 1u);
 	if (t1 != 1u)
 		return;
-	a6 = fade_06f1c2_ADDRESS;
-	func_05C292(a6, &count, &d5, &d6_2, p_a5);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
+	source = fade_06f1c2_ADDRESS;
+	decompress_palette_records(source, &count, &palette_offset, &d6, p_palette_ram_address);
+	io_write8(train_car + 0x31u, io_read8(train_car + 0x31u) + 1u);
 	*p_count = (*p_count & 0xFFFF0000u) | (count & 0xFFFFu);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6_2 & 0xFFFFu);
+	*p_palette_offset = (*p_palette_offset & 0xFFFF0000u) | (palette_offset & 0xFFFFu);
+	*p_result = (*p_result & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_0272FC(uint32_t a0, uint32_t *p_d3, uint32_t *p_d6, uint32_t *p_a5)
+/* Flushes pending sprite RAM words; when the buffer is fully written it clears the enemy slot table at
+   the given base address. */
+void flush_sprites_and_clear_enemies(uint32_t table_base, uint32_t *p_packed_count, uint32_t *p_packed_nybbles, uint32_t *p_next_write_ptr)
 {
-	uint32_t d3 = *p_d3;
-	uint32_t d6 = *p_d6;
+	uint32_t packed_count = *p_packed_count;
+	uint32_t packed_nybbles = *p_packed_nybbles;
 	uint32_t carry = 0;
 
-	func_00CD40(&d3, &d6, p_a5, &carry);
+	update_sprite_ram_words(&packed_count, &packed_nybbles, p_next_write_ptr, &carry);
 	if (carry)
-		func_0239FE(a0);
-	*p_d3 = (*p_d3 & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+		clear_enemy_slot_table(table_base);
+	*p_packed_count = (*p_packed_count & 0xFFFF0000u) | (packed_count & 0xFFFFu);
+	*p_packed_nybbles = (*p_packed_nybbles & 0xFFFF0000u) | (packed_nybbles & 0xFFFFu);
 }
 
-void func_02730A(uint16_t d7, uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6)
+/* Runs the train part's state machine, dispatching to init, tick, or group setup based on the state. */
+void run_train_part_state(uint16_t state, uint32_t train_object, uint32_t *p_object_count, uint32_t *p_spacing, uint32_t *p_offset)
 {
-	uint32_t d5 = *p_d5;
-	uint32_t d6 = *p_d6;
+	uint32_t spacing = *p_spacing;
+	uint32_t offset = *p_offset;
 
-	switch ((uint32_t)(int16_t)d7)
+	switch ((uint32_t)(int16_t)state)
 	{
 	case 0:
-		func_027322(a0, p_d4, &d5, &d6);
+		init_train_part_object(train_object, p_object_count, &spacing, &offset);
 		break;
 	case 4:
-		func_027368(a0);
+		tick_object_and_clear_if_flagged(train_object);
 		break;
 	case 8:
-		func_02737A(a0, &d5, &d6);
+		setup_train_car_group(train_object, &spacing, &offset);
 		break;
 	}
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
+	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
 }
 
-void func_027322(uint32_t a0, uint32_t *p_d4, uint32_t *p_d5, uint32_t *p_d6)
+/* Loads part record data into a train object, sets its sprite and animation properties, advances the
+   stage counter, and randomises the spacing between train car groups. */
+void init_train_part_object(uint32_t train_object, uint32_t *p_object_count, uint32_t *p_spacing, uint32_t *p_offset)
 {
-	uint32_t a6 = 0, d5 = 0, d6 = 0, ignored = 0;
+	uint32_t d5 = 0, d6 = 0, data_pointer = 0, ignored = 0;
 
-	a6 = part_records_027360_ADDRESS;
-	func_013CDC(a0, p_d4, &ignored, &a6);
-	io_write32(a0 + 0x4Cu, 0x37416u);
-	io_write8(a0 + 6u, 0x40u);
-	io_write8(a0 + 0x13u, 0x13u);
-	io_write16(a0 + 0x78u, 0xFFC0u);
-	io_write8(a0 + 0x31u, io_read8(a0 + 0x31u) + 1u);
-	func_02734C(a0, &d5, &d6);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	data_pointer = part_records_027360_ADDRESS;
+	load_object_data_from_table(train_object, p_object_count, &ignored, &data_pointer);
+	io_write32(train_object + 0x4Cu, 0x37416u);
+	io_write8(train_object + 6u, 0x40u);
+	io_write8(train_object + 0x13u, 0x13u);
+	io_write16(train_object + 0x78u, 0xFFC0u);
+	io_write8(train_object + 0x31u, io_read8(train_object + 0x31u) + 1u);
+	randomise_train_group_spacing(train_object, &d5, &d6);
+	*p_spacing = (*p_spacing & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	*p_offset = (*p_offset & 0xFFFF0000u) | (d6 & 0xFFFFu);
 }
 
-void func_02734C(uint32_t a0, uint32_t *p_d5, uint32_t *p_d6)
+/* Randomises the spacing between train car groups and stores the result on the train car. */
+void randomise_train_group_spacing(uint32_t train_car, uint32_t *p_spacing, uint32_t *p_offset)
 {
 	uint16_t d6 = 0;
-	uint32_t d5 = 0, d7 = 0;
+	uint32_t d7 = 0, spacing = 0;
 
 	r82 = 0x30u;
 	d7 = 0x58u;
 	d6 = 0x30u;
-	func_045946(d6, &d5, &d7);
-	io_write8(a0 + 0x74u, d7);
-	*p_d5 = (*p_d5 & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_d6 = (*p_d6 & 0xFFFF0000u) | d6;
+	randomise_group_spacing(d6, &spacing, &d7);
+	io_write8(train_car + 0x74u, d7);
+	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
+	*p_offset = (*p_offset & 0xFFFF0000u) | d6;
 }

@@ -2922,8 +2922,8 @@ param retreat_scroll_and_wave_score d3 amount
 comment retreat_scroll_and_wave_score Moves the scroll position back by the given amount, writes the scroll layer data, and draws the wave score display.
 00BC62  func  increase_wave_score_slot_no_draw
 comment increase_wave_score_slot_no_draw Increments the wave score slot counter with wraparound and draws the score digits, same as the other slot-increase routine.
-00BC6C  func  decrease_wave_score_slot_no_draw
-comment decrease_wave_score_slot_no_draw Decrements the wave score slot counter with wraparound and draws the score digits, same as the other slot-decrease routine.
+00BC6C  func  decrease_wave_score_slot_and_draw
+comment decrease_wave_score_slot_and_draw Decrements the wave score slot counter with wraparound and draws the wave score display.
 00BC76  func  dispatch_wave_score_display_step
 comment dispatch_wave_score_display_step Dispatches a wave score display command from the control table, scrolling the wave score up or down and incrementing or decrementing the wave score counter.
 00BC96  func  scroll_wave_score_up
@@ -4160,11 +4160,11 @@ param unreached_0182e6 d1 character
 param unreached_0182e6 d2 variant
 param unreached_0182e6 a2 destination
 comment unreached_0182e6 Unused: Selects a font data table by variant and decodes the font encoding for the given character, but returns early when a global flag is set.
-018304  func  decode_font_with_trailing_byte
-param decode_font_with_trailing_byte d1 character
-param decode_font_with_trailing_byte d2 variant
-param decode_font_with_trailing_byte a2 destination
-comment decode_font_with_trailing_byte Decodes the font encoding for the given character and appends a trailing colour byte after the decoded data, unless a global flag blocks it.
+018304  func  decode_font_and_append_char_and_byte
+param decode_font_and_append_char_and_byte d1 character
+param decode_font_and_append_char_and_byte d2 variant
+param decode_font_and_append_char_and_byte a2 destination
+comment decode_font_and_append_char_and_byte Decodes the font encoding for the given character using the source selected by variant; for nonzero variants it appends the character and a global byte after the decoded data.
 01833A  func  build_waveform_entry
 param build_waveform_entry d1 colour
 param build_waveform_entry a2 destination
@@ -6596,7 +6596,7 @@ param check_collision_apply_state a5 target_slot
 comment check_collision_apply_state Checks for a sprite collision at the object's position, applies any positional offset, then runs a state-dependent action based on the object's state byte.
 01FE60  func  apply_object_jump_push
 param apply_object_jump_push a0 object
-comment apply_object_jump_push Moves the object horizontally when a jump-push flag is set, adjusting the speed and vertical position depending on the object's mount type.
+comment apply_object_jump_push Moves the object horizontally and adjusts its vertical position based on mount type when a jump-push flag is set, then clears the flag.
 01FEB6  func  clear_player_state_on_flag
 param clear_player_state_on_flag a0 object
 comment clear_player_state_on_flag If the object's flag at offset 0x16 has bit 2 set, clears its state byte and resets its velocities.
@@ -6845,7 +6845,7 @@ param rider_map_anim_reset_state d3 tile_number
 param rider_map_anim_reset_state d4 collision_tile
 param rider_map_anim_reset_state d5 y_distance
 param rider_map_anim_reset_state a0 object
-comment rider_map_anim_reset_state Updates the rider's map animations then resets the object's state and clears its velocities and flags.
+comment rider_map_anim_reset_state Updates the rider's map animations then writes fixed values to several object fields and increments the counter at offset 0x73.
 0204E4  func  dispatch_rider_landing_state
 param dispatch_rider_landing_state d0 x_position
 param dispatch_rider_landing_state d3 tile_number
@@ -16014,7 +16014,7 @@ param enemy_rider_window_timeout d4 collision_tile
 param enemy_rider_window_timeout d5 y_distance
 param enemy_rider_window_timeout d6 updated_x_position
 param enemy_rider_window_timeout a5 target_slot
-comment enemy_rider_window_timeout Checks for a sprite collision while the rider is in a window; on a hit it resets the rider, otherwise increments a timer, generates a random direction, and launches the rider with a direction vector.
+comment enemy_rider_window_timeout When the window flag is set, checks for a sprite collision; on a hit it resets the rider state, otherwise calls handle_group_window_timeout. When the flag is clear, it increments the timer, generates a random direction, and launches the rider with a direction vector.
 04C63E  func  handle_group_window_timeout
 param handle_group_window_timeout d6 x_position
 param handle_group_window_timeout a0 object
@@ -17969,7 +17969,7 @@ param boss_update_combat_state d4 count_3
 param boss_update_combat_state a3 source_data
 param boss_update_combat_state a5 source_data_2
 param boss_update_combat_state a6 object_slot
-comment boss_update_combat_state Reads the boss's action word and either spawns its first group via boss_init_and_spawn_group or resets its combat state and timer when not ready to spawn.
+comment boss_update_combat_state Reads the boss's action word and either spawns its first group via select_sprite_index_and_spawn_boss_groups or resets its combat state and timer when not ready to spawn.
 05191C  func  horse_rider_face_left
 param horse_rider_face_left a0 horse_rider
 comment horse_rider_face_left Sets the horse rider's facing direction to left and flags it for a direction change.
@@ -18022,7 +18022,7 @@ param init_boss_from_spawn_params d4 sprite_flags
 param init_boss_from_spawn_params d7 active_flag
 param init_boss_from_spawn_params a5 source_data
 param init_boss_from_spawn_params a6 source_data_2
-comment init_boss_from_spawn_params Spawns the boss's initial sprite group by calling boss_init_and_spawn_group with the boss's action parameters.
+comment init_boss_from_spawn_params Spawns the boss's initial sprite group by calling select_sprite_index_and_spawn_boss_groups with the boss's action parameters.
 051E42  func  set_horse_walk_speed
 param set_horse_walk_speed a0 object
 comment set_horse_walk_speed Sets the object's word at offset 0x54 to a walk speed from a table, indexed by the object's direction at offset 0x20.
@@ -19319,17 +19319,17 @@ param horse_rider_spawn_dismount d7 active_flag
 param horse_rider_spawn_dismount a5 source_data
 param horse_rider_spawn_dismount a6 source_data_2
 comment horse_rider_spawn_dismount Spawns a dismounting horse rider group with the appropriate sprite index, clearing the facing-left flag and spawning the correct group based on the dismount state.
-054A28  func  boss_init_and_spawn_group
-param boss_init_and_spawn_group a0 boss
-param boss_init_and_spawn_group d0 action_type
-param boss_init_and_spawn_group d1 sprite_word
-param boss_init_and_spawn_group d3 y_position
-param boss_init_and_spawn_group d4 sprite_flags
-param boss_init_and_spawn_group d7 active_flag
-param boss_init_and_spawn_group a3 source_data
-param boss_init_and_spawn_group a5 object_slot
-param boss_init_and_spawn_group a6 source_data_2
-comment boss_init_and_spawn_group Reads the boss's action word, picks an action type, spawns the first and facing-right groups, then marks the boss as spawned and clears its throw flag.
+054A28  func  select_sprite_index_and_spawn_boss_groups
+param select_sprite_index_and_spawn_boss_groups a0 boss
+param select_sprite_index_and_spawn_boss_groups d0 action_type
+param select_sprite_index_and_spawn_boss_groups d1 sprite_word
+param select_sprite_index_and_spawn_boss_groups d3 y_position
+param select_sprite_index_and_spawn_boss_groups d4 sprite_flags
+param select_sprite_index_and_spawn_boss_groups d7 active_flag
+param select_sprite_index_and_spawn_boss_groups a3 source_data
+param select_sprite_index_and_spawn_boss_groups a5 object_slot
+param select_sprite_index_and_spawn_boss_groups a6 source_data_2
+comment select_sprite_index_and_spawn_boss_groups Selects a sprite index based on the boss action word, spawns the first and facing-right groups, then marks the boss as spawned and clears its throw flag.
 054A6A  func  boss_load_sprites_next_wave
 param boss_load_sprites_next_wave a0 boss
 param boss_load_sprites_next_wave d0 sprite_index
