@@ -1,18 +1,19 @@
 /**
  *    Name:        game.h
- *    Description: the game as the ports run it: the board with the assets' data in place of the program's ROM, and
- *                 the decompiled program on it
- *    Version:     0.1.0
+ *    Description: the game as the ports run it: the board with the assets in place of the ROM set, and the
+ *                 decompiled program on it
+ *    Version:     0.2.0
  *    Created:     30-11-2026
- *    Modified:    30-11-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
  *    The ports (ports/headless) load the assets, reset the game and run it (ssriders/program.h); the program calls
  *    their program_frame_done after each frame's VBLANK events, where they apply the controls and take the frame's
- *    hashes. The program's data is the assets' (game/assets.h). The other regions (game/data.h: the sound
- *    program's, the samples, the tiles and sprites the test mode's MASK ROM CHECK reads, the EEPROM's first
- *    contents) are the port's to fill before the reset: the ROM set's, for now. The game has no video yet.
+ *    hashes. Everything the board's ROMs held comes from the assets (game/assets.h): the program's data, and
+ *    game/data.h's other regions (the sound program's data, the samples, the tiles and sprites, which the test
+ *    mode's MASK ROM CHECK reads too, the EEPROM's first contents); the program's code is the C, the 68000's and the
+ *    Z80's. The picture is ssriders/video.h's.
  */
 #ifndef GAME_GAME_H
 #define GAME_GAME_H
@@ -23,7 +24,7 @@
 extern "C" {
 #endif
 
-/* Loads the assets in 'folder': NULL, or what failed */
+/* Loads the assets in 'folder' (the program's data, and game/data.h's regions): NULL, or what failed */
 const char *game_load(const char *folder);
 
 /* The board after its reset with the program's data from the assets, the program at its reset; the test switch held

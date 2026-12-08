@@ -3,7 +3,7 @@
  *    Description: the sound program's functions, part 00 (in the order of their Z80 addresses)
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the Z80 sound program decompiled into C by
@@ -15,7 +15,7 @@
    test's failures in A' (83: bits 0 and 1 set), adds up the program's 60 KB (a sum of EA4E clears bit 1)
    and tests the RAM with four patterns (all read back clears bit 0); bits 0, 1 and 7 of it go to the
    68000's port FA02, then sound_main. */
-void sound_reset(void)
+void BOARD_ORIGINAL(sound_reset)(void)
 {
 	uint8_t a = 0, b = 0;
 	uint16_t de = 0, hl = 0, ignored16 = 0, ignored16_2 = 0;

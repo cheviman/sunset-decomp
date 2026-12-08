@@ -68,17 +68,19 @@ if(SSRIDERS_SOUND_PROGRAM)
 endif()
 
 # The game: the decompiled 68000 program (src/, tools/decompile.py; SSRIDERS_DECOMPILED_DIR picks another copy) on
-# its runtime (runtime/src/game_program.c: the frame, the interrupts, the TRAPs, the tables it reads by name;
-# assets.c: the program's data from the assets), with the sound board. ports/headless runs it with no screen, a
-# script's controls and a hash a frame, as kref writes them: it reads the ROM set too, for the regions that are not
-# the assets' yet (the sound program, the samples, the tiles, the sprites, the EEPROM)
+# its runtime (runtime/src/game_program.c: the frame, the interrupts, the TRAPs, the tables it reads by name), with
+# the sound board, on the assets alone (game/assets.h: assets.c the program's data, assets_graphics.c the tiles,
+# the sprites and the EEPROM, from PNG sheets (png.c), assets_sound.c the samples and the sound program's data,
+# music.c its music from MIDI files). ports/headless runs it with no screen, a script's controls and a hash a frame,
+# as kref writes them; its --assets-check reads the ROM set to compare the assets with it
 set(SSRIDERS_DECOMPILED_DIR ${CMAKE_SOURCE_DIR}/src CACHE PATH "The game's C (tools/decompile.py)")
 file(GLOB SSRIDERS_DECOMPILED CONFIGURE_DEPENDS ${SSRIDERS_DECOMPILED_DIR}/*.c ${SSRIDERS_DECOMPILED_DIR}/*/*.c)
 list(FILTER SSRIDERS_DECOMPILED EXCLUDE REGEX "/sound/[^/]*\.c$")    # (the sound program's, tools/decompile_sound.py)
 if(SSRIDERS_DECOMPILED AND TARGET ssriders_sound)
-	add_library(ssriders_game STATIC runtime/src/game_program.c runtime/src/assets.c runtime/src/tasks.c
-		runtime/src/game.c ${SSRIDERS_DECOMPILED})
-	target_include_directories(ssriders_game PUBLIC runtime/include ${SSRIDERS_DECOMPILED_DIR})
+	add_library(ssriders_game STATIC runtime/src/game_program.c runtime/src/assets.c runtime/src/assets_graphics.c
+		runtime/src/assets_sound.c runtime/src/music.c runtime/src/png.c runtime/src/tasks.c runtime/src/game.c
+		${SSRIDERS_DECOMPILED})
+	target_include_directories(ssriders_game PUBLIC runtime/include ${SSRIDERS_DECOMPILED_DIR} PRIVATE runtime/src)
 	target_link_libraries(ssriders_game PUBLIC ssriders_runtime ssriders_sound)
 	if(MSVC)
 		target_compile_options(ssriders_game PRIVATE /bigobj /wd4244 /wd4146)

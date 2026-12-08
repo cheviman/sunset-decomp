@@ -3,7 +3,7 @@
  *    Description: the tables the sound program reads by name, which the board sets, and the registers it keeps
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    29-11-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the Z80 sound program decompiled into C by

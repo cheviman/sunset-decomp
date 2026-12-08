@@ -197,6 +197,22 @@ As of 30-11-2026:
       when it starts. `ssriders_game_headless --video-hashes` writes a picture hash a frame as `kref --video-hashes`
       does, and against it **the 22 scenarios are the same in picture as in state, in every frame** (284,102 frames,
       on the 68000's C of dd03ade; MSVC, no warnings in video.c)
+- [x] The game on its assets alone (`game/assets.h`, `runtime/src/game.c`): no byte of the ROM set is read. The
+      68000's data (`assets.c`), the tiles and sprite cells from their PNG sheets by `tiles.txt` and `sprites.txt`
+      (`assets_graphics.c`, `png.c` on `inflate.c`), the EEPROM's first contents (`eeprom.txt`, `tools/eeprom_assets.py`),
+      the samples from their WAVs (`assets_sound.c`, The Simpsons' reader), the Z80 program's data from its text
+      (`tools/core/sound_data_text.py`'s format: little endian, 2-byte refs) and its music from the songs' MIDI
+      files (`music.c`, the way back of `tools/sound_music.py`, drafted by a model from the Python and checked byte
+      for byte against the set's 26,520 bytes of music). The programs' code is the C, so their regions hold their
+      data only: the sound board reads the Z80's through `ssriders_sound_data`, and a read of its code stops the
+      game. The Z80's reset adds up its 60 KB, code and all: the board has its own reset (`sound_reset`,
+      `runtime/sound_replaced.txt`), which takes the time good chips take and gives their sum, EA4E (beside MAME's
+      Z80 at `--timing cycles`, `kref --sound-board-check`, the 22 scenarios still have 0 frames that differ).
+      A malformed asset (a PNG, a WAV, a MIDI file, a line of text) stops the game with a message that says where.
+      `--assets-check` gives every region the same as the set's (the 68000's data 587,564 bytes, the Z80's 55,538,
+      the tiles 1 MB, the sprites 2 MB, the samples 1 MB, the EEPROM 128 bytes), and **the 22 scenarios are the same
+      as the reference in state, picture and sound, every frame** (`check_scenarios.py --video --sound`, with no
+      `rom/` read by the game)
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
@@ -235,17 +251,23 @@ The game against the reference, frame by frame: `ssriders_game_headless` runs th
 timing (`ssriders/frame.h`: instructions take no time, and the frames come where the main loop waits), and a kref
 built with `-DSSRIDERS_FRAME_TIMING=ON` does too, unless `--timing cycles` says otherwise. Both go in a build of
 their own, so that `build/bin/kref` stays at the board's pace, which the coverage and the graphics are measured at.
-The game reads `assets/` (`py tools/data_assets.py`) and, for the regions the assets do not give it yet, `rom/`;
-`--assets-check` compares the data it read with the ROM set's and runs nothing:
+The game reads `assets/` alone, never the ROM set: the tools write them from it once, and
+`ssriders_game_headless --assets-check` reads the set (`--rom`, or `rom/`) and compares every byte the assets
+give with it, region by region, and runs nothing:
 
 ```
+py tools/data_assets.py
+py tools/graphics_assets.py
+py tools/sound_assets.py
+py tools/sound_data_assets.py
+py tools/eeprom_assets.py
 cmake -S . -B build/frames -G "Visual Studio 18 2026" -A x64 -DSSRIDERS_FRAME_TIMING=ON "-DSSRIDERS_BIN_DIR=build/frames/bin"
 cmake --build build/frames --config Release --target ssriders_game_headless kref
 build/frames/bin/ssriders_game_headless --assets-check
 build/frames/bin/ssriders_game_headless --frames 600 --hashes build/frames/game_hashes.txt
 build/frames/bin/kref --timing frames --frames 600 --rom rom --hashes build/frames/hashes.txt
 py tools/check_scenarios.py attract --bin build/frames/bin --out build/frames/scenarios
-py tools/check_scenarios.py --video --bin build/frames/bin --out build/frames/scenarios
+py tools/check_scenarios.py --video --sound --bin build/frames/bin --out build/frames/scenarios
 ```
 
 The two hash files are the same where the two runs are, a frame a line; `--dump FRAME --dump-dir DIR` writes the
@@ -299,7 +321,9 @@ Z80's RAM's hashes, a frame a line in the file).
 `--check` gives the ROM set's 1 MB of tiles and 2 MB of sprites back from them, byte for byte. A pixel is its pen
 plus 16 times its palette's slot in the sheet: slot 0 is grey (17 times the pen), slots 1 to 15 the colours of the
 palettes the sheet's codes show with in the game, and pen 0 is see-through, so the pens come back whatever the
-colours. Edit a sheet in any editor that keeps the indices.
+colours. Edit a sheet in any editor that keeps the indices. `assets/tiles/tiles.txt` and
+`assets/sprites/sprites.txt` list each sheet's codes in its order, which is what the game
+(`runtime/src/assets_graphics.c`) and `--check` read the sheets by.
 
 Which sheet a code is in and its colours come from `graphics_subjects.txt` (in the repository: codes, palettes and
 the program's addresses of their colours, no bytes of the ROM set), which `py tools/graphics_subjects.py --run`
@@ -331,8 +355,9 @@ tools/noise_report.py` counts what is left in it, then lists the calls `tools/re
 ## Layout
 
 - `runtime/` — the board as the program sees it (`include/ssriders/`, `src/machine.c`), what the 68000's C runs on
-  (`include/game/`, `src/game_program.c`, `src/assets.c`), the control scripts and the ROM set's reader (the
-  development tools, and `ports/headless` for now, are the ones that open the ROM)
+  (`include/game/`, `src/game_program.c`), the assets' readers (`src/assets.c`, `assets_graphics.c`,
+  `assets_sound.c`, `music.c`, `png.c`), the control scripts and the ROM set's reader (only the development tools,
+  kref and `--assets-check`, open the ROM)
 - `ports/` — the programs that run the game: `headless`, with no screen, a script's controls and a hash a frame
 - `tools/` — this game's profile and ROM set (`game_profile.py`, `ssriders_rom.py`) and the shims that run the
   shared core's tools

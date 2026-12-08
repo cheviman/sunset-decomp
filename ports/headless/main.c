@@ -2,23 +2,23 @@
  *    Name:        main.c
  *    Description: runs the game with no screen or sound, with the controls a script drives, and writes hashes of
  *                 every frame in the formats tools/core/konami/reference/kref writes
- *    Version:     0.2.0
+ *    Version:     0.3.0
  *    Created:     30-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
  *    Usage: ssriders_game_headless [--frames N] [--hashes FILE] [--sound-hashes FILE] [--script FILE] [--service]
- *                                  [--assets FOLDER] [--rom FOLDER] [--dump FRAME ... --dump-dir DIR]
+ *                                  [--assets FOLDER] [--dump FRAME ... --dump-dir DIR]
  *                                  [--video-hashes FILE] [--video-dump FRAME ... --video-dir DIR]
  *           ssriders_game_headless --assets-check [--assets FOLDER] [--rom FOLDER]
- *    The program's data is its assets (game/assets.h), the files tools/data_assets.py writes: --assets, or the
- *    folder 'assets'. The other regions (the sound program, the samples, the tiles, the sprites, the EEPROM's
- *    first contents) are the ROM set's for now, --rom or the folder 'rom'; once it is read, the program's ROM is
- *    cleared, so that nothing of it can be read by mistake.
+ *    The game runs on its assets alone (game/assets.h), --assets or the folder 'assets': the program's data
+ *    (tools/data_assets.py), the tiles and sprites (tools/graphics_assets.py), the samples (tools/sound_assets.py),
+ *    the sound program's data and music (tools/sound_data_assets.py) and the EEPROM's first contents
+ *    (tools/eeprom_assets.py); it reads no ROM.
  *
- *    --assets-check compares every byte the assets give with the ROM set's program, says what differs and runs
- *    nothing.
+ *    --assets-check reads the ROM set (--rom, or the folder 'rom') and compares every byte the assets give with
+ *    it, region by region, says what differs and runs nothing.
  *
  *    The board runs with frame timing (ssriders/frame.h), as a kref built with it does by default; the script is
  *    applied when each VBLANK starts, and the hashes are kref's ("FRAME HASH": ssriders_state_hash; with
@@ -52,8 +52,9 @@
 #include <string.h>
 
 #define USAGE "Usage: ssriders_game_headless [--frames N] [--hashes FILE] [--sound-hashes FILE] [--script FILE]" \
-	" [--service] [--assets FOLDER] [--rom FOLDER] [--dump FRAME ... --dump-dir DIR] [--video-hashes FILE]" \
-	" [--video-dump FRAME ... --video-dir DIR] [--assets-check]\n"
+	" [--service] [--assets FOLDER] [--dump FRAME ... --dump-dir DIR] [--video-hashes FILE]" \
+	" [--video-dump FRAME ... --video-dir DIR]\n       ssriders_game_headless --assets-check [--assets FOLDER]" \
+	" [--rom FOLDER]\n"
 #define DUMPS_MAX 64
 
 static uint64_t frames_wanted = 600;
@@ -194,19 +195,55 @@ static FILE *open_output(const char *path)
 	return file;
 }
 
-/* Every byte the assets give against the ROM set's program */
-static int check_assets(void)
+/* A region the assets give against the ROM set's ('given' NULL: every byte): how many bytes differ, said */
+static size_t compare_region(const char *what, const uint8_t *assets, const uint8_t *rom, const uint8_t *given,
+	size_t size)
 {
-	uint32_t first = 0;
-	const char *name = "";
-	size_t given = 0;
-	const size_t differ = assets_compare(game_program, GAME_PROGRAM_SIZE, &first, &name, &given);
+	size_t count = 0, differ = 0, first = 0;
 
+	for (size_t at = 0; at < size; at++)
+	{
+		if (given && !given[at])
+			continue;
+		count++;
+		if (assets[at] != rom[at] && differ++ == 0)
+			first = at;
+	}
+	printf("%s: %u bytes, %u differ from the ROM set's", what, (unsigned)count, (unsigned)differ);
+	if (differ)
+		printf(" (the first at %06X)", (unsigned)first);
+	printf("\n");
+	return differ;
+}
+
+/* Every byte the assets give against the ROM set's, region by region (the ROM set in game/data.h's regions) */
+static int check_assets(const char *folder)
+{
+	static uint8_t tiles[GAME_TILES_SIZE], sprites[GAME_SPRITES_SIZE], samples[GAME_SAMPLES_SIZE];
+	static uint8_t sound[GAME_SOUND_SIZE], sound_given[GAME_SOUND_SIZE], eeprom[GAME_EEPROM_SIZE];
+	uint32_t first = 0;
+	const char *name = "", *problem;
+	size_t given = 0, differ;
+
+	if ((problem = assets_load(folder)) != NULL || (problem = assets_graphics_load(folder, tiles, sprites)) != NULL
+		|| (problem = assets_samples_load(folder, samples)) != NULL
+		|| (problem = assets_sound_load(folder, sound, sound_given)) != NULL
+		|| (problem = assets_eeprom_load(folder, eeprom)) != NULL)
+	{
+		fprintf(stderr, "The game's assets in %s cannot be read: %s\n", folder, problem);
+		return 1;
+	}
+	differ = assets_compare(game_program, GAME_PROGRAM_SIZE, &first, &name, &given);
 	printf("the program's data: %u pieces, %u bytes, %u differ from the ROM set's", (unsigned)assets_count(),
 		(unsigned)given, (unsigned)differ);
 	if (differ)
 		printf(" (the first at %06X, in %s)", (unsigned)first, name);
 	printf("\n");
+	differ += compare_region("the sound program's data", sound, game_sound, sound_given, GAME_SOUND_SIZE);
+	differ += compare_region("the tiles", tiles, game_tiles, NULL, GAME_TILES_SIZE);
+	differ += compare_region("the sprites", sprites, game_sprites, NULL, GAME_SPRITES_SIZE);
+	differ += compare_region("the samples", samples, game_samples, NULL, GAME_SAMPLES_SIZE);
+	differ += compare_region("the EEPROM", eeprom, game_eeprom, NULL, GAME_EEPROM_SIZE);
 	return differ ? 1 : 0;
 }
 
@@ -255,19 +292,20 @@ int main(int argc, char **argv)
 			return 1;
 		}
 	}
-	if ((problem = game_rom_set_load(rom)) != NULL)
+	if (assets_check)
 	{
-		fprintf(stderr, "The ROM set in %s cannot be read: %s\n", rom, problem);
-		return 1;
+		if ((problem = game_rom_set_load(rom)) != NULL)
+		{
+			fprintf(stderr, "The ROM set in %s cannot be read: %s\n", rom, problem);
+			return 1;
+		}
+		return check_assets(assets);
 	}
 	if ((problem = game_load(assets)) != NULL)
 	{
 		fprintf(stderr, "The game's assets in %s cannot be read: %s\n", assets, problem);
 		return 1;
 	}
-	if (assets_check)
-		return check_assets();
-	memset(game_program, 0, sizeof(game_program));    /* (the program's data is the assets') */
 	if ((problem = game_reset(service, sound_hashes_path != NULL)) != NULL)
 	{
 		fprintf(stderr, "The game does not start: %s\n", problem);

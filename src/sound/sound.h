@@ -3,7 +3,7 @@
  *    Description: the sound program's ports, variables, tables, structures and functions
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the Z80 sound program decompiled into C by
@@ -439,6 +439,7 @@ _Static_assert(sizeof(struct pcm_sound) == 0xE, "struct pcm_sound has the size o
 
 /* sound_00.c: the sound program's functions, part 00 (in the order of their Z80 addresses) */
 void sound_reset(void);
+void BOARD_ORIGINAL(sound_reset)(void);
 void sound_interrupt(void);
 void sound_nmi(void);
 void sound_main(uint16_t *p_bc, uint16_t *p_de);

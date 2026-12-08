@@ -2,14 +2,16 @@
 Name:        graphics_assets.py
 Description: Sunset Riders' tiles and sprite cells as PNG sheets by subject, in the colours the game shows them with,
              and back byte for byte
-Version:     0.2.0
+Version:     0.3.0
 Created:     27-11-2026
-Modified:    29-11-2026
+Modified:    08-12-2026
 Author:      Sebastian Toyos
 
 Usage: python tools/graphics_assets.py [rom folder or .zip] [--out FOLDER] [--check]
 Writes assets/tiles/NAME.png and assets/sprites/NAME.png, a sheet for each of graphics_subjects.txt's (written by
-tools/graphics_subjects.py from what the scenarios show); --check gives the regions back from them and compares them
+tools/graphics_subjects.py from what the scenarios show), and assets/tiles/tiles.txt and assets/sprites/sprites.txt,
+a line a sheet: NAME CODE ..., its codes in hex in the sheet's order (what the game reads them by:
+runtime/src/assets_graphics.c); --check gives the regions back from those listings and the sheets and compares them
 with the ROM set's (the tiles' 064e12.16k and 064e11.12k, 1 MB, and the sprites' 064e09.7l and 064e07.3l, 2 MB,
 each a word of each chip in turn: tools/ssriders_rom.py).
 
@@ -114,6 +116,29 @@ def write_sheets(kind, region, sheets, palette_of, colours, out):
     return coloured
 
 
+def write_listing(kind, sheets, out):
+    """The kind's listing, KIND/KIND.txt: a line a sheet, its name and its codes in hex in the sheet's order"""
+    folder_name = KINDS[kind][0]
+    lines = [f"# The {folder_name}' sheets (tools/graphics_assets.py): a line a sheet, NAME CODE ..., its codes in hex "
+             f"in the order the sheet lays them out, {KINDS[kind][2]} a row"]
+    lines += [" ".join([name] + [f"{code:04X}" for code in codes]) for name, codes in sheets.items()]
+    (out / folder_name / f"{folder_name}.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
+
+
+def read_listing(kind, out):
+    """{sheet: [codes]} from the kind's listing, KIND/KIND.txt"""
+    folder_name = KINDS[kind][0]
+    path = out / folder_name / f"{folder_name}.txt"
+    if not path.exists():
+        raise SystemExit(f"{path}: missing (python tools/graphics_assets.py)")
+    sheets = {}
+    for line in path.read_text(encoding="ascii").splitlines():
+        fields = line.split()
+        if fields and not fields[0].startswith("#"):
+            sheets[fields[0]] = [int(field, 16) for field in fields[1:]]
+    return sheets
+
+
 def read_sheets(kind, sheets, out, length):
     """The kind's region rebuilt from its sheets: each pixel's pen at its code's place"""
     folder_name, size, columns, _, bytes_of, entry = KINDS[kind]
@@ -142,11 +167,10 @@ def main():
     source = Path(arguments[0]) if arguments else ROOT / "rom"
     sets = game_profile.rom.load_set(source)
     regions = {"tile": game_profile.rom.build_tiles(sets), "sprite": game_profile.rom.build_sprites(sets)}
-    sheets, palette_of, colours = load_subjects(game_profile.rom.build_program(sets))
     if check:
         differ = False
         for kind, original in regions.items():
-            rebuilt = read_sheets(kind, sheets[kind], out, len(original))
+            rebuilt = read_sheets(kind, read_listing(kind, out), out, len(original))
             if rebuilt != original:
                 places = [place for place in range(len(original)) if rebuilt[place] != original[place]]
                 print(f"the {KINDS[kind][0]}: {len(places)} bytes differ from the ROM set's, the first at {places[0]:06X}")
@@ -155,9 +179,11 @@ def main():
             return 1
         print(f"the tiles and the sprites ({out}): the same as the ROM set's, byte for byte")
         return 0
+    sheets, palette_of, colours = load_subjects(game_profile.rom.build_program(sets))
     report = []
     for kind, region in regions.items():
         coloured = write_sheets(kind, region, sheets[kind], palette_of[kind], colours[kind], out)
+        write_listing(kind, sheets[kind], out)
         report.append(f"{len(sheets[kind])} {KINDS[kind][0]} sheets ({coloured} of "
                       f"{len(region) // KINDS[kind][5]} codes in their colours)")
     print(f"{out}: " + ", ".join(report))

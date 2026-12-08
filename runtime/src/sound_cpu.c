@@ -1,9 +1,9 @@
 /**
  *    Name:        sound_cpu.c
  *    Description: runs the decompiled sound program on the sound board's time: the Z80's timing model
- *    Version:     0.2.0
+ *    Version:     0.3.0
  *    Created:     29-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -45,9 +45,9 @@
  *    Simpsons' board does with its reset. Run as a call, it went back into the pass the interrupt came in, which
  *    ran on (test_rom's sum: one pass more than the reference before command FC, its Z80 RAM apart for 320
  *    frames).
- *    The reset's ROM test adds up the program's 60 KB over the bus (0000-EFFF): it needs the whole program,
- *    the ROM set's (game/data.h's game_sound, the development tools'). The game on its assets alone will want
- *    the board's own in its place, as The Simpsons' check_rom (runtime/sound_replaced.txt there).
+ *    The reset's ROM test adds up the program's 60 KB over the bus (0000-EFFF), code and all, which the game on
+ *    its assets alone does not have: the board has its own reset (sound_reset, runtime/sound_replaced.txt), which
+ *    gives the sum good chips give in the time they take, as The Simpsons' check_rom does.
  */
 #include "sound_internal.h"
 
@@ -233,6 +233,71 @@ void sound_invalid_jump(uint32_t address)
 }
 
 /* ---- the board's own in place of the program's (runtime/sound_replaced.txt) ---- */
+
+/* The reset. The original, BOARD_ORIGINAL(sound_reset), answers 0 on both ports, keeps the board's first command,
+   adds up the program's 60 KB (0000-EFFF) a byte at a time over the bus and clears bit 1 of the self test's
+   failures (A') if the sum is EA4E, tests the RAM, sends the failures to FA02 and goes on to sound_main. The game
+   has no program ROM to add up (its assets give the data, not the code): the board's sum is the one good chips
+   give, and the test takes the time it takes on them, its blocks as the original's C counts them (46 cycles a
+   byte and 5 more between two). The rest is the original's, line for line */
+void sound_reset(void)
+{
+	uint8_t a = 0, b = 0, t1 = 0;
+	uint16_t hl = 0, ignored16 = 0, ignored16_2 = 0;
+
+	z80_block(52);
+	interrupts_off();
+	z80_write8(PCM_FA02, 0u);
+	z80_write8(PCM_FA03, 0u);
+	z80_block(81);
+	unk_F698 = z80_read8(PCM_FA00);
+	a_alt = 0x83u;
+	z80_write8(PCM_FA02, 0u);
+	for (uint32_t place = 0; place < 0xF000u; place++)
+	{
+		z80_block(46);
+		if (place + 1u < 0xF000u)
+			z80_cycles(5);
+	}
+	/* (the sum's high byte EA, its low byte 4E: the ROM is good) */
+	z80_block(21);
+	z80_block(21);
+	z80_block(16);
+	a_alt = a_alt & ~2u;
+	z80_block(7);
+	b = 0u;
+	do
+	{
+		z80_block(10);
+		hl = FM_0;
+		do
+		{
+			z80_block(28);
+			z80_write8(hl, b);
+			if (z80_read8(hl) != b)
+			{
+				z80_block(38);
+				a = a_alt & 0x83u;
+				z80_write8(PCM_FA02, a);
+				a_alt = a;
+				sound_main(&ignored16, &ignored16_2);
+				return;
+			}
+			z80_block(27);
+			hl++;
+		} while (hl >> 8 != 0xF8u);
+		z80_block(25);
+		t1 = b;
+		b = t1 + 0x55u;
+	} while (t1 <= (uint8_t)(t1 + 0x55u));
+	z80_block(16);
+	a_alt = a_alt & ~1u;
+	z80_block(38);
+	a = a_alt & 0x83u;
+	z80_write8(PCM_FA02, a);
+	a_alt = a;
+	sound_main(&ignored16, &ignored16_2);
+}
 
 /* sound_main: the stack, the RAM cleared, the chips set up, then the main loop. Run by the reset, it runs up to the
    main loop's top and returns; reached by the program from the interrupt's handler ("JP Z,$026D"), it does the
