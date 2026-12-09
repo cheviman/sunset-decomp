@@ -16,7 +16,7 @@
    key on/off, or the track's end, which releases the voice). */
 uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8_t a)
 {
-	bool L_001CA4 = false, L_001CCB = false, L_0020A9 = false, L_002296 = false;
+	bool note_byte_fetched = false, note_is_tied = false, resume_note_stream = false, voice_change_pending = false;
 	uint32_t zero = 0, carry = 0, zero_alt = 0, carry_alt = 0;
 	uint8_t a_2 = 0, b = 0, bc_2 = 0, c = 0, count = 0, de_3 = 0;
 	uint16_t bc = 0, de_2 = 0, hl = 0;
@@ -36,9 +36,9 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 	channel++;
 	for (;;)
 	{
-		if (L_002296 || (CHANNEL(channel - 0x2u)->unk_02 & 1u) != 0u)
+		if (resume_note_stream || (CHANNEL(channel - 0x2u)->unk_02 & 1u) != 0u)
 		{
-			if (!L_002296)
+			if (!resume_note_stream)
 			{
 				z80_block(60);
 				c = CHANNEL(channel - 0x2u)->unk_02;
@@ -228,7 +228,7 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 			{
 				do
 				{
-					if (!L_002296 && !L_002296 && !L_002296 && ((c >> 1) & 1u) != 0u)
+					if (!resume_note_stream && ((c >> 1) & 1u) != 0u)
 					{
 						z80_cycles(5);
 						z80_block(6);
@@ -236,20 +236,20 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 					}
 					else
 					{
-						if (!L_002296)
+						if (!resume_note_stream)
 						{
-							if (!L_002296)
+							if (!resume_note_stream)
 							{
-								if (!L_002296)
+								if (!resume_note_stream)
 								{
 									z80_block(33);
 									CHANNEL(channel_2)->unk_02 |= 0x20u;
 								}
 							}
 						}
-						if (L_002296 || L_002296 || L_002296 || ((c >> 1) & 1u) == 0u)
+						if (resume_note_stream || ((c >> 1) & 1u) == 0u)
 						{
-							L_002296 = false;
+							resume_note_stream = false;
 							z80_block(78);
 							bc_alt = ((uint32_t)b << 8) | c;
 							de_alt = de_2 + 1u;
@@ -317,12 +317,12 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 							continue;
 						}
 						z80_block(30);
-						L_001CCB = ((CHANNEL(channel_2)->unk_02 >> 6) & 1u) != 0u;
-						if (L_001CCB)
+						note_is_tied = ((CHANNEL(channel_2)->unk_02 >> 6) & 1u) != 0u;
+						if (note_is_tied)
 							break;
 						z80_block(17);
-						L_001CA4 = a_2 < 0xD0u;
-						if (L_001CA4)
+						note_byte_fetched = a_2 < 0xD0u;
+						if (note_byte_fetched)
 							break;
 						z80_block(71);
 						a_2 += 0x30u;
@@ -481,7 +481,7 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 								de_2++;
 								continue;
 							}
-							L_0020A9 = true;
+							voice_change_pending = true;
 							break;
 						case 0x0020ACu:
 							z80_block(65);
@@ -874,7 +874,7 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 						case 0x002292u:
 							break;
 						case 0x002296u:
-							L_002296 = true;
+							resume_note_stream = true;
 							break;
 						case 0x0022D6u:
 							z80_block(52);
@@ -1062,35 +1062,35 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 							de_2++;
 							continue;
 						}
-						if (L_0020A9)
+						if (voice_change_pending)
 							break;
-						if (L_002296)
+						if (resume_note_stream)
 							break;
 						break;
 					}
-					if (L_001CCB)
+					if (note_is_tied)
 						break;
-					if (L_001CA4)
+					if (note_byte_fetched)
 						break;
-					if (L_0020A9)
+					if (voice_change_pending)
 						break;
-				} while (L_002296);
-				if (L_001CCB)
+				} while (resume_note_stream);
+				if (note_is_tied)
 					break;
-				if (L_001CA4)
+				if (note_byte_fetched)
 					break;
-				if (L_0020A9)
+				if (voice_change_pending)
 					break;
 				z80_block(23);
 				CHANNEL(channel_2)->unk_02 |= 0x20u;
-				L_002296 = true;
+				resume_note_stream = true;
 			}
 		}
-		if (L_001CCB || L_001CA4 || !L_0020A9)
+		if (note_is_tied || note_byte_fetched || !voice_change_pending)
 		{
-			if (L_001CCB || !L_001CA4)
+			if (note_is_tied || !note_byte_fetched)
 			{
-				if (!L_001CCB)
+				if (!note_is_tied)
 				{
 					z80_block(22);
 					if (unk_F699 != 0u)
@@ -2409,9 +2409,9 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 			}
 			do
 			{
-				if (!L_001CA4)
+				if (!note_byte_fetched)
 				{
-					L_001CCB = false;
+					note_is_tied = false;
 					z80_block(92);
 					channel = stack;
 					CHANNEL(channel - 0x7u)->unk_07 = de_2 >> 8;
@@ -2426,7 +2426,7 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 				}
 				for (;;)
 				{
-					if (!L_001CA4)
+					if (!note_byte_fetched)
 					{
 						z80_block(348);
 						channel++;
@@ -2622,7 +2622,7 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 						write_fm_register(bc_2, de_2, hl, a_2);
 						return de_2;
 					}
-					L_001CA4 = false;
+					note_byte_fetched = false;
 					z80_block(17);
 					if (a_2 >= 0x20u)
 					{
@@ -2644,9 +2644,9 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 								break;
 							z80_cycles(5);
 						}
-						L_001CCB = true;
+						note_is_tied = true;
 					}
-					if (L_001CCB)
+					if (note_is_tied)
 						break;
 					z80_block(101);
 					channel = stack;
@@ -2665,13 +2665,13 @@ uint16_t run_fm_channel(uint16_t de, uint16_t channel, uint16_t channel_2, uint8
 					channel++;
 					CHANNEL(channel - 0x9u)->unk_09 = de_2 >> 8;
 				}
-			} while (L_001CCB);
+			} while (note_is_tied);
 		}
-		L_0020A9 = false;
+		voice_change_pending = false;
 		z80_block(10);
 		z80_block(23);
 		CHANNEL(channel_2)->unk_02 |= 0x20u;
-		L_002296 = true;
+		resume_note_stream = true;
 	}
 }
 

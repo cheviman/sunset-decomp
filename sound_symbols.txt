@@ -176,6 +176,17 @@ B8D9  fill   1                           # after song 0E PCM 2's (B8D8)
 C5F2  fill   2                           # after song 13 PCM 2's (C5F1)
 CEA5  fill   4                           # after song 15 PCM 1's (CEA4)
 
+# ======== the places the C's control variables lead to (08-12-2026) ========
+
+# where the original's jumps cross and the C needs a variable for them (decompiler/gotos.py): its name is the
+# place's, without the words it starts with that the function's name has. Drafted by a model from the C, read
+# against the statements that set each one
+label  1CA4  note_byte_fetched          # run_fm_channel: the byte read from the note stream is a note (below 0xD0), not a track command
+label  1CCB  note_is_tied               # run_fm_channel: the channel's tie bit (bit 6) is set, so the note is slurred into the previous pitch
+label  20A9  voice_change_pending       # run_fm_channel: a track command asked for a new FM voice, so the note stream must be re-entered
+label  2296  resume_note_stream         # run_fm_channel: the channel state is already loaded and the stream continues from the current pointer
+label  40F4  note_byte_reached          # pcm_voice_update: the byte read from the track stream is a note/parameter byte (below 0xD0), so command parsing stopped
+
 # ======== the C's files ========
 # ADDRESS file NAME  # description: the functions from ADDRESS up to the next file line go to src/sound/NAME.c
 0000  file  main           # the program's frame: the reset, the interrupts, sound_main and its main loop, the silence of every channel

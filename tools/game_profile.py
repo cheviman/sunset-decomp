@@ -2,9 +2,9 @@
 Name:        game_profile.py
 Description: what the shared core (tools/core, arcade-decomp) needs to know about this game: Sunset Riders
              (Konami GX064, 68000 + Z80, MAME's tmnt.cpp family), its ROM set and its paths
-Version:     0.4.3
+Version:     0.5.0
 Created:     21-11-2026
-Modified:    07-12-2026
+Modified:    08-12-2026
 Author:      Sebastian Toyos
 
 Starts with what the ROM check and the 68000 static analysis read. Every later stage (coverage, data walk,
@@ -57,9 +57,13 @@ DEVICE_AREAS = [(start, end) for start, end, _ in HARDWARE]
 # C-F read the sprite ROM (and move on); a read of 1C0400 resets the watchdog. A read there stays where its value goes
 # unused
 EFFECT_READ_AREAS = [(0x5A0000, 0x5A0020), (0x1C0400, 0x1C0402)]
-# the game's structures that lie one after another at a fixed address: none yet (symbols.txt declares no struct; the
-# objects the handlers run on are the next round's)
-STRUCT_ARRAYS = {}
+# the game's structures that lie one after another at a fixed address: the objects, 128 blocks of 0x80 bytes, the
+# whole of the sprite RAM (the K053245 sees 8 words of each, the even words of its first 0x20 bytes; the game keeps
+# the object in the rest). Every loop over them steps 0x80 and reads the same fields: tick_all_game_objects
+# (183880-183F7F), run_sprite_ram_handlers (180000-1812FF), update_active_sprite_objects (180000-181C7F)
+STRUCT_ARRAYS = {"object": (0x180000, 128)}
+# the board's memories the game uses as plain memory: the sprite RAM, its objects (board(), game/support.h)
+PLAIN_HARDWARE = ("SPRITES",)
 # the board's memories, as game/support.h names them (addresses the code computes into them)
 REGIONS = [(0x140000, 0x141000, "PALETTE_RAM"), (0x180000, 0x184000, "SPRITE_RAM"), (0x600000, 0x604000, "TILE_RAM")]
 # the main loop finds no job here: the frame (001578 "movea.l $104014.l, A0", 00157E "move.w (A0), D1", 001580 "bmi

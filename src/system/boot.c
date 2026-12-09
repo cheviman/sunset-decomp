@@ -3,7 +3,7 @@
  *    Description: the reset, the video and RAM set-up, the CPU's modes and the main loop
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -15,17 +15,17 @@
    display settings, then loads the palette data and sends the initial wave data to the sound CPU. */
 void init_video_and_palette(void)
 {
-	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
-	uint8_t d5 = 0, d6 = 0;
-	uint16_t count = 0, d7 = 0, score_high = 0, score_low = 0, score_mid = 0;
-	uint32_t a0 = 0, a1 = 0, a6 = 0, d7_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, source_data = 0, switch_value = 0;
-	uint8_t t1 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0;
-	uint16_t t2 = 0;
+	uint32_t carry = 0, extend = 0;
+	uint8_t dip_scan_slot_index = 0, wave_slot_index = 0;
+	uint16_t count = 0, d7 = 0, score_high = 0, score_low = 0, score_mid = 0, wave_read_address = 0;
+	uint32_t dip_scan_address = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, palette_ram_write_pointer = 0, palette_source_pointer = 0, source_data = 0, switch_value = 0, test_mode_selector = 0;
+	uint8_t saved_interrupt_mask = 0, wave_vblank_wait = 0, dip_scan_vblank_wait = 0, reverse_wave_vblank_wait = 0, reverse_dip_scan_vblank_wait = 0;
+	uint16_t palette_remaining = 0;
 
 	write_status(STATUS_SUPERVISOR | STATUS_MASK(6u));
 	take_interrupts();
 	mem_write8(0x60B801u, 0x13u);
-	t1 = io_read8(IO_1C0401);
+	saved_interrupt_mask = io_read8(IO_1C0401);
 	io_write8(TILES_603A00, 0u);
 	send_sound_wave_data(&ignored, &ignored_2, &carry);
 	io_write8(PRIORITY_5C0717, 0u);
@@ -37,7 +37,7 @@ void init_video_and_palette(void)
 	io_write8(PRIORITY_5C070D, 0x32u);
 	io_write8(PRIORITY_5C0713, 4u);
 	io_write8(PRIORITY_5C0715, 0x25u);
-	unk_1040A4 = 0u;
+	tile_rom_banks = 0u;
 	io_write8(TILES_603E00, 0u);
 	io_write8(TILES_603B00, 0u);
 	io_write8(IO_1C0301, 0u);
@@ -63,151 +63,151 @@ void init_video_and_palette(void)
 	clear_palette_and_tile_ram();
 	source_data = checking_eeprom_text_ADDRESS;
 	extend = load_palette_data(source_data);
-	a0 = check_eeprom_and_display_ADDRESS;
-	a6 = PALETTE_RAM;
-	a1 = palettes_00e1c0_ADDRESS;
+	test_mode_selector = check_eeprom_and_display_ADDRESS;
+	palette_ram_write_pointer = PALETTE_RAM;
+	palette_source_pointer = palettes_00e1c0_ADDRESS;
 	count = 0xFu;
 	do
 	{
-		io_write16(a6, DATA16(a1));
-		t2 = count - 1u;
-		count = t2;
-		a1 += 2u;
-		a6 += 2u;
-	} while (t2 != 0xFFFFu);
+		io_write16(palette_ram_write_pointer, DATA16(palette_source_pointer));
+		palette_remaining = count - 1u;
+		count = palette_remaining;
+		palette_source_pointer += 2u;
+		palette_ram_write_pointer += 2u;
+	} while (palette_remaining != 0xFFFFu);
 	send_sound_stop_command();
-	d7 = 0xFE00u;
-	d5 = 0u;
+	wave_read_address = 0xFE00u;
+	wave_slot_index = 0u;
 	do
 	{
-		r82 = d5;
-		send_sound_data_bits(d7);
-		t3 = io_read8(IO_1C0401);
-		d7 -= 0x200u;
-		d5++;
-	} while (d5 < 0x80u);
-	d7_2 = 0xFE00u;
-	d6 = 0u;
+		fetch_x_offset_0_7 = wave_slot_index;
+		send_sound_data_bits(wave_read_address);
+		wave_vblank_wait = io_read8(IO_1C0401);
+		wave_read_address -= 0x200u;
+		wave_slot_index++;
+	} while (wave_slot_index < 0x80u);
+	dip_scan_address = 0xFE00u;
+	dip_scan_slot_index = 0u;
 	for (;;)
 	{
-		read_dip_switches((uint16_t)d7_2, &ignored, &switch_value, &ignored_2);
-		t4 = io_read8(IO_1C0401);
-		if ((uint8_t)switch_value == d6)
+		read_dip_switches((uint16_t)dip_scan_address, &ignored, &switch_value, &ignored_2);
+		dip_scan_vblank_wait = io_read8(IO_1C0401);
+		if ((uint8_t)switch_value == dip_scan_slot_index)
 		{
-			d7_2 = (uint16_t)(d7_2 - 0x200u);
-			d6++;
-			if (d6 >= 0x80u)
+			dip_scan_address = (uint16_t)(dip_scan_address - 0x200u);
+			dip_scan_slot_index++;
+			if (dip_scan_slot_index >= 0x80u)
 				break;
 			continue;
 		}
 		send_sound_wave_data(&ignored, &ignored_2, &carry);
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-		switch (a0)
+		carry = 1u;
+		switch (test_mode_selector)
 		{
 		case enable_sprite_display_ADDRESS:
-			enable_sprite_display((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
+			enable_sprite_display((uint8_t)dip_scan_address, &ignored, &ignored_2, &ignored_3);
 			return;
 		case check_eeprom_and_display_ADDRESS:
 			check_eeprom_and_display(carry, &ignored, &ignored_2, &ignored_3);
 			return;
 		case eeprom_init_check_screen_ADDRESS:
-			r49 = a1;
+			nearby_player = palette_source_pointer;
 			eeprom_init_check_screen(&ignored, &ignored_2, &ignored_3);
 			return;
 		case setup_score_display_ADDRESS:
-			score_low = (uint16_t)(r70 & 0xFFFFu);
-			d7_2 |= r47 & ~0xFFFFu;
-			score_mid = (uint16_t)(r50 & 0xFFFFu);
-			score_high = (uint16_t)(r52 & 0xFFFFu);
-			setup_score_display(score_low, d7_2, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
+			score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+			dip_scan_address |= test_page_high_word & ~0xFFFFu;
+			score_mid = (uint16_t)(script_arguments & 0xFFFFu);
+			score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+			setup_score_display(score_low, dip_scan_address, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
 			return;
 		case set_scroll_priority_ADDRESS:
-			r49 = a1;
-			r79 = d5;
-			r82 = d6;
-			set_scroll_priority((uint8_t)d7_2, carry);
+			nearby_player = palette_source_pointer;
+			ground_distance_0_7 = wave_slot_index;
+			fetch_x_offset_0_7 = dip_scan_slot_index;
+			set_scroll_priority((uint8_t)dip_scan_address, carry);
 			return;
 		}
 	}
 	d7 = 0xFE00u;
-	d5 = 0xFFu;
+	wave_slot_index = 0xFFu;
 	do
 	{
-		r82 = d5;
+		fetch_x_offset_0_7 = wave_slot_index;
 		send_sound_data_bits(d7);
-		t5 = io_read8(IO_1C0401);
+		reverse_wave_vblank_wait = io_read8(IO_1C0401);
 		d7 -= 0x200u;
-		d5--;
-	} while (d5 >= 0x80u);
-	d7_2 = 0xFE00u;
-	d6 = 0xFFu;
+		wave_slot_index--;
+	} while (wave_slot_index >= 0x80u);
+	dip_scan_address = 0xFE00u;
+	dip_scan_slot_index = 0xFFu;
 	for (;;)
 	{
-		read_dip_switches((uint16_t)d7_2, &ignored, &switch_value, &ignored_2);
-		t6 = io_read8(IO_1C0401);
-		if ((uint8_t)switch_value == d6)
+		read_dip_switches((uint16_t)dip_scan_address, &ignored, &switch_value, &ignored_2);
+		reverse_dip_scan_vblank_wait = io_read8(IO_1C0401);
+		if ((uint8_t)switch_value == dip_scan_slot_index)
 		{
-			d7_2 = (uint16_t)(d7_2 - 0x200u);
-			d6--;
-			if (d6 < 0x80u)
+			dip_scan_address = (uint16_t)(dip_scan_address - 0x200u);
+			dip_scan_slot_index--;
+			if (dip_scan_slot_index < 0x80u)
 				break;
 			continue;
 		}
 		send_sound_wave_data(&ignored, &ignored_2, &carry);
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-		switch (a0)
+		carry = 1u;
+		switch (test_mode_selector)
 		{
 		case enable_sprite_display_ADDRESS:
-			enable_sprite_display((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
+			enable_sprite_display((uint8_t)dip_scan_address, &ignored, &ignored_2, &ignored_3);
 			return;
 		case check_eeprom_and_display_ADDRESS:
 			check_eeprom_and_display(carry, &ignored, &ignored_2, &ignored_3);
 			return;
 		case eeprom_init_check_screen_ADDRESS:
-			r49 = a1;
+			nearby_player = palette_source_pointer;
 			eeprom_init_check_screen(&ignored, &ignored_2, &ignored_3);
 			return;
 		case setup_score_display_ADDRESS:
-			score_low = (uint16_t)(r70 & 0xFFFFu);
-			d7_2 |= r47 & ~0xFFFFu;
-			score_mid = (uint16_t)(r50 & 0xFFFFu);
-			score_high = (uint16_t)(r52 & 0xFFFFu);
-			setup_score_display(score_low, d7_2, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
+			score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+			dip_scan_address |= test_page_high_word & ~0xFFFFu;
+			score_mid = (uint16_t)(script_arguments & 0xFFFFu);
+			score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+			setup_score_display(score_low, dip_scan_address, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
 			return;
 		case set_scroll_priority_ADDRESS:
-			r49 = a1;
-			r79 = d5;
-			r82 = d6;
-			set_scroll_priority((uint8_t)d7_2, carry);
+			nearby_player = palette_source_pointer;
+			ground_distance_0_7 = wave_slot_index;
+			fetch_x_offset_0_7 = dip_scan_slot_index;
+			set_scroll_priority((uint8_t)dip_scan_address, carry);
 			return;
 		}
 	}
 	send_sound_wave_data(&ignored, &ignored_2, &carry);
-	carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-	switch (a0)
+	carry = 0u;
+	switch (test_mode_selector)
 	{
 	case enable_sprite_display_ADDRESS:
-		enable_sprite_display((uint8_t)d7_2, &ignored, &ignored_2, &ignored_3);
+		enable_sprite_display((uint8_t)dip_scan_address, &ignored, &ignored_2, &ignored_3);
 		return;
 	case check_eeprom_and_display_ADDRESS:
 		check_eeprom_and_display(carry, &ignored, &ignored_2, &ignored_3);
 		return;
 	case eeprom_init_check_screen_ADDRESS:
-		r49 = a1;
+		nearby_player = palette_source_pointer;
 		eeprom_init_check_screen(&ignored, &ignored_2, &ignored_3);
 		return;
 	case setup_score_display_ADDRESS:
-		score_low = (uint16_t)(r70 & 0xFFFFu);
-		d7_2 |= r47 & ~0xFFFFu;
-		score_mid = (uint16_t)(r50 & 0xFFFFu);
-		score_high = (uint16_t)(r52 & 0xFFFFu);
-		setup_score_display(score_low, d7_2, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
+		score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+		dip_scan_address |= test_page_high_word & ~0xFFFFu;
+		score_mid = (uint16_t)(script_arguments & 0xFFFFu);
+		score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+		setup_score_display(score_low, dip_scan_address, score_mid, score_high, carry, &ignored, &ignored_2, &ignored_3);
 		return;
 	case set_scroll_priority_ADDRESS:
-		r49 = a1;
-		r79 = d5;
-		r82 = d6;
-		set_scroll_priority((uint8_t)d7_2, carry);
+		nearby_player = palette_source_pointer;
+		ground_distance_0_7 = wave_slot_index;
+		fetch_x_offset_0_7 = dip_scan_slot_index;
+		set_scroll_priority((uint8_t)dip_scan_address, carry);
 		return;
 	}
 }
@@ -218,21 +218,21 @@ void run_selected_test_mode(uint32_t *p_test_results, uint32_t *p_next_stage, ui
 {
 	uint32_t carry = 0;
 	uint16_t score_high = 0, score_low = 0, score_mid = 0, wave_value = 0;
-	uint32_t a0 = 0, d7 = 0, switch_value = 0;
-	uint8_t t1 = 0;
+	uint32_t dip_switch_state = 0, switch_value = 0, test_mode = 0;
+	uint8_t coin_lockout_status = 0;
 
-	a0 = enable_sprite_display_ADDRESS;
+	test_mode = enable_sprite_display_ADDRESS;
 	wave_value = 0x3C00u;
 	*p_test_text_address = 0x1942Au;
 	read_dip_switches(wave_value, p_test_results, &switch_value, p_next_stage);
-	r67 = switch_value;
-	t1 = io_read8(IO_1C0401);
+	probe_y_0_15 = switch_value;
+	coin_lockout_status = io_read8(IO_1C0401);
 	carry = 0u;
-	d7 = 0x3C00u | (uint8_t)r67;
-	switch (a0)
+	dip_switch_state = 0x3C00u | (uint8_t)probe_y_0_15;
+	switch (test_mode)
 	{
 	case enable_sprite_display_ADDRESS:
-		enable_sprite_display((uint8_t)d7, p_test_results, p_next_stage, p_test_text_address);
+		enable_sprite_display((uint8_t)dip_switch_state, p_test_results, p_next_stage, p_test_text_address);
 		return;
 	case check_eeprom_and_display_ADDRESS:
 		check_eeprom_and_display(carry, p_test_results, p_next_stage, p_test_text_address);
@@ -241,14 +241,14 @@ void run_selected_test_mode(uint32_t *p_test_results, uint32_t *p_next_stage, ui
 		eeprom_init_check_screen(p_test_results, p_next_stage, p_test_text_address);
 		return;
 	case setup_score_display_ADDRESS:
-		score_low = (uint16_t)(r70 & 0xFFFFu);
-		d7 |= r47 & ~0xFFFFu;
-		score_mid = (uint16_t)(r50 & 0xFFFFu);
-		score_high = (uint16_t)(r52 & 0xFFFFu);
-		setup_score_display(score_low, d7, score_mid, score_high, carry, p_test_results, p_next_stage, p_test_text_address);
+		score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+		dip_switch_state |= test_page_high_word & ~0xFFFFu;
+		score_mid = (uint16_t)(script_arguments & 0xFFFFu);
+		score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+		setup_score_display(score_low, dip_switch_state, score_mid, score_high, carry, p_test_results, p_next_stage, p_test_text_address);
 		return;
 	case set_scroll_priority_ADDRESS:
-		set_scroll_priority((uint8_t)d7, carry);
+		set_scroll_priority((uint8_t)dip_switch_state, carry);
 		return;
 	}
 }
@@ -257,21 +257,21 @@ void run_selected_test_mode(uint32_t *p_test_results, uint32_t *p_next_stage, ui
    sequence. */
 void enable_sprite_display(uint8_t test_flags, uint32_t *p_test_results, uint32_t *p_next_stage, uint32_t *p_test_text_address)
 {
-	uint8_t d1 = 0, d2 = 0;
+	uint8_t sprite_display_config = 0, tile_scroll_offset = 0;
 
-	d1 = 0u;
-	d2 = 0u;
+	tile_scroll_offset = 0u;
+	sprite_display_config = 0u;
 	if ((uint8_t)test_flags != 0u)
 	{
 		io_write8(0x5A0000u, 0u);
 		io_write8(SPRITE_CONTROL_5A0001, 0x5Du);
 		io_write8(SPRITE_CONTROL_5A0004, 3u);
 		io_write8(SPRITE_CONTROL_5A0005, 0xF9u);
-		d1 |= 1u;
-		d2 |= 3u;
+		tile_scroll_offset |= 1u;
+		sprite_display_config |= 3u;
 	}
-	io_write8(TILES_603D00, d1);
-	io_write8(SPRITE_CONTROL_5A0009, d2);
+	io_write8(TILES_603D00, tile_scroll_offset);
+	io_write8(SPRITE_CONTROL_5A0009, sprite_display_config);
 	run_full_hardware_test(p_test_results, p_next_stage, p_test_text_address);
 }
 
@@ -280,194 +280,194 @@ void enable_sprite_display(uint8_t test_flags, uint32_t *p_test_results, uint32_
 void run_full_hardware_test(uint32_t *p_test_results, uint32_t *p_next_stage, uint32_t *p_test_text_address)
 {
 	uint32_t extend = 0;
-	uint8_t d0 = 0;
-	uint16_t a0 = 0, a1 = 0, page_count = 0, plane_count = 0;
-	uint32_t checksum_table = 0, colour_table = 0, cursor = 0, d4 = 0, d7 = 0, ignored = 0, palette_ram = 0, source_data = 0, sum = 0, test_page_address = 0, video_address = 0;
-	uint8_t t1 = 0;
+	uint8_t sound_status_bits = 0;
+	uint16_t page_count = 0, plane_count = 0, sound_checksum_low = 0, tile_checksum_low = 0;
+	uint32_t checksum_table = 0, colour_table = 0, cursor = 0, ignored = 0, palette_ram = 0, source_data = 0, sum = 0, test_flag_accumulator = 0, test_page_address = 0, test_result_word = 0, video_address = 0;
+	uint8_t sound_status_byte = 0;
 
-	d7 = 0u;
+	test_result_word = 0u;
 	colour_table = ram_test_bits_ADDRESS;
 	palette_ram = 0x140000u;
 	page_count = 0u;
-	compute_palette_parity_mask(page_count, palette_ram, colour_table, &d4, &d7);
+	compute_palette_parity_mask(page_count, palette_ram, colour_table, &test_flag_accumulator, &test_result_word);
 	checksum_table = ram_test_bits_ADDRESS + 0x4u;
 	video_address = 0x600000u;
 	plane_count = 0u;
-	verify_video_planes(plane_count, video_address, checksum_table, &d4, &d7);
+	verify_video_planes(plane_count, video_address, checksum_table, &test_flag_accumulator, &test_result_word);
 	video_address = TILE_RAM + 0x1000u;
 	plane_count = 0u;
-	verify_video_checksum(plane_count, video_address, checksum_table, &d4, &d7);
+	verify_video_checksum(plane_count, video_address, checksum_table, &test_flag_accumulator, &test_result_word);
 	video_address = TILE_RAM + 0x2000u;
 	plane_count = 0u;
-	verify_video_checksum(plane_count, video_address, checksum_table, &d4, &d7);
+	verify_video_checksum(plane_count, video_address, checksum_table, &test_flag_accumulator, &test_result_word);
 	clear_palette_and_tile_ram();
 	source_data = rom_ram_check_text_ADDRESS;
 	extend = load_palette_data(source_data);
 	colour_table = ram_test_bits_ADDRESS + 0x8u;
-	palette_ram = unk_104000_ADDRESS;
+	palette_ram = test_area_start_ADDRESS;
 	page_count = 3u;
-	compute_palette_parity_mask(page_count, palette_ram, colour_table, &ignored, &d7);
+	compute_palette_parity_mask(page_count, palette_ram, colour_table, &ignored, &test_result_word);
 	colour_table = ram_test_bits_ADDRESS + 0xCu;
 	palette_ram = 0x180000u;
 	page_count = 3u;
-	compute_palette_parity_mask(page_count, palette_ram, colour_table, &ignored, &d7);
+	compute_palette_parity_mask(page_count, palette_ram, colour_table, &ignored, &test_result_word);
 	do
 	{
-		t1 = io_read8(SOUND_5C0601);
-		d0 = t1;
-	} while ((int8_t)t1 >= 0);
-	d7 = d7 << 2;
-	d7 = d7 | (uint8_t)((d0 & 3u) << 1);
+		sound_status_byte = io_read8(SOUND_5C0601);
+		sound_status_bits = sound_status_byte;
+	} while ((int8_t)sound_status_byte >= 0);
+	test_result_word = test_result_word << 2;
+	test_result_word = test_result_word | (uint8_t)((sound_status_bits & 3u) << 1);
 	cursor = checksum_areas_ADDRESS;
-	checksum_data_block(&sum, &d7, &cursor);
-	a0 = (uint16_t)sum;
-	checksum_data_block(&sum, &d7, &cursor);
-	a1 = (uint16_t)sum;
-	checksum_data_block(&sum, &d7, &cursor);
-	r50 = sum;
-	checksum_data_block(&sum, &d7, &cursor);
-	r51 = sum;
-	r70 = a0;
-	r52 = a1;
+	checksum_data_block(&sum, &test_result_word, &cursor);
+	sound_checksum_low = (uint16_t)sum;
+	checksum_data_block(&sum, &test_result_word, &cursor);
+	tile_checksum_low = (uint16_t)sum;
+	checksum_data_block(&sum, &test_result_word, &cursor);
+	script_arguments = sum;
+	checksum_data_block(&sum, &test_result_word, &cursor);
+	stage_script_place = sum;
+	second_probe_x_0_15 = sound_checksum_low;
+	tile_ram_cursor = tile_checksum_low;
 	test_page_address = setup_score_display_ADDRESS;
-	read_dip_switches_for_test((uint16_t)d7, test_page_address, p_test_results, p_next_stage, p_test_text_address);
+	read_dip_switches_for_test((uint16_t)test_result_word, test_page_address, p_test_results, p_next_stage, p_test_text_address);
 }
 
 /* Initializes the game hardware, loads graphics and scores, then runs the main display command loop. */
 void init_game_and_run_display_loop(uint32_t *p_display_state, uint32_t *p_switch_table, uint32_t *p_switch_table_end)
 {
 	uint32_t negative = 0;
-	uint8_t control_value = 0, d1_3 = 0, d2_2 = 0, d4_2 = 0, d5_2 = 0, d6 = 0, d7 = 0;
-	uint16_t count = 0, count_2 = 0, count_3 = 0, count_4 = 0, d1_2 = 0, d7_2 = 0;
-	uint32_t a0 = 0, a1 = 0, a5 = 0, a6 = 0, d0 = 0, d1 = 0, d2 = 0, d4 = 0, d5 = 0, destination = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, ignored_8 = 0, record = 0, value2 = 0, value3 = 0, value6 = 0, value8 = 0;
-	uint8_t t3 = 0, t5 = 0, t7 = 0;
-	uint16_t t1 = 0, t2 = 0, t4 = 0, t6 = 0, t8 = 0, t9 = 0, t10 = 0;
+	uint8_t coins_per_coin = 0, coins_per_credit_setting = 0, command_list_argument = 0, control_value = 0, credits_per_coins_setting = 0, tile_flip_flags = 0, total_coins_per_credit = 0;
+	uint16_t command_data_byte = 0, command_parameter = 0, count = 0, count_2 = 0, count_3 = 0, count_4 = 0, d1_2 = 0;
+	uint32_t a0 = 0, a6 = 0, command_list_argument_2 = 0, command_list_argument_3 = 0, command_list_end = 0, d0 = 0, d1 = 0, destination = 0, dip_switch_data = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, ignored_8 = 0, record = 0, tile_clear_address = 0, tile_color_pattern = 0, tile_color_pattern_2 = 0, tile_color_pattern_3 = 0, tile_ram_address = 0, value2 = 0, value3 = 0, value6 = 0, value8 = 0;
+	uint8_t screen_refresh_counter = 0, screen_refresh_counter_2 = 0, screen_refresh_counter_3 = 0;
+	uint16_t inner_loop_counter = 0, outer_loop_counter = 0, delay_loop_counter = 0, delay_outer_counter = 0, clear_loop_counter = 0, sound_clear_loop_counter = 0, queue_entry_word = 0;
 
-	unk_1041B0 = 0u;
-	control_value = (uint8_t)(r64 & 0xFFu);
+	exception_pending = 0u;
+	control_value = (uint8_t)(probe_x_0_7 & 0xFFu);
 	wait_and_set_sprite_control(control_value);
 	clear_tile_ram();
 	clear_main_video_ram();
 	record = palette_record_00d1aa_ADDRESS;
 	copy_palette_from_record(record, &ignored_2, &ignored, &ignored_3);
-	a6 = TILE_RAM;
-	d0 = 0u;
-	d1 = 0x2C2D2C2Du;
-	d2 = 0x2E2F2E2Fu;
+	tile_ram_address = TILE_RAM;
+	tile_color_pattern = 0u;
+	tile_color_pattern_2 = 0x2C2D2C2Du;
+	tile_color_pattern_3 = 0x2E2F2E2Fu;
 	count_4 = 0xFu;
 	do
 	{
 		count_2 = 0xFu;
 		do
 		{
-			io_write8(a6 + 0x80u, d0 >> 24);
-			io_write8(a6 + 0x82u, d0 >> 16);
-			io_write8(a6 + 0x84u, d0 >> 8);
-			io_write8(a6 + 0x86u, d0);
-			io_write8(a6 + 0x81u, d2 >> 24);
-			io_write8(a6 + 0x83u, d2 >> 16);
-			io_write8(a6 + 0x85u, d2 >> 8);
-			io_write8(a6 + 0x87u, d2);
-			io_write8(a6, d0 >> 24);
-			io_write8(a6 + 2u, d0 >> 16);
-			io_write8(a6 + 4u, d0 >> 8);
-			io_write8(a6 + 6u, d0);
-			io_write8(a6 + 1u, d1 >> 24);
-			io_write8(a6 + 3u, d1 >> 16);
-			io_write8(a6 + 5u, d1 >> 8);
-			io_write8(a6 + 7u, d1);
-			t1 = count_2 - 1u;
-			count_2 = t1;
-			a6 += 8u;
-		} while (t1 != 0xFFFFu);
-		t2 = count_4 - 1u;
-		count_4 = t2;
-		a6 += 0x80u;
-	} while (t2 != 0xFFFFu);
-	t3 = io_read8(IO_1C0401);
+			io_write8(tile_ram_address + 0x80u, tile_color_pattern >> 24);
+			io_write8(tile_ram_address + 0x82u, tile_color_pattern >> 16);
+			io_write8(tile_ram_address + 0x84u, tile_color_pattern >> 8);
+			io_write8(tile_ram_address + 0x86u, tile_color_pattern);
+			io_write8(tile_ram_address + 0x81u, tile_color_pattern_3 >> 24);
+			io_write8(tile_ram_address + 0x83u, tile_color_pattern_3 >> 16);
+			io_write8(tile_ram_address + 0x85u, tile_color_pattern_3 >> 8);
+			io_write8(tile_ram_address + 0x87u, tile_color_pattern_3);
+			io_write8(tile_ram_address, tile_color_pattern >> 24);
+			io_write8(tile_ram_address + 2u, tile_color_pattern >> 16);
+			io_write8(tile_ram_address + 4u, tile_color_pattern >> 8);
+			io_write8(tile_ram_address + 6u, tile_color_pattern);
+			io_write8(tile_ram_address + 1u, tile_color_pattern_2 >> 24);
+			io_write8(tile_ram_address + 3u, tile_color_pattern_2 >> 16);
+			io_write8(tile_ram_address + 5u, tile_color_pattern_2 >> 8);
+			io_write8(tile_ram_address + 7u, tile_color_pattern_2);
+			inner_loop_counter = count_2 - 1u;
+			count_2 = inner_loop_counter;
+			tile_ram_address += 8u;
+		} while (inner_loop_counter != 0xFFFFu);
+		outer_loop_counter = count_4 - 1u;
+		count_4 = outer_loop_counter;
+		tile_ram_address += 0x80u;
+	} while (outer_loop_counter != 0xFFFFu);
+	screen_refresh_counter = io_read8(IO_1C0401);
 	count = 0x80u;
 	do
 	{
-		d1_2 = 0x3000u;
+		command_parameter = 0x3000u;
 		do
 		{
-			t4 = d1_2;
-			d1_2 = (uint16_t)(t4 - 1u);
-		} while (t4 != 1u);
-		t5 = io_read8(IO_1C0401);
-		t6 = count - 1u;
-		count = t6;
-	} while (t6 != 0xFFFFu);
+			delay_loop_counter = command_parameter;
+			command_parameter = (uint16_t)(delay_loop_counter - 1u);
+		} while (delay_loop_counter != 1u);
+		screen_refresh_counter_2 = io_read8(IO_1C0401);
+		delay_outer_counter = count - 1u;
+		count = delay_outer_counter;
+	} while (delay_outer_counter != 0xFFFFu);
 	destination = 0x104A00u;
 	count = 9u;
-	clear_sprite_data_block(count, destination, &d1, &ignored_4, &ignored_5, &d4, &d5, &ignored_6, &a1);
+	clear_sprite_data_block(count, destination, &d1, &ignored_4, &ignored_5, &command_list_argument_2, &command_list_argument_3, &ignored_6, &command_list_end);
 	destination = 0x108000u;
 	count = 0x31u;
-	value2 = r70 & 0xFF00u;
-	value3 = r74 & 0xFF00u;
-	value6 = r84 & ~0xFFFFu;
-	value8 = r50;
-	fill_sprite_data_block(count, d1, value2, value3, d4, d5, value6, a1, value8, destination);
-	t7 = io_read8(IO_1C0401);
-	unk_1058FC = 0u;
-	a0 = 0x104540u;
-	unk_104014 = 0x104540u;
-	unk_104010 = 0x104540u;
+	value2 = second_probe_x_0_15 & 0xFF00u;
+	value3 = probe_tile_number_8_15 & 0xFF00u;
+	value6 = fetch_x_offset_16_31 & ~0xFFFFu;
+	value8 = script_arguments;
+	fill_sprite_data_block(count, d1, value2, value3, command_list_argument_2, command_list_argument_3, value6, command_list_end, value8, destination);
+	screen_refresh_counter_3 = io_read8(IO_1C0401);
+	protection_command = 0u;
+	tile_clear_address = 0x104540u;
+	job_queue_read = 0x104540u;
+	job_queue_write = 0x104540u;
 	d0 = 0xFFFFFFFFu;
 	count_3 = 0x6Fu;
 	do
 	{
-		mem_write32(a0, d0);
-		t8 = count_3 - 1u;
-		count_3 = t8;
-		a0 += 4u;
-	} while (t8 != 0xFFFFu);
+		mem_write32(tile_clear_address, d0);
+		clear_loop_counter = count_3 - 1u;
+		count_3 = clear_loop_counter;
+		tile_clear_address += 4u;
+	} while (clear_loop_counter != 0xFFFFu);
 	a0 = 0x1044C0u;
-	unk_10401C = 0x1044C0u;
-	unk_104018 = 0x1044C0u;
+	sound_queue_read = 0x1044C0u;
+	sound_queue_write = 0x1044C0u;
 	count_3 = 0x1Fu;
 	do
 	{
 		mem_write32(a0, d0);
-		t9 = count_3 - 1u;
-		count_3 = t9;
+		sound_clear_loop_counter = count_3 - 1u;
+		count_3 = sound_clear_loop_counter;
 		a0 += 4u;
-	} while (t9 != 0xFFFFu);
+	} while (sound_clear_loop_counter != 0xFFFFu);
 	load_default_high_scores();
-	read_dip_switch_settings(&a5, &a6);
-	d6 = unk_104382;
-	r82 = d6;
-	d7 = unk_104383;
-	d5_2 = (uint8_t)d7;
-	r79 = d5_2;
-	d4_2 = (uint8_t)(d6 + unk_104381);
-	r76 = (r76 & ~0xFFu) | d4_2;
-	unk_104021 = d4_2;
-	unk_104022 = d5_2;
-	unk_104023 = d6;
-	unk_104024 = d7;
-	unk_104026 = d4_2;
-	unk_104027 = d5_2;
-	unk_104028 = d6;
-	unk_104029 = d7;
-	unk_10402B = d4_2;
-	unk_10402C = d5_2;
-	unk_10402D = d6;
-	unk_10402E = d7;
-	r49 = 0x10402Fu;
-	unk_104030 = d4_2;
-	unk_104031 = d5_2;
-	unk_104032 = d6;
-	unk_104033 = d7;
-	unk_104050 = 0u;
-	unk_104051 = 0xA1u;
-	unk_104052 = 0u;
+	read_dip_switch_settings(&dip_switch_data, &a6);
+	coins_per_credit_setting = coins_per_credit;
+	fetch_x_offset_0_7 = coins_per_credit_setting;
+	credits_per_coins_setting = credits_per_coins;
+	coins_per_coin = (uint8_t)credits_per_coins_setting;
+	ground_distance_0_7 = coins_per_coin;
+	total_coins_per_credit = (uint8_t)(coins_per_credit_setting + first_credit_extra_coins);
+	probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | total_coins_per_credit;
+	slot_1_first_coins = total_coins_per_credit;
+	slot_1_first_credits = coins_per_coin;
+	slot_1_coins_per_credit = coins_per_credit_setting;
+	slot_1_credits_per_coins = credits_per_coins_setting;
+	slot_2_first_coins = total_coins_per_credit;
+	slot_2_first_credits = coins_per_coin;
+	slot_2_coins_per_credit = coins_per_credit_setting;
+	slot_2_credits_per_coins = credits_per_coins_setting;
+	slot_3_first_coins = total_coins_per_credit;
+	slot_3_first_credits = coins_per_coin;
+	slot_3_coins_per_credit = coins_per_credit_setting;
+	slot_3_credits_per_coins = credits_per_coins_setting;
+	nearby_player = 0x10402Fu;
+	slot_4_first_coins = total_coins_per_credit;
+	slot_4_first_credits = coins_per_coin;
+	slot_4_coins_per_credit = coins_per_credit_setting;
+	slot_4_credits_per_coins = credits_per_coins_setting;
+	boot_cleared_byte = 0u;
+	boot_marker = 0xA1u;
+	boot_cleared_byte_2 = 0u;
 	d0 = 0u;
-	r64 = 0u;
-	r65 = 0u;
-	unk_1040A0 = 0u;
+	probe_x_0_7 = 0u;
+	probe_x_8_15 = 0u;
+	board_output = 0u;
 	io_write8(IO_1C0301, 0u);
-	unk_1040AD = 0x10u;
+	eeprom_port_latch = 0x10u;
 	io_write8(IO_1C0201, 0x10u);
 	io_write8(SOUND_5C0601, 0u);
 	io_write8(SOUND_5C0605, 0u);
@@ -475,88 +475,88 @@ void init_game_and_run_display_loop(uint32_t *p_display_state, uint32_t *p_switc
 	io_write8(SPRITE_CONTROL_5A0001, 0xA3u);
 	io_write8(SPRITE_CONTROL_5A0004, 2u);
 	io_write8(SPRITE_CONTROL_5A0005, 0xF9u);
-	d1_3 = 0u;
-	r67 &= ~0xFFu;
-	d2_2 = 0u;
-	r70 &= ~0xFFu;
-	if (unk_10439E != 0u)
+	tile_flip_flags = 0u;
+	probe_y_0_15 &= ~0xFFu;
+	command_list_argument = 0u;
+	second_probe_x_0_15 &= ~0xFFu;
+	if (flip_screen != 0u)
 	{
 		io_write8(0x5A0000u, 0u);
 		io_write8(SPRITE_CONTROL_5A0001, 0x5Du);
 		io_write8(SPRITE_CONTROL_5A0004, 3u);
 		io_write8(SPRITE_CONTROL_5A0005, 0xF9u);
-		d1_3 |= 1u;
-		r67 |= d1_3;
-		d2_2 |= 3u;
-		r70 |= d2_2;
+		tile_flip_flags |= 1u;
+		probe_y_0_15 |= tile_flip_flags;
+		command_list_argument |= 3u;
+		second_probe_x_0_15 |= command_list_argument;
 	}
-	io_write8(TILES_603D00, d1_3);
-	unk_1040A7 = d1_3;
-	io_write8(SPRITE_CONTROL_5A0009, d2_2);
-	unk_1040AC = d2_2;
+	io_write8(TILES_603D00, tile_flip_flags);
+	tile_flip_latch = tile_flip_flags;
+	io_write8(SPRITE_CONTROL_5A0009, command_list_argument);
+	sprite_control_latch = command_list_argument;
 	write_status(STATUS_MASK(0u));
 	take_interrupts();
-	unk_1040A1 |= 4u;
-	io_write8(TILES_603A00, unk_1040A1);
+	tile_chip_control |= 4u;
+	io_write8(TILES_603A00, tile_chip_control);
 	for (;;)
 	{
-		a0 = unk_104014;
+		a0 = job_queue_read;
 		frame_wait();
-		t10 = mem_read16(a0);
-		negative = t10 >> 15;
-		d1_2 = t10;
-		r67 = d1_2;
+		queue_entry_word = mem_read16(a0);
+		negative = queue_entry_word >> 15;
+		d1_2 = queue_entry_word;
+		probe_y_0_15 = d1_2;
 		take_interrupts();
 		if (negative)
 			continue;
-		d7_2 = (uint8_t)d1_2;
+		command_data_byte = (uint8_t)d1_2;
 		d1_2 = (d1_2 & 0x3F00u) >> 6;
-		r67 = d1_2;
+		probe_y_0_15 = d1_2;
 		mem_write16(a0, 0xFFFFu);
 		a0 += 2u;
 		if (a0 > 0x1046FFu)
 			a0 = 0x104540u;
-		unk_104014 = a0;
+		job_queue_read = a0;
 		switch (d1_2)
 		{
 		case 0:
-			a6 = fill_test_screen_layers((uint8_t)d7_2, a6);
+			a6 = fill_test_screen_layers((uint8_t)command_data_byte, a6);
 			break;
 		case 4:
-			a6 = render_score_digits(d7_2);
+			a6 = render_score_digits(command_data_byte);
 			break;
 		case 8:
-			set_score_digit_palette((uint8_t)d7_2);
+			set_score_digit_palette((uint8_t)command_data_byte);
 			break;
 		case 12:
-			set_score_extra_value((uint8_t)d7_2);
+			set_score_extra_value((uint8_t)command_data_byte);
 			break;
 		case 16:
-			update_bonus_score_display((uint8_t)d7_2, &ignored_5, &ignored_8, &ignored_2, &a5, &a6);
+			update_bonus_score_display((uint8_t)command_data_byte, &ignored_5, &ignored_8, &ignored_2, &dip_switch_data, &a6);
 			break;
 		case 20:
-			reset_score_caches((uint8_t)d7_2);
+			reset_score_caches((uint8_t)command_data_byte);
 			break;
 		case 24:
-			draw_scoreboard_entries((uint8_t)d7_2, &a5, &a6);
+			draw_scoreboard_entries((uint8_t)command_data_byte, &dip_switch_data, &a6);
 			break;
 		case 28:
-			execute_display_command_list((uint8_t)d7_2, &d0, &a5, &a6);
+			execute_display_command_list((uint8_t)command_data_byte, &d0, &dip_switch_data, &a6);
 			break;
 		case 32:
-			update_wave_display((uint8_t)d7_2, &a5, &a6);
+			update_wave_display((uint8_t)command_data_byte, &dip_switch_data, &a6);
 			break;
 		case 36:
-			expand_text_block(d7_2, &a5, &a6);
+			expand_text_block(command_data_byte, &dip_switch_data, &a6);
 			break;
 		case 40:
-			load_stage_text_entry(&a5, &a6);
+			load_stage_text_entry(&dip_switch_data, &a6);
 			break;
 		case 44:
-			draw_score_line(&a5, &a6);
+			draw_score_line(&dip_switch_data, &a6);
 			break;
 		case 48:
-			draw_stage_score_header((uint8_t)d7_2, &a5, &a6);
+			draw_stage_score_header((uint8_t)command_data_byte, &dip_switch_data, &a6);
 			break;
 		case 52:
 			clear_text_buffer();
@@ -565,56 +565,56 @@ void init_game_and_run_display_loop(uint32_t *p_display_state, uint32_t *p_switc
 			a6 = draw_test_mode_record_entry();
 			break;
 		case 60:
-			draw_stage_score_digits(d7_2, &a5, &a6);
+			draw_stage_score_digits(command_data_byte, &dip_switch_data, &a6);
 			break;
 		case 64:
-			draw_stage_text_block((uint8_t)d7_2, &a5, &a6);
+			draw_stage_text_block((uint8_t)command_data_byte, &dip_switch_data, &a6);
 			break;
 		case 68:
 		case 92:
-			a6 = fill_text_tile_rows((uint8_t)d7_2);
+			a6 = fill_text_tile_rows((uint8_t)command_data_byte);
 			break;
 		case 72:
-			accumulate_scroll_offsets(&d0, &a5, &a6);
+			accumulate_scroll_offsets(&d0, &dip_switch_data, &a6);
 			break;
 		case 76:
-			render_scroll_phases(&d0, &ignored_7, &ignored_4, &ignored_5, &ignored_8, &ignored_2, &ignored_6, &a5, &a6);
+			render_scroll_phases(&d0, &ignored_7, &ignored_4, &ignored_5, &ignored_8, &ignored_2, &ignored_6, &dip_switch_data, &a6);
 			break;
 		case 80:
-			init_scroll_layer_display(d7_2, &d0, &a5, &a6);
+			init_scroll_layer_display(command_data_byte, &d0, &dip_switch_data, &a6);
 			break;
 		case 84:
-			setup_wave_stage_scene(d7_2, &d0, &a5, &a6);
+			setup_wave_stage_scene(command_data_byte, &d0, &dip_switch_data, &a6);
 			break;
 		case 88:
-			a6 = fill_screen_tile_background((uint8_t)d7_2);
+			a6 = fill_screen_tile_background((uint8_t)command_data_byte);
 			break;
 		case 96:
-			init_stage_display(d7_2, &d0, &a5, &a6);
+			init_stage_display(command_data_byte, &d0, &dip_switch_data, &a6);
 			break;
 		case 100:
-			a6 = decompress_tile_data(d7_2);
+			a6 = decompress_tile_data(command_data_byte);
 			break;
 		case 104:
-			init_display_for_stage(d7_2, &d0, &a6);
+			init_display_for_stage(command_data_byte, &d0, &a6);
 			break;
 		case 108:
-			init_display_with_protection(d7_2, &d0, &a6);
+			init_display_with_protection(command_data_byte, &d0, &a6);
 			break;
 		case 112:
 			load_graphics_table(&d0, &a6);
 			break;
 		case 116:
-			send_wave_intro_data(&d0, &a5, &a6);
+			send_wave_intro_data(&d0, &dip_switch_data, &a6);
 			break;
 		case 120:
-			run_wave_command_handler(d7_2, &d0, &a5, &a6);
+			run_wave_command_handler(command_data_byte, &d0, &dip_switch_data, &a6);
 			break;
 		case 124:
-			dispatch_wave_setup_phase(&d0, &a5, &a6);
+			dispatch_wave_setup_phase(&d0, &dip_switch_data, &a6);
 			break;
 		case 128:
-			dispatch_wave_command_phase(&d0, &a5, &a6);
+			dispatch_wave_command_phase(&d0, &dip_switch_data, &a6);
 			break;
 		}
 	}
@@ -666,13 +666,13 @@ void clear_sprite_data_block(uint16_t count, uint32_t destination, uint32_t *p_v
 	uint32_t value8 = 0;
 
 	*p_value_one = 0u;
-	r70 = 0u;
-	r74 = 0u;
+	second_probe_x_0_15 = 0u;
+	probe_tile_number_8_15 = 0u;
 	*p_value_four = 0u;
 	*p_value_five = 0u;
-	r84 = 0u;
+	fetch_x_offset_16_31 = 0u;
 	*p_value_seven = 0u;
-	r50 = 0u;
+	script_arguments = 0u;
 	*p_value_two = 0u;
 	*p_value_three = 0u;
 	*p_value_six = 0u;
@@ -684,207 +684,207 @@ void clear_sprite_data_block(uint16_t count, uint32_t destination, uint32_t *p_v
    downward from the destination pointer. */
 void fill_sprite_data_block(uint16_t count, uint32_t value1, uint32_t value2, uint32_t value3, uint32_t value4, uint32_t value5, uint32_t value6, uint32_t value7, uint32_t value8, uint32_t destination)
 {
-	uint16_t t65 = 0;
-	uint32_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0, t11 = 0, t12 = 0, t13 = 0, t14 = 0, t15 = 0, t16 = 0, t17 = 0, t18 = 0, t19 = 0, t20 = 0, t21 = 0, t22 = 0, t23 = 0, t24 = 0, t25 = 0, t26 = 0, t27 = 0, t28 = 0, t29 = 0, t30 = 0, t31 = 0, t32 = 0, t33 = 0, t34 = 0, t35 = 0, t36 = 0, t37 = 0, t38 = 0, t39 = 0, t40 = 0, t41 = 0, t42 = 0, t43 = 0, t44 = 0, t45 = 0, t46 = 0, t47 = 0, t48 = 0, t49 = 0, t50 = 0, t51 = 0, t52 = 0, t53 = 0, t54 = 0, t55 = 0, t56 = 0, t57 = 0, t58 = 0, t59 = 0, t60 = 0, t61 = 0, t62 = 0, t63 = 0, t64 = 0;
+	uint16_t rows_left = 0;
+	uint32_t fill_cursor = 0, fill_cursor_2 = 0, fill_cursor_3 = 0, fill_cursor_4 = 0, fill_cursor_5 = 0, fill_cursor_6 = 0, fill_cursor_7 = 0, fill_cursor_8 = 0, fill_cursor_9 = 0, fill_cursor_10 = 0, fill_cursor_11 = 0, fill_cursor_12 = 0, fill_cursor_13 = 0, fill_cursor_14 = 0, fill_cursor_15 = 0, fill_cursor_16 = 0, fill_cursor_17 = 0, fill_cursor_18 = 0, fill_cursor_19 = 0, fill_cursor_20 = 0, fill_cursor_21 = 0, fill_cursor_22 = 0, fill_cursor_23 = 0, fill_cursor_24 = 0, fill_cursor_25 = 0, fill_cursor_26 = 0, fill_cursor_27 = 0, fill_cursor_28 = 0, fill_cursor_29 = 0, fill_cursor_30 = 0, fill_cursor_31 = 0, fill_cursor_32 = 0, fill_cursor_33 = 0, fill_cursor_34 = 0, fill_cursor_35 = 0, fill_cursor_36 = 0, fill_cursor_37 = 0, fill_cursor_38 = 0, fill_cursor_39 = 0, fill_cursor_40 = 0, fill_cursor_41 = 0, fill_cursor_42 = 0, fill_cursor_43 = 0, fill_cursor_44 = 0, fill_cursor_45 = 0, fill_cursor_46 = 0, fill_cursor_47 = 0, fill_cursor_48 = 0, fill_cursor_49 = 0, fill_cursor_50 = 0, fill_cursor_51 = 0, fill_cursor_52 = 0, fill_cursor_53 = 0, fill_cursor_54 = 0, fill_cursor_55 = 0, fill_cursor_56 = 0, fill_cursor_57 = 0, fill_cursor_58 = 0, fill_cursor_59 = 0, fill_cursor_60 = 0, fill_cursor_61 = 0, fill_cursor_62 = 0, fill_cursor_63 = 0, fill_cursor_64 = 0;
 
 	do
 	{
-		t1 = destination - 4u;
-		mem_write16(t1 + 2u, value8);
-		mem_write16(t1, value8 >> 16);
-		t2 = t1 - 4u;
-		mem_write16(t2 + 2u, value7);
-		mem_write16(t2, value7 >> 16);
-		t3 = t2 - 4u;
-		mem_write16(t3 + 2u, value6);
-		mem_write16(t3, value6 >> 16);
-		t4 = t3 - 4u;
-		mem_write16(t4 + 2u, value5);
-		mem_write16(t4, value5 >> 16);
-		t5 = t4 - 4u;
-		mem_write16(t5 + 2u, value4);
-		mem_write16(t5, value4 >> 16);
-		t6 = t5 - 4u;
-		mem_write16(t6 + 2u, value3);
-		mem_write16(t6, value3 >> 16);
-		t7 = t6 - 4u;
-		mem_write16(t7 + 2u, value2);
-		mem_write16(t7, value2 >> 16);
-		t8 = t7 - 4u;
-		mem_write16(t8 + 2u, value1);
-		mem_write16(t8, value1 >> 16);
-		t9 = t8 - 4u;
-		mem_write16(t9 + 2u, value8);
-		mem_write16(t9, value8 >> 16);
-		t10 = t9 - 4u;
-		mem_write16(t10 + 2u, value7);
-		mem_write16(t10, value7 >> 16);
-		t11 = t10 - 4u;
-		mem_write16(t11 + 2u, value6);
-		mem_write16(t11, value6 >> 16);
-		t12 = t11 - 4u;
-		mem_write16(t12 + 2u, value5);
-		mem_write16(t12, value5 >> 16);
-		t13 = t12 - 4u;
-		mem_write16(t13 + 2u, value4);
-		mem_write16(t13, value4 >> 16);
-		t14 = t13 - 4u;
-		mem_write16(t14 + 2u, value3);
-		mem_write16(t14, value3 >> 16);
-		t15 = t14 - 4u;
-		mem_write16(t15 + 2u, value2);
-		mem_write16(t15, value2 >> 16);
-		t16 = t15 - 4u;
-		mem_write16(t16 + 2u, value1);
-		mem_write16(t16, value1 >> 16);
-		t17 = t16 - 4u;
-		mem_write16(t17 + 2u, value8);
-		mem_write16(t17, value8 >> 16);
-		t18 = t17 - 4u;
-		mem_write16(t18 + 2u, value7);
-		mem_write16(t18, value7 >> 16);
-		t19 = t18 - 4u;
-		mem_write16(t19 + 2u, value6);
-		mem_write16(t19, value6 >> 16);
-		t20 = t19 - 4u;
-		mem_write16(t20 + 2u, value5);
-		mem_write16(t20, value5 >> 16);
-		t21 = t20 - 4u;
-		mem_write16(t21 + 2u, value4);
-		mem_write16(t21, value4 >> 16);
-		t22 = t21 - 4u;
-		mem_write16(t22 + 2u, value3);
-		mem_write16(t22, value3 >> 16);
-		t23 = t22 - 4u;
-		mem_write16(t23 + 2u, value2);
-		mem_write16(t23, value2 >> 16);
-		t24 = t23 - 4u;
-		mem_write16(t24 + 2u, value1);
-		mem_write16(t24, value1 >> 16);
-		t25 = t24 - 4u;
-		mem_write16(t25 + 2u, value8);
-		mem_write16(t25, value8 >> 16);
-		t26 = t25 - 4u;
-		mem_write16(t26 + 2u, value7);
-		mem_write16(t26, value7 >> 16);
-		t27 = t26 - 4u;
-		mem_write16(t27 + 2u, value6);
-		mem_write16(t27, value6 >> 16);
-		t28 = t27 - 4u;
-		mem_write16(t28 + 2u, value5);
-		mem_write16(t28, value5 >> 16);
-		t29 = t28 - 4u;
-		mem_write16(t29 + 2u, value4);
-		mem_write16(t29, value4 >> 16);
-		t30 = t29 - 4u;
-		mem_write16(t30 + 2u, value3);
-		mem_write16(t30, value3 >> 16);
-		t31 = t30 - 4u;
-		mem_write16(t31 + 2u, value2);
-		mem_write16(t31, value2 >> 16);
-		t32 = t31 - 4u;
-		mem_write16(t32 + 2u, value1);
-		mem_write16(t32, value1 >> 16);
-		t33 = t32 - 4u;
-		mem_write16(t33 + 2u, value8);
-		mem_write16(t33, value8 >> 16);
-		t34 = t33 - 4u;
-		mem_write16(t34 + 2u, value7);
-		mem_write16(t34, value7 >> 16);
-		t35 = t34 - 4u;
-		mem_write16(t35 + 2u, value6);
-		mem_write16(t35, value6 >> 16);
-		t36 = t35 - 4u;
-		mem_write16(t36 + 2u, value5);
-		mem_write16(t36, value5 >> 16);
-		t37 = t36 - 4u;
-		mem_write16(t37 + 2u, value4);
-		mem_write16(t37, value4 >> 16);
-		t38 = t37 - 4u;
-		mem_write16(t38 + 2u, value3);
-		mem_write16(t38, value3 >> 16);
-		t39 = t38 - 4u;
-		mem_write16(t39 + 2u, value2);
-		mem_write16(t39, value2 >> 16);
-		t40 = t39 - 4u;
-		mem_write16(t40 + 2u, value1);
-		mem_write16(t40, value1 >> 16);
-		t41 = t40 - 4u;
-		mem_write16(t41 + 2u, value8);
-		mem_write16(t41, value8 >> 16);
-		t42 = t41 - 4u;
-		mem_write16(t42 + 2u, value7);
-		mem_write16(t42, value7 >> 16);
-		t43 = t42 - 4u;
-		mem_write16(t43 + 2u, value6);
-		mem_write16(t43, value6 >> 16);
-		t44 = t43 - 4u;
-		mem_write16(t44 + 2u, value5);
-		mem_write16(t44, value5 >> 16);
-		t45 = t44 - 4u;
-		mem_write16(t45 + 2u, value4);
-		mem_write16(t45, value4 >> 16);
-		t46 = t45 - 4u;
-		mem_write16(t46 + 2u, value3);
-		mem_write16(t46, value3 >> 16);
-		t47 = t46 - 4u;
-		mem_write16(t47 + 2u, value2);
-		mem_write16(t47, value2 >> 16);
-		t48 = t47 - 4u;
-		mem_write16(t48 + 2u, value1);
-		mem_write16(t48, value1 >> 16);
-		t49 = t48 - 4u;
-		mem_write16(t49 + 2u, value8);
-		mem_write16(t49, value8 >> 16);
-		t50 = t49 - 4u;
-		mem_write16(t50 + 2u, value7);
-		mem_write16(t50, value7 >> 16);
-		t51 = t50 - 4u;
-		mem_write16(t51 + 2u, value6);
-		mem_write16(t51, value6 >> 16);
-		t52 = t51 - 4u;
-		mem_write16(t52 + 2u, value5);
-		mem_write16(t52, value5 >> 16);
-		t53 = t52 - 4u;
-		mem_write16(t53 + 2u, value4);
-		mem_write16(t53, value4 >> 16);
-		t54 = t53 - 4u;
-		mem_write16(t54 + 2u, value3);
-		mem_write16(t54, value3 >> 16);
-		t55 = t54 - 4u;
-		mem_write16(t55 + 2u, value2);
-		mem_write16(t55, value2 >> 16);
-		t56 = t55 - 4u;
-		mem_write16(t56 + 2u, value1);
-		mem_write16(t56, value1 >> 16);
-		t57 = t56 - 4u;
-		mem_write16(t57 + 2u, value8);
-		mem_write16(t57, value8 >> 16);
-		t58 = t57 - 4u;
-		mem_write16(t58 + 2u, value7);
-		mem_write16(t58, value7 >> 16);
-		t59 = t58 - 4u;
-		mem_write16(t59 + 2u, value6);
-		mem_write16(t59, value6 >> 16);
-		t60 = t59 - 4u;
-		mem_write16(t60 + 2u, value5);
-		mem_write16(t60, value5 >> 16);
-		t61 = t60 - 4u;
-		mem_write16(t61 + 2u, value4);
-		mem_write16(t61, value4 >> 16);
-		t62 = t61 - 4u;
-		mem_write16(t62 + 2u, value3);
-		mem_write16(t62, value3 >> 16);
-		t63 = t62 - 4u;
-		mem_write16(t63 + 2u, value2);
-		mem_write16(t63, value2 >> 16);
-		t64 = t63 - 4u;
-		mem_write16(t64 + 2u, value1);
-		mem_write16(t64, value1 >> 16);
-		destination = t64;
-		t65 = count - 1u;
-		count = t65;
-	} while (t65 != 0xFFFFu);
+		fill_cursor = destination - 4u;
+		mem_write16(fill_cursor + 2u, value8);
+		mem_write16(fill_cursor, value8 >> 16);
+		fill_cursor_2 = fill_cursor - 4u;
+		mem_write16(fill_cursor_2 + 2u, value7);
+		mem_write16(fill_cursor_2, value7 >> 16);
+		fill_cursor_3 = fill_cursor_2 - 4u;
+		mem_write16(fill_cursor_3 + 2u, value6);
+		mem_write16(fill_cursor_3, value6 >> 16);
+		fill_cursor_4 = fill_cursor_3 - 4u;
+		mem_write16(fill_cursor_4 + 2u, value5);
+		mem_write16(fill_cursor_4, value5 >> 16);
+		fill_cursor_5 = fill_cursor_4 - 4u;
+		mem_write16(fill_cursor_5 + 2u, value4);
+		mem_write16(fill_cursor_5, value4 >> 16);
+		fill_cursor_6 = fill_cursor_5 - 4u;
+		mem_write16(fill_cursor_6 + 2u, value3);
+		mem_write16(fill_cursor_6, value3 >> 16);
+		fill_cursor_7 = fill_cursor_6 - 4u;
+		mem_write16(fill_cursor_7 + 2u, value2);
+		mem_write16(fill_cursor_7, value2 >> 16);
+		fill_cursor_8 = fill_cursor_7 - 4u;
+		mem_write16(fill_cursor_8 + 2u, value1);
+		mem_write16(fill_cursor_8, value1 >> 16);
+		fill_cursor_9 = fill_cursor_8 - 4u;
+		mem_write16(fill_cursor_9 + 2u, value8);
+		mem_write16(fill_cursor_9, value8 >> 16);
+		fill_cursor_10 = fill_cursor_9 - 4u;
+		mem_write16(fill_cursor_10 + 2u, value7);
+		mem_write16(fill_cursor_10, value7 >> 16);
+		fill_cursor_11 = fill_cursor_10 - 4u;
+		mem_write16(fill_cursor_11 + 2u, value6);
+		mem_write16(fill_cursor_11, value6 >> 16);
+		fill_cursor_12 = fill_cursor_11 - 4u;
+		mem_write16(fill_cursor_12 + 2u, value5);
+		mem_write16(fill_cursor_12, value5 >> 16);
+		fill_cursor_13 = fill_cursor_12 - 4u;
+		mem_write16(fill_cursor_13 + 2u, value4);
+		mem_write16(fill_cursor_13, value4 >> 16);
+		fill_cursor_14 = fill_cursor_13 - 4u;
+		mem_write16(fill_cursor_14 + 2u, value3);
+		mem_write16(fill_cursor_14, value3 >> 16);
+		fill_cursor_15 = fill_cursor_14 - 4u;
+		mem_write16(fill_cursor_15 + 2u, value2);
+		mem_write16(fill_cursor_15, value2 >> 16);
+		fill_cursor_16 = fill_cursor_15 - 4u;
+		mem_write16(fill_cursor_16 + 2u, value1);
+		mem_write16(fill_cursor_16, value1 >> 16);
+		fill_cursor_17 = fill_cursor_16 - 4u;
+		mem_write16(fill_cursor_17 + 2u, value8);
+		mem_write16(fill_cursor_17, value8 >> 16);
+		fill_cursor_18 = fill_cursor_17 - 4u;
+		mem_write16(fill_cursor_18 + 2u, value7);
+		mem_write16(fill_cursor_18, value7 >> 16);
+		fill_cursor_19 = fill_cursor_18 - 4u;
+		mem_write16(fill_cursor_19 + 2u, value6);
+		mem_write16(fill_cursor_19, value6 >> 16);
+		fill_cursor_20 = fill_cursor_19 - 4u;
+		mem_write16(fill_cursor_20 + 2u, value5);
+		mem_write16(fill_cursor_20, value5 >> 16);
+		fill_cursor_21 = fill_cursor_20 - 4u;
+		mem_write16(fill_cursor_21 + 2u, value4);
+		mem_write16(fill_cursor_21, value4 >> 16);
+		fill_cursor_22 = fill_cursor_21 - 4u;
+		mem_write16(fill_cursor_22 + 2u, value3);
+		mem_write16(fill_cursor_22, value3 >> 16);
+		fill_cursor_23 = fill_cursor_22 - 4u;
+		mem_write16(fill_cursor_23 + 2u, value2);
+		mem_write16(fill_cursor_23, value2 >> 16);
+		fill_cursor_24 = fill_cursor_23 - 4u;
+		mem_write16(fill_cursor_24 + 2u, value1);
+		mem_write16(fill_cursor_24, value1 >> 16);
+		fill_cursor_25 = fill_cursor_24 - 4u;
+		mem_write16(fill_cursor_25 + 2u, value8);
+		mem_write16(fill_cursor_25, value8 >> 16);
+		fill_cursor_26 = fill_cursor_25 - 4u;
+		mem_write16(fill_cursor_26 + 2u, value7);
+		mem_write16(fill_cursor_26, value7 >> 16);
+		fill_cursor_27 = fill_cursor_26 - 4u;
+		mem_write16(fill_cursor_27 + 2u, value6);
+		mem_write16(fill_cursor_27, value6 >> 16);
+		fill_cursor_28 = fill_cursor_27 - 4u;
+		mem_write16(fill_cursor_28 + 2u, value5);
+		mem_write16(fill_cursor_28, value5 >> 16);
+		fill_cursor_29 = fill_cursor_28 - 4u;
+		mem_write16(fill_cursor_29 + 2u, value4);
+		mem_write16(fill_cursor_29, value4 >> 16);
+		fill_cursor_30 = fill_cursor_29 - 4u;
+		mem_write16(fill_cursor_30 + 2u, value3);
+		mem_write16(fill_cursor_30, value3 >> 16);
+		fill_cursor_31 = fill_cursor_30 - 4u;
+		mem_write16(fill_cursor_31 + 2u, value2);
+		mem_write16(fill_cursor_31, value2 >> 16);
+		fill_cursor_32 = fill_cursor_31 - 4u;
+		mem_write16(fill_cursor_32 + 2u, value1);
+		mem_write16(fill_cursor_32, value1 >> 16);
+		fill_cursor_33 = fill_cursor_32 - 4u;
+		mem_write16(fill_cursor_33 + 2u, value8);
+		mem_write16(fill_cursor_33, value8 >> 16);
+		fill_cursor_34 = fill_cursor_33 - 4u;
+		mem_write16(fill_cursor_34 + 2u, value7);
+		mem_write16(fill_cursor_34, value7 >> 16);
+		fill_cursor_35 = fill_cursor_34 - 4u;
+		mem_write16(fill_cursor_35 + 2u, value6);
+		mem_write16(fill_cursor_35, value6 >> 16);
+		fill_cursor_36 = fill_cursor_35 - 4u;
+		mem_write16(fill_cursor_36 + 2u, value5);
+		mem_write16(fill_cursor_36, value5 >> 16);
+		fill_cursor_37 = fill_cursor_36 - 4u;
+		mem_write16(fill_cursor_37 + 2u, value4);
+		mem_write16(fill_cursor_37, value4 >> 16);
+		fill_cursor_38 = fill_cursor_37 - 4u;
+		mem_write16(fill_cursor_38 + 2u, value3);
+		mem_write16(fill_cursor_38, value3 >> 16);
+		fill_cursor_39 = fill_cursor_38 - 4u;
+		mem_write16(fill_cursor_39 + 2u, value2);
+		mem_write16(fill_cursor_39, value2 >> 16);
+		fill_cursor_40 = fill_cursor_39 - 4u;
+		mem_write16(fill_cursor_40 + 2u, value1);
+		mem_write16(fill_cursor_40, value1 >> 16);
+		fill_cursor_41 = fill_cursor_40 - 4u;
+		mem_write16(fill_cursor_41 + 2u, value8);
+		mem_write16(fill_cursor_41, value8 >> 16);
+		fill_cursor_42 = fill_cursor_41 - 4u;
+		mem_write16(fill_cursor_42 + 2u, value7);
+		mem_write16(fill_cursor_42, value7 >> 16);
+		fill_cursor_43 = fill_cursor_42 - 4u;
+		mem_write16(fill_cursor_43 + 2u, value6);
+		mem_write16(fill_cursor_43, value6 >> 16);
+		fill_cursor_44 = fill_cursor_43 - 4u;
+		mem_write16(fill_cursor_44 + 2u, value5);
+		mem_write16(fill_cursor_44, value5 >> 16);
+		fill_cursor_45 = fill_cursor_44 - 4u;
+		mem_write16(fill_cursor_45 + 2u, value4);
+		mem_write16(fill_cursor_45, value4 >> 16);
+		fill_cursor_46 = fill_cursor_45 - 4u;
+		mem_write16(fill_cursor_46 + 2u, value3);
+		mem_write16(fill_cursor_46, value3 >> 16);
+		fill_cursor_47 = fill_cursor_46 - 4u;
+		mem_write16(fill_cursor_47 + 2u, value2);
+		mem_write16(fill_cursor_47, value2 >> 16);
+		fill_cursor_48 = fill_cursor_47 - 4u;
+		mem_write16(fill_cursor_48 + 2u, value1);
+		mem_write16(fill_cursor_48, value1 >> 16);
+		fill_cursor_49 = fill_cursor_48 - 4u;
+		mem_write16(fill_cursor_49 + 2u, value8);
+		mem_write16(fill_cursor_49, value8 >> 16);
+		fill_cursor_50 = fill_cursor_49 - 4u;
+		mem_write16(fill_cursor_50 + 2u, value7);
+		mem_write16(fill_cursor_50, value7 >> 16);
+		fill_cursor_51 = fill_cursor_50 - 4u;
+		mem_write16(fill_cursor_51 + 2u, value6);
+		mem_write16(fill_cursor_51, value6 >> 16);
+		fill_cursor_52 = fill_cursor_51 - 4u;
+		mem_write16(fill_cursor_52 + 2u, value5);
+		mem_write16(fill_cursor_52, value5 >> 16);
+		fill_cursor_53 = fill_cursor_52 - 4u;
+		mem_write16(fill_cursor_53 + 2u, value4);
+		mem_write16(fill_cursor_53, value4 >> 16);
+		fill_cursor_54 = fill_cursor_53 - 4u;
+		mem_write16(fill_cursor_54 + 2u, value3);
+		mem_write16(fill_cursor_54, value3 >> 16);
+		fill_cursor_55 = fill_cursor_54 - 4u;
+		mem_write16(fill_cursor_55 + 2u, value2);
+		mem_write16(fill_cursor_55, value2 >> 16);
+		fill_cursor_56 = fill_cursor_55 - 4u;
+		mem_write16(fill_cursor_56 + 2u, value1);
+		mem_write16(fill_cursor_56, value1 >> 16);
+		fill_cursor_57 = fill_cursor_56 - 4u;
+		mem_write16(fill_cursor_57 + 2u, value8);
+		mem_write16(fill_cursor_57, value8 >> 16);
+		fill_cursor_58 = fill_cursor_57 - 4u;
+		mem_write16(fill_cursor_58 + 2u, value7);
+		mem_write16(fill_cursor_58, value7 >> 16);
+		fill_cursor_59 = fill_cursor_58 - 4u;
+		mem_write16(fill_cursor_59 + 2u, value6);
+		mem_write16(fill_cursor_59, value6 >> 16);
+		fill_cursor_60 = fill_cursor_59 - 4u;
+		mem_write16(fill_cursor_60 + 2u, value5);
+		mem_write16(fill_cursor_60, value5 >> 16);
+		fill_cursor_61 = fill_cursor_60 - 4u;
+		mem_write16(fill_cursor_61 + 2u, value4);
+		mem_write16(fill_cursor_61, value4 >> 16);
+		fill_cursor_62 = fill_cursor_61 - 4u;
+		mem_write16(fill_cursor_62 + 2u, value3);
+		mem_write16(fill_cursor_62, value3 >> 16);
+		fill_cursor_63 = fill_cursor_62 - 4u;
+		mem_write16(fill_cursor_63 + 2u, value2);
+		mem_write16(fill_cursor_63, value2 >> 16);
+		fill_cursor_64 = fill_cursor_63 - 4u;
+		mem_write16(fill_cursor_64 + 2u, value1);
+		mem_write16(fill_cursor_64, value1 >> 16);
+		destination = fill_cursor_64;
+		rows_left = count - 1u;
+		count = rows_left;
+	} while (rows_left != 0xFFFFu);
 }
 
 /* Unused: Fills a buffer with a repeating pair of zero words. */
@@ -901,7 +901,7 @@ void unreached_001238(uint16_t count, uint32_t destination)
    the given count. */
 void fill_interleaved_word_pairs(uint16_t count, uint32_t first_value, uint32_t second_value, uint32_t destination)
 {
-	uint16_t t1 = 0;
+	uint16_t rows_left = 0;
 
 	do
 	{
@@ -1162,9 +1162,9 @@ void fill_interleaved_word_pairs(uint16_t count, uint32_t first_value, uint32_t 
 		io_write8(destination - 0xFBu, second_value >> 8);
 		io_write8(destination - 0xF9u, second_value);
 		destination -= 0x100u;
-		t1 = count - 1u;
-		count = t1;
-	} while (t1 != 0xFFFFu);
+		rows_left = count - 1u;
+		count = rows_left;
+	} while (rows_left != 0xFFFFu);
 }
 
 /* Empty function body; does nothing. */
@@ -1224,54 +1224,54 @@ uint32_t clear_all_display_ram(void)
 uint32_t clear_main_video_ram(void)
 {
 	uint16_t count = 0;
-	uint32_t d7 = 0, table = 0;
+	uint32_t clear_result = 0, table = 0;
 
 	do
 	{
 	} while ((io_read8(IO_1C0103) & 4u) != 0u);
 	table = 0x184000u;
 	count = 0x3Fu;
-	d7 = fill_word_table_with_zeros(count, table);
-	return d7;
+	clear_result = fill_word_table_with_zeros(count, table);
+	return clear_result;
 }
 
 /* Fills the K053245 sprite RAM with an incrementing byte pattern across all 128 sprite slots. */
 void clear_sprite_ram_pattern(void)
 {
-	uint8_t d1 = 0;
+	uint8_t sprite_priority = 0;
 	uint16_t count = 0;
-	uint32_t a6 = 0;
-	uint16_t t1 = 0;
+	uint32_t object = 0;
+	uint16_t remaining = 0;
 
-	a6 = SPRITE_RAM;
+	object = SPRITE_RAM;
 	count = 0x7Fu;
-	d1 = 0u;
+	sprite_priority = 0u;
 	do
 	{
-		io_write8(a6 + 1u, d1);
-		d1++;
-		t1 = count - 1u;
-		count = t1;
-		a6 += 0x80u;
-	} while (t1 != 0xFFFFu);
+		OBJECT(object)->sprite_priority = sprite_priority;
+		sprite_priority++;
+		remaining = count - 1u;
+		count = remaining;
+		object += 0x80u;
+	} while (remaining != 0xFFFFu);
 }
 
 /* Unused: Fills the K053245 sprite RAM with a decrementing byte pattern across all 128 sprite slots. */
 void unreached_006326(void)
 {
-	uint16_t count = 0;
-	uint32_t a6 = 0;
-	uint16_t t1 = 0;
+	uint16_t sprite_priority = 0;
+	uint32_t object = 0;
+	uint16_t next_priority = 0;
 
-	a6 = SPRITE_RAM;
-	count = 0x7Fu;
+	object = SPRITE_RAM;
+	sprite_priority = 0x7Fu;
 	do
 	{
-		io_write8(a6 + 1u, (uint8_t)count);
-		t1 = count - 1u;
-		count = t1;
-		a6 += 0x80u;
-	} while (t1 != 0xFFFFu);
+		OBJECT(object)->sprite_priority = (uint8_t)sprite_priority;
+		next_priority = sprite_priority - 1u;
+		sprite_priority = next_priority;
+		object += 0x80u;
+	} while (next_priority != 0xFFFFu);
 }
 
 /* Clears a small block of the sprite buffer with zeros and resets the sprite write index. */
@@ -1280,220 +1280,220 @@ void clear_sprite_buffer_area(void)
 	uint16_t count = 0;
 	uint32_t table = 0;
 
-	table = unk_106000_ADDRESS;
+	table = push_speed_x_ADDRESS;
 	count = 0xCu;
 	fill_word_table_with_zeros(count, table);
-	unk_1058FC = 0u;
+	protection_command = 0u;
 }
 
 /* Fills a 16-bit word table downward with zero pairs, clearing count entries of the buffer starting at
    the given address. */
 uint32_t fill_word_table_with_zeros(uint16_t count, uint32_t table)
 {
-	uint32_t d7 = 0, eighth_output = 0, fifth_output = 0, first_output = 0, fourth_output = 0, second_output = 0, sixth_output = 0, third_output = 0;
-	uint16_t t65 = 0;
-	uint32_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0, t11 = 0, t12 = 0, t13 = 0, t14 = 0, t15 = 0, t16 = 0, t17 = 0, t18 = 0, t19 = 0, t20 = 0, t21 = 0, t22 = 0, t23 = 0, t24 = 0, t25 = 0, t26 = 0, t27 = 0, t28 = 0, t29 = 0, t30 = 0, t31 = 0, t32 = 0, t33 = 0, t34 = 0, t35 = 0, t36 = 0, t37 = 0, t38 = 0, t39 = 0, t40 = 0, t41 = 0, t42 = 0, t43 = 0, t44 = 0, t45 = 0, t46 = 0, t47 = 0, t48 = 0, t49 = 0, t50 = 0, t51 = 0, t52 = 0, t53 = 0, t54 = 0, t55 = 0, t56 = 0, t57 = 0, t58 = 0, t59 = 0, t60 = 0, t61 = 0, t62 = 0, t63 = 0, t64 = 0;
+	uint32_t eighth_output = 0, fifth_output = 0, first_output = 0, fourth_output = 0, second_output = 0, seventh_output = 0, sixth_output = 0, third_output = 0;
+	uint16_t rows_left = 0;
+	uint32_t fill_cursor = 0, fill_cursor_2 = 0, fill_cursor_3 = 0, fill_cursor_4 = 0, fill_cursor_5 = 0, fill_cursor_6 = 0, fill_cursor_7 = 0, fill_cursor_8 = 0, fill_cursor_9 = 0, fill_cursor_10 = 0, fill_cursor_11 = 0, fill_cursor_12 = 0, fill_cursor_13 = 0, fill_cursor_14 = 0, fill_cursor_15 = 0, fill_cursor_16 = 0, fill_cursor_17 = 0, fill_cursor_18 = 0, fill_cursor_19 = 0, fill_cursor_20 = 0, fill_cursor_21 = 0, fill_cursor_22 = 0, fill_cursor_23 = 0, fill_cursor_24 = 0, fill_cursor_25 = 0, fill_cursor_26 = 0, fill_cursor_27 = 0, fill_cursor_28 = 0, fill_cursor_29 = 0, fill_cursor_30 = 0, fill_cursor_31 = 0, fill_cursor_32 = 0, fill_cursor_33 = 0, fill_cursor_34 = 0, fill_cursor_35 = 0, fill_cursor_36 = 0, fill_cursor_37 = 0, fill_cursor_38 = 0, fill_cursor_39 = 0, fill_cursor_40 = 0, fill_cursor_41 = 0, fill_cursor_42 = 0, fill_cursor_43 = 0, fill_cursor_44 = 0, fill_cursor_45 = 0, fill_cursor_46 = 0, fill_cursor_47 = 0, fill_cursor_48 = 0, fill_cursor_49 = 0, fill_cursor_50 = 0, fill_cursor_51 = 0, fill_cursor_52 = 0, fill_cursor_53 = 0, fill_cursor_54 = 0, fill_cursor_55 = 0, fill_cursor_56 = 0, fill_cursor_57 = 0, fill_cursor_58 = 0, fill_cursor_59 = 0, fill_cursor_60 = 0, fill_cursor_61 = 0, fill_cursor_62 = 0, fill_cursor_63 = 0, fill_cursor_64 = 0;
 
-	zero_output_parameters(&first_output, &second_output, &third_output, &fourth_output, &fifth_output, &sixth_output, &d7, &eighth_output);
+	zero_output_parameters(&first_output, &second_output, &third_output, &fourth_output, &fifth_output, &sixth_output, &seventh_output, &eighth_output);
 	do
 	{
-		t1 = table - 4u;
-		mem_write16(t1 + 2u, eighth_output);
-		mem_write16(t1, eighth_output >> 16);
-		t2 = t1 - 4u;
-		mem_write16(t2 + 2u, d7);
-		mem_write16(t2, d7 >> 16);
-		t3 = t2 - 4u;
-		mem_write16(t3 + 2u, sixth_output);
-		mem_write16(t3, sixth_output >> 16);
-		t4 = t3 - 4u;
-		mem_write16(t4 + 2u, fifth_output);
-		mem_write16(t4, fifth_output >> 16);
-		t5 = t4 - 4u;
-		mem_write16(t5 + 2u, fourth_output);
-		mem_write16(t5, fourth_output >> 16);
-		t6 = t5 - 4u;
-		mem_write16(t6 + 2u, third_output);
-		mem_write16(t6, third_output >> 16);
-		t7 = t6 - 4u;
-		mem_write16(t7 + 2u, second_output);
-		mem_write16(t7, second_output >> 16);
-		t8 = t7 - 4u;
-		mem_write16(t8 + 2u, first_output);
-		mem_write16(t8, first_output >> 16);
-		t9 = t8 - 4u;
-		mem_write16(t9 + 2u, eighth_output);
-		mem_write16(t9, eighth_output >> 16);
-		t10 = t9 - 4u;
-		mem_write16(t10 + 2u, d7);
-		mem_write16(t10, d7 >> 16);
-		t11 = t10 - 4u;
-		mem_write16(t11 + 2u, sixth_output);
-		mem_write16(t11, sixth_output >> 16);
-		t12 = t11 - 4u;
-		mem_write16(t12 + 2u, fifth_output);
-		mem_write16(t12, fifth_output >> 16);
-		t13 = t12 - 4u;
-		mem_write16(t13 + 2u, fourth_output);
-		mem_write16(t13, fourth_output >> 16);
-		t14 = t13 - 4u;
-		mem_write16(t14 + 2u, third_output);
-		mem_write16(t14, third_output >> 16);
-		t15 = t14 - 4u;
-		mem_write16(t15 + 2u, second_output);
-		mem_write16(t15, second_output >> 16);
-		t16 = t15 - 4u;
-		mem_write16(t16 + 2u, first_output);
-		mem_write16(t16, first_output >> 16);
-		t17 = t16 - 4u;
-		mem_write16(t17 + 2u, eighth_output);
-		mem_write16(t17, eighth_output >> 16);
-		t18 = t17 - 4u;
-		mem_write16(t18 + 2u, d7);
-		mem_write16(t18, d7 >> 16);
-		t19 = t18 - 4u;
-		mem_write16(t19 + 2u, sixth_output);
-		mem_write16(t19, sixth_output >> 16);
-		t20 = t19 - 4u;
-		mem_write16(t20 + 2u, fifth_output);
-		mem_write16(t20, fifth_output >> 16);
-		t21 = t20 - 4u;
-		mem_write16(t21 + 2u, fourth_output);
-		mem_write16(t21, fourth_output >> 16);
-		t22 = t21 - 4u;
-		mem_write16(t22 + 2u, third_output);
-		mem_write16(t22, third_output >> 16);
-		t23 = t22 - 4u;
-		mem_write16(t23 + 2u, second_output);
-		mem_write16(t23, second_output >> 16);
-		t24 = t23 - 4u;
-		mem_write16(t24 + 2u, first_output);
-		mem_write16(t24, first_output >> 16);
-		t25 = t24 - 4u;
-		mem_write16(t25 + 2u, eighth_output);
-		mem_write16(t25, eighth_output >> 16);
-		t26 = t25 - 4u;
-		mem_write16(t26 + 2u, d7);
-		mem_write16(t26, d7 >> 16);
-		t27 = t26 - 4u;
-		mem_write16(t27 + 2u, sixth_output);
-		mem_write16(t27, sixth_output >> 16);
-		t28 = t27 - 4u;
-		mem_write16(t28 + 2u, fifth_output);
-		mem_write16(t28, fifth_output >> 16);
-		t29 = t28 - 4u;
-		mem_write16(t29 + 2u, fourth_output);
-		mem_write16(t29, fourth_output >> 16);
-		t30 = t29 - 4u;
-		mem_write16(t30 + 2u, third_output);
-		mem_write16(t30, third_output >> 16);
-		t31 = t30 - 4u;
-		mem_write16(t31 + 2u, second_output);
-		mem_write16(t31, second_output >> 16);
-		t32 = t31 - 4u;
-		mem_write16(t32 + 2u, first_output);
-		mem_write16(t32, first_output >> 16);
-		t33 = t32 - 4u;
-		mem_write16(t33 + 2u, eighth_output);
-		mem_write16(t33, eighth_output >> 16);
-		t34 = t33 - 4u;
-		mem_write16(t34 + 2u, d7);
-		mem_write16(t34, d7 >> 16);
-		t35 = t34 - 4u;
-		mem_write16(t35 + 2u, sixth_output);
-		mem_write16(t35, sixth_output >> 16);
-		t36 = t35 - 4u;
-		mem_write16(t36 + 2u, fifth_output);
-		mem_write16(t36, fifth_output >> 16);
-		t37 = t36 - 4u;
-		mem_write16(t37 + 2u, fourth_output);
-		mem_write16(t37, fourth_output >> 16);
-		t38 = t37 - 4u;
-		mem_write16(t38 + 2u, third_output);
-		mem_write16(t38, third_output >> 16);
-		t39 = t38 - 4u;
-		mem_write16(t39 + 2u, second_output);
-		mem_write16(t39, second_output >> 16);
-		t40 = t39 - 4u;
-		mem_write16(t40 + 2u, first_output);
-		mem_write16(t40, first_output >> 16);
-		t41 = t40 - 4u;
-		mem_write16(t41 + 2u, eighth_output);
-		mem_write16(t41, eighth_output >> 16);
-		t42 = t41 - 4u;
-		mem_write16(t42 + 2u, d7);
-		mem_write16(t42, d7 >> 16);
-		t43 = t42 - 4u;
-		mem_write16(t43 + 2u, sixth_output);
-		mem_write16(t43, sixth_output >> 16);
-		t44 = t43 - 4u;
-		mem_write16(t44 + 2u, fifth_output);
-		mem_write16(t44, fifth_output >> 16);
-		t45 = t44 - 4u;
-		mem_write16(t45 + 2u, fourth_output);
-		mem_write16(t45, fourth_output >> 16);
-		t46 = t45 - 4u;
-		mem_write16(t46 + 2u, third_output);
-		mem_write16(t46, third_output >> 16);
-		t47 = t46 - 4u;
-		mem_write16(t47 + 2u, second_output);
-		mem_write16(t47, second_output >> 16);
-		t48 = t47 - 4u;
-		mem_write16(t48 + 2u, first_output);
-		mem_write16(t48, first_output >> 16);
-		t49 = t48 - 4u;
-		mem_write16(t49 + 2u, eighth_output);
-		mem_write16(t49, eighth_output >> 16);
-		t50 = t49 - 4u;
-		mem_write16(t50 + 2u, d7);
-		mem_write16(t50, d7 >> 16);
-		t51 = t50 - 4u;
-		mem_write16(t51 + 2u, sixth_output);
-		mem_write16(t51, sixth_output >> 16);
-		t52 = t51 - 4u;
-		mem_write16(t52 + 2u, fifth_output);
-		mem_write16(t52, fifth_output >> 16);
-		t53 = t52 - 4u;
-		mem_write16(t53 + 2u, fourth_output);
-		mem_write16(t53, fourth_output >> 16);
-		t54 = t53 - 4u;
-		mem_write16(t54 + 2u, third_output);
-		mem_write16(t54, third_output >> 16);
-		t55 = t54 - 4u;
-		mem_write16(t55 + 2u, second_output);
-		mem_write16(t55, second_output >> 16);
-		t56 = t55 - 4u;
-		mem_write16(t56 + 2u, first_output);
-		mem_write16(t56, first_output >> 16);
-		t57 = t56 - 4u;
-		mem_write16(t57 + 2u, eighth_output);
-		mem_write16(t57, eighth_output >> 16);
-		t58 = t57 - 4u;
-		mem_write16(t58 + 2u, d7);
-		mem_write16(t58, d7 >> 16);
-		t59 = t58 - 4u;
-		mem_write16(t59 + 2u, sixth_output);
-		mem_write16(t59, sixth_output >> 16);
-		t60 = t59 - 4u;
-		mem_write16(t60 + 2u, fifth_output);
-		mem_write16(t60, fifth_output >> 16);
-		t61 = t60 - 4u;
-		mem_write16(t61 + 2u, fourth_output);
-		mem_write16(t61, fourth_output >> 16);
-		t62 = t61 - 4u;
-		mem_write16(t62 + 2u, third_output);
-		mem_write16(t62, third_output >> 16);
-		t63 = t62 - 4u;
-		mem_write16(t63 + 2u, second_output);
-		mem_write16(t63, second_output >> 16);
-		t64 = t63 - 4u;
-		mem_write16(t64 + 2u, first_output);
-		mem_write16(t64, first_output >> 16);
-		table = t64;
-		t65 = count - 1u;
-		count = t65;
-	} while (t65 != 0xFFFFu);
-	return d7;
+		fill_cursor = table - 4u;
+		mem_write16(fill_cursor + 2u, eighth_output);
+		mem_write16(fill_cursor, eighth_output >> 16);
+		fill_cursor_2 = fill_cursor - 4u;
+		mem_write16(fill_cursor_2 + 2u, seventh_output);
+		mem_write16(fill_cursor_2, seventh_output >> 16);
+		fill_cursor_3 = fill_cursor_2 - 4u;
+		mem_write16(fill_cursor_3 + 2u, sixth_output);
+		mem_write16(fill_cursor_3, sixth_output >> 16);
+		fill_cursor_4 = fill_cursor_3 - 4u;
+		mem_write16(fill_cursor_4 + 2u, fifth_output);
+		mem_write16(fill_cursor_4, fifth_output >> 16);
+		fill_cursor_5 = fill_cursor_4 - 4u;
+		mem_write16(fill_cursor_5 + 2u, fourth_output);
+		mem_write16(fill_cursor_5, fourth_output >> 16);
+		fill_cursor_6 = fill_cursor_5 - 4u;
+		mem_write16(fill_cursor_6 + 2u, third_output);
+		mem_write16(fill_cursor_6, third_output >> 16);
+		fill_cursor_7 = fill_cursor_6 - 4u;
+		mem_write16(fill_cursor_7 + 2u, second_output);
+		mem_write16(fill_cursor_7, second_output >> 16);
+		fill_cursor_8 = fill_cursor_7 - 4u;
+		mem_write16(fill_cursor_8 + 2u, first_output);
+		mem_write16(fill_cursor_8, first_output >> 16);
+		fill_cursor_9 = fill_cursor_8 - 4u;
+		mem_write16(fill_cursor_9 + 2u, eighth_output);
+		mem_write16(fill_cursor_9, eighth_output >> 16);
+		fill_cursor_10 = fill_cursor_9 - 4u;
+		mem_write16(fill_cursor_10 + 2u, seventh_output);
+		mem_write16(fill_cursor_10, seventh_output >> 16);
+		fill_cursor_11 = fill_cursor_10 - 4u;
+		mem_write16(fill_cursor_11 + 2u, sixth_output);
+		mem_write16(fill_cursor_11, sixth_output >> 16);
+		fill_cursor_12 = fill_cursor_11 - 4u;
+		mem_write16(fill_cursor_12 + 2u, fifth_output);
+		mem_write16(fill_cursor_12, fifth_output >> 16);
+		fill_cursor_13 = fill_cursor_12 - 4u;
+		mem_write16(fill_cursor_13 + 2u, fourth_output);
+		mem_write16(fill_cursor_13, fourth_output >> 16);
+		fill_cursor_14 = fill_cursor_13 - 4u;
+		mem_write16(fill_cursor_14 + 2u, third_output);
+		mem_write16(fill_cursor_14, third_output >> 16);
+		fill_cursor_15 = fill_cursor_14 - 4u;
+		mem_write16(fill_cursor_15 + 2u, second_output);
+		mem_write16(fill_cursor_15, second_output >> 16);
+		fill_cursor_16 = fill_cursor_15 - 4u;
+		mem_write16(fill_cursor_16 + 2u, first_output);
+		mem_write16(fill_cursor_16, first_output >> 16);
+		fill_cursor_17 = fill_cursor_16 - 4u;
+		mem_write16(fill_cursor_17 + 2u, eighth_output);
+		mem_write16(fill_cursor_17, eighth_output >> 16);
+		fill_cursor_18 = fill_cursor_17 - 4u;
+		mem_write16(fill_cursor_18 + 2u, seventh_output);
+		mem_write16(fill_cursor_18, seventh_output >> 16);
+		fill_cursor_19 = fill_cursor_18 - 4u;
+		mem_write16(fill_cursor_19 + 2u, sixth_output);
+		mem_write16(fill_cursor_19, sixth_output >> 16);
+		fill_cursor_20 = fill_cursor_19 - 4u;
+		mem_write16(fill_cursor_20 + 2u, fifth_output);
+		mem_write16(fill_cursor_20, fifth_output >> 16);
+		fill_cursor_21 = fill_cursor_20 - 4u;
+		mem_write16(fill_cursor_21 + 2u, fourth_output);
+		mem_write16(fill_cursor_21, fourth_output >> 16);
+		fill_cursor_22 = fill_cursor_21 - 4u;
+		mem_write16(fill_cursor_22 + 2u, third_output);
+		mem_write16(fill_cursor_22, third_output >> 16);
+		fill_cursor_23 = fill_cursor_22 - 4u;
+		mem_write16(fill_cursor_23 + 2u, second_output);
+		mem_write16(fill_cursor_23, second_output >> 16);
+		fill_cursor_24 = fill_cursor_23 - 4u;
+		mem_write16(fill_cursor_24 + 2u, first_output);
+		mem_write16(fill_cursor_24, first_output >> 16);
+		fill_cursor_25 = fill_cursor_24 - 4u;
+		mem_write16(fill_cursor_25 + 2u, eighth_output);
+		mem_write16(fill_cursor_25, eighth_output >> 16);
+		fill_cursor_26 = fill_cursor_25 - 4u;
+		mem_write16(fill_cursor_26 + 2u, seventh_output);
+		mem_write16(fill_cursor_26, seventh_output >> 16);
+		fill_cursor_27 = fill_cursor_26 - 4u;
+		mem_write16(fill_cursor_27 + 2u, sixth_output);
+		mem_write16(fill_cursor_27, sixth_output >> 16);
+		fill_cursor_28 = fill_cursor_27 - 4u;
+		mem_write16(fill_cursor_28 + 2u, fifth_output);
+		mem_write16(fill_cursor_28, fifth_output >> 16);
+		fill_cursor_29 = fill_cursor_28 - 4u;
+		mem_write16(fill_cursor_29 + 2u, fourth_output);
+		mem_write16(fill_cursor_29, fourth_output >> 16);
+		fill_cursor_30 = fill_cursor_29 - 4u;
+		mem_write16(fill_cursor_30 + 2u, third_output);
+		mem_write16(fill_cursor_30, third_output >> 16);
+		fill_cursor_31 = fill_cursor_30 - 4u;
+		mem_write16(fill_cursor_31 + 2u, second_output);
+		mem_write16(fill_cursor_31, second_output >> 16);
+		fill_cursor_32 = fill_cursor_31 - 4u;
+		mem_write16(fill_cursor_32 + 2u, first_output);
+		mem_write16(fill_cursor_32, first_output >> 16);
+		fill_cursor_33 = fill_cursor_32 - 4u;
+		mem_write16(fill_cursor_33 + 2u, eighth_output);
+		mem_write16(fill_cursor_33, eighth_output >> 16);
+		fill_cursor_34 = fill_cursor_33 - 4u;
+		mem_write16(fill_cursor_34 + 2u, seventh_output);
+		mem_write16(fill_cursor_34, seventh_output >> 16);
+		fill_cursor_35 = fill_cursor_34 - 4u;
+		mem_write16(fill_cursor_35 + 2u, sixth_output);
+		mem_write16(fill_cursor_35, sixth_output >> 16);
+		fill_cursor_36 = fill_cursor_35 - 4u;
+		mem_write16(fill_cursor_36 + 2u, fifth_output);
+		mem_write16(fill_cursor_36, fifth_output >> 16);
+		fill_cursor_37 = fill_cursor_36 - 4u;
+		mem_write16(fill_cursor_37 + 2u, fourth_output);
+		mem_write16(fill_cursor_37, fourth_output >> 16);
+		fill_cursor_38 = fill_cursor_37 - 4u;
+		mem_write16(fill_cursor_38 + 2u, third_output);
+		mem_write16(fill_cursor_38, third_output >> 16);
+		fill_cursor_39 = fill_cursor_38 - 4u;
+		mem_write16(fill_cursor_39 + 2u, second_output);
+		mem_write16(fill_cursor_39, second_output >> 16);
+		fill_cursor_40 = fill_cursor_39 - 4u;
+		mem_write16(fill_cursor_40 + 2u, first_output);
+		mem_write16(fill_cursor_40, first_output >> 16);
+		fill_cursor_41 = fill_cursor_40 - 4u;
+		mem_write16(fill_cursor_41 + 2u, eighth_output);
+		mem_write16(fill_cursor_41, eighth_output >> 16);
+		fill_cursor_42 = fill_cursor_41 - 4u;
+		mem_write16(fill_cursor_42 + 2u, seventh_output);
+		mem_write16(fill_cursor_42, seventh_output >> 16);
+		fill_cursor_43 = fill_cursor_42 - 4u;
+		mem_write16(fill_cursor_43 + 2u, sixth_output);
+		mem_write16(fill_cursor_43, sixth_output >> 16);
+		fill_cursor_44 = fill_cursor_43 - 4u;
+		mem_write16(fill_cursor_44 + 2u, fifth_output);
+		mem_write16(fill_cursor_44, fifth_output >> 16);
+		fill_cursor_45 = fill_cursor_44 - 4u;
+		mem_write16(fill_cursor_45 + 2u, fourth_output);
+		mem_write16(fill_cursor_45, fourth_output >> 16);
+		fill_cursor_46 = fill_cursor_45 - 4u;
+		mem_write16(fill_cursor_46 + 2u, third_output);
+		mem_write16(fill_cursor_46, third_output >> 16);
+		fill_cursor_47 = fill_cursor_46 - 4u;
+		mem_write16(fill_cursor_47 + 2u, second_output);
+		mem_write16(fill_cursor_47, second_output >> 16);
+		fill_cursor_48 = fill_cursor_47 - 4u;
+		mem_write16(fill_cursor_48 + 2u, first_output);
+		mem_write16(fill_cursor_48, first_output >> 16);
+		fill_cursor_49 = fill_cursor_48 - 4u;
+		mem_write16(fill_cursor_49 + 2u, eighth_output);
+		mem_write16(fill_cursor_49, eighth_output >> 16);
+		fill_cursor_50 = fill_cursor_49 - 4u;
+		mem_write16(fill_cursor_50 + 2u, seventh_output);
+		mem_write16(fill_cursor_50, seventh_output >> 16);
+		fill_cursor_51 = fill_cursor_50 - 4u;
+		mem_write16(fill_cursor_51 + 2u, sixth_output);
+		mem_write16(fill_cursor_51, sixth_output >> 16);
+		fill_cursor_52 = fill_cursor_51 - 4u;
+		mem_write16(fill_cursor_52 + 2u, fifth_output);
+		mem_write16(fill_cursor_52, fifth_output >> 16);
+		fill_cursor_53 = fill_cursor_52 - 4u;
+		mem_write16(fill_cursor_53 + 2u, fourth_output);
+		mem_write16(fill_cursor_53, fourth_output >> 16);
+		fill_cursor_54 = fill_cursor_53 - 4u;
+		mem_write16(fill_cursor_54 + 2u, third_output);
+		mem_write16(fill_cursor_54, third_output >> 16);
+		fill_cursor_55 = fill_cursor_54 - 4u;
+		mem_write16(fill_cursor_55 + 2u, second_output);
+		mem_write16(fill_cursor_55, second_output >> 16);
+		fill_cursor_56 = fill_cursor_55 - 4u;
+		mem_write16(fill_cursor_56 + 2u, first_output);
+		mem_write16(fill_cursor_56, first_output >> 16);
+		fill_cursor_57 = fill_cursor_56 - 4u;
+		mem_write16(fill_cursor_57 + 2u, eighth_output);
+		mem_write16(fill_cursor_57, eighth_output >> 16);
+		fill_cursor_58 = fill_cursor_57 - 4u;
+		mem_write16(fill_cursor_58 + 2u, seventh_output);
+		mem_write16(fill_cursor_58, seventh_output >> 16);
+		fill_cursor_59 = fill_cursor_58 - 4u;
+		mem_write16(fill_cursor_59 + 2u, sixth_output);
+		mem_write16(fill_cursor_59, sixth_output >> 16);
+		fill_cursor_60 = fill_cursor_59 - 4u;
+		mem_write16(fill_cursor_60 + 2u, fifth_output);
+		mem_write16(fill_cursor_60, fifth_output >> 16);
+		fill_cursor_61 = fill_cursor_60 - 4u;
+		mem_write16(fill_cursor_61 + 2u, fourth_output);
+		mem_write16(fill_cursor_61, fourth_output >> 16);
+		fill_cursor_62 = fill_cursor_61 - 4u;
+		mem_write16(fill_cursor_62 + 2u, third_output);
+		mem_write16(fill_cursor_62, third_output >> 16);
+		fill_cursor_63 = fill_cursor_62 - 4u;
+		mem_write16(fill_cursor_63 + 2u, second_output);
+		mem_write16(fill_cursor_63, second_output >> 16);
+		fill_cursor_64 = fill_cursor_63 - 4u;
+		mem_write16(fill_cursor_64 + 2u, first_output);
+		mem_write16(fill_cursor_64, first_output >> 16);
+		table = fill_cursor_64;
+		rows_left = count - 1u;
+		count = rows_left;
+	} while (rows_left != 0xFFFFu);
+	return seventh_output;
 }
 
 /* Sets eight output parameters to zero through their pointers. */
@@ -1513,67 +1513,67 @@ void zero_output_parameters(uint32_t *p_first_output, uint32_t *p_second_output,
 void fill_sprite_ram_zeros(void)
 {
 	uint16_t count = 0;
-	uint32_t a6 = 0, eighth_output = 0, fifth_output = 0, first_output = 0, fourth_output = 0, second_output = 0, seventh_output = 0, sixth_output = 0, third_output = 0;
-	uint16_t t17 = 0;
-	uint32_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0, t11 = 0, t12 = 0, t13 = 0, t14 = 0, t15 = 0, t16 = 0;
+	uint32_t eighth_output = 0, fifth_output = 0, first_output = 0, fourth_output = 0, second_output = 0, seventh_output = 0, sixth_output = 0, sprite_ram_cursor = 0, third_output = 0;
+	uint16_t remaining_blocks = 0;
+	uint32_t block_addr_minus = 0, block_addr_minus_8 = 0, block_addr_minus_c = 0, block_addr_minus_10 = 0, block_addr_minus_14 = 0, block_addr_minus_18 = 0, block_addr_minus_1c = 0, block_addr_minus_20 = 0, block_addr_minus_3c = 0, block_addr_minus_40 = 0, block_addr_minus_44 = 0, block_addr_minus_48 = 0, block_addr_minus_4c = 0, block_addr_minus_50 = 0, block_addr_minus_54 = 0, block_addr_minus_58 = 0;
 
-	a6 = 0x104A00u;
+	sprite_ram_cursor = 0x104A00u;
 	count = 0xAu;
 	zero_output_parameters(&first_output, &second_output, &third_output, &fourth_output, &fifth_output, &sixth_output, &seventh_output, &eighth_output);
 	do
 	{
-		t1 = a6 - 4u;
-		mem_write16(t1 + 2u, eighth_output);
-		mem_write16(t1, eighth_output >> 16);
-		t2 = t1 - 4u;
-		mem_write16(t2 + 2u, seventh_output);
-		mem_write16(t2, seventh_output >> 16);
-		t3 = t2 - 4u;
-		mem_write16(t3 + 2u, sixth_output);
-		mem_write16(t3, sixth_output >> 16);
-		t4 = t3 - 4u;
-		mem_write16(t4 + 2u, fifth_output);
-		mem_write16(t4, fifth_output >> 16);
-		t5 = t4 - 4u;
-		mem_write16(t5 + 2u, fourth_output);
-		mem_write16(t5, fourth_output >> 16);
-		t6 = t5 - 4u;
-		mem_write16(t6 + 2u, third_output);
-		mem_write16(t6, third_output >> 16);
-		t7 = t6 - 4u;
-		mem_write16(t7 + 2u, second_output);
-		mem_write16(t7, second_output >> 16);
-		t8 = t7 - 4u;
-		mem_write16(t8 + 2u, first_output);
-		mem_write16(t8, first_output >> 16);
-		t9 = t8 - 4u;
-		mem_write16(t9 + 2u, eighth_output);
-		mem_write16(t9, eighth_output >> 16);
-		t10 = t9 - 4u;
-		mem_write16(t10 + 2u, seventh_output);
-		mem_write16(t10, seventh_output >> 16);
-		t11 = t10 - 4u;
-		mem_write16(t11 + 2u, sixth_output);
-		mem_write16(t11, sixth_output >> 16);
-		t12 = t11 - 4u;
-		mem_write16(t12 + 2u, fifth_output);
-		mem_write16(t12, fifth_output >> 16);
-		t13 = t12 - 4u;
-		mem_write16(t13 + 2u, fourth_output);
-		mem_write16(t13, fourth_output >> 16);
-		t14 = t13 - 4u;
-		mem_write16(t14 + 2u, third_output);
-		mem_write16(t14, third_output >> 16);
-		t15 = t14 - 4u;
-		mem_write16(t15 + 2u, second_output);
-		mem_write16(t15, second_output >> 16);
-		t16 = t15 - 4u;
-		mem_write16(t16 + 2u, first_output);
-		mem_write16(t16, first_output >> 16);
-		a6 = t16;
-		t17 = count - 1u;
-		count = t17;
-	} while (t17 != 0xFFFFu);
+		block_addr_minus = sprite_ram_cursor - 4u;
+		mem_write16(block_addr_minus + 2u, eighth_output);
+		mem_write16(block_addr_minus, eighth_output >> 16);
+		block_addr_minus_8 = block_addr_minus - 4u;
+		mem_write16(block_addr_minus_8 + 2u, seventh_output);
+		mem_write16(block_addr_minus_8, seventh_output >> 16);
+		block_addr_minus_c = block_addr_minus_8 - 4u;
+		mem_write16(block_addr_minus_c + 2u, sixth_output);
+		mem_write16(block_addr_minus_c, sixth_output >> 16);
+		block_addr_minus_10 = block_addr_minus_c - 4u;
+		mem_write16(block_addr_minus_10 + 2u, fifth_output);
+		mem_write16(block_addr_minus_10, fifth_output >> 16);
+		block_addr_minus_14 = block_addr_minus_10 - 4u;
+		mem_write16(block_addr_minus_14 + 2u, fourth_output);
+		mem_write16(block_addr_minus_14, fourth_output >> 16);
+		block_addr_minus_18 = block_addr_minus_14 - 4u;
+		mem_write16(block_addr_minus_18 + 2u, third_output);
+		mem_write16(block_addr_minus_18, third_output >> 16);
+		block_addr_minus_1c = block_addr_minus_18 - 4u;
+		mem_write16(block_addr_minus_1c + 2u, second_output);
+		mem_write16(block_addr_minus_1c, second_output >> 16);
+		block_addr_minus_20 = block_addr_minus_1c - 4u;
+		mem_write16(block_addr_minus_20 + 2u, first_output);
+		mem_write16(block_addr_minus_20, first_output >> 16);
+		block_addr_minus_3c = block_addr_minus_20 - 4u;
+		mem_write16(block_addr_minus_3c + 2u, eighth_output);
+		mem_write16(block_addr_minus_3c, eighth_output >> 16);
+		block_addr_minus_40 = block_addr_minus_3c - 4u;
+		mem_write16(block_addr_minus_40 + 2u, seventh_output);
+		mem_write16(block_addr_minus_40, seventh_output >> 16);
+		block_addr_minus_44 = block_addr_minus_40 - 4u;
+		mem_write16(block_addr_minus_44 + 2u, sixth_output);
+		mem_write16(block_addr_minus_44, sixth_output >> 16);
+		block_addr_minus_48 = block_addr_minus_44 - 4u;
+		mem_write16(block_addr_minus_48 + 2u, fifth_output);
+		mem_write16(block_addr_minus_48, fifth_output >> 16);
+		block_addr_minus_4c = block_addr_minus_48 - 4u;
+		mem_write16(block_addr_minus_4c + 2u, fourth_output);
+		mem_write16(block_addr_minus_4c, fourth_output >> 16);
+		block_addr_minus_50 = block_addr_minus_4c - 4u;
+		mem_write16(block_addr_minus_50 + 2u, third_output);
+		mem_write16(block_addr_minus_50, third_output >> 16);
+		block_addr_minus_54 = block_addr_minus_50 - 4u;
+		mem_write16(block_addr_minus_54 + 2u, second_output);
+		mem_write16(block_addr_minus_54, second_output >> 16);
+		block_addr_minus_58 = block_addr_minus_54 - 4u;
+		mem_write16(block_addr_minus_58 + 2u, first_output);
+		mem_write16(block_addr_minus_58, first_output >> 16);
+		sprite_ram_cursor = block_addr_minus_58;
+		remaining_blocks = count - 1u;
+		count = remaining_blocks;
+	} while (remaining_blocks != 0xFFFFu);
 }
 
 /* Fills all four data blocks and a work RAM area with decrementing byte patterns for the test mode. */
@@ -1595,8 +1595,8 @@ void fill_work_ram_pattern(void)
 	uint32_t target_address = 0;
 
 	count = 0x7Fu;
-	target_address = unk_104300_ADDRESS;
-	r65 = 0x7Fu;
+	target_address = stage_number_ADDRESS;
+	probe_x_8_15 = 0x7Fu;
 	fill_memory_pattern(count, target_address);
 }
 
@@ -1608,12 +1608,12 @@ void fill_first_data_block(uint32_t *p_count, uint32_t *p_result)
 	uint32_t target_address = 0;
 
 	count = 1u;
-	target_address = unk_104200_ADDRESS;
-	r65 = 1u;
+	target_address = p1_lives_ADDRESS;
+	probe_x_8_15 = 1u;
 	fill_memory_pattern(count, target_address);
 	*p_count = 0x34u;
-	target_address = unk_10420B_ADDRESS;
-	r65 = 0x34u;
+	target_address = p1_continue_timer_ADDRESS;
+	probe_x_8_15 = 0x34u;
 	*p_result = fill_memory_pattern((uint16_t)*p_count, target_address);
 }
 
@@ -1625,12 +1625,12 @@ void fill_second_data_block(uint32_t *p_count, uint32_t *p_result)
 	uint32_t target_address = 0;
 
 	count = 1u;
-	target_address = unk_104240_ADDRESS;
-	r65 = 1u;
+	target_address = p2_lives_ADDRESS;
+	probe_x_8_15 = 1u;
 	fill_memory_pattern(count, target_address);
 	*p_count = 0x34u;
-	target_address = unk_10424B_ADDRESS;
-	r65 = 0x34u;
+	target_address = p2_continue_timer_ADDRESS;
+	probe_x_8_15 = 0x34u;
 	*p_result = fill_memory_pattern((uint16_t)*p_count, target_address);
 }
 
@@ -1642,12 +1642,12 @@ void fill_third_data_block(uint32_t *p_count, uint32_t *p_result)
 	uint32_t target_address = 0;
 
 	count = 1u;
-	target_address = unk_104280_ADDRESS;
-	r65 = 1u;
+	target_address = p3_lives_ADDRESS;
+	probe_x_8_15 = 1u;
 	fill_memory_pattern(count, target_address);
 	*p_count = 0x34u;
-	target_address = unk_10428B_ADDRESS;
-	r65 = 0x34u;
+	target_address = p3_continue_timer_ADDRESS;
+	probe_x_8_15 = 0x34u;
 	*p_result = fill_memory_pattern((uint16_t)*p_count, target_address);
 }
 
@@ -1659,12 +1659,12 @@ void fill_fourth_data_block(uint32_t *p_count, uint32_t *p_result)
 	uint32_t target_address = 0;
 
 	count = 1u;
-	target_address = unk_1042C0_ADDRESS;
-	r65 = 1u;
+	target_address = p4_lives_ADDRESS;
+	probe_x_8_15 = 1u;
 	fill_memory_pattern(count, target_address);
 	*p_count = 0x34u;
-	target_address = unk_1042CB_ADDRESS;
-	r65 = 0x34u;
+	target_address = p4_continue_timer_ADDRESS;
+	probe_x_8_15 = 0x34u;
 	*p_result = fill_memory_pattern((uint16_t)*p_count, target_address);
 }
 
@@ -1672,18 +1672,18 @@ void fill_fourth_data_block(uint32_t *p_count, uint32_t *p_result)
    the counter from a global register. */
 uint32_t fill_memory_pattern(uint16_t count, uint32_t target_address)
 {
-	uint32_t d1 = 0;
-	uint16_t t1 = 0;
+	uint32_t fill_byte = 0;
+	uint16_t pattern_counter = 0;
 
-	d1 = 0u;
+	fill_byte = 0u;
 	do
 	{
-		mem_write8(target_address, d1);
-		t1 = ((count & ~0xFF00u) | (r65 & 0xFF00u)) - 1u;
-		count = t1;
-		r65 = count;
+		mem_write8(target_address, fill_byte);
+		pattern_counter = ((count & ~0xFF00u) | (probe_x_8_15 & 0xFF00u)) - 1u;
+		count = pattern_counter;
+		probe_x_8_15 = count;
 		target_address++;
-	} while (t1 != 0xFFFFu);
-	r67 = d1;
-	return d1;
+	} while (pattern_counter != 0xFFFFu);
+	probe_y_0_15 = fill_byte;
+	return fill_byte;
 }

@@ -3,7 +3,7 @@
  *    Description: Hawkeye Hank Hatfield
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -39,17 +39,17 @@ uint32_t dispatch_hawkeye_hank_state(uint32_t return_value, uint16_t state_index
    direction, and starting the boss appearance. */
 uint32_t init_hawkeye_hank_parts(uint32_t boss)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t hatfield_parts_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	io_write32(boss + 0x4Cu, 0x3BD4Cu);
-	a6 = hawkeye_hank_hatfield_parts_ADDRESS;
-	load_object_data_from_table(boss, &d4, &ignored, &a6);
-	set_object_initial_direction(boss, a6);
-	io_write8(boss + 0x75u, 0u);
-	io_write16(boss + 0x50u, io_read16(boss + 0x50u) + 8u);
-	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
+	OBJECT(boss)->animations = 0x3BD4Cu;
+	hatfield_parts_pointer = hawkeye_hank_hatfield_parts_ADDRESS;
+	load_object_data_from_table(boss, &parts_remaining, &ignored, &hatfield_parts_pointer);
+	set_object_initial_direction(boss, hatfield_parts_pointer);
+	OBJECT(boss)->sub_step = 0u;
+	OBJECT(boss)->x += 8u;
+	OBJECT(boss)->state++;
 	start_boss_appearance(boss);
-	return d4;
+	return parts_remaining;
 }
 
 /* Steps the Hawkeye Hank boss state, decrementing its counter and setting its state to 3 when the step
@@ -58,23 +58,23 @@ void hawkeye_hank_step(uint32_t boss)
 {
 	uint8_t sound_byte = 0;
 
-	if (io_read8(boss + 0x43u) == 0u)
+	if ((uint8_t)OBJECT(boss)->link == 0u)
 	{
-		io_write8(boss + 0x31u, 1u);
-		io_write16(boss + 0xAu, 2u);
+		OBJECT(boss)->state = 1u;
+		OBJECT(boss)->health = 2u;
 		tick_hawkeye_hank_entry(boss);
 		return;
 	}
-	io_write8(boss + 0x31u, io_read8(boss + 0x31u) - 1u);
-	unk_104317 = 1u;
-	unk_104308 = 1u;
-	unk_104007++;
-	io_write8(boss + 0x2Au, 3u);
-	io_write8(boss + 0x73u, 0u);
-	io_write8(boss + 6u, 0x40u);
-	io_write8(boss + 0x86u, 0x40u);
-	io_write8(boss + 0x106u, 0x40u);
-	io_write8(boss + 0x186u, 0x40u);
+	OBJECT(boss)->state--;
+	boss_death_cleanup = 1u;
+	boss_defeated = 1u;
+	scene_step++;
+	OBJECT(boss)->action = 3u;
+	OBJECT(boss)->step = 0u;
+	OBJECT(boss)->draw_order = 0x40u;
+	OBJECT(boss + 0x80u)->draw_order = 0x40u;
+	OBJECT(boss + 0x100u)->draw_order = 0x40u;
+	OBJECT(boss + 0x180u)->draw_order = 0x40u;
 	sound_byte = 0xFEu;
 	queue_or_play_sound(sound_byte, 0u);
 	tick_hawkeye_hank_entry(boss);

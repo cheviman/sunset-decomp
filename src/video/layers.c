@@ -3,7 +3,7 @@
  *    Description: the tile layers: their scroll, tile maps and the blocks written into the tile RAM
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -15,94 +15,94 @@
    through a timed sequence of sub-blocks. */
 uint32_t update_scroll_layer_values(uint32_t palette_value)
 {
-	uint32_t a6 = 0;
-	uint8_t t1 = 0, t2 = 0, t3 = 0, t4 = 0;
+	uint32_t a6 = 0, demo_stream_pointer = 0;
+	uint8_t p1_hold_ticks = 0, p2_hold_ticks = 0, p3_hold_ticks = 0, p4_hold_ticks = 0;
 
-	if (unk_104161 != 0u)
+	if (demo_recording != 0u)
 	{
 		palette_value = update_score_display(palette_value);
-		unk_10406C = unk_104068;
-		unk_10406D = unk_104069;
-		unk_10406E = unk_10406A;
-		unk_10406F = unk_10406B;
-		unk_104068 = unk_104058;
-		unk_104069 = unk_104059;
-		unk_10406A = unk_10405A;
-		unk_10406B = unk_10405B;
+		p1_game_controls_last = p1_game_controls;
+		p2_game_controls_last = p2_game_controls;
+		p3_game_controls_last = p3_game_controls;
+		p4_game_controls_last = p4_game_controls;
+		p1_game_controls = p1_controls;
+		p2_game_controls = p2_controls;
+		p3_game_controls = p3_controls;
+		p4_game_controls = p4_controls;
 		return palette_value;
 	}
-	if (unk_10418C == 0u)
+	if (game_on == 0u)
 	{
-		unk_10406C = unk_104068;
-		unk_10406D = unk_104069;
-		unk_10406E = unk_10406A;
-		unk_10406F = unk_10406B;
-		a6 = unk_10417C;
-		t1 = unk_104178;
-		unk_104178 = t1 - 1u;
-		if (t1 == 1u)
+		p1_game_controls_last = p1_game_controls;
+		p2_game_controls_last = p2_game_controls;
+		p3_game_controls_last = p3_game_controls;
+		p4_game_controls_last = p4_game_controls;
+		demo_stream_pointer = p1_demo_stream;
+		p1_hold_ticks = p1_demo_hold;
+		p1_demo_hold = p1_hold_ticks - 1u;
+		if (p1_hold_ticks == 1u)
 		{
-			palette_value = (palette_value & ~0xFFu) | mem_read8(a6);
-			a6++;
-			unk_104178 = mem_read8(a6);
-			unk_1041E0 = palette_value;
+			palette_value = (palette_value & ~0xFFu) | mem_read8(demo_stream_pointer);
+			demo_stream_pointer++;
+			p1_demo_hold = mem_read8(demo_stream_pointer);
+			start_pressed = palette_value;
 			palette_value = palette_value & ~0xC0u;
-			unk_104068 = palette_value;
-			unk_10417C = a6 + 1u;
+			p1_game_controls = palette_value;
+			p1_demo_stream = demo_stream_pointer + 1u;
 			palette_value = trigger_test_pattern_once(palette_value);
 		}
-		a6 = unk_104180;
-		t2 = unk_104179;
-		unk_104179 = t2 - 1u;
-		if (t2 == 1u)
+		a6 = p2_demo_stream;
+		p2_hold_ticks = p2_demo_hold;
+		p2_demo_hold = p2_hold_ticks - 1u;
+		if (p2_hold_ticks == 1u)
 		{
 			palette_value = (palette_value & ~0xFFu) | mem_read8(a6);
 			a6++;
-			unk_104179 = mem_read8(a6);
-			unk_1041E0 = palette_value;
+			p2_demo_hold = mem_read8(a6);
+			start_pressed = palette_value;
 			palette_value = palette_value & ~0xC0u;
-			unk_104069 = palette_value;
-			unk_104180 = a6 + 1u;
+			p2_game_controls = palette_value;
+			p2_demo_stream = a6 + 1u;
 			palette_value = setup_second_test_block(palette_value);
 		}
-		a6 = unk_104184;
-		t3 = unk_10417A;
-		unk_10417A = t3 - 1u;
-		if (t3 == 1u)
+		a6 = p3_demo_stream;
+		p3_hold_ticks = p3_demo_hold;
+		p3_demo_hold = p3_hold_ticks - 1u;
+		if (p3_hold_ticks == 1u)
 		{
 			palette_value = (palette_value & ~0xFFu) | mem_read8(a6);
 			a6++;
-			unk_10417A = mem_read8(a6);
-			unk_1041E0 = palette_value;
+			p3_demo_hold = mem_read8(a6);
+			start_pressed = palette_value;
 			palette_value = palette_value & ~0xC0u;
-			unk_10406A = palette_value;
-			unk_104184 = a6 + 1u;
+			p3_game_controls = palette_value;
+			p3_demo_stream = a6 + 1u;
 			palette_value = setup_third_test_block(palette_value);
 		}
-		a6 = unk_104188;
-		t4 = unk_10417B;
-		unk_10417B = t4 - 1u;
-		if (t4 == 1u)
+		a6 = p4_demo_stream;
+		p4_hold_ticks = p4_demo_hold;
+		p4_demo_hold = p4_hold_ticks - 1u;
+		if (p4_hold_ticks == 1u)
 		{
 			palette_value = (palette_value & ~0xFFu) | mem_read8(a6);
 			a6++;
-			unk_10417B = mem_read8(a6);
-			unk_1041E0 = palette_value;
+			p4_demo_hold = mem_read8(a6);
+			start_pressed = palette_value;
 			palette_value = palette_value & ~0xC0u;
-			unk_10406B = palette_value;
-			unk_104188 = a6 + 1u;
+			p4_game_controls = palette_value;
+			p4_demo_stream = a6 + 1u;
 			palette_value = setup_fourth_test_block(palette_value);
 		}
 		return palette_value;
 	}
-	unk_10406C = unk_104068;
-	unk_10406D = unk_104069;
-	unk_10406E = unk_10406A;
-	unk_10406F = unk_10406B;
-	unk_104068 = unk_104058;
-	unk_104069 = unk_104059;
-	unk_10406A = unk_10405A;
-	unk_10406B = unk_10405B;
+	p1_game_controls_last = p1_game_controls;
+	p2_game_controls_last = p2_game_controls;
+	p3_game_controls_last = p3_game_controls;
+	p4_game_controls_last = p4_game_controls;
+	p1_game_controls = p1_controls;
+	p2_game_controls = p2_controls;
+	p3_game_controls = p3_controls;
+	p4_game_controls = p4_controls;
 	return palette_value;
 }
 
@@ -110,37 +110,37 @@ uint32_t update_scroll_layer_values(uint32_t palette_value)
    the digit in a two-byte hash table and sets up the fourth test block when the digit changes. */
 uint32_t update_score_display(uint32_t palette_value)
 {
-	uint8_t d1 = 0;
-	uint32_t a6 = 0;
-	uint8_t t1 = 0;
+	uint8_t hash_count = 0;
+	uint32_t hash_entry_address = 0;
+	uint8_t incremented_count = 0;
 
 	palette_value = track_first_palette_entry(palette_value);
 	palette_value = track_second_palette_entry(palette_value);
 	palette_value = push_score_digit(palette_value);
-	a6 = unk_107C00;
-	palette_value = (palette_value & ~0xFFu) | unk_10405B;
+	hash_entry_address = input_log_p4;
+	palette_value = (palette_value & ~0xFFu) | p4_controls;
 	palette_value = palette_value & ~0xBFu;
-	palette_value = palette_value | (unk_10405B & 0x3Fu);
-	if ((uint8_t)palette_value == mem_read8(a6))
+	palette_value = palette_value | (p4_controls & 0x3Fu);
+	if ((uint8_t)palette_value == mem_read8(hash_entry_address))
 	{
-		t1 = mem_read8(a6 + 1u) + 1u;
-		d1 = t1;
-		if (t1 == 0u)
+		incremented_count = mem_read8(hash_entry_address + 1u) + 1u;
+		hash_count = incremented_count;
+		if (incremented_count == 0u)
 		{
-			a6 += 2u;
-			mem_write8(a6, palette_value);
-			mem_write8(a6 + 1u, 1u);
-			unk_107C00 = a6;
+			hash_entry_address += 2u;
+			mem_write8(hash_entry_address, palette_value);
+			mem_write8(hash_entry_address + 1u, 1u);
+			input_log_p4 = hash_entry_address;
 			return palette_value;
 		}
-		mem_write8(a6 + 1u, d1);
+		mem_write8(hash_entry_address + 1u, hash_count);
 		return palette_value;
 	}
-	a6 += 2u;
-	mem_write8(a6, palette_value);
-	unk_1041E0 = palette_value;
-	mem_write8(a6 + 1u, 1u);
-	unk_107C00 = a6;
+	hash_entry_address += 2u;
+	mem_write8(hash_entry_address, palette_value);
+	start_pressed = palette_value;
+	mem_write8(hash_entry_address + 1u, 1u);
+	input_log_p4 = hash_entry_address;
 	return setup_fourth_test_block(palette_value);
 }
 
@@ -148,34 +148,34 @@ uint32_t update_score_display(uint32_t palette_value)
    adding it as new and triggering the first test pattern. */
 uint32_t track_first_palette_entry(uint32_t palette_value)
 {
-	uint8_t d1 = 0;
-	uint32_t a6 = 0;
-	uint8_t t1 = 0;
+	uint8_t entry_count = 0;
+	uint32_t input_log_head = 0;
+	uint8_t next_count = 0;
 
-	a6 = unk_107000;
-	palette_value = (palette_value & ~0xFFu) | unk_104058;
+	input_log_head = input_log_p1;
+	palette_value = (palette_value & ~0xFFu) | p1_controls;
 	palette_value = palette_value & ~0xBFu;
-	palette_value = palette_value | (unk_104058 & 0x3Fu);
-	if ((uint8_t)palette_value == mem_read8(a6))
+	palette_value = palette_value | (p1_controls & 0x3Fu);
+	if ((uint8_t)palette_value == mem_read8(input_log_head))
 	{
-		t1 = mem_read8(a6 + 1u) + 1u;
-		d1 = t1;
-		if (t1 == 0u)
+		next_count = mem_read8(input_log_head + 1u) + 1u;
+		entry_count = next_count;
+		if (next_count == 0u)
 		{
-			a6 += 2u;
-			mem_write8(a6, palette_value);
-			mem_write8(a6 + 1u, 1u);
-			unk_107000 = a6;
+			input_log_head += 2u;
+			mem_write8(input_log_head, palette_value);
+			mem_write8(input_log_head + 1u, 1u);
+			input_log_p1 = input_log_head;
 			return palette_value;
 		}
-		mem_write8(a6 + 1u, d1);
+		mem_write8(input_log_head + 1u, entry_count);
 		return palette_value;
 	}
-	a6 += 2u;
-	mem_write8(a6, palette_value);
-	unk_1041E0 = palette_value;
-	mem_write8(a6 + 1u, 1u);
-	unk_107000 = a6;
+	input_log_head += 2u;
+	mem_write8(input_log_head, palette_value);
+	start_pressed = palette_value;
+	mem_write8(input_log_head + 1u, 1u);
+	input_log_p1 = input_log_head;
 	return trigger_test_pattern_once(palette_value);
 }
 
@@ -183,34 +183,34 @@ uint32_t track_first_palette_entry(uint32_t palette_value)
    adding it as new and setting up the second test block. */
 uint32_t track_second_palette_entry(uint32_t palette_value)
 {
-	uint8_t d1 = 0;
-	uint32_t a6 = 0;
-	uint8_t t1 = 0;
+	uint8_t updated_count = 0;
+	uint32_t entry_pointer = 0;
+	uint8_t new_count = 0;
 
-	a6 = unk_107400;
-	palette_value = (palette_value & ~0xFFu) | unk_104059;
+	entry_pointer = input_log_p2;
+	palette_value = (palette_value & ~0xFFu) | p2_controls;
 	palette_value = palette_value & ~0xBFu;
-	palette_value = palette_value | (unk_104059 & 0x3Fu);
-	if ((uint8_t)palette_value == mem_read8(a6))
+	palette_value = palette_value | (p2_controls & 0x3Fu);
+	if ((uint8_t)palette_value == mem_read8(entry_pointer))
 	{
-		t1 = mem_read8(a6 + 1u) + 1u;
-		d1 = t1;
-		if (t1 == 0u)
+		new_count = mem_read8(entry_pointer + 1u) + 1u;
+		updated_count = new_count;
+		if (new_count == 0u)
 		{
-			a6 += 2u;
-			mem_write8(a6, palette_value);
-			mem_write8(a6 + 1u, 1u);
-			unk_107400 = a6;
+			entry_pointer += 2u;
+			mem_write8(entry_pointer, palette_value);
+			mem_write8(entry_pointer + 1u, 1u);
+			input_log_p2 = entry_pointer;
 			return palette_value;
 		}
-		mem_write8(a6 + 1u, d1);
+		mem_write8(entry_pointer + 1u, updated_count);
 		return palette_value;
 	}
-	a6 += 2u;
-	mem_write8(a6, palette_value);
-	unk_1041E0 = palette_value;
-	mem_write8(a6 + 1u, 1u);
-	unk_107400 = a6;
+	entry_pointer += 2u;
+	mem_write8(entry_pointer, palette_value);
+	start_pressed = palette_value;
+	mem_write8(entry_pointer + 1u, 1u);
+	input_log_p2 = entry_pointer;
 	return setup_second_test_block(palette_value);
 }
 
@@ -218,34 +218,34 @@ uint32_t track_second_palette_entry(uint32_t palette_value)
    block when the digit changes. */
 uint32_t push_score_digit(uint32_t digit_value)
 {
-	uint8_t d1 = 0;
-	uint32_t a6 = 0;
-	uint8_t t1 = 0;
+	uint8_t next_repeat_count = 0;
+	uint32_t input_log_pointer = 0;
+	uint8_t repeat_count_plus_one = 0;
 
-	a6 = unk_107800;
-	digit_value = (digit_value & ~0xFFu) | unk_10405A;
+	input_log_pointer = input_log_p3;
+	digit_value = (digit_value & ~0xFFu) | p3_controls;
 	digit_value = digit_value & ~0xBFu;
-	digit_value = digit_value | (unk_10405A & 0x3Fu);
-	if ((uint8_t)digit_value == mem_read8(a6))
+	digit_value = digit_value | (p3_controls & 0x3Fu);
+	if ((uint8_t)digit_value == mem_read8(input_log_pointer))
 	{
-		t1 = mem_read8(a6 + 1u) + 1u;
-		d1 = t1;
-		if (t1 == 0u)
+		repeat_count_plus_one = mem_read8(input_log_pointer + 1u) + 1u;
+		next_repeat_count = repeat_count_plus_one;
+		if (repeat_count_plus_one == 0u)
 		{
-			a6 += 2u;
-			mem_write8(a6, digit_value);
-			mem_write8(a6 + 1u, 1u);
-			unk_107800 = a6;
+			input_log_pointer += 2u;
+			mem_write8(input_log_pointer, digit_value);
+			mem_write8(input_log_pointer + 1u, 1u);
+			input_log_p3 = input_log_pointer;
 			return digit_value;
 		}
-		mem_write8(a6 + 1u, d1);
+		mem_write8(input_log_pointer + 1u, next_repeat_count);
 		return digit_value;
 	}
-	a6 += 2u;
-	mem_write8(a6, digit_value);
-	unk_1041E0 = digit_value;
-	mem_write8(a6 + 1u, 1u);
-	unk_107800 = a6;
+	input_log_pointer += 2u;
+	mem_write8(input_log_pointer, digit_value);
+	start_pressed = digit_value;
+	mem_write8(input_log_pointer + 1u, 1u);
+	input_log_p3 = input_log_pointer;
 	return setup_third_test_block(digit_value);
 }
 
@@ -255,12 +255,12 @@ uint32_t trigger_test_pattern_once(uint32_t pattern_count)
 {
 	uint32_t ignored = 0;
 
-	if ((unk_1041E0 & 0x40u) != 0u && (unk_104170 & 1u) == 0u)
+	if ((start_pressed & 0x40u) != 0u && (players_playing & 1u) == 0u)
 	{
-		unk_104170 |= 1u;
-		unk_104172 |= 1u;
+		players_playing |= 1u;
+		players_entering |= 1u;
 		fill_first_data_block(&pattern_count, &ignored);
-		unk_104200 = 1u;
+		p1_lives = 1u;
 	}
 	return pattern_count;
 }
@@ -271,12 +271,12 @@ uint32_t setup_second_test_block(uint32_t count)
 {
 	uint32_t ignored = 0;
 
-	if ((unk_1041E0 & 0x40u) != 0u && (unk_104170 & 2u) == 0u)
+	if ((start_pressed & 0x40u) != 0u && (players_playing & 2u) == 0u)
 	{
-		unk_104170 |= 2u;
-		unk_104172 |= 2u;
+		players_playing |= 2u;
+		players_entering |= 2u;
 		fill_second_data_block(&count, &ignored);
-		unk_104240 = 1u;
+		p2_lives = 1u;
 	}
 	return count;
 }
@@ -287,12 +287,12 @@ uint32_t setup_third_test_block(uint32_t count)
 {
 	uint32_t ignored = 0;
 
-	if ((unk_1041E0 & 0x40u) != 0u && (unk_104170 & 4u) == 0u)
+	if ((start_pressed & 0x40u) != 0u && (players_playing & 4u) == 0u)
 	{
-		unk_104170 |= 4u;
-		unk_104172 |= 4u;
+		players_playing |= 4u;
+		players_entering |= 4u;
 		fill_third_data_block(&count, &ignored);
-		unk_104280 = 1u;
+		p3_lives = 1u;
 	}
 	return count;
 }
@@ -303,12 +303,12 @@ uint32_t setup_fourth_test_block(uint32_t count)
 {
 	uint32_t ignored = 0;
 
-	if ((unk_1041E0 & 0x40u) != 0u && (unk_104170 & 8u) == 0u)
+	if ((start_pressed & 0x40u) != 0u && (players_playing & 8u) == 0u)
 	{
-		unk_104170 |= 8u;
-		unk_104172 |= 8u;
+		players_playing |= 8u;
+		players_entering |= 8u;
 		fill_fourth_data_block(&count, &ignored);
-		unk_1042C0 = 1u;
+		p4_lives = 1u;
 	}
 	return count;
 }
@@ -317,14 +317,14 @@ uint32_t setup_fourth_test_block(uint32_t count)
 void unreached_00b680(void)
 {
 	uint32_t extend = 0;
-	uint16_t d0 = 0;
+	uint16_t scroll_word = 0;
 	uint32_t address = 0;
 
 	compute_scroll_address(&address, &extend);
-	d0 = mem_read16(address);
-	unk_105D10 = m68k_shift(M68K_ROL, d0, 6u, extend, 16) & 0x1Fu;
-	unk_105D0E = (d0 >> 5) & 0x1Fu;
-	unk_105D0C = d0 & 0x1Fu;
+	scroll_word = mem_read16(address);
+	colour_editor_blue = m68k_shift(M68K_ROL, scroll_word, 6u, extend, 16) & 0x1Fu;
+	colour_editor_green = (scroll_word >> 5) & 0x1Fu;
+	colour_editor_red = scroll_word & 0x1Fu;
 }
 
 /* Repacks three five-bit fields into a 16-bit scroll value and writes it to the computed video address. */
@@ -334,21 +334,21 @@ void unreached_00b6b0(void)
 	uint32_t address = 0;
 
 	compute_scroll_address(&address, &extend);
-	mem_write16(address, m68k_shift(M68K_ROR, unk_105D10, 6u, extend, 16) + ((uint32_t)unk_105D0E << 5) + unk_105D0C);
+	mem_write16(address, m68k_shift(M68K_ROR, colour_editor_blue, 6u, extend, 16) + ((uint32_t)colour_editor_green << 5) + colour_editor_red);
 }
 
 /* Writes the scroll offset to the scroll layer, using the maximum value when a flag bit is set. */
 void unreached_00b6d0(void)
 {
 	uint32_t extend = 0;
-	uint16_t d6 = 0;
+	uint16_t max_scroll_offset = 0;
 	uint32_t address = 0;
 
 	compute_scroll_address(&address, &extend);
-	d6 = 0u;
-	if ((unk_104176 & 8u) != 0u)
-		d6 = 0x7FFFu;
-	mem_write16(address, d6);
+	max_scroll_offset = 0u;
+	if ((vblank_count & 8u) != 0u)
+		max_scroll_offset = 0x7FFFu;
+	mem_write16(address, max_scroll_offset);
 }
 
 /* Computes a video memory address from the current scroll offsets and writes the carry-out flag to the
@@ -357,12 +357,12 @@ void compute_scroll_address(uint32_t *p_address, uint32_t *p_extend)
 {
 	uint32_t extend = *p_extend;
 	uint32_t carry = 0;
-	uint16_t d7 = 0;
+	uint16_t tile_scroll_offset = 0;
 
-	d7 = unk_105D0A;
-	carry = d7 >> 15;
+	tile_scroll_offset = colour_editor_entry;
+	carry = tile_scroll_offset >> 15;
 	extend = carry;
-	*p_address = TABLE32(data_00b710, (uint32_t)(int16_t)((uint32_t)unk_105D06 << 2)) + (int16_t)((uint32_t)unk_105D08 << 5) + (int16_t)((uint32_t)d7 << 1);
+	*p_address = TABLE32(data_00b710, (uint32_t)(int16_t)((uint32_t)colour_editor_area << 2)) + (int16_t)((uint32_t)colour_editor_palette << 5) + (int16_t)((uint32_t)tile_scroll_offset << 1);
 	*p_extend = extend;
 }
 
@@ -373,52 +373,52 @@ void unreached_00b720(void)
 	uint32_t extend = 0;
 	uint8_t digit = 0;
 	uint16_t score_value = 0;
-	uint32_t a4 = 0, buffer_pointer = 0, data_pointer = 0, ignored = 0;
+	uint32_t buffer_pointer = 0, data_pointer = 0, ignored = 0, tile_data = 0;
 
 	data_pointer = text_00b842_ADDRESS;
 	read_hex_word_from_data(&ignored, &data_pointer, &extend);
-	if (unk_105D02 != 0u || (unk_104176 & 7u) != 0u)
+	if (colour_editor_page != 0u || (vblank_count & 7u) != 0u)
 	{
-		data_pointer = TABLE32(text_table_00b876, (uint32_t)(int16_t)((uint32_t)unk_105D06 << 2));
+		data_pointer = TABLE32(text_table_00b876, (uint32_t)(int16_t)((uint32_t)colour_editor_area << 2));
 		read_hex_word_from_data(&ignored, &data_pointer, &extend);
 	}
-	if (unk_105D02 != 1u || (unk_104176 & 7u) != 0u)
+	if (colour_editor_page != 1u || (vblank_count & 7u) != 0u)
 	{
-		score_value = unk_105D08;
+		score_value = colour_editor_palette;
 		buffer_pointer = data_00b8b2;
 		extend = write_score_digits(score_value, buffer_pointer);
 	}
-	if (unk_105D02 != 2u || (unk_104176 & 7u) != 0u)
+	if (colour_editor_page != 2u || (vblank_count & 7u) != 0u)
 	{
-		digit = (uint8_t)unk_105D0A;
+		digit = (uint8_t)colour_editor_entry;
 		buffer_pointer = data_00b8b6;
 		extend = write_bcd_digit_to_buffer(digit, buffer_pointer, extend);
 	}
-	if (unk_105D02 != 3u || (unk_104176 & 7u) != 0u)
+	if (colour_editor_page != 3u || (vblank_count & 7u) != 0u)
 	{
-		score_value = unk_105D0C;
+		score_value = colour_editor_red;
 		buffer_pointer = data_00b8ba;
 		extend = write_score_digits(score_value, buffer_pointer);
 	}
-	if (unk_105D02 != 4u || (unk_104176 & 7u) != 0u)
+	if (colour_editor_page != 4u || (vblank_count & 7u) != 0u)
 	{
-		score_value = unk_105D0E;
+		score_value = colour_editor_green;
 		buffer_pointer = data_00b8be;
 		extend = write_score_digits(score_value, buffer_pointer);
 	}
-	if (unk_105D02 != 5u || (unk_104176 & 7u) != 0u)
+	if (colour_editor_page != 5u || (vblank_count & 7u) != 0u)
 	{
-		score_value = unk_105D10;
+		score_value = colour_editor_blue;
 		buffer_pointer = data_00b8c2;
 		extend = write_score_digits(score_value, buffer_pointer);
 	}
-	if (unk_105D06 == 1u)
+	if (colour_editor_area == 1u)
 	{
-		a4 = data_00b8c6;
-		r52 = a4;
-		r82 = (uint8_t)((uint32_t)unk_105D08 << 5);
+		tile_data = data_00b8c6;
+		tile_ram_cursor = tile_data;
+		fetch_x_offset_0_7 = (uint8_t)((uint32_t)colour_editor_palette << 5);
 		data_pointer = 0xB8CAu;
-		read_hex_nibbles_from_data(&a4, &data_pointer, &extend);
+		read_hex_nibbles_from_data(&tile_data, &data_pointer, &extend);
 	}
 }
 
@@ -428,17 +428,17 @@ uint32_t copy_text_tile_block(uint32_t source_data, uint32_t source_table, uint3
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, tile_dest = 0;
 
-	a4 = TILE_RAM + 0x118u;
+	tile_dest = TILE_RAM + 0x118u;
 	copy_flags = 0u;
-	r74 = 0u;
-	r70 = 9u;
-	source_data = (((source_data & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
+	probe_tile_number_8_15 = 0u;
+	second_probe_x_0_15 = 9u;
+	source_data = (((source_data & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 9u;
-	r52 = a4;
-	r67 = 7u;
-	copy_metatile_block(source_data, row_count, copy_flags, a4, source_table, &ignored, &ignored_2, &ignored_3, &source_pointer);
+	tile_ram_cursor = tile_dest;
+	probe_y_0_15 = 7u;
+	copy_metatile_block(source_data, row_count, copy_flags, tile_dest, source_table, &ignored, &ignored_2, &ignored_3, &source_pointer);
 	return source_pointer;
 }
 
@@ -447,19 +447,19 @@ void load_upper_small_map_section(uint32_t map_base_address, uint32_t *p_source_
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t a1 = 0, a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, tile_ram_write_cursor = 0, upper_map_tile_data_address = 0;
 
-	a4 = TILE_RAM + 0x1118u;
-	a1 = 0x10688Cu;
-	copy_flags = unk_106008 & 2u;
-	*p_source_data_pointer = unk_10603A;
-	r70 = 9u;
-	map_base_address = (((map_base_address & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
+	tile_ram_write_cursor = TILE_RAM + 0x1118u;
+	upper_map_tile_data_address = 0x10688Cu;
+	copy_flags = layer_control_flags & 2u;
+	*p_source_data_pointer = layer_a_map_data;
+	second_probe_x_0_15 = 9u;
+	map_base_address = (((map_base_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 9u;
-	r49 = a1;
-	r52 = a4;
-	r67 = 7u;
-	copy_metatile_block(map_base_address, row_count, copy_flags, a4, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
+	nearby_player = upper_map_tile_data_address;
+	tile_ram_cursor = tile_ram_write_cursor;
+	probe_y_0_15 = 7u;
+	copy_metatile_block(map_base_address, row_count, copy_flags, tile_ram_write_cursor, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
 }
 
 /* Copies a nine-row section of lower small-map metatile data into tile RAM at the lower map area. */
@@ -467,19 +467,19 @@ void load_lower_small_map_section(uint32_t map_base_address, uint32_t *p_source_
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t a1 = 0, a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, lower_small_map_source_address = 0, lower_small_map_tile_ram_dest = 0;
 
-	a4 = TILE_RAM + 0x2118u;
-	a1 = 0x10688Cu;
-	copy_flags = unk_106008 & 0x20u;
-	*p_source_data_pointer = unk_10603E;
-	r70 = 9u;
-	map_base_address = (((map_base_address & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
+	lower_small_map_tile_ram_dest = TILE_RAM + 0x2118u;
+	lower_small_map_source_address = 0x10688Cu;
+	copy_flags = layer_control_flags & 0x20u;
+	*p_source_data_pointer = layer_b_map_data;
+	second_probe_x_0_15 = 9u;
+	map_base_address = (((map_base_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 9u;
-	r49 = a1;
-	r52 = a4;
-	r67 = 7u;
-	copy_metatile_block(map_base_address, row_count, copy_flags, a4, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
+	nearby_player = lower_small_map_source_address;
+	tile_ram_cursor = lower_small_map_tile_ram_dest;
+	probe_y_0_15 = 7u;
+	copy_metatile_block(map_base_address, row_count, copy_flags, lower_small_map_tile_ram_dest, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
 }
 
 /* Copies a fifteen-row section of upper large-map metatile data into tile RAM at the upper map area. */
@@ -487,19 +487,19 @@ void load_upper_large_map_section(uint32_t map_base_address, uint32_t *p_source_
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t a1 = 0, a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, tile_ram_write_address = 0, upper_large_map_ram_base = 0;
 
-	a4 = TILE_RAM + 0x1000u;
-	a1 = 0x106800u;
-	copy_flags = unk_106008 & 2u;
-	*p_source_data_pointer = unk_10603A;
-	r70 = 0xFu;
-	map_base_address = (((map_base_address & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
+	tile_ram_write_address = TILE_RAM + 0x1000u;
+	upper_large_map_ram_base = 0x106800u;
+	copy_flags = layer_control_flags & 2u;
+	*p_source_data_pointer = layer_a_map_data;
+	second_probe_x_0_15 = 0xFu;
+	map_base_address = (((map_base_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 0xFu;
-	r49 = a1;
-	r52 = a4;
-	r67 = 7u;
-	copy_metatile_block(map_base_address, row_count, copy_flags, a4, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
+	nearby_player = upper_large_map_ram_base;
+	tile_ram_cursor = tile_ram_write_address;
+	probe_y_0_15 = 7u;
+	copy_metatile_block(map_base_address, row_count, copy_flags, tile_ram_write_address, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
 }
 
 /* Copies a fifteen-row section of lower large-map metatile data into tile RAM at the lower map area. */
@@ -507,51 +507,51 @@ void load_lower_large_map_section(uint32_t map_base_address, uint32_t *p_source_
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t a1 = 0, a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, map_data_source_offset = 0, tile_ram_write_address = 0;
 
-	a4 = TILE_RAM + 0x2000u;
-	a1 = 0x106800u;
-	copy_flags = unk_106008 & 0x20u;
-	*p_source_data_pointer = unk_10603E;
-	r70 = 0xFu;
-	map_base_address = (((map_base_address & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
+	tile_ram_write_address = TILE_RAM + 0x2000u;
+	map_data_source_offset = 0x106800u;
+	copy_flags = layer_control_flags & 0x20u;
+	*p_source_data_pointer = layer_b_map_data;
+	second_probe_x_0_15 = 0xFu;
+	map_base_address = (((map_base_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 0xFu;
-	r49 = a1;
-	r52 = a4;
-	r67 = 7u;
-	copy_metatile_block(map_base_address, row_count, copy_flags, a4, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
+	nearby_player = map_data_source_offset;
+	tile_ram_cursor = tile_ram_write_address;
+	probe_y_0_15 = 7u;
+	copy_metatile_block(map_base_address, row_count, copy_flags, tile_ram_write_address, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
 }
 
 /* Reads a map block record to set the tile RAM destination, source data, row count, and column count,
    then copies the metatile block. */
 uint32_t load_map_block_from_record(uint32_t record_pointer)
 {
-	uint8_t copy_flags = 0, d2 = 0;
-	uint16_t d1 = 0, row_count = 0;
-	uint32_t a4 = 0, d0 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, source_data = 0;
+	uint8_t copy_flags = 0, row_count_minus_one = 0;
+	uint16_t row_count = 0, row_index_minus_one = 0;
+	uint32_t ignored = 0, source_data = 0, tile_data_word = 0, tile_ram_destination = 0, updated_tile_index = 0, updated_tile_offset = 0;
 
-	a4 = mem_read32(record_pointer);
+	tile_ram_destination = mem_read32(record_pointer);
 	record_pointer += 4u;
-	d0 = mem_read32(record_pointer);
-	r64 = d0;
-	r65 = d0;
+	tile_data_word = mem_read32(record_pointer);
+	probe_x_0_7 = tile_data_word;
+	probe_x_8_15 = tile_data_word;
 	record_pointer += 4u;
 	source_data = mem_read32(record_pointer);
 	copy_flags = 0u;
-	r74 = 0u;
+	probe_tile_number_8_15 = 0u;
 	record_pointer += 4u;
-	d2 = mem_read8(record_pointer);
+	row_count_minus_one = mem_read8(record_pointer);
 	record_pointer++;
-	d1 = mem_read8(record_pointer);
-	d1 = (uint8_t)(d1 - 1u);
-	r70 = (uint8_t)(d2 - 1u);
-	d0 = (((d0 & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
-	row_count = (uint16_t)r70;
-	r52 = a4;
-	r67 = d1;
+	row_index_minus_one = mem_read8(record_pointer);
+	row_index_minus_one = (uint8_t)(row_index_minus_one - 1u);
+	second_probe_x_0_15 = (uint8_t)(row_count_minus_one - 1u);
+	tile_data_word = (((tile_data_word & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	row_count = (uint16_t)second_probe_x_0_15;
+	tile_ram_cursor = tile_ram_destination;
+	probe_y_0_15 = row_index_minus_one;
 	record_pointer++;
-	copy_metatile_block(d0, row_count, copy_flags, a4, source_data, &ignored, &ignored_2, &ignored_3, &record_pointer);
-	return d0;
+	copy_metatile_block(tile_data_word, row_count, copy_flags, tile_ram_destination, source_data, &ignored, &updated_tile_offset, &updated_tile_index, &record_pointer);
+	return tile_data_word;
 }
 
 /* Loads a map block with copy flags set to two, preserving the table index, and copies the metatile
@@ -559,7 +559,7 @@ uint32_t load_map_block_from_record(uint32_t record_pointer)
 void load_map_block_copy(uint32_t tile_offset, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
 {
 	*p_copy_flags = 2u;
-	r74 = 2u;
+	probe_tile_number_8_15 = 2u;
 	*p_table_index = *p_table_index & 1u;
 	load_map_block_from_table((uint8_t)*p_copy_flags, p_base_address, p_column_count, p_row_count, p_table_index, p_tile_index, &tile_offset, p_source_data_pointer, p_source_pointer);
 }
@@ -571,7 +571,7 @@ void load_map_block_with_source(uint32_t source_pointer, uint32_t *p_base_addres
 	uint32_t tile_offset = *p_tile_offset;
 
 	*p_copy_flags = 0xFFFFFF81u;
-	r74 = 0xFFFFFF81u;
+	probe_tile_number_8_15 = 0xFFFFFF81u;
 	*p_table_index = 0u;
 	load_map_block_from_table((uint8_t)*p_copy_flags, p_base_address, p_column_count, p_row_count, p_table_index, p_tile_index, &tile_offset, p_source_data_pointer, &source_pointer);
 	*p_tile_offset = (*p_tile_offset & 0xFFFF0000u) | (tile_offset & 0xFFFFu);
@@ -584,7 +584,7 @@ void load_map_block_no_base(uint32_t tile_offset, uint32_t source_pointer, uint3
 	uint32_t ignored = 0;
 
 	*p_copy_flags = 1u;
-	r74 = 1u;
+	probe_tile_number_8_15 = 1u;
 	*p_table_index = 0u;
 	load_map_block_from_table((uint8_t)*p_copy_flags, &ignored, p_column_count, p_row_count, p_table_index, p_tile_index, &tile_offset, p_source_data_pointer, &source_pointer);
 }
@@ -597,38 +597,38 @@ void load_map_block_from_table(uint8_t copy_flags, uint32_t *p_base_address, uin
 	uint16_t tile_offset = (uint16_t)*p_tile_offset;
 	uint8_t tile_index = (uint8_t)*p_tile_index;
 	uint32_t source_pointer = *p_source_pointer;
-	uint32_t a1 = 0, a4 = 0, a5 = 0, d0 = 0, d1 = 0, d2 = 0, d6 = 0, d7 = 0, ignored = 0, table = 0;
+	uint32_t block_tile_base = 0, ignored = 0, row_count_minus_one = 0, row_index_minus_one = 0, table = 0, table_data_base = 0, table_entry_pointer = 0, tile_ram_address = 0, updated_tile_index = 0, updated_tile_offset = 0;
 
 	table_index = table_index * 0x14u;
-	a5 = data_00c3aa_ADDRESS + table_index;
-	a1 = DATA32(a5);
-	a5 += 4u;
-	r50 = DATA32(a5);
-	a5 += 4u;
-	a4 = DATA32(a5);
-	table = r50;
-	a5 += 4u;
-	calculate_tile_offset(tile_offset, tile_index, table, &ignored, &a1, &a4);
-	d0 = DATA32(a5);
-	r65 = d0;
-	*p_source_data_pointer = mem_read32(DATA32(a5 + 4u));
-	d2 = mem_read8(source_pointer);
+	table_entry_pointer = data_00c3aa_ADDRESS + table_index;
+	table_data_base = DATA32(table_entry_pointer);
+	table_entry_pointer += 4u;
+	script_arguments = DATA32(table_entry_pointer);
+	table_entry_pointer += 4u;
+	tile_ram_address = DATA32(table_entry_pointer);
+	table = script_arguments;
+	table_entry_pointer += 4u;
+	calculate_tile_offset(tile_offset, tile_index, table, &ignored, &table_data_base, &tile_ram_address);
+	block_tile_base = DATA32(table_entry_pointer);
+	probe_x_8_15 = block_tile_base;
+	*p_source_data_pointer = mem_read32(DATA32(table_entry_pointer + 4u));
+	row_count_minus_one = mem_read8(source_pointer);
 	source_pointer++;
-	d1 = mem_read8(source_pointer);
-	d1 = (uint8_t)(d1 - 1u);
-	r70 = (uint8_t)(d2 - 1u);
-	d0 = (d0 & ~0xFF00u) | (r65 & 0xFF00u);
-	*p_row_count = r70;
-	r49 = a1;
-	r52 = a4;
-	r67 = d1;
+	row_index_minus_one = mem_read8(source_pointer);
+	row_index_minus_one = (uint8_t)(row_index_minus_one - 1u);
+	second_probe_x_0_15 = (uint8_t)(row_count_minus_one - 1u);
+	block_tile_base = (block_tile_base & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	*p_row_count = second_probe_x_0_15;
+	nearby_player = table_data_base;
+	tile_ram_cursor = tile_ram_address;
+	probe_y_0_15 = row_index_minus_one;
 	source_pointer++;
-	copy_metatile_block(d0, (uint16_t)*p_row_count, copy_flags, a4, *p_source_data_pointer, &table_index, &d6, &d7, &source_pointer);
-	*p_base_address = d0;
-	*p_column_count = d1;
+	copy_metatile_block(block_tile_base, (uint16_t)*p_row_count, copy_flags, tile_ram_address, *p_source_data_pointer, &table_index, &updated_tile_offset, &updated_tile_index, &source_pointer);
+	*p_base_address = block_tile_base;
+	*p_column_count = row_index_minus_one;
 	*p_table_index = table_index;
-	*p_tile_offset = d6;
-	*p_tile_index = (*p_tile_index & 0xFFFF0000u) | (d7 & 0xFFFFu);
+	*p_tile_offset = updated_tile_offset;
+	*p_tile_index = (*p_tile_index & 0xFFFF0000u) | (updated_tile_index & 0xFFFFu);
 	*p_source_pointer = source_pointer;
 }
 
@@ -637,55 +637,55 @@ void load_map_block_from_table(uint8_t copy_flags, uint32_t *p_base_address, uin
 void load_metatile_block(uint32_t *p_result, uint32_t *p_source_data, uint32_t *p_command_stream)
 {
 	uint32_t command_stream = *p_command_stream;
-	uint8_t d2 = 0;
-	uint16_t d1 = 0, d3 = 0, row_count = 0;
-	uint32_t a1 = 0, a4 = 0, d0 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint8_t row_count_minus_one = 0;
+	uint16_t row_count = 0, row_index_minus_one = 0, tile_number_8 = 0;
+	uint32_t ignored = 0, metatile_header_word = 0, nearby_player_index = 0, tile_ram_base = 0, updated_tile_index = 0, updated_tile_offset = 0;
 
-	a4 = mem_read32(command_stream);
+	tile_ram_base = mem_read32(command_stream);
 	command_stream += 4u;
-	d0 = mem_read32(command_stream);
-	r64 = d0;
-	r65 = d0;
+	metatile_header_word = mem_read32(command_stream);
+	probe_x_0_7 = metatile_header_word;
+	probe_x_8_15 = metatile_header_word;
 	command_stream += 4u;
-	a1 = mem_read32(command_stream);
+	nearby_player_index = mem_read32(command_stream);
 	command_stream += 4u;
 	*p_source_data = mem_read32(command_stream);
 	command_stream += 4u;
-	d3 = mem_read16(command_stream);
-	r74 = d3;
+	tile_number_8 = mem_read16(command_stream);
+	probe_tile_number_8_15 = tile_number_8;
 	command_stream += 2u;
-	d2 = mem_read8(command_stream);
+	row_count_minus_one = mem_read8(command_stream);
 	command_stream++;
-	d1 = mem_read8(command_stream);
-	d1 = (uint8_t)(d1 - 1u);
-	r70 = (uint8_t)(d2 - 1u);
-	d0 = (((d0 & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
-	row_count = (uint16_t)r70;
-	r49 = a1;
-	r52 = a4;
-	r67 = d1;
+	row_index_minus_one = mem_read8(command_stream);
+	row_index_minus_one = (uint8_t)(row_index_minus_one - 1u);
+	second_probe_x_0_15 = (uint8_t)(row_count_minus_one - 1u);
+	metatile_header_word = (((metatile_header_word & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	row_count = (uint16_t)second_probe_x_0_15;
+	nearby_player = nearby_player_index;
+	tile_ram_cursor = tile_ram_base;
+	probe_y_0_15 = row_index_minus_one;
 	command_stream++;
 	*p_command_stream = command_stream;
-	copy_metatile_block(d0, row_count, (uint8_t)d3, a4, *p_source_data, &ignored, &ignored_2, &ignored_3, p_command_stream);
-	*p_result = d0;
+	copy_metatile_block(metatile_header_word, row_count, (uint8_t)tile_number_8, tile_ram_base, *p_source_data, &ignored, &updated_tile_offset, &updated_tile_index, p_command_stream);
+	*p_result = metatile_header_word;
 }
 
 /* Copies rows of metatile data from a source table into tile RAM and a work buffer, advancing the source
    pointer and returning the new offsets. */
 void copy_metatile_block(uint32_t source_limit, uint16_t row_count, uint8_t copy_flags, uint32_t tile_ram_base, uint32_t source_data, uint32_t *p_count, uint32_t *p_tile_ram_offset, uint32_t *p_source_offset, uint32_t *p_source_pointer)
 {
-	uint8_t d7 = 0;
+	uint8_t adjusted_tile_ram_low_byte = 0;
 	uint16_t count = 0, count_2 = 0, source_offset = 0;
-	uint32_t a1 = 0, a2 = 0, d6 = 0, tile_ram_offset = 0, value = 0;
-	uint32_t stack = 0, saved_r49 = 0, stack_C = 0;
-	uint16_t t11 = 0, t12 = 0, t13 = 0;
-	uint32_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0;
+	uint32_t a1 = 0, adjusted_tile_ram_base = 0, tile_ram_offset = 0, value = 0, work_player_ptr = 0, work_source_ptr = 0;
+	uint32_t stack = 0, saved_nearby_player = 0, stack_C = 0;
+	uint16_t inner_loop_remaining = 0, rows_remaining = 0, outer_loop_remaining = 0;
+	uint32_t unrolled_tile_ram_addr = 0, unrolled_tile_ram_addr_1 = 0, unrolled_tile_ram_addr_2 = 0, unrolled_tile_ram_addr_3 = 0, unrolled_tile_ram_addr_4 = 0, unrolled_tile_ram_addr_5 = 0, unrolled_tile_ram_addr_6 = 0, unrolled_tile_ram_addr_7 = 0, unrolled_player_ptr = 0, unrolled_source_addr = 0;
 
 	do
 	{
 		count = (uint16_t)row_count;
-		saved_r49 = r49;
-		stack = (tile_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu);
+		saved_nearby_player = nearby_player;
+		stack = (tile_ram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 		do
 		{
 			read_metatile_data(copy_flags, &value, p_source_pointer);
@@ -696,94 +696,94 @@ void copy_metatile_block(uint32_t source_limit, uint16_t row_count, uint8_t copy
 			{
 				if ((copy_flags & 0x80u) == 0u)
 				{
-					t1 = (tile_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu);
-					tile_ram_base = ((tile_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u;
-					mem_write8(t1, mem_read8(source_data));
+					unrolled_tile_ram_addr = (tile_ram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+					tile_ram_base = ((tile_ram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
+					mem_write8(unrolled_tile_ram_addr, mem_read8(source_data));
 					source_data++;
-					t2 = tile_ram_base;
+					unrolled_tile_ram_addr_1 = tile_ram_base;
 					tile_ram_base++;
-					mem_write8(t2, mem_read8(source_data));
+					mem_write8(unrolled_tile_ram_addr_1, mem_read8(source_data));
 					source_data++;
-					t3 = tile_ram_base;
+					unrolled_tile_ram_addr_2 = tile_ram_base;
 					tile_ram_base++;
-					mem_write8(t3, mem_read8(source_data));
+					mem_write8(unrolled_tile_ram_addr_2, mem_read8(source_data));
 					source_data++;
-					t4 = tile_ram_base;
+					unrolled_tile_ram_addr_3 = tile_ram_base;
 					tile_ram_base++;
-					mem_write8(t4, mem_read8(source_data));
+					mem_write8(unrolled_tile_ram_addr_3, mem_read8(source_data));
 					source_data++;
-					t5 = tile_ram_base;
+					unrolled_tile_ram_addr_4 = tile_ram_base;
 					tile_ram_base++;
-					mem_write8(t5, mem_read8(source_data));
+					mem_write8(unrolled_tile_ram_addr_4, mem_read8(source_data));
 					source_data++;
-					t6 = tile_ram_base;
+					unrolled_tile_ram_addr_5 = tile_ram_base;
 					tile_ram_base++;
-					mem_write8(t6, mem_read8(source_data));
+					mem_write8(unrolled_tile_ram_addr_5, mem_read8(source_data));
 					source_data++;
-					t7 = tile_ram_base;
+					unrolled_tile_ram_addr_6 = tile_ram_base;
 					tile_ram_base++;
-					mem_write8(t7, mem_read8(source_data));
+					mem_write8(unrolled_tile_ram_addr_6, mem_read8(source_data));
 					source_data++;
-					t8 = tile_ram_base;
-					mem_write8(t8, mem_read8(source_data));
+					unrolled_tile_ram_addr_7 = tile_ram_base;
+					mem_write8(unrolled_tile_ram_addr_7, mem_read8(source_data));
 					tile_ram_base += 0x79u;
-					r52 = tile_ram_base;
+					tile_ram_cursor = tile_ram_base;
 					source_data++;
 				}
 				if ((copy_flags & 1u) != 0u)
 				{
-					a2 = r50 + 1u;
-					a1 = r49 + 1u;
-					mem_write8(r49, mem_read8(r50));
-					t9 = a1;
-					a1++;
-					mem_write8(t9, mem_read8(a2));
-					a2++;
-					t10 = a1;
-					a1++;
-					mem_write8(t10, mem_read8(a2));
-					a2++;
-					r50 = a2 + 1u;
-					mem_write8(a1, mem_read8(a2));
-					r49 = a1 + 0x3Du;
+					work_source_ptr = script_arguments + 1u;
+					work_player_ptr = nearby_player + 1u;
+					mem_write8(nearby_player, mem_read8(script_arguments));
+					unrolled_player_ptr = work_player_ptr;
+					work_player_ptr++;
+					mem_write8(unrolled_player_ptr, mem_read8(work_source_ptr));
+					work_source_ptr++;
+					unrolled_source_addr = work_player_ptr;
+					work_player_ptr++;
+					mem_write8(unrolled_source_addr, mem_read8(work_source_ptr));
+					work_source_ptr++;
+					script_arguments = work_source_ptr + 1u;
+					mem_write8(work_player_ptr, mem_read8(work_source_ptr));
+					nearby_player = work_player_ptr + 0x3Du;
 				}
-				t11 = count_2 - 1u;
-				count_2 = t11;
-			} while (t11 != 0xFFFFu);
+				inner_loop_remaining = count_2 - 1u;
+				count_2 = inner_loop_remaining;
+			} while (inner_loop_remaining != 0xFFFFu);
 			source_data = stack_C;
-			d6 = ((tile_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) - 0x200u;
-			d7 = (uint8_t)(uint16_t)d6;
-			d6 &= ~0x7Fu;
-			d6 = (d6 & ~0xFFFFu) | (uint16_t)(d6 + ((d7 + 8u) & 0x7Fu));
-			tile_ram_base = d6;
-			r52 = tile_ram_base;
-			tile_ram_offset = r49 - 0x100u;
+			adjusted_tile_ram_base = ((tile_ram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) - 0x200u;
+			adjusted_tile_ram_low_byte = (uint8_t)(uint16_t)adjusted_tile_ram_base;
+			adjusted_tile_ram_base &= ~0x7Fu;
+			adjusted_tile_ram_base = (adjusted_tile_ram_base & ~0xFFFFu) | (uint16_t)(adjusted_tile_ram_base + ((adjusted_tile_ram_low_byte + 8u) & 0x7Fu));
+			tile_ram_base = adjusted_tile_ram_base;
+			tile_ram_cursor = tile_ram_base;
+			tile_ram_offset = nearby_player - 0x100u;
 			source_offset = (uint16_t)tile_ram_offset;
 			tile_ram_offset &= ~0x3Fu;
 			source_offset = (source_offset + 4u) & 0x3Fu;
 			tile_ram_offset = (tile_ram_offset & ~0xFFFFu) | (uint16_t)(tile_ram_offset + source_offset);
-			r49 = tile_ram_offset;
-			t12 = count - 1u;
-			count = t12;
-		} while (t12 != 0xFFFFu);
-		a1 = saved_r49;
+			nearby_player = tile_ram_offset;
+			rows_remaining = count - 1u;
+			count = rows_remaining;
+		} while (rows_remaining != 0xFFFFu);
+		a1 = saved_nearby_player;
 		tile_ram_base = stack + 0x200u;
-		r52 = tile_ram_base;
+		tile_ram_cursor = tile_ram_base;
 		if (source_limit <= tile_ram_base)
 		{
 			tile_ram_base -= 0x1000u;
-			r52 = tile_ram_base;
+			tile_ram_cursor = tile_ram_base;
 		}
 		a1 += 0x100u;
-		r49 = a1;
-		if (a1 >= unk_107000_ADDRESS)
-			r49 = a1 - 0x800u;
-		t13 = r67 - 1u;
-		r67 = t13;
-	} while (t13 != 0xFFFFu);
-	r79 = count;
-	r82 = tile_ram_offset;
-	r84 = tile_ram_offset;
+		nearby_player = a1;
+		if (a1 >= input_log_p1_ADDRESS)
+			nearby_player = a1 - 0x800u;
+		outer_loop_remaining = probe_y_0_15 - 1u;
+		probe_y_0_15 = outer_loop_remaining;
+	} while (outer_loop_remaining != 0xFFFFu);
+	ground_distance_0_7 = count;
+	fetch_x_offset_0_7 = tile_ram_offset;
+	fetch_x_offset_16_31 = tile_ram_offset;
 	*p_count = (*p_count & 0xFFFF0000u) | count;
 	*p_tile_ram_offset = tile_ram_offset;
 	*p_source_offset = (*p_source_offset & 0xFFFF0000u) | source_offset;
@@ -793,20 +793,20 @@ void copy_metatile_block(uint32_t source_limit, uint16_t row_count, uint8_t copy
    returning the value. */
 void read_metatile_data(uint8_t read_type, uint32_t *p_value, uint32_t *p_source)
 {
-	uint32_t d6 = 0;
+	uint32_t read_type_masked = 0;
 
-	d6 = (uint8_t)read_type;
-	d6 = d6 & 3u;
-	if (d6 == 0u)
+	read_type_masked = (uint8_t)read_type;
+	read_type_masked = read_type_masked & 3u;
+	if (read_type_masked == 0u)
 	{
 		*p_value = mem_read8(*p_source);
 		(*p_source)++;
 		return;
 	}
-	if (d6 == 1u)
+	if (read_type_masked == 1u)
 	{
 		*p_value = mem_read16(*p_source);
-		r50 = metatile_attributes_05e1da_ADDRESS + (uint16_t)(((*p_value >> 8) & 0xFEu) << 3);
+		script_arguments = metatile_attributes_05e1da_ADDRESS + (uint16_t)(((*p_value >> 8) & 0xFEu) << 3);
 		*p_value = *p_value & 0x1FFu;
 		*p_source += 2u;
 		return;
@@ -833,43 +833,43 @@ void calculate_tile_offset(uint16_t base_offset, uint16_t index, uint32_t table,
 uint32_t dispatch_display_command(uint32_t command_stream)
 {
 	uint8_t count = 0;
-	uint16_t d2 = 0;
-	uint32_t a1 = 0, a4 = 0;
+	uint16_t command_byte = 0;
+	uint32_t subcommand_address = 0, tile_ram_write_pos = 0;
 
-	a4 = mem_read32(command_stream);
-	r52 = a4;
+	tile_ram_write_pos = mem_read32(command_stream);
+	tile_ram_cursor = tile_ram_write_pos;
 	count = 0xFFu;
-	r74 = 0xFFFFFFFFu;
+	probe_tile_number_8_15 = 0xFFFFFFFFu;
 	command_stream += 4u;
-	d2 = mem_read8(command_stream);
+	command_byte = mem_read8(command_stream);
 	command_stream++;
-	r64 = (uint16_t)(0u - (((uint32_t)d2 << 1) - 0x80u));
-	r65 = r64;
-	r67 = (uint8_t)(mem_read8(command_stream) - 1u);
-	r70 = (uint8_t)(d2 - 1u);
+	probe_x_0_7 = (uint16_t)(0u - (((uint32_t)command_byte << 1) - 0x80u));
+	probe_x_8_15 = probe_x_0_7;
+	probe_y_0_15 = (uint8_t)(mem_read8(command_stream) - 1u);
+	second_probe_x_0_15 = (uint8_t)(command_byte - 1u);
 	command_stream++;
-	a1 = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(command_stream) << 2));
+	subcommand_address = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(command_stream) << 2));
 	command_stream++;
-	switch (a1)
+	switch (subcommand_address)
 	{
 	case fill_display_rows_ADDRESS:
-		r49 = a1;
-		return fill_display_rows(count, a4, command_stream);
+		nearby_player = subcommand_address;
+		return fill_display_rows(count, tile_ram_write_pos, command_stream);
 	case skip_display_command_ADDRESS:
-		r49 = a1;
+		nearby_player = subcommand_address;
 		skip_display_command();
 		return command_stream;
 	case execute_script_commands_ADDRESS:
-		r49 = a1;
-		return execute_script_commands(count, a4, command_stream);
+		nearby_player = subcommand_address;
+		return execute_script_commands(count, tile_ram_write_pos, command_stream);
 	case decode_display_list_ADDRESS:
-		r49 = a1;
-		return decode_display_list(count, a4, command_stream);
+		nearby_player = subcommand_address;
+		return decode_display_list(count, tile_ram_write_pos, command_stream);
 	case decode_display_list_loop_ADDRESS:
-		return decode_display_list_loop(count, a4, command_stream);
+		return decode_display_list_loop(count, tile_ram_write_pos, command_stream);
 	case execute_display_list_ADDRESS:
-		r49 = a1;
-		return execute_display_list(count, a4, command_stream);
+		nearby_player = subcommand_address;
+		return execute_display_list(count, tile_ram_write_pos, command_stream);
 	}
 	unreachable();
 }
@@ -878,105 +878,105 @@ uint32_t dispatch_display_command(uint32_t command_stream)
    sub-commands for jumps, calls, and returns. */
 uint32_t fill_display_rows(uint16_t count, uint32_t destination, uint32_t command_stream)
 {
-	uint8_t d4 = 0, d5 = 0, d6 = 0;
-	uint32_t a1 = 0;
-	uint8_t t3 = 0;
-	uint16_t t4 = 0, t5 = 0, t6 = 0, t7 = 0;
-	uint32_t t1 = 0, t2 = 0;
+	uint8_t colour_byte = 0, ground_byte = 0, repeat_count = 0;
+	uint32_t subcommand_address = 0;
+	uint8_t repeat_before_decrement = 0;
+	uint16_t row_count_before_decrement = 0, y_remaining_before_decrement = 0, row_count_after_decrement = 0, y_remaining_after_decrement = 0;
+	uint32_t colour_vram_address = 0, ground_vram_address = 0;
 
 	for (;;)
 	{
-		d6 = mem_read8(command_stream);
+		repeat_count = mem_read8(command_stream);
 		command_stream++;
-		d4 = mem_read8(command_stream);
+		colour_byte = mem_read8(command_stream);
 		command_stream++;
-		d5 = mem_read8(command_stream);
+		ground_byte = mem_read8(command_stream);
 		command_stream++;
-		if ((int16_t)((count & ~0xFF00u) | (r74 & 0xFF00u)) < 0)
+		if ((int16_t)((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) < 0)
 		{
-			count = (uint16_t)r70;
-			r74 = count;
+			count = (uint16_t)second_probe_x_0_15;
+			probe_tile_number_8_15 = count;
 		}
 		for (;;)
 		{
-			t1 = (destination & ~0xFFFFu) | (r52 & 0xFFFFu);
-			destination = ((destination & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u;
-			mem_write8(t1, d4);
-			t2 = destination;
+			colour_vram_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
+			mem_write8(colour_vram_address, colour_byte);
+			ground_vram_address = destination;
 			destination++;
-			r52 = destination;
-			mem_write8(t2, d5);
-			t3 = d6;
-			d6 = (uint8_t)(t3 - 1u);
-			if (t3 == 1u)
+			tile_ram_cursor = destination;
+			mem_write8(ground_vram_address, ground_byte);
+			repeat_before_decrement = repeat_count;
+			repeat_count = (uint8_t)(repeat_before_decrement - 1u);
+			if (repeat_before_decrement == 1u)
 				break;
-			t4 = ((count & ~0xFF00u) | (r74 & 0xFF00u)) - 1u;
-			count = t4;
-			r74 = count;
-			if (t4 != 0xFFFFu)
+			row_count_before_decrement = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
+			count = row_count_before_decrement;
+			probe_tile_number_8_15 = count;
+			if (row_count_before_decrement != 0xFFFFu)
 				continue;
-			destination += (int16_t)((r64 & 0xFFu) | (r65 & 0xFF00u));
-			r52 = destination;
-			t5 = r67 - 1u;
-			r67 = t5;
-			if (t5 == 0xFFFFu)
+			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
+			tile_ram_cursor = destination;
+			y_remaining_before_decrement = probe_y_0_15 - 1u;
+			probe_y_0_15 = y_remaining_before_decrement;
+			if (y_remaining_before_decrement == 0xFFFFu)
 			{
-				r76 = d4;
-				r79 = d5;
-				r82 = d6;
+				probe_tile_kind_0_15 = colour_byte;
+				ground_distance_0_7 = ground_byte;
+				fetch_x_offset_0_7 = repeat_count;
 				skip_display_command();
 				return command_stream;
 			}
-			count = (uint16_t)r70;
-			r74 = count;
+			count = (uint16_t)second_probe_x_0_15;
+			probe_tile_number_8_15 = count;
 		}
-		t6 = (count & ~0xFF00u) | (r74 & 0xFF00u);
-		count = (uint16_t)(t6 - 1u);
-		r74 = count;
-		if (t6 == 0u)
+		row_count_after_decrement = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		count = (uint16_t)(row_count_after_decrement - 1u);
+		probe_tile_number_8_15 = count;
+		if (row_count_after_decrement == 0u)
 		{
-			destination += (int16_t)((r64 & 0xFFu) | (r65 & 0xFF00u));
-			r52 = destination;
-			t7 = r67 - 1u;
-			r67 = t7;
-			if (t7 == 0xFFFFu)
+			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
+			tile_ram_cursor = destination;
+			y_remaining_after_decrement = probe_y_0_15 - 1u;
+			probe_y_0_15 = y_remaining_after_decrement;
+			if (y_remaining_after_decrement == 0xFFFFu)
 			{
-				r76 = d4;
-				r79 = d5;
-				r82 = d6;
+				probe_tile_kind_0_15 = colour_byte;
+				ground_distance_0_7 = ground_byte;
+				fetch_x_offset_0_7 = repeat_count;
 				return command_stream;
 			}
 		}
-		a1 = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(command_stream) << 2));
-		r49 = a1;
+		subcommand_address = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(command_stream) << 2));
+		nearby_player = subcommand_address;
 		command_stream++;
-		switch (a1)
+		switch (subcommand_address)
 		{
 		case fill_display_rows_ADDRESS:
 			continue;
 		case skip_display_command_ADDRESS:
 			break;
 		case execute_script_commands_ADDRESS:
-			r76 = (r76 & ~0xFFu) | d4;
-			r79 = d5;
+			probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | colour_byte;
+			ground_distance_0_7 = ground_byte;
 			return execute_script_commands(count, destination, command_stream);
 		case decode_display_list_ADDRESS:
-			r76 = (r76 & ~0xFFu) | d4;
-			r79 = d5;
+			probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | colour_byte;
+			ground_distance_0_7 = ground_byte;
 			return decode_display_list(count, destination, command_stream);
 		case decode_display_list_loop_ADDRESS:
-			r79 = d5;
-			r82 = d6;
+			ground_distance_0_7 = ground_byte;
+			fetch_x_offset_0_7 = repeat_count;
 			return decode_display_list_loop((uint8_t)count, destination, command_stream);
 		case execute_display_list_ADDRESS:
-			r76 = (r76 & ~0xFFu) | d4;
+			probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | colour_byte;
 			return execute_display_list(count, destination, command_stream);
 		}
 		break;
 	}
-	r76 = d4;
-	r79 = d5;
-	r82 = d6;
+	probe_tile_kind_0_15 = colour_byte;
+	ground_distance_0_7 = ground_byte;
+	fetch_x_offset_0_7 = repeat_count;
 	skip_display_command();
 	return command_stream;
 }
@@ -990,76 +990,76 @@ void skip_display_command(void)
    column counters and dispatching to sub-handlers. */
 uint32_t execute_script_commands(uint16_t count, uint32_t destination, uint32_t script)
 {
-	uint8_t d6 = 0;
-	uint32_t a1 = 0;
-	uint8_t t3 = 0;
-	uint16_t t4 = 0, t5 = 0, t6 = 0, t7 = 0;
-	uint32_t t1 = 0, t2 = 0;
+	uint8_t tiles_remaining = 0;
+	uint32_t subcommand_address = 0;
+	uint8_t saved_tiles_remaining = 0;
+	uint16_t rows_remaining = 0, prev_rows_remaining = 0, row_count = 0, prev_row_count = 0;
+	uint32_t tile_write_address = 0, data_write_address = 0;
 
 	for (;;)
 	{
-		d6 = mem_read8(script);
+		tiles_remaining = mem_read8(script);
 		script++;
-		if ((int16_t)((count & ~0xFF00u) | (r74 & 0xFF00u)) < 0)
+		if ((int16_t)((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) < 0)
 		{
-			count = (uint16_t)r70;
-			r74 = count;
+			count = (uint16_t)second_probe_x_0_15;
+			probe_tile_number_8_15 = count;
 		}
 		for (;;)
 		{
-			t1 = (destination & ~0xFFFFu) | (r52 & 0xFFFFu);
-			destination = ((destination & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u;
-			mem_write8(t1, r76);
-			t2 = destination;
+			tile_write_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
+			mem_write8(tile_write_address, probe_tile_kind_0_15);
+			data_write_address = destination;
 			destination++;
-			r52 = destination;
-			mem_write8(t2, mem_read8(script));
-			t3 = d6;
-			d6 = (uint8_t)(t3 - 1u);
+			tile_ram_cursor = destination;
+			mem_write8(data_write_address, mem_read8(script));
+			saved_tiles_remaining = tiles_remaining;
+			tiles_remaining = (uint8_t)(saved_tiles_remaining - 1u);
 			script++;
-			if (t3 == 1u)
+			if (saved_tiles_remaining == 1u)
 				break;
-			t4 = ((count & ~0xFF00u) | (r74 & 0xFF00u)) - 1u;
-			count = t4;
-			r74 = count;
-			if (t4 != 0xFFFFu)
+			rows_remaining = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
+			count = rows_remaining;
+			probe_tile_number_8_15 = count;
+			if (rows_remaining != 0xFFFFu)
 				continue;
-			destination += (int16_t)((r64 & 0xFFu) | (r65 & 0xFF00u));
-			r52 = destination;
-			t5 = r67 - 1u;
-			r67 = t5;
-			if (t5 == 0xFFFFu)
+			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
+			tile_ram_cursor = destination;
+			prev_rows_remaining = probe_y_0_15 - 1u;
+			probe_y_0_15 = prev_rows_remaining;
+			if (prev_rows_remaining == 0xFFFFu)
 			{
-				r82 = d6;
+				fetch_x_offset_0_7 = tiles_remaining;
 				return script;
 			}
-			count = (uint16_t)r70;
-			r74 = count;
+			count = (uint16_t)second_probe_x_0_15;
+			probe_tile_number_8_15 = count;
 		}
-		t6 = (count & ~0xFF00u) | (r74 & 0xFF00u);
-		count = (uint16_t)(t6 - 1u);
-		r74 = count;
-		if (t6 == 0u)
+		row_count = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		count = (uint16_t)(row_count - 1u);
+		probe_tile_number_8_15 = count;
+		if (row_count == 0u)
 		{
-			destination += (int16_t)((r64 & 0xFFu) | (r65 & 0xFF00u));
-			r52 = destination;
-			t7 = r67 - 1u;
-			r67 = t7;
-			if (t7 == 0xFFFFu)
+			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
+			tile_ram_cursor = destination;
+			prev_row_count = probe_y_0_15 - 1u;
+			probe_y_0_15 = prev_row_count;
+			if (prev_row_count == 0xFFFFu)
 			{
-				r82 = d6;
+				fetch_x_offset_0_7 = tiles_remaining;
 				return script;
 			}
 		}
-		a1 = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(script) << 2));
-		r49 = a1;
+		subcommand_address = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(script) << 2));
+		nearby_player = subcommand_address;
 		script++;
-		switch (a1)
+		switch (subcommand_address)
 		{
 		case fill_display_rows_ADDRESS:
 			return fill_display_rows(count, destination, script);
 		case skip_display_command_ADDRESS:
-			r82 = d6;
+			fetch_x_offset_0_7 = tiles_remaining;
 			skip_display_command();
 			return script;
 		case execute_script_commands_ADDRESS:
@@ -1067,7 +1067,7 @@ uint32_t execute_script_commands(uint16_t count, uint32_t destination, uint32_t 
 		case decode_display_list_ADDRESS:
 			return decode_display_list(count, destination, script);
 		case decode_display_list_loop_ADDRESS:
-			r82 = d6;
+			fetch_x_offset_0_7 = tiles_remaining;
 			return decode_display_list_loop((uint8_t)count, destination, script);
 		case execute_display_list_ADDRESS:
 			return execute_display_list(count, destination, script);
@@ -1080,77 +1080,77 @@ uint32_t execute_script_commands(uint16_t count, uint32_t destination, uint32_t 
    through the code table. */
 uint32_t decode_display_list(uint16_t count, uint32_t destination, uint32_t source)
 {
-	uint8_t d6 = 0;
-	uint32_t a1 = 0;
-	uint8_t t3 = 0;
-	uint16_t t4 = 0, t5 = 0, t6 = 0, t7 = 0;
-	uint32_t t1 = 0, t2 = 0;
+	uint8_t repeat_count = 0;
+	uint32_t subcommand_address = 0;
+	uint8_t saved_repeat = 0;
+	uint16_t rows_remaining = 0, lines_remaining = 0, inner_rows_left = 0, inner_lines_left = 0;
+	uint32_t vram_write_addr = 0, vram_data_addr = 0;
 
 	for (;;)
 	{
-		d6 = mem_read8(source);
+		repeat_count = mem_read8(source);
 		source++;
-		if ((int16_t)((count & ~0xFF00u) | (r74 & 0xFF00u)) < 0)
+		if ((int16_t)((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) < 0)
 		{
-			count = (uint16_t)r70;
-			r74 = count;
+			count = (uint16_t)second_probe_x_0_15;
+			probe_tile_number_8_15 = count;
 		}
 		for (;;)
 		{
-			t1 = (destination & ~0xFFFFu) | (r52 & 0xFFFFu);
-			destination = ((destination & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u;
-			mem_write8(t1, mem_read8(source));
-			t2 = destination;
+			vram_write_addr = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
+			mem_write8(vram_write_addr, mem_read8(source));
+			vram_data_addr = destination;
 			destination++;
-			r52 = destination;
+			tile_ram_cursor = destination;
 			source++;
-			mem_write8(t2, mem_read8(source));
-			t3 = d6;
-			d6 = (uint8_t)(t3 - 1u);
+			mem_write8(vram_data_addr, mem_read8(source));
+			saved_repeat = repeat_count;
+			repeat_count = (uint8_t)(saved_repeat - 1u);
 			source++;
-			if (t3 == 1u)
+			if (saved_repeat == 1u)
 				break;
-			t4 = ((count & ~0xFF00u) | (r74 & 0xFF00u)) - 1u;
-			count = t4;
-			r74 = count;
-			if (t4 != 0xFFFFu)
+			rows_remaining = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
+			count = rows_remaining;
+			probe_tile_number_8_15 = count;
+			if (rows_remaining != 0xFFFFu)
 				continue;
-			destination += (int16_t)((r64 & 0xFFu) | (r65 & 0xFF00u));
-			r52 = destination;
-			t5 = r67 - 1u;
-			r67 = t5;
-			if (t5 == 0xFFFFu)
+			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
+			tile_ram_cursor = destination;
+			lines_remaining = probe_y_0_15 - 1u;
+			probe_y_0_15 = lines_remaining;
+			if (lines_remaining == 0xFFFFu)
 			{
-				r82 = d6;
+				fetch_x_offset_0_7 = repeat_count;
 				return source;
 			}
-			count = (uint16_t)r70;
-			r74 = count;
+			count = (uint16_t)second_probe_x_0_15;
+			probe_tile_number_8_15 = count;
 		}
-		t6 = (count & ~0xFF00u) | (r74 & 0xFF00u);
-		count = (uint16_t)(t6 - 1u);
-		r74 = count;
-		if (t6 == 0u)
+		inner_rows_left = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		count = (uint16_t)(inner_rows_left - 1u);
+		probe_tile_number_8_15 = count;
+		if (inner_rows_left == 0u)
 		{
-			destination += (int16_t)((r64 & 0xFFu) | (r65 & 0xFF00u));
-			r52 = destination;
-			t7 = r67 - 1u;
-			r67 = t7;
-			if (t7 == 0xFFFFu)
+			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
+			tile_ram_cursor = destination;
+			inner_lines_left = probe_y_0_15 - 1u;
+			probe_y_0_15 = inner_lines_left;
+			if (inner_lines_left == 0xFFFFu)
 			{
-				r82 = d6;
+				fetch_x_offset_0_7 = repeat_count;
 				return source;
 			}
 		}
-		a1 = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(source) << 2));
-		r49 = a1;
+		subcommand_address = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(source) << 2));
+		nearby_player = subcommand_address;
 		source++;
-		switch (a1)
+		switch (subcommand_address)
 		{
 		case fill_display_rows_ADDRESS:
 			return fill_display_rows(count, destination, source);
 		case skip_display_command_ADDRESS:
-			r82 = d6;
+			fetch_x_offset_0_7 = repeat_count;
 			skip_display_command();
 			return source;
 		case execute_script_commands_ADDRESS:
@@ -1158,7 +1158,7 @@ uint32_t decode_display_list(uint16_t count, uint32_t destination, uint32_t sour
 		case decode_display_list_ADDRESS:
 			continue;
 		case decode_display_list_loop_ADDRESS:
-			r82 = d6;
+			fetch_x_offset_0_7 = repeat_count;
 			return decode_display_list_loop((uint8_t)count, destination, source);
 		case execute_display_list_ADDRESS:
 			return execute_display_list(count, destination, source);
@@ -1171,28 +1171,28 @@ uint32_t decode_display_list(uint16_t count, uint32_t destination, uint32_t sour
    through to the final case otherwise. */
 uint32_t decode_display_list_loop(uint8_t count, uint32_t destination, uint32_t source)
 {
-	uint32_t a1 = 0;
+	uint32_t subcommand_address = 0;
 
 	for (;;)
 	{
-		r76 = (r76 & ~0xFFu) | mem_read8(source);
+		probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | mem_read8(source);
 		source++;
-		a1 = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(source) << 2));
+		subcommand_address = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(source) << 2));
 		source++;
-		switch (a1)
+		switch (subcommand_address)
 		{
 		case fill_display_rows_ADDRESS:
-			r49 = a1;
+			nearby_player = subcommand_address;
 			return fill_display_rows(count, destination, source);
 		case skip_display_command_ADDRESS:
-			r49 = a1;
+			nearby_player = subcommand_address;
 			skip_display_command();
 			return source;
 		case execute_script_commands_ADDRESS:
-			r49 = a1;
+			nearby_player = subcommand_address;
 			return execute_script_commands(count, destination, source);
 		case decode_display_list_ADDRESS:
-			r49 = a1;
+			nearby_player = subcommand_address;
 			return decode_display_list(count, destination, source);
 		case decode_display_list_loop_ADDRESS:
 			continue;
@@ -1201,7 +1201,7 @@ uint32_t decode_display_list_loop(uint8_t count, uint32_t destination, uint32_t 
 		}
 		break;
 	}
-	r49 = a1;
+	nearby_player = subcommand_address;
 	return execute_display_list(count, destination, source);
 }
 
@@ -1209,92 +1209,92 @@ uint32_t decode_display_list_loop(uint8_t count, uint32_t destination, uint32_t 
    list ends. */
 uint32_t execute_display_list(uint16_t count, uint32_t destination, uint32_t command_stream)
 {
-	uint8_t d5 = 0, d6 = 0;
-	uint32_t a1 = 0;
-	uint8_t t3 = 0;
-	uint16_t t4 = 0, t5 = 0, t6 = 0, t7 = 0;
-	uint32_t t1 = 0, t2 = 0;
+	uint8_t pixels_written = 0, remaining_pixels = 0;
+	uint32_t subcommand_address = 0;
+	uint8_t current_pixels_remaining = 0;
+	uint16_t tiles_remaining = 0, rows_remaining = 0, outer_tiles_remaining = 0, outer_rows_remaining = 0;
+	uint32_t tile_ram_write_address = 0, next_tile_ram_address = 0;
 
 	for (;;)
 	{
-		d5 = mem_read8(command_stream);
+		pixels_written = mem_read8(command_stream);
 		command_stream++;
-		d6 = mem_read8(command_stream);
+		remaining_pixels = mem_read8(command_stream);
 		command_stream++;
-		if ((int16_t)((count & ~0xFF00u) | (r74 & 0xFF00u)) < 0)
+		if ((int16_t)((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) < 0)
 		{
-			count = (uint16_t)r70;
-			r74 = count;
+			count = (uint16_t)second_probe_x_0_15;
+			probe_tile_number_8_15 = count;
 		}
 		for (;;)
 		{
-			t1 = (destination & ~0xFFFFu) | (r52 & 0xFFFFu);
-			destination = ((destination & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u;
-			mem_write8(t1, r76);
-			t2 = destination;
+			tile_ram_write_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
+			mem_write8(tile_ram_write_address, probe_tile_kind_0_15);
+			next_tile_ram_address = destination;
 			destination++;
-			r52 = destination;
-			mem_write8(t2, d5);
-			d5++;
-			t3 = d6;
-			d6 = (uint8_t)(t3 - 1u);
-			if (t3 == 1u)
+			tile_ram_cursor = destination;
+			mem_write8(next_tile_ram_address, pixels_written);
+			pixels_written++;
+			current_pixels_remaining = remaining_pixels;
+			remaining_pixels = (uint8_t)(current_pixels_remaining - 1u);
+			if (current_pixels_remaining == 1u)
 				break;
-			t4 = ((count & ~0xFF00u) | (r74 & 0xFF00u)) - 1u;
-			count = t4;
-			r74 = count;
-			if (t4 != 0xFFFFu)
+			tiles_remaining = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
+			count = tiles_remaining;
+			probe_tile_number_8_15 = count;
+			if (tiles_remaining != 0xFFFFu)
 				continue;
-			destination += (int16_t)((r64 & 0xFFu) | (r65 & 0xFF00u));
-			r52 = destination;
-			t5 = r67 - 1u;
-			r67 = t5;
-			if (t5 == 0xFFFFu)
+			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
+			tile_ram_cursor = destination;
+			rows_remaining = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_remaining;
+			if (rows_remaining == 0xFFFFu)
 			{
-				r79 = d5;
-				r82 = d6;
+				ground_distance_0_7 = pixels_written;
+				fetch_x_offset_0_7 = remaining_pixels;
 				return command_stream;
 			}
-			count = (uint16_t)r70;
-			r74 = count;
+			count = (uint16_t)second_probe_x_0_15;
+			probe_tile_number_8_15 = count;
 		}
-		t6 = (count & ~0xFF00u) | (r74 & 0xFF00u);
-		count = (uint16_t)(t6 - 1u);
-		r74 = count;
-		if (t6 == 0u)
+		outer_tiles_remaining = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		count = (uint16_t)(outer_tiles_remaining - 1u);
+		probe_tile_number_8_15 = count;
+		if (outer_tiles_remaining == 0u)
 		{
-			destination += (int16_t)((r64 & 0xFFu) | (r65 & 0xFF00u));
-			r52 = destination;
-			t7 = r67 - 1u;
-			r67 = t7;
-			if (t7 == 0xFFFFu)
+			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
+			tile_ram_cursor = destination;
+			outer_rows_remaining = probe_y_0_15 - 1u;
+			probe_y_0_15 = outer_rows_remaining;
+			if (outer_rows_remaining == 0xFFFFu)
 			{
-				r79 = d5;
-				r82 = d6;
+				ground_distance_0_7 = pixels_written;
+				fetch_x_offset_0_7 = remaining_pixels;
 				return command_stream;
 			}
 		}
-		a1 = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(command_stream) << 2));
-		r49 = a1;
+		subcommand_address = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(command_stream) << 2));
+		nearby_player = subcommand_address;
 		command_stream++;
-		switch (a1)
+		switch (subcommand_address)
 		{
 		case fill_display_rows_ADDRESS:
 			return fill_display_rows(count, destination, command_stream);
 		case skip_display_command_ADDRESS:
-			r79 = d5;
-			r82 = d6;
+			ground_distance_0_7 = pixels_written;
+			fetch_x_offset_0_7 = remaining_pixels;
 			skip_display_command();
 			return command_stream;
 		case execute_script_commands_ADDRESS:
-			r79 = d5;
+			ground_distance_0_7 = pixels_written;
 			return execute_script_commands(count, destination, command_stream);
 		case decode_display_list_ADDRESS:
-			r79 = d5;
+			ground_distance_0_7 = pixels_written;
 			return decode_display_list(count, destination, command_stream);
 		case decode_display_list_loop_ADDRESS:
-			r79 = d5;
-			r82 = d6;
+			ground_distance_0_7 = pixels_written;
+			fetch_x_offset_0_7 = remaining_pixels;
 			return decode_display_list_loop((uint8_t)count, destination, command_stream);
 		case execute_display_list_ADDRESS:
 			continue;
@@ -1307,45 +1307,45 @@ uint32_t execute_display_list(uint16_t count, uint32_t destination, uint32_t com
    register. */
 void set_scroll_layer_enable(uint8_t enable_flag)
 {
-	unk_1040A7 &= ~1u;
-	unk_1040A7 |= enable_flag & 1u;
-	io_write8(TILES_603D00, unk_1040A7);
+	tile_flip_latch &= ~1u;
+	tile_flip_latch |= enable_flag & 1u;
+	io_write8(TILES_603D00, tile_flip_latch);
 }
 
 /* Toggles the timer A active flag between zero and one. */
 void toggle_timer_a_flag(uint32_t unused)
 {
-	unk_106414 ^= 1u;
+	option_five_switch ^= 1u;
 }
 
 /* Toggles display flag A by inverting all eight bits. */
 void toggle_display_flag_a(uint32_t unused)
 {
-	unk_106411 ^= 0xFFu;
+	option_six_switch ^= 0xFFu;
 }
 
 /* Toggles display flag B by inverting all eight bits. */
 void toggle_display_flag_b(uint32_t unused)
 {
-	unk_106421 ^= 0xFFu;
+	option_seven_switch ^= 0xFFu;
 }
 
 /* Toggles display flag C by inverting all eight bits. */
 void toggle_display_flag_c(uint32_t unused)
 {
-	unk_106420 ^= 0xFFu;
+	option_eight_switch ^= 0xFFu;
 }
 
 /* Increments a frame or animation counter by three per call. */
 void advance_frame_counter_fast(void)
 {
-	unk_104007 += 3u;
+	scene_step += 3u;
 }
 
 /* Increments a frame or animation counter by one per call. */
 void advance_frame_counter_slow(void)
 {
-	unk_104007++;
+	scene_step++;
 }
 
 /* Reads scroll layer parameters from a table into global state and re-applies the scroll layer enable
@@ -1354,15 +1354,15 @@ void load_scroll_parameters(uint32_t parameter_table, uint32_t unused_value)
 {
 	uint8_t enable_flag = 0;
 
-	AT32(unk_106410, -3) = mem_read32(parameter_table + 0x10u);
-	AT32(unk_106414, -3) = mem_read32(parameter_table + 0x14u);
-	AT32(unk_106416, -2) = mem_read32(parameter_table + 0x18u);
-	AT32(unk_10641A, -2) = mem_read32(parameter_table + 0x1Cu);
-	AT32(unk_106420, -3) = mem_read32(parameter_table + 0x20u);
-	unk_106424 = mem_read32(parameter_table + 0x24u);
-	unk_106428 = mem_read32(parameter_table + 0x28u);
-	unk_10642C = mem_read32(parameter_table + 0x2Cu);
-	enable_flag = unk_10641E;
+	AT32(option_zero_value, -3) = mem_read32(parameter_table + 0x10u);
+	AT32(option_five_switch, -3) = mem_read32(parameter_table + 0x14u);
+	AT32(first_extend_score, -2) = mem_read32(parameter_table + 0x18u);
+	AT32(next_extend_score, -2) = mem_read32(parameter_table + 0x1Cu);
+	AT32(option_eight_switch, -3) = mem_read32(parameter_table + 0x20u);
+	settings_tail_one = mem_read32(parameter_table + 0x24u);
+	settings_tail_two = mem_read32(parameter_table + 0x28u);
+	settings_tail_three = mem_read32(parameter_table + 0x2Cu);
+	enable_flag = option_four_switch;
 	set_scroll_layer_enable(enable_flag);
 }
 
@@ -1371,71 +1371,71 @@ void load_scroll_parameters(uint32_t parameter_table, uint32_t unused_value)
 void render_normal_scroll_layer(uint32_t *p_scroll_offset, uint32_t *p_camera_position, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_scroll_state)
 {
 	uint32_t sprite_flags = *p_sprite_flags;
-	uint16_t d0 = 0;
-	uint32_t d0_2 = 0, d1 = 0;
-	uint32_t t1 = 0, t2 = 0;
+	uint16_t auto_scroll_delta = 0, d0 = 0;
+	uint32_t d0_2 = 0, d1 = 0, parallax_delta = 0, rate_accumulator = 0;
+	uint32_t rate_step = 0, speed_x_snapshot = 0;
 
-	unk_106022 = unk_106012;
-	unk_106026 = unk_106186;
-	if (unk_1060AD != 0u)
+	layer_a_prev_x = layer_a_x;
+	layer_a_prev_y = layer_a_base_y;
+	if (camera_stopped != 0u)
 		tick_scroll_state_machine(p_scroll_offset, p_camera_position, p_scroll_state);
 	else
 	{
-		sprite_flags = (uint32_t)(int16_t)unk_106192 << 8;
-		r84 = sprite_flags;
-		unk_106012 += (uint32_t)(int16_t)unk_10618E << 8;
-		unk_106186 += sprite_flags;
-		if ((unk_106118 & 4u) != 0u)
+		sprite_flags = (uint32_t)layer_a_step_y << 8;
+		fetch_x_offset_16_31 = sprite_flags;
+		layer_a_x += (uint32_t)layer_a_step_x << 8;
+		layer_a_base_y += sprite_flags;
+		if ((layer_a_scroll_flags & 4u) != 0u)
 		{
-			d1 = unk_1040F8;
-			d0 = unk_10612A;
+			parallax_delta = layer_a_speed_x;
+			auto_scroll_delta = a_parallax_divisor_one;
+			parallax_delta = auto_scroll_delta == 0u ? parallax_delta : m68k_divu(parallax_delta, auto_scroll_delta);
+			if (auto_scroll_delta == 0u)
+				halt_forever();
+			a_parallax_one += parallax_delta;
+			d1 = layer_a_speed_x;
+			d0 = a_parallax_divisor_two;
 			d1 = d0 == 0u ? d1 : m68k_divu(d1, d0);
 			if (d0 == 0u)
 				halt_forever();
-			unk_106122 += d1;
-			d1 = unk_1040F8;
-			d0 = unk_10612C;
-			d1 = d0 == 0u ? d1 : m68k_divu(d1, d0);
-			if (d0 == 0u)
-				halt_forever();
-			unk_106164 += d1;
+			a_parallax_two += d1;
 		}
-		if ((unk_106118 & 1u) != 0u)
+		if ((layer_a_scroll_flags & 1u) != 0u)
 		{
-			t1 = (int16_t)unk_106114;
-			d0_2 = t1;
-			if ((int32_t)t1 < 0)
+			rate_step = layer_a_rate_step;
+			rate_accumulator = rate_step;
+			if ((int32_t)rate_step < 0)
 			{
-				d0_2 = d0_2 << 8;
-				unk_1040F8 += d0_2;
-				unk_1060A2 += d0_2;
-				t2 = unk_1040F8;
-				d0_2 = t2;
-				if ((int32_t)t2 < 0 || (uint16_t)(d0_2 >> 8) <= unk_10611A)
+				rate_accumulator = rate_accumulator << 8;
+				layer_a_speed_x += rate_accumulator;
+				layer_a_rate_x += rate_accumulator;
+				speed_x_snapshot = layer_a_speed_x;
+				d0_2 = speed_x_snapshot;
+				if ((int32_t)speed_x_snapshot < 0 || (uint16_t)(d0_2 >> 8) <= layer_a_rate_target)
 				{
-					d0_2 = (uint32_t)(int16_t)unk_10611A << 8;
-					unk_1040F8 = d0_2;
-					unk_1060A2 = d0_2;
-					unk_106114 = 0u;
-					unk_106118 &= ~1u;
+					d0_2 = (uint32_t)(int16_t)layer_a_rate_target << 8;
+					layer_a_speed_x = d0_2;
+					layer_a_rate_x = d0_2;
+					layer_a_rate_step = 0;
+					layer_a_scroll_flags &= ~1u;
 				}
 			}
 			else
 			{
-				d0_2 = d0_2 << 8;
-				unk_1040F8 += d0_2;
-				unk_1060A2 += d0_2;
-				if (unk_10611A <= (uint16_t)(unk_1040F8 >> 8))
+				rate_accumulator = rate_accumulator << 8;
+				layer_a_speed_x += rate_accumulator;
+				layer_a_rate_x += rate_accumulator;
+				if (layer_a_rate_target <= (uint16_t)((uint32_t)layer_a_speed_x >> 8))
 				{
-					d0_2 = (uint32_t)(int16_t)unk_10611A << 8;
-					unk_1040F8 = d0_2;
-					unk_1060A2 = d0_2;
-					unk_106114 = 0u;
-					unk_106118 &= ~1u;
+					d0_2 = (uint32_t)(int16_t)layer_a_rate_target << 8;
+					layer_a_speed_x = d0_2;
+					layer_a_rate_x = d0_2;
+					layer_a_rate_step = 0;
+					layer_a_scroll_flags &= ~1u;
 				}
 			}
 		}
-		unk_106016 = unk_106186;
+		layer_a_y = layer_a_base_y;
 		render_normal_layer(p_tile_index, p_x_position, p_row_count, p_scroll_word, &sprite_flags, p_tile_value, p_scroll_state);
 		tick_scroll_camera_position(p_scroll_offset, p_camera_position, p_scroll_state);
 	}
@@ -1445,9 +1445,9 @@ void render_normal_scroll_layer(uint32_t *p_scroll_offset, uint32_t *p_camera_po
 /* Computes the camera position from the scroll offset and ticks the scroll state machine. */
 void tick_scroll_camera_position(uint32_t *p_scroll_offset, uint32_t *p_camera_position, uint32_t *p_scroll_state)
 {
-	AT32(unk_1040C8, -3) = unk_106012 - 0x15A0000u;
-	unk_106132 = unk_106122 - 0x15A0000u;
-	unk_10616C = unk_106164 - 0x15A0000u;
+	AT32(layer_a_scroll_x_high, -3) = layer_a_x - 0x15A0000u;
+	a_band_one_scroll = a_parallax_one - 0x15A0000u;
+	a_band_two_scroll = a_parallax_two - 0x15A0000u;
 	tick_scroll_state_machine(p_scroll_offset, p_camera_position, p_scroll_state);
 }
 
@@ -1457,17 +1457,17 @@ void tick_scroll_state_machine(uint32_t *p_scroll_offset, uint32_t *p_camera_pos
 {
 	uint32_t camera_position = 0, scroll_offset = 0;
 
-	unk_106016 = unk_106186;
+	layer_a_y = layer_a_base_y;
 	*p_scroll_state = run_scroll_state_machine(*p_scroll_state);
-	camera_position = unk_106016;
-	unk_10614A += (uint16_t)unk_106150;
-	scroll_offset = AT32(unk_10614A, -2);
+	camera_position = layer_a_y;
+	shake_offset_a += (uint16_t)shake_step_a;
+	scroll_offset = AT32(shake_offset_a, -2);
 	camera_position += scroll_offset;
-	unk_106016 = camera_position;
+	layer_a_y = camera_position;
 	camera_position = 0u - (camera_position + 0x80000u);
-	unk_1040CC = camera_position;
-	r64 = scroll_offset;
-	r65 = scroll_offset;
+	layer_a_scroll_y = camera_position;
+	probe_x_0_7 = scroll_offset;
+	probe_x_8_15 = scroll_offset;
 	*p_scroll_offset = scroll_offset;
 	*p_camera_position = camera_position;
 }
@@ -1476,34 +1476,34 @@ void tick_scroll_state_machine(uint32_t *p_scroll_offset, uint32_t *p_camera_pos
    shots, fire bursts, or advance the scroll delay. */
 uint32_t run_scroll_state_machine(uint32_t state)
 {
-	uint32_t a6 = 0;
-	uint8_t t1 = 0;
+	uint32_t next_state = 0;
+	uint8_t shake_remaining = 0;
 
-	if (unk_10619D != 0u && (int8_t)unk_10619D >= 0)
+	if (shake_timer != 0u && (int8_t)shake_timer >= 0)
 	{
-		t1 = unk_10619D;
-		unk_10619D = t1 - 1u;
-		if (t1 == 1u)
+		shake_remaining = shake_timer;
+		shake_timer = shake_remaining - 1u;
+		if (shake_remaining == 1u)
 		{
 			reset_stage_counters();
 			return state;
 		}
 	}
-	a6 = code_table_04e5ce[unk_106184];
-	switch (a6)
+	next_state = code_table_04e5ce[shake_phase];
+	switch (next_state)
 	{
 	case clear_shot_state_ADDRESS:
 		clear_shot_state();
-		return a6;
+		return next_state;
 	case start_shot_burst_ADDRESS:
 		start_shot_burst();
-		return a6;
+		return next_state;
 	case tick_shot_burst_ADDRESS:
 		tick_shot_burst();
-		return a6;
+		return next_state;
 	case tick_scroll_delay_ADDRESS:
 		tick_scroll_delay();
-		return a6;
+		return next_state;
 	}
 	unreachable();
 }
@@ -1511,52 +1511,52 @@ uint32_t run_scroll_state_machine(uint32_t state)
 /* Clears the shot state fields at offsets 0x614A through 0x6154, resetting them to zero. */
 void clear_shot_state(void)
 {
-	AT32(unk_10614A, -2) = 0u;
-	unk_106150 = 0u;
-	unk_10614E = 0u;
-	unk_106154 = 0u;
+	AT32(shake_offset_a, -2) = 0u;
+	shake_step_a = 0u;
+	shake_offset_b = 0u;
+	shake_step_b = 0u;
 }
 
 /* Starts a shot burst by setting the countdown to two, incrementing the stage counter, and setting the
    shot's low word to one. */
 void start_shot_burst(void)
 {
-	unk_106162 = 2u;
-	unk_106184++;
-	unk_106150 = (unk_106150 & 0xFFFF0000u) | 0x1u;
-	unk_106154 = 1u;
+	shake_step_timer = 2u;
+	shake_phase++;
+	shake_step_a = (shake_step_a & 0xFFFF0000u) | 0x1u;
+	shake_step_b = 1u;
 }
 
 /* Decrements the shot burst countdown; when it reaches one, resets it to four, sets the shot's low word
    to all-ones, and increments the stage counter. */
 void tick_shot_burst(void)
 {
-	uint8_t t1 = 0;
+	uint8_t burst_countdown = 0;
 
-	t1 = unk_106162;
-	unk_106162 = t1 - 1u;
-	if (t1 != 1u)
+	burst_countdown = shake_step_timer;
+	shake_step_timer = burst_countdown - 1u;
+	if (burst_countdown != 1u)
 		return;
-	unk_106162 = 4u;
-	unk_106150 = (unk_106150 & 0xFFFF0000u) | 0xFFFFu;
-	unk_106154 = 0xFFFFu;
-	unk_106184++;
+	shake_step_timer = 4u;
+	shake_step_a = (shake_step_a & 0xFFFF0000u) | 0xFFFFu;
+	shake_step_b = 0xFFFFu;
+	shake_phase++;
 }
 
 /* Decrements a delay counter each call and, when it reaches zero, resets it to four, decrements a second
    counter, and sets the scroll speed and a one-frame scroll flag. */
 void tick_scroll_delay(void)
 {
-	uint8_t t1 = 0;
+	uint8_t current_shake_step = 0;
 
-	t1 = unk_106162;
-	unk_106162 = t1 - 1u;
-	if (t1 == 1u)
+	current_shake_step = shake_step_timer;
+	shake_step_timer = current_shake_step - 1u;
+	if (current_shake_step == 1u)
 	{
-		unk_106162 = 4u;
-		unk_106184--;
-		unk_106150 = (unk_106150 & 0xFFFF0000u) | 0x1u;
-		unk_106154 = 1u;
+		shake_step_timer = 4u;
+		shake_phase--;
+		shake_step_a = (shake_step_a & 0xFFFF0000u) | 0x1u;
+		shake_step_b = 1u;
 	}
 }
 
@@ -1567,21 +1567,21 @@ void compute_scroll_speed(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_
 	uint32_t frame_flag = 0, x_speed = 0, y_speed = 0;
 
 	frame_flag = 0u;
-	if (unk_1060AD != 0u)
+	if (camera_stopped != 0u)
 	{
 		*p_x_speed = 0u;
 		*p_y_speed = 0u;
 	}
-	else if ((unk_104302 & 0x80u) != 0u || (unk_106008 & 1u) != 0u)
+	else if ((section_flags & 0x80u) != 0u || (layer_control_flags & 1u) != 0u)
 	{
 		frame_flag = (uint8_t)(frame_flag + 1u);
-		*p_x_speed = unk_1040F8;
-		*p_y_speed = unk_1040FC;
+		*p_x_speed = layer_a_speed_x;
+		*p_y_speed = layer_a_speed_y;
 	}
 	else
 	{
-		x_speed = unk_1040F8;
-		y_speed = unk_1040FC;
+		x_speed = layer_a_speed_x;
+		y_speed = layer_a_speed_y;
 		scale_scroll_speed(x_speed, y_speed, p_x_speed, p_y_speed);
 	}
 	*p_frame_flag = frame_flag;
@@ -1591,97 +1591,91 @@ void compute_scroll_speed(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_
    and boundary checks. */
 void render_flipped_scroll_layer(uint32_t *p_scroll_accumulator, uint32_t *p_scroll_x_position, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_scroll_y_position, uint32_t *p_sprite_flags, uint32_t *p_tile_value)
 {
-	uint16_t d0 = 0;
-	uint32_t d0_2 = 0, ignored = 0;
-	uint32_t t1 = 0;
+	uint16_t d0 = 0, parallax_divisor = 0;
+	uint32_t ignored = 0, rate_delta = 0;
+	uint32_t rate_step = 0;
 
-	unk_10602A = unk_10601A;
-	unk_10602E = unk_10618A;
-	if (unk_104300 == 4u)
+	layer_b_prev_x = layer_b_x;
+	layer_b_prev_y = layer_b_base_y;
+	if (stage_number == 4u)
 	{
 		read_scroll_subpixel_offset(p_scroll_x_position, p_scroll_y_position, &ignored);
-		r84 = *p_scroll_y_position;
+		fetch_x_offset_16_31 = *p_scroll_y_position;
 	}
 	else
 	{
-		if (unk_106104 == 0u && unk_1060AD != 0u)
+		if (push_scroll_mode == 0u && camera_stopped != 0u)
 		{
-			*p_scroll_accumulator = d0_2;
 			update_scroll_accumulator(p_scroll_accumulator, p_scroll_x_position);
 			return;
 		}
-		*p_scroll_x_position = (uint32_t)(int16_t)unk_106190 << 8;
-		*p_scroll_y_position = (uint32_t)(int16_t)unk_106194 << 8;
-		r84 = *p_scroll_y_position;
+		*p_scroll_x_position = (uint32_t)layer_b_step_x << 8;
+		*p_scroll_y_position = (uint32_t)layer_b_step_y << 8;
+		fetch_x_offset_16_31 = *p_scroll_y_position;
 	}
-	unk_10601A += *p_scroll_x_position;
-	unk_10618A += (*p_scroll_y_position & 0xFFFFu) | (r84 & ~0xFFFFu);
-	if ((unk_106119 & 4u) != 0u)
+	layer_b_x += *p_scroll_x_position;
+	layer_b_base_y += (*p_scroll_y_position & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
+	if ((layer_b_scroll_flags & 4u) != 0u)
 	{
-		*p_scroll_x_position = unk_104100;
-		d0 = unk_10612E;
+		*p_scroll_x_position = layer_b_speed_x;
+		parallax_divisor = b_parallax_divisor_one;
+		*p_scroll_x_position = parallax_divisor == 0u ? *p_scroll_x_position : m68k_divu(*p_scroll_x_position, parallax_divisor);
+		if (parallax_divisor == 0u)
+			halt_forever();
+		b_parallax_one += *p_scroll_x_position;
+		*p_scroll_x_position = layer_b_speed_x;
+		d0 = b_parallax_divisor_two;
 		*p_scroll_x_position = d0 == 0u ? *p_scroll_x_position : m68k_divu(*p_scroll_x_position, d0);
 		if (d0 == 0u)
 			halt_forever();
-		unk_106126 += *p_scroll_x_position;
-		*p_scroll_x_position = unk_104100;
-		d0 = unk_106130;
-		*p_scroll_x_position = d0 == 0u ? *p_scroll_x_position : m68k_divu(*p_scroll_x_position, d0);
-		if (d0 == 0u)
-			halt_forever();
-		unk_106168 += *p_scroll_x_position;
+		b_parallax_two += *p_scroll_x_position;
 	}
-	if ((unk_106119 & 1u) == 0u)
+	if ((layer_b_scroll_flags & 1u) == 0u)
 	{
-		unk_10601E = unk_10618A;
+		layer_b_y = layer_b_base_y;
 		render_flipped_layer(p_tile_index, p_x_position, p_row_count, p_scroll_word, p_scroll_y_position, p_sprite_flags, p_tile_value);
-		*p_scroll_accumulator = d0_2;
 		update_scroll_accumulator_pair(p_scroll_accumulator, p_scroll_x_position);
 		return;
 	}
-	t1 = (int16_t)unk_106116;
-	d0_2 = t1;
-	if ((int32_t)t1 < 0)
+	rate_step = layer_b_rate_step;
+	rate_delta = rate_step;
+	if ((int32_t)rate_step < 0)
 	{
-		d0_2 = d0_2 << 8;
-		unk_104100 += d0_2;
-		unk_1060A6 += d0_2;
-		if ((int16_t)unk_10611C < (int16_t)(unk_104100 >> 8))
+		rate_delta = rate_delta << 8;
+		layer_b_speed_x += rate_delta;
+		layer_b_rate_x += rate_delta;
+		if ((int16_t)layer_b_rate_target < (int16_t)((uint32_t)layer_b_speed_x >> 8))
 		{
-			unk_10601E = unk_10618A;
+			layer_b_y = layer_b_base_y;
 			render_flipped_layer(p_tile_index, p_x_position, p_row_count, p_scroll_word, p_scroll_y_position, p_sprite_flags, p_tile_value);
-			*p_scroll_accumulator = d0_2;
 			update_scroll_accumulator_pair(p_scroll_accumulator, p_scroll_x_position);
 			return;
 		}
-		d0_2 = (uint32_t)(int16_t)unk_10611C << 8;
-		unk_104100 = d0_2;
-		unk_1060A6 = d0_2;
-		unk_106119 &= ~1u;
-		unk_10601E = unk_10618A;
+		*p_scroll_accumulator = (uint32_t)(int16_t)layer_b_rate_target << 8;
+		layer_b_speed_x = *p_scroll_accumulator;
+		layer_b_rate_x = *p_scroll_accumulator;
+		layer_b_scroll_flags &= ~1u;
+		layer_b_y = layer_b_base_y;
 		render_flipped_layer(p_tile_index, p_x_position, p_row_count, p_scroll_word, p_scroll_y_position, p_sprite_flags, p_tile_value);
-		*p_scroll_accumulator = d0_2;
 		update_scroll_accumulator_pair(p_scroll_accumulator, p_scroll_x_position);
 		return;
 	}
-	d0_2 = d0_2 << 8;
-	unk_104100 += d0_2;
-	unk_1060A6 += d0_2;
-	if ((uint16_t)(unk_104100 >> 8) < unk_10611C)
+	rate_delta = rate_delta << 8;
+	layer_b_speed_x += rate_delta;
+	layer_b_rate_x += rate_delta;
+	if ((uint16_t)((uint32_t)layer_b_speed_x >> 8) < layer_b_rate_target)
 	{
-		unk_10601E = unk_10618A;
+		layer_b_y = layer_b_base_y;
 		render_flipped_layer(p_tile_index, p_x_position, p_row_count, p_scroll_word, p_scroll_y_position, p_sprite_flags, p_tile_value);
-		*p_scroll_accumulator = d0_2;
 		update_scroll_accumulator_pair(p_scroll_accumulator, p_scroll_x_position);
 		return;
 	}
-	d0_2 = (uint32_t)(int16_t)unk_10611C << 8;
-	unk_104100 = d0_2;
-	unk_1060A6 = d0_2;
-	unk_106119 &= ~1u;
-	unk_10601E = unk_10618A;
+	*p_scroll_accumulator = (uint32_t)(int16_t)layer_b_rate_target << 8;
+	layer_b_speed_x = *p_scroll_accumulator;
+	layer_b_rate_x = *p_scroll_accumulator;
+	layer_b_scroll_flags &= ~1u;
+	layer_b_y = layer_b_base_y;
 	render_flipped_layer(p_tile_index, p_x_position, p_row_count, p_scroll_word, p_scroll_y_position, p_sprite_flags, p_tile_value);
-	*p_scroll_accumulator = d0_2;
 	update_scroll_accumulator_pair(p_scroll_accumulator, p_scroll_x_position);
 }
 
@@ -1689,9 +1683,9 @@ void render_flipped_scroll_layer(uint32_t *p_scroll_accumulator, uint32_t *p_scr
    accumulators for the next frame. */
 void update_scroll_accumulator_pair(uint32_t *p_x_accumulator, uint32_t *p_y_accumulator)
 {
-	unk_1040D0 = unk_10601A - 0x15A0000u;
-	unk_10613E = unk_106126 - 0x15A0000u;
-	unk_106178 = unk_106168 - 0x15A0000u;
+	layer_b_scroll_x = layer_b_x - 0x15A0000u;
+	b_band_one_scroll = b_parallax_one - 0x15A0000u;
+	b_band_two_scroll = b_parallax_two - 0x15A0000u;
 	update_scroll_accumulator(p_x_accumulator, p_y_accumulator);
 }
 
@@ -1701,17 +1695,17 @@ void update_scroll_accumulator(uint32_t *p_scroll_accumulator, uint32_t *p_scrol
 {
 	uint32_t scroll_accumulator = 0, scroll_position = 0;
 
-	unk_10601E = unk_10618A;
-	scroll_position = unk_10601E;
-	unk_10614E += unk_106154;
-	scroll_accumulator = (((uint32_t)unk_10614E << 16u) | (unk_106150 >> 16u));
+	layer_b_y = layer_b_base_y;
+	scroll_position = layer_b_y;
+	shake_offset_b += shake_step_b;
+	scroll_accumulator = (((uint32_t)shake_offset_b << 16u) | (shake_step_a >> 16u));
 	scroll_position += scroll_accumulator;
-	unk_10601E = scroll_position;
+	layer_b_y = scroll_position;
 	scroll_position = 0u - (scroll_position + 0x80000u);
-	unk_1040D4 = scroll_position;
-	r64 = scroll_accumulator;
-	r65 = scroll_accumulator;
-	r67 = scroll_position & 0xFF00u;
+	layer_b_scroll_y = scroll_position;
+	probe_x_0_7 = scroll_accumulator;
+	probe_x_8_15 = scroll_accumulator;
+	probe_y_0_15 = scroll_position & 0xFF00u;
 	*p_scroll_accumulator = scroll_accumulator;
 	*p_scroll_position = scroll_position;
 }
@@ -1723,47 +1717,47 @@ void compute_scroll_speed_multi(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32
 	uint32_t x_speed = 0, y_speed = 0;
 
 	*p_subpixel_flag = 0u;
-	if (unk_106104 != 0u)
+	if (push_scroll_mode != 0u)
 	{
-		if ((unk_106119 & 2u) != 0u)
+		if ((layer_b_scroll_flags & 2u) != 0u)
 		{
-			unk_104100 = unk_1040F8;
-			unk_1060A6 = unk_1060A2;
-			unk_104104 = unk_1040FC;
-			unk_1060B2 = unk_1060AE;
+			layer_b_speed_x = layer_a_speed_x;
+			layer_b_rate_x = layer_a_rate_x;
+			layer_b_speed_y = layer_a_speed_y;
+			layer_b_rate_y = layer_a_rate_y;
 		}
-		if ((unk_104302 & 0x80u) != 0u || (unk_106008 & 0x10u) != 0u)
+		if ((section_flags & 0x80u) != 0u || (layer_control_flags & 0x10u) != 0u)
 			read_scroll_subpixel_offset(p_x_speed, p_y_speed, p_subpixel_flag);
-		else if (unk_104300 == 5u)
+		else if (stage_number == 5u)
 		{
-			x_speed = unk_1040F8;
-			y_speed = unk_1040FC;
+			x_speed = layer_a_speed_x;
+			y_speed = layer_a_speed_y;
 			scale_scroll_speed(x_speed, y_speed, p_x_speed, p_y_speed);
 		}
 		else
 		{
-			x_speed = unk_104100;
-			y_speed = unk_104104;
+			x_speed = layer_b_speed_x;
+			y_speed = layer_b_speed_y;
 			scale_scroll_speed(x_speed, y_speed, p_x_speed, p_y_speed);
 		}
 	}
-	else if (unk_1060AD != 0u)
+	else if (camera_stopped != 0u)
 	{
 		*p_x_speed = 0u;
 		*p_y_speed = 0u;
 	}
-	else if ((unk_104302 & 0x80u) != 0u || (unk_106008 & 0x10u) != 0u)
+	else if ((section_flags & 0x80u) != 0u || (layer_control_flags & 0x10u) != 0u)
 		read_scroll_subpixel_offset(p_x_speed, p_y_speed, p_subpixel_flag);
-	else if (unk_104300 == 5u)
+	else if (stage_number == 5u)
 	{
-		x_speed = unk_1040F8;
-		y_speed = unk_1040FC;
+		x_speed = layer_a_speed_x;
+		y_speed = layer_a_speed_y;
 		scale_scroll_speed(x_speed, y_speed, p_x_speed, p_y_speed);
 	}
 	else
 	{
-		x_speed = unk_104100;
-		y_speed = unk_104104;
+		x_speed = layer_b_speed_x;
+		y_speed = layer_b_speed_y;
 		scale_scroll_speed(x_speed, y_speed, p_x_speed, p_y_speed);
 	}
 }
@@ -1774,8 +1768,8 @@ void read_scroll_subpixel_offset(uint32_t *p_scroll_x, uint32_t *p_scroll_y, uin
 	uint8_t subpixel_offset = (uint8_t)*p_subpixel_offset;
 
 	subpixel_offset++;
-	*p_scroll_x = unk_104100;
-	*p_scroll_y = unk_104104;
+	*p_scroll_x = layer_b_speed_x;
+	*p_scroll_y = layer_b_speed_y;
 	*p_subpixel_offset = (*p_subpixel_offset & 0xFFFFFF00u) | subpixel_offset;
 }
 
@@ -1783,8 +1777,8 @@ void read_scroll_subpixel_offset(uint32_t *p_scroll_x, uint32_t *p_scroll_y, uin
    into scroll-rate values. */
 void scale_scroll_speed(uint32_t x_speed, uint32_t y_speed, uint32_t *p_scaled_x_speed, uint32_t *p_scaled_y_speed)
 {
-	*p_scaled_x_speed = (uint32_t)(int16_t)unk_106000 * (int16_t)(x_speed >> 8);
-	*p_scaled_y_speed = (uint32_t)(int16_t)unk_106002 * (int16_t)(y_speed >> 8);
+	*p_scaled_x_speed = (uint32_t)push_speed_x * (int16_t)(x_speed >> 8);
+	*p_scaled_y_speed = (uint32_t)push_speed_y * (int16_t)(y_speed >> 8);
 }
 
 /* Renders the camera scroll phases: initial layer pass, optional extra flipped pass, then horizontal and
@@ -1792,13 +1786,13 @@ void scale_scroll_speed(uint32_t x_speed, uint32_t y_speed, uint32_t *p_scaled_x
 void render_scroll_phases(uint32_t *p_scroll_accumulator, uint32_t *p_result_flags, uint32_t *p_scroll_base, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state)
 {
 	uint8_t snap_flag = 0;
-	uint32_t d1 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, speed_factor = 0;
-	uint8_t t1 = 0, t2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, result_flags = 0, speed_factor = 0;
+	uint8_t prescroll_remaining = 0, vertical_catchup_remaining = 0;
 
-	unk_10604A = 0u;
-	unk_10604B = 0u;
-	unk_106054 = 0u;
-	unk_106055 = 0u;
+	scroll_pass_spare_one = 0u;
+	scroll_pass_spare_two = 0u;
+	scroll_pass_spare_three = 0u;
+	scroll_pass_state = 0u;
 	run_layer_c_handler();
 	run_sprite_scroll_handler(p_scroll_base, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
 	do
@@ -1810,61 +1804,61 @@ void render_scroll_phases(uint32_t *p_scroll_accumulator, uint32_t *p_result_fla
 		snap_flag = 1u;
 		get_vertical_camera_speed(speed_factor, snap_flag, p_x_speed, p_y_speed);
 		render_normal_scroll_layer(&ignored_3, &ignored_4, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
-		render_flipped_scroll_layer(p_scroll_accumulator, &d1, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
-		t1 = unk_1060AA;
-		unk_1060AA = t1 - 1u;
-	} while (t1 != 1u);
-	if (unk_104300 == 4u)
+		render_flipped_scroll_layer(p_scroll_accumulator, &result_flags, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
+		prescroll_remaining = prescroll_frames;
+		prescroll_frames = prescroll_remaining - 1u;
+	} while (prescroll_remaining != 1u);
+	if (stage_number == 4u)
 	{
-		unk_1060AA = 0x28u;
+		prescroll_frames = 0x28u;
 		do
 		{
 			speed_factor = 0x40000u;
 			snap_flag = 1u;
 			get_vertical_camera_speed(speed_factor, snap_flag, p_x_speed, p_y_speed);
-			render_flipped_scroll_layer(p_scroll_accumulator, &d1, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
-			t2 = unk_1060AA;
-			unk_1060AA = t2 - 1u;
-		} while (t2 != 1u);
+			render_flipped_scroll_layer(p_scroll_accumulator, &result_flags, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
+			vertical_catchup_remaining = prescroll_frames;
+			prescroll_frames = vertical_catchup_remaining - 1u;
+		} while (vertical_catchup_remaining != 1u);
 	}
 	for (;;)
 	{
-		d1 = (d1 & ~0xFFFFu) | (uint16_t)(unk_106012 >> 16u);
-		if ((uint16_t)(unk_10609A >> 16u) <= (uint16_t)d1)
+		result_flags = (result_flags & ~0xFFFFu) | (uint16_t)(layer_a_x >> 16u);
+		if ((uint16_t)(layer_a_start_x >> 16u) <= (uint16_t)result_flags)
 			break;
 		speed_factor = 0x40000u;
 		snap_flag = 1u;
 		get_horizontal_camera_speed(speed_factor, snap_flag, p_x_speed, p_y_speed);
-		render_normal_scroll_layer(p_scroll_accumulator, &d1, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
+		render_normal_scroll_layer(p_scroll_accumulator, &result_flags, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
 	}
-	unk_106012 = unk_10609A;
-	unk_106022 = unk_106012;
-	unk_106026 = unk_106186;
-	unk_1040F8 = unk_1060A2;
-	unk_1040FC = unk_1060AE;
-	unk_106122 = unk_106012;
-	unk_106164 = unk_106012;
+	layer_a_x = layer_a_start_x;
+	layer_a_prev_x = layer_a_x;
+	layer_a_prev_y = layer_a_base_y;
+	layer_a_speed_x = layer_a_rate_x;
+	layer_a_speed_y = layer_a_rate_y;
+	a_parallax_one = layer_a_x;
+	a_parallax_two = layer_a_x;
 	for (;;)
 	{
-		d1 = (d1 & ~0xFFFFu) | (uint16_t)(unk_10601A >> 16u);
-		r67 = d1;
-		if ((uint16_t)(unk_10609E >> 16u) <= (uint16_t)d1)
+		result_flags = (result_flags & ~0xFFFFu) | (uint16_t)(layer_b_x >> 16u);
+		probe_y_0_15 = result_flags;
+		if ((uint16_t)(layer_b_start_x >> 16u) <= (uint16_t)result_flags)
 			break;
 		speed_factor = 0x40000u;
 		snap_flag = 1u;
 		get_vertical_camera_speed(speed_factor, snap_flag, p_x_speed, p_y_speed);
-		render_flipped_scroll_layer(p_scroll_accumulator, &d1, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
+		render_flipped_scroll_layer(p_scroll_accumulator, &result_flags, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
 	}
-	unk_10601A = unk_10609E;
-	unk_10602A = unk_10601A;
-	unk_10602E = unk_10618A;
-	unk_104100 = unk_1060A6;
-	unk_104104 = unk_1060B2;
-	unk_106126 = unk_10601A;
-	unk_106168 = unk_10601A;
-	unk_106008 = unk_1060AB;
-	d1 = (d1 & ~0xFFu) | unk_10600C;
-	if ((int8_t)d1 > 1)
+	layer_b_x = layer_b_start_x;
+	layer_b_prev_x = layer_b_x;
+	layer_b_prev_y = layer_b_base_y;
+	layer_b_speed_x = layer_b_rate_x;
+	layer_b_speed_y = layer_b_rate_y;
+	b_parallax_one = layer_b_x;
+	b_parallax_two = layer_b_x;
+	layer_control_flags = saved_layer_control;
+	result_flags = (result_flags & ~0xFFu) | layer_a_map_rows;
+	if ((int8_t)result_flags > 1)
 	{
 		render_background_layer(p_x_speed, p_y_speed, p_speed_flags, p_extra_flags);
 		render_layer_with_flags(p_scroll_accumulator, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
@@ -1872,12 +1866,12 @@ void render_scroll_phases(uint32_t *p_scroll_accumulator, uint32_t *p_result_fla
 		{
 			dispatch_layer_render_normal(p_scroll_accumulator, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
 			dispatch_layer_render_flipped(p_scroll_accumulator, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
-			d1 = (d1 & ~0xFFu) | unk_106055;
-		} while ((uint8_t)d1 != 2u);
+			result_flags = (result_flags & ~0xFFu) | scroll_pass_state;
+		} while ((uint8_t)result_flags != 2u);
 	}
-	unk_1060AC = 0u;
-	r67 = (r67 & ~0xFFu) | (d1 & 0xFFu);
-	*p_result_flags = d1;
+	screen_building = 0u;
+	probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (result_flags & 0xFFu);
+	*p_result_flags = result_flags;
 }
 
 /* Computes and writes the first scroll layer's tile index and speed to video hardware, storing the
@@ -1886,22 +1880,22 @@ void update_scroll_layer_one(uint32_t scroll_accumulator, uint32_t *p_scroll_bas
 {
 	uint8_t flags = 0;
 	uint16_t scroll_base = 0, tile_offset = 0;
-	uint32_t d5 = 0, d6 = 0, priority_register = 0, tile_index = 0, tile_ram = 0;
+	uint32_t extra_flags_low = 0, priority_register = 0, speed_flags_low = 0, tile_index = 0, tile_ram = 0;
 
-	*p_scroll_base = AT16(unk_10600C, -1);
-	scroll_base = (uint16_t)(unk_106012 >> 16u);
-	tile_offset = (uint16_t)(unk_106186 >> 16u);
-	d5 = unk_106008;
-	flags = unk_106009;
-	tile_ram = unk_1060BA_ADDRESS;
-	priority_register = unk_1060F6_ADDRESS;
-	compute_scroll_offset(*p_scroll_base, scroll_base, tile_offset, flags, tile_ram, priority_register, &tile_index, &d5, &d6, &scroll_accumulator);
-	r82 = d6;
-	unk_10606E = scroll_accumulator;
-	unk_10607E = r82;
-	unk_1060B6 = tile_index;
-	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_extra_flags = (*p_extra_flags & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_scroll_base = AT16(layer_a_map_rows, -1);
+	scroll_base = (uint16_t)(layer_a_x >> 16u);
+	tile_offset = (uint16_t)(layer_a_base_y >> 16u);
+	speed_flags_low = layer_control_flags;
+	flags = scroll_direction_flags;
+	tile_ram = a_row_flags_ADDRESS;
+	priority_register = a_row_attribute_ADDRESS;
+	compute_scroll_offset(*p_scroll_base, scroll_base, tile_offset, flags, tile_ram, priority_register, &tile_index, &speed_flags_low, &extra_flags_low, &scroll_accumulator);
+	fetch_x_offset_0_7 = extra_flags_low;
+	a_row_source = scroll_accumulator;
+	a_row_tile = fetch_x_offset_0_7;
+	a_row_offset = tile_index;
+	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (speed_flags_low & 0xFFFFu);
+	*p_extra_flags = (*p_extra_flags & 0xFFFF0000u) | (extra_flags_low & 0xFFFFu);
 }
 
 /* Computes and writes the second scroll layer's tile index and speed to video hardware, storing the
@@ -1910,22 +1904,22 @@ void update_scroll_layer_two(uint32_t scroll_accumulator, uint32_t *p_scroll_bas
 {
 	uint8_t flags = 0;
 	uint16_t scroll_base = 0, tile_offset = 0;
-	uint32_t d5 = 0, d6 = 0, priority_register = 0, tile_index = 0, tile_ram = 0;
+	uint32_t priority_register = 0, speed_flags = 0, sub_pixel_offset = 0, tile_index = 0, tile_ram = 0;
 
-	d5 = unk_106008 >> 4;
-	flags = unk_106009 >> 2;
-	*p_scroll_base = unk_106010;
-	scroll_base = (uint16_t)(unk_10601A >> 16u);
-	tile_offset = (uint16_t)(unk_10618A >> 16u);
+	speed_flags = layer_control_flags >> 4;
+	flags = scroll_direction_flags >> 2;
+	*p_scroll_base = layer_b_map_rows;
+	scroll_base = (uint16_t)(layer_b_x >> 16u);
+	tile_offset = (uint16_t)(layer_b_base_y >> 16u);
 	tile_ram = 0x1060BBu;
-	priority_register = unk_1060F7_ADDRESS;
-	compute_scroll_offset(*p_scroll_base, scroll_base, tile_offset, flags, tile_ram, priority_register, &tile_index, &d5, &d6, &scroll_accumulator);
-	r82 = d6;
-	unk_106072 = scroll_accumulator;
-	unk_10607F = r82;
-	unk_1060B7 = tile_index;
-	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (d5 & 0xFFFFu);
-	*p_extra_flags = (*p_extra_flags & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	priority_register = b_row_attribute_ADDRESS;
+	compute_scroll_offset(*p_scroll_base, scroll_base, tile_offset, flags, tile_ram, priority_register, &tile_index, &speed_flags, &sub_pixel_offset, &scroll_accumulator);
+	fetch_x_offset_0_7 = sub_pixel_offset;
+	b_row_source = scroll_accumulator;
+	b_row_tile = fetch_x_offset_0_7;
+	b_row_offset = tile_index;
+	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (speed_flags & 0xFFFFu);
+	*p_extra_flags = (*p_extra_flags & 0xFFFF0000u) | (sub_pixel_offset & 0xFFFFu);
 }
 
 /* Computes the scroll tile index and sub-pixel offset from position and speed, writes the tile and
@@ -1934,23 +1928,23 @@ void compute_scroll_offset(uint32_t x_position, uint16_t scroll_base, uint16_t t
 {
 	uint16_t tile_index = (uint16_t)*p_tile_index;
 	uint8_t speed = (uint8_t)*p_speed;
-	uint16_t d0 = 0, d5 = 0, extra_offset = 0;
-	uint16_t t1 = 0, t2 = 0, t3 = 0;
+	uint16_t d0 = 0, extra_offset = 0, scroll_remainder = 0, scroll_tile_span = 0;
+	uint16_t scroll_base_copy = 0, tile_offset_copy = 0, scroll_base_shifted = 0;
 
 	flags = (uint8_t)((flags & 3u) | ((speed & 0xFu) << 2));
 	extra_offset = (uint16_t)tile_offset;
-	d5 = x_position >> 8;
+	scroll_tile_span = x_position >> 8;
 	tile_index = (uint16_t)((tile_index & ~0xFFu) | 0x1Fu);
-	if (unk_104300 == 7u)
+	if (stage_number == 7u)
 		tile_index = (uint16_t)((tile_index & ~0xFFu) | 0x1Eu);
 	tile_offset += 0x11u;
-	t1 = tile_offset;
-	d0 = (uint16_t)(t1 - x_position);
-	if ((int16_t)t1 <= (int16_t)x_position)
+	scroll_base_copy = tile_offset;
+	scroll_remainder = (uint16_t)(scroll_base_copy - x_position);
+	if ((int16_t)scroll_base_copy <= (int16_t)x_position)
 	{
-		t2 = extra_offset;
-		d0 = (uint16_t)(t2 - 0xF8u);
-		if (t2 < 0xF8u)
+		tile_offset_copy = extra_offset;
+		d0 = (uint16_t)(tile_offset_copy - 0xF8u);
+		if (tile_offset_copy < 0xF8u)
 			tile_index -= (uint16_t)(0u - d0) >> 2;
 		mem_write8(tile_ram, 1u);
 		extra_offset = (uint16_t)(0u - ((((uint16_t)(extra_offset + 0x10u) >> 3) & 3u) - 3u));
@@ -1962,30 +1956,30 @@ void compute_scroll_offset(uint32_t x_position, uint16_t scroll_base, uint16_t t
 	{
 		x_position = 0u;
 		extra_offset &= ~0xFFu;
-		d0 = d0 >> 3;
-		d0 = (uint16_t)((d0 & ~0xFFu) | (uint8_t)(d0 + 1u));
-		mem_write8(priority_register, (uint8_t)d0);
-		tile_index -= d0;
+		scroll_remainder = scroll_remainder >> 3;
+		scroll_remainder = (uint16_t)((scroll_remainder & ~0xFFu) | (uint8_t)(scroll_remainder + 1u));
+		mem_write8(priority_register, (uint8_t)scroll_remainder);
+		tile_index -= scroll_remainder;
 		mem_write8(tile_ram, 3u);
 	}
 	if ((flags & 1u) != 0u)
 	{
-		t3 = scroll_base;
-		scroll_base = (uint16_t)(t3 - 0x180u);
-		if (t3 < 0x180u)
+		scroll_base_shifted = scroll_base;
+		scroll_base = (uint16_t)(scroll_base_shifted - 0x180u);
+		if (scroll_base_shifted < 0x180u)
 			mem_write8(tile_ram, mem_read8(tile_ram) & ~1u);
 	}
 	if ((flags & 0x10u) != 0u)
 		scroll_base &= 0x1FFu;
 	scroll_base = scroll_base >> 5;
-	x_position = (uint16_t)(x_position + ((scroll_base & 7u) + (((uint32_t)(scroll_base >> 3) * d5) << 6)));
+	x_position = (uint16_t)(x_position + ((scroll_base & 7u) + (((uint32_t)(scroll_base >> 3) * scroll_tile_span) << 6)));
 	if ((flags & 8u) != 0u)
 		x_position = (uint16_t)(x_position << 1);
 	*p_scroll_accumulator += x_position;
-	r76 = tile_offset;
-	r79 = d5;
+	probe_tile_kind_0_15 = tile_offset;
+	ground_distance_0_7 = scroll_tile_span;
 	*p_tile_index = (*p_tile_index & 0xFFFF0000u) | tile_index;
-	*p_speed = (*p_speed & 0xFFFF0000u) | d5;
+	*p_speed = (*p_speed & 0xFFFF0000u) | scroll_tile_span;
 	*p_extra_offset = (*p_extra_offset & 0xFFFF0000u) | extra_offset;
 }
 
@@ -1998,18 +1992,18 @@ void compute_layer_a_background_scroll(uint32_t scroll_address, uint32_t *p_tile
 	uint16_t tile_x = 0, y_position = 0;
 	uint32_t tile_data = 0, y_offset = 0;
 
-	*p_x_position = AT16(unk_10600C, -1);
-	y_position = (uint16_t)(unk_106012 >> 16u);
-	tile_x = (uint16_t)(unk_106186 >> 16u);
-	tile_flags = unk_106008;
-	scroll_flags_2 = unk_106009;
-	tile_data = unk_1060BC_ADDRESS;
-	scroll_flags = (scroll_flags & ~0xFFu) | (r82 & 0xFFu);
+	*p_x_position = AT16(layer_a_map_rows, -1);
+	y_position = (uint16_t)(layer_a_x >> 16u);
+	tile_x = (uint16_t)(layer_a_base_y >> 16u);
+	tile_flags = layer_control_flags;
+	scroll_flags_2 = scroll_direction_flags;
+	tile_data = a_column_flags_ADDRESS;
+	scroll_flags = (scroll_flags & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
 	compute_tile_scroll_offset(*p_x_position, y_position, tile_x, tile_flags, scroll_flags_2, tile_data, p_tile_index, &y_offset, &scroll_flags, &scroll_address);
-	r82 = scroll_flags;
-	unk_106076 = scroll_address;
-	unk_106080 = r82;
-	unk_1060B8 = y_offset;
+	fetch_x_offset_0_7 = scroll_flags;
+	a_column_source = scroll_address;
+	a_column_tile = fetch_x_offset_0_7;
+	a_column_offset = y_offset;
 	*p_scroll_flags = (*p_scroll_flags & 0xFFFF0000u) | (scroll_flags & 0xFFFFu);
 }
 
@@ -2022,18 +2016,18 @@ void compute_layer_b_background_scroll(uint32_t scroll_address, uint32_t *p_tile
 	uint16_t tile_x = 0, y_position = 0;
 	uint32_t tile_data = 0, y_offset = 0;
 
-	tile_flags = unk_106008 >> 4;
-	scroll_flags_2 = unk_106009 >> 2;
-	*p_x_position = unk_106010;
-	y_position = (uint16_t)(unk_10601A >> 16u);
-	tile_x = (uint16_t)(unk_10618A >> 16u);
+	tile_flags = layer_control_flags >> 4;
+	scroll_flags_2 = scroll_direction_flags >> 2;
+	*p_x_position = layer_b_map_rows;
+	y_position = (uint16_t)(layer_b_x >> 16u);
+	tile_x = (uint16_t)(layer_b_base_y >> 16u);
 	tile_data = 0x1060BDu;
-	scroll_flags = (scroll_flags & ~0xFFu) | (r82 & 0xFFu);
+	scroll_flags = (scroll_flags & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
 	compute_tile_scroll_offset(*p_x_position, y_position, tile_x, tile_flags, scroll_flags_2, tile_data, p_tile_index, &y_offset, &scroll_flags, &scroll_address);
-	r82 = scroll_flags;
-	unk_10607A = scroll_address;
-	unk_106081 = r82;
-	unk_1060B9 = y_offset;
+	fetch_x_offset_0_7 = scroll_flags;
+	b_column_source = scroll_address;
+	b_column_tile = fetch_x_offset_0_7;
+	b_column_offset = y_offset;
 	*p_scroll_flags = (*p_scroll_flags & 0xFFFF0000u) | (scroll_flags & 0xFFFFu);
 }
 
@@ -2043,12 +2037,12 @@ void compute_tile_scroll_offset(uint32_t x_position, uint16_t y_position, uint16
 {
 	uint16_t y_offset = (uint16_t)*p_y_offset;
 	uint16_t scroll_flags_out = (uint16_t)*p_scroll_flags_out;
-	uint16_t d0 = 0, d3 = 0, d5 = 0;
+	uint16_t bank_shift = 0, tile_base_offset = 0, tile_y_offset = 0;
 	uint32_t tile_index = 0;
-	uint16_t t1 = 0, t2 = 0;
+	uint16_t tile_x_original = 0, tile_y_position = 0;
 
 	scroll_flags = (uint8_t)((scroll_flags & 3u) | ((tile_flags & 0xFu) << 2));
-	d5 = (uint16_t)x_position;
+	bank_shift = (uint16_t)x_position;
 	tile_x += 0x11u;
 	if ((scroll_flags & 2u) == 0u)
 	{
@@ -2066,9 +2060,9 @@ void compute_tile_scroll_offset(uint32_t x_position, uint16_t y_position, uint16
 	}
 	else
 	{
-		t1 = tile_x;
-		tile_x = (uint16_t)(t1 - 0xF0u);
-		if (t1 < 0xF0u)
+		tile_x_original = tile_x;
+		tile_x = (uint16_t)(tile_x_original - 0xF0u);
+		if (tile_x_original < 0xF0u)
 			mem_write8(tile_data, 0u);
 		else
 		{
@@ -2085,25 +2079,25 @@ void compute_tile_scroll_offset(uint32_t x_position, uint16_t y_position, uint16
 				mem_write8(tile_data, 0u);
 		}
 	}
-	d5 = d5 >> 8;
+	bank_shift = bank_shift >> 8;
 	y_offset = (uint16_t)((y_offset & ~0xFFu) | 8u);
-	d0 = 0x160u;
+	tile_base_offset = 0x160u;
 	if ((scroll_flags & 1u) != 0u)
-		d0 = 0x180u;
-	t2 = y_position;
-	d3 = (uint16_t)(t2 - d0);
-	if (t2 < d0)
-		d3 += 0x20u;
+		tile_base_offset = 0x180u;
+	tile_y_position = y_position;
+	tile_y_offset = (uint16_t)(tile_y_position - tile_base_offset);
+	if (tile_y_position < tile_base_offset)
+		tile_y_offset += 0x20u;
 	if ((scroll_flags & 0x10u) != 0u)
-		d3 &= 0x1FFu;
-	d3 = d3 >> 5;
-	tile_index = d3 >> 3;
+		tile_y_offset &= 0x1FFu;
+	tile_y_offset = tile_y_offset >> 5;
+	tile_index = tile_y_offset >> 3;
 	scroll_flags_out |= tile_index << 7;
-	tile_index = tile_index * d5;
+	tile_index = tile_index * bank_shift;
 	tile_index = (uint16_t)(tile_index << 6);
-	d3 &= 7u;
-	y_offset -= d3;
-	x_position = (uint16_t)(x_position + (d3 + tile_index));
+	tile_y_offset &= 7u;
+	y_offset -= tile_y_offset;
+	x_position = (uint16_t)(x_position + (tile_y_offset + tile_index));
 	if ((scroll_flags & 8u) != 0u)
 		x_position = (uint16_t)(x_position << 1);
 	*p_scroll_address += x_position;
@@ -2118,19 +2112,19 @@ uint32_t accumulate_layer_a_sprite_scroll(uint32_t y_offset)
 {
 	uint8_t scroll_flags = 0, tile_x = 0;
 	uint16_t y_position = 0;
-	uint32_t a2 = 0, tile_index = 0;
+	uint32_t sprite_scroll_address = 0, tile_index = 0;
 
-	a2 = TILE_RAM + 0x1000u;
-	y_position = (uint16_t)(unk_106012 >> 16u);
-	tile_x = (uint8_t)(uint16_t)(unk_106186 >> 16u);
-	scroll_flags = unk_106009;
-	r49 = unk_1060BA_ADDRESS;
-	accumulate_sprite_scroll(y_position, tile_x, scroll_flags, &y_offset, &a2, &tile_index);
-	r50 = a2;
-	r51 = tile_index;
-	if ((unk_106008 & 2u) != 0u)
-		unk_106066 = (tile_index & ~0xFFFFu) | (r51 & 0xFFFFu);
-	unk_106056 = r50;
+	sprite_scroll_address = TILE_RAM + 0x1000u;
+	y_position = (uint16_t)(layer_a_x >> 16u);
+	tile_x = (uint8_t)(uint16_t)(layer_a_base_y >> 16u);
+	scroll_flags = scroll_direction_flags;
+	nearby_player = a_row_flags_ADDRESS;
+	accumulate_sprite_scroll(y_position, tile_x, scroll_flags, &y_offset, &sprite_scroll_address, &tile_index);
+	script_arguments = sprite_scroll_address;
+	stage_script_place = tile_index;
+	if ((layer_control_flags & 2u) != 0u)
+		a_row_map_cursor = (tile_index & ~0xFFFFu) | (stage_script_place & 0xFFFFu);
+	a_row_vram = script_arguments;
 	return y_offset;
 }
 
@@ -2140,17 +2134,17 @@ uint32_t accumulate_layer_b_sprite_scroll(uint32_t y_offset)
 {
 	uint8_t scroll_flags = 0, tile_x = 0;
 	uint16_t y_position = 0;
-	uint32_t a2 = 0, tile_index = 0;
+	uint32_t tile_index = 0, tile_ram_base = 0;
 
-	scroll_flags = unk_106009 >> 2;
-	a2 = TILE_RAM + 0x2000u;
-	y_position = (uint16_t)(unk_10601A >> 16u);
-	tile_x = (uint8_t)(uint16_t)(unk_10618A >> 16u);
-	r49 = 0x1060BBu;
-	accumulate_sprite_scroll(y_position, tile_x, scroll_flags, &y_offset, &a2, &tile_index);
-	r50 = a2;
-	r51 = tile_index;
-	unk_10605A = r50;
+	scroll_flags = scroll_direction_flags >> 2;
+	tile_ram_base = TILE_RAM + 0x2000u;
+	y_position = (uint16_t)(layer_b_x >> 16u);
+	tile_x = (uint8_t)(uint16_t)(layer_b_base_y >> 16u);
+	nearby_player = 0x1060BBu;
+	accumulate_sprite_scroll(y_position, tile_x, scroll_flags, &y_offset, &tile_ram_base, &tile_index);
+	script_arguments = tile_ram_base;
+	stage_script_place = tile_index;
+	b_row_vram = script_arguments;
 	return y_offset;
 }
 
@@ -2170,8 +2164,8 @@ void accumulate_sprite_scroll(uint16_t y_position, uint16_t tile_x, uint8_t scro
 	y_offset = (uint16_t)((uint32_t)(y_offset + y_position) << 1);
 	*p_scroll_address += y_offset;
 	*p_tile_index += tile_x;
-	r70 = tile_x;
-	r74 = y_offset;
+	second_probe_x_0_15 = tile_x;
+	probe_tile_number_8_15 = y_offset;
 	*p_y_offset = (*p_y_offset & 0xFFFF0000u) | y_offset;
 }
 
@@ -2181,16 +2175,16 @@ uint32_t accumulate_layer_a_wide_sprite_scroll(uint32_t y_offset)
 {
 	uint8_t scroll_flags = 0, tile_x = 0;
 	uint16_t y_position = 0;
-	uint32_t a2 = 0, tile_index = 0;
+	uint32_t sprite_vram_address = 0, tile_index = 0;
 
-	a2 = TILE_RAM + 0x1000u;
-	y_position = (uint16_t)(unk_106012 >> 16u);
-	tile_x = (uint8_t)(uint16_t)(unk_106186 >> 16u);
-	scroll_flags = unk_106009;
-	accumulate_sprite_scroll_wide(y_position, tile_x, scroll_flags, &y_offset, &a2, &tile_index);
-	if ((unk_106008 & 2u) != 0u)
-		unk_10606A = tile_index;
-	unk_10605E = a2;
+	sprite_vram_address = TILE_RAM + 0x1000u;
+	y_position = (uint16_t)(layer_a_x >> 16u);
+	tile_x = (uint8_t)(uint16_t)(layer_a_base_y >> 16u);
+	scroll_flags = scroll_direction_flags;
+	accumulate_sprite_scroll_wide(y_position, tile_x, scroll_flags, &y_offset, &sprite_vram_address, &tile_index);
+	if ((layer_control_flags & 2u) != 0u)
+		a_column_map_cursor = tile_index;
+	a_column_vram = sprite_vram_address;
 	return y_offset;
 }
 
@@ -2200,16 +2194,16 @@ uint32_t accumulate_layer_b_wide_sprite_scroll(uint32_t y_offset)
 {
 	uint8_t scroll_flags = 0, tile_x = 0;
 	uint16_t y_position = 0;
-	uint32_t a2 = 0, tile_index = 0;
+	uint32_t tile_index = 0, tile_ram_base = 0;
 
-	scroll_flags = unk_106009 >> 2;
-	a2 = TILE_RAM + 0x2000u;
-	y_position = (uint16_t)(unk_10601A >> 16u);
-	tile_x = (uint8_t)(uint16_t)(unk_10618A >> 16u);
-	accumulate_sprite_scroll_wide(y_position, tile_x, scroll_flags, &y_offset, &a2, &tile_index);
-	if ((unk_106008 & 0x20u) != 0u)
-		unk_10606A = tile_index;
-	unk_106062 = a2;
+	scroll_flags = scroll_direction_flags >> 2;
+	tile_ram_base = TILE_RAM + 0x2000u;
+	y_position = (uint16_t)(layer_b_x >> 16u);
+	tile_x = (uint8_t)(uint16_t)(layer_b_base_y >> 16u);
+	accumulate_sprite_scroll_wide(y_position, tile_x, scroll_flags, &y_offset, &tile_ram_base, &tile_index);
+	if ((layer_control_flags & 0x20u) != 0u)
+		a_column_map_cursor = tile_index;
+	b_column_vram = tile_ram_base;
 	return y_offset;
 }
 
@@ -2217,8 +2211,8 @@ uint32_t accumulate_layer_b_wide_sprite_scroll(uint32_t y_offset)
    horizontal wrap. */
 void accumulate_sprite_scroll_wide(uint16_t y_position, uint16_t tile_x, uint8_t scroll_flags, uint32_t *p_y_offset, uint32_t *p_scroll_address, uint32_t *p_tile_index)
 {
-	uint16_t d1 = 0, d4 = 0, y_offset = 0;
-	uint16_t t1 = 0;
+	uint16_t tile_line_base = 0, tile_scroll_offset = 0, y_offset = 0;
+	uint16_t adjusted_y_position = 0;
 
 	*p_tile_index = 0x106800u;
 	y_position += 0x60u;
@@ -2226,22 +2220,22 @@ void accumulate_sprite_scroll_wide(uint16_t y_position, uint16_t tile_x, uint8_t
 		tile_x -= 0xF0u;
 	tile_x = (uint16_t)((uint32_t)((uint8_t)~tile_x >> 3) << 6);
 	y_offset = (uint16_t)tile_x;
-	d4 = 0x160u;
+	tile_line_base = 0x160u;
 	if ((scroll_flags & 1u) != 0u)
-		d4 = 0x180u;
-	t1 = y_position;
-	d1 = (uint16_t)(t1 - d4);
-	if (t1 < d4)
-		d1 += 0x20u;
-	d1 = (d1 & 0x1E0u) >> 3;
-	tile_x += d1;
-	y_offset = (uint16_t)((uint32_t)(y_offset + d1) << 1);
+		tile_line_base = 0x180u;
+	adjusted_y_position = y_position;
+	tile_scroll_offset = (uint16_t)(adjusted_y_position - tile_line_base);
+	if (adjusted_y_position < tile_line_base)
+		tile_scroll_offset += 0x20u;
+	tile_scroll_offset = (tile_scroll_offset & 0x1E0u) >> 3;
+	tile_x += tile_scroll_offset;
+	y_offset = (uint16_t)((uint32_t)(y_offset + tile_scroll_offset) << 1);
 	*p_scroll_address += y_offset;
 	*p_tile_index += tile_x;
-	r67 = 0u;
-	r70 = tile_x;
-	r74 = y_offset;
-	r76 = d4;
+	probe_y_0_15 = 0u;
+	second_probe_x_0_15 = tile_x;
+	probe_tile_number_8_15 = y_offset;
+	probe_tile_kind_0_15 = tile_line_base;
 	*p_y_offset = (*p_y_offset & 0xFFFF0000u) | y_offset;
 }
 
@@ -2249,66 +2243,66 @@ void accumulate_sprite_scroll_wide(uint16_t y_position, uint16_t tile_x, uint8_t
 void draw_scroll_layer_rows(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address)
 {
 	uint8_t flags = 0, tile_index = 0;
-	uint32_t a3 = 0, source_start = 0, tile_base = 0, tile_ram_address = 0, tile_ram_end = 0;
+	uint32_t block_table_base = 0, source_start = 0, tile_base = 0, tile_ram_address = 0, tile_ram_end = 0;
 
-	tile_base = unk_10603A;
-	tile_ram_address = unk_106056;
-	source_start = unk_10606E;
-	a3 = unk_106082;
-	r51 = a3;
+	tile_base = layer_a_map_data;
+	tile_ram_address = a_row_vram;
+	source_start = a_row_source;
+	block_table_base = layer_a_block_table;
+	stage_script_place = block_table_base;
 	tile_ram_end = TILE_RAM + 0x2000u;
-	r52 = TILE_RAM + 0x2000u;
-	*p_tile_base = unk_1060BA_ADDRESS;
-	tile_index = unk_10607E;
-	flags = unk_106008;
-	r70 = (r70 & ~0xFFu) | unk_1060B6;
-	r82 = unk_1060F6;
-	a3 = (a3 & ~0xFFFFu) | (r51 & 0xFFFFu);
-	render_scroll_layer_rows(tile_index, flags, tile_base, tile_ram_address, source_start, a3, tile_ram_end, p_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
+	tile_ram_cursor = TILE_RAM + 0x2000u;
+	*p_tile_base = a_row_flags_ADDRESS;
+	tile_index = a_row_tile;
+	flags = layer_control_flags;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | a_row_offset;
+	fetch_x_offset_0_7 = a_row_attribute;
+	block_table_base = (block_table_base & ~0xFFFFu) | (stage_script_place & 0xFFFFu);
+	render_scroll_layer_rows(tile_index, flags, tile_base, tile_ram_address, source_start, block_table_base, tile_ram_end, p_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
 }
 
 /* Sets up the layer C descriptor and calls render_scroll_layer_rows to draw the layer C tile rows. */
 void render_scroll_layer_c(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_wrapped_address)
 {
 	uint8_t flags = 0, tile_index = 0;
-	uint32_t a3 = 0, source_start = 0, tile_base = 0, tile_ram_address = 0, tile_ram_end = 0;
+	uint32_t block_table_address = 0, source_start = 0, tile_base = 0, tile_ram_address = 0, tile_ram_end = 0;
 
-	tile_base = unk_10603E;
-	tile_ram_address = unk_10605A;
-	source_start = unk_106072;
-	a3 = unk_106086;
-	r51 = a3;
+	tile_base = layer_b_map_data;
+	tile_ram_address = b_row_vram;
+	source_start = b_row_source;
+	block_table_address = layer_b_block_table;
+	stage_script_place = block_table_address;
 	tile_ram_end = TILE_RAM + 0x3000u;
-	r52 = TILE_RAM + 0x3000u;
+	tile_ram_cursor = TILE_RAM + 0x3000u;
 	*p_data_address = 0x1060BBu;
-	flags = unk_106008 >> 4;
-	r70 = (r70 & ~0xFFu) | unk_1060B7;
-	tile_index = unk_10607F;
-	r82 = unk_1060F7;
-	a3 = (a3 & ~0xFFFFu) | (r51 & 0xFFFFu);
-	render_scroll_layer_rows(tile_index, flags, tile_base, tile_ram_address, source_start, a3, tile_ram_end, p_count, p_scroll_word, p_tile_value, p_data_address, p_wrapped_address);
+	flags = layer_control_flags >> 4;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | b_row_offset;
+	tile_index = b_row_tile;
+	fetch_x_offset_0_7 = b_row_attribute;
+	block_table_address = (block_table_address & ~0xFFFFu) | (stage_script_place & 0xFFFFu);
+	render_scroll_layer_rows(tile_index, flags, tile_base, tile_ram_address, source_start, block_table_address, tile_ram_end, p_count, p_scroll_word, p_tile_value, p_data_address, p_wrapped_address);
 }
 
 /* Renders a block of tile rows into tile RAM by copying from a source table or filling with blanks,
    wrapping at row boundaries. */
 void render_scroll_layer_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_base, uint32_t tile_ram_address, uint32_t source_start, uint32_t source_end, uint32_t tile_ram_end, uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_wrapped_address)
 {
-	uint8_t t2 = 0;
-	uint16_t t1 = 0, t3 = 0;
+	uint8_t row_count = 0;
+	uint16_t pixel_count = 0, tile_count = 0;
 
 	if ((flags & 8u) == 0u)
 	{
 		if ((mem_read8(*p_data_address) & 1u) == 0u)
 		{
 			*p_tile_value = (*p_tile_value & ~0xFFu) | 0x1Eu;
-			r82 = *p_tile_value;
+			fetch_x_offset_0_7 = *p_tile_value;
 			fill_scroll_rows_with_blank(tile_ram_end, p_count, &tile_ram_address, p_wrapped_address);
 			return;
 		}
-		if ((uint8_t)r82 != 0u)
+		if ((uint8_t)fetch_x_offset_0_7 != 0u)
 			fill_scroll_rows_with_blank(tile_ram_end, p_count, &tile_ram_address, p_wrapped_address);
 		*p_scroll_word = compute_scroll_byte(tile_index, *p_scroll_word);
-		r76 = *p_scroll_word;
+		probe_tile_kind_0_15 = *p_scroll_word;
 		while (source_start <= source_end)
 		{
 			read_tile_scroll_data(tile_index, flags, tile_base, source_start, p_tile_value, p_data_address);
@@ -2321,32 +2315,32 @@ void render_scroll_layer_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_b
 					(*p_data_address)++;
 					tile_ram_address++;
 					mem_write8(tile_ram_address, mem_read8(*p_data_address));
-					t1 = *p_count - 1u;
-					*p_count = t1;
-					r74 = *p_count;
+					pixel_count = *p_count - 1u;
+					*p_count = pixel_count;
+					probe_tile_number_8_15 = *p_count;
 					(*p_data_address)++;
 					tile_ram_address++;
-				} while (t1 != 0xFFFFu);
-				tile_ram_end = (tile_ram_end & ~0xFFFFu) | (r52 & 0xFFFFu);
+				} while (pixel_count != 0xFFFFu);
+				tile_ram_end = (tile_ram_end & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 				wrap_scroll_address(tile_ram_end, &tile_ram_address, p_wrapped_address);
-				t2 = r70;
-				r70 = (uint8_t)(t2 - 1u);
-				if (t2 == 1u)
+				row_count = second_probe_x_0_15;
+				second_probe_x_0_15 = (uint8_t)(row_count - 1u);
+				if (row_count == 1u)
 				{
 					return;
 				}
-				t3 = r76 - 1u;
-				r76 = t3;
-			} while (t3 != 0xFFFFu);
+				tile_count = probe_tile_kind_0_15 - 1u;
+				probe_tile_kind_0_15 = tile_count;
+			} while (tile_count != 0xFFFFu);
 			source_start += 8u;
 			if ((flags & 2u) != 0u)
 				source_start += 8u;
 			tile_index = 0u;
 			*p_scroll_word = 3u;
-			r76 = 3u;
+			probe_tile_kind_0_15 = 3u;
 		}
-		r82 = (uint8_t)r70;
-		if ((uint8_t)r70 != 0u)
+		fetch_x_offset_0_7 = (uint8_t)second_probe_x_0_15;
+		if ((uint8_t)second_probe_x_0_15 != 0u)
 			fill_scroll_rows_with_blank(tile_ram_end, p_count, &tile_ram_address, p_wrapped_address);
 	}
 }
@@ -2369,8 +2363,8 @@ void fill_scroll_rows_with_blank(uint32_t tile_address, uint32_t *p_count, uint3
 {
 	uint32_t tile_ram_address = *p_tile_ram_address;
 	uint32_t count = 0;
-	uint8_t t2 = 0;
-	uint16_t t1 = 0;
+	uint8_t rows_remaining = 0;
+	uint16_t columns_remaining = 0;
 
 	do
 	{
@@ -2380,16 +2374,16 @@ void fill_scroll_rows_with_blank(uint32_t tile_address, uint32_t *p_count, uint3
 			mem_write8(tile_ram_address, 0u);
 			tile_ram_address++;
 			mem_write8(tile_ram_address, 0x10u);
-			t1 = count - 1u;
-			count = t1;
+			columns_remaining = count - 1u;
+			count = columns_remaining;
 			tile_ram_address++;
-		} while (t1 != 0xFFFFu);
-		tile_address = (tile_address & ~0xFFFFu) | (r52 & 0xFFFFu);
+		} while (columns_remaining != 0xFFFFu);
+		tile_address = (tile_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 		wrap_scroll_address(tile_address, &tile_ram_address, p_wrapped_address);
-		t2 = r82;
-		r82 = (uint8_t)(t2 - 1u);
-	} while (t2 != 1u);
-	r74 = count;
+		rows_remaining = fetch_x_offset_0_7;
+		fetch_x_offset_0_7 = (uint8_t)(rows_remaining - 1u);
+	} while (rows_remaining != 1u);
+	probe_tile_number_8_15 = count;
 	*p_count = count;
 	*p_tile_ram_address = tile_ram_address;
 }
@@ -2408,11 +2402,11 @@ uint32_t compute_scroll_byte(uint8_t low_byte, uint32_t scroll_word)
 void read_tile_scroll_data(uint8_t tile_index, uint8_t read_flags, uint32_t base_address, uint32_t tile_data, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint32_t tile_value = *p_tile_value;
-	uint32_t d7 = 0;
+	uint32_t tile_scroll_address = 0;
 
 	if ((read_flags & 2u) == 0u)
 	{
-		r84 = 0u;
+		fetch_x_offset_16_31 = 0u;
 		tile_value = mem_read8(tile_data);
 	}
 	else
@@ -2421,11 +2415,11 @@ void read_tile_scroll_data(uint8_t tile_index, uint8_t read_flags, uint32_t base
 		tile_value = tile_value & ~0xFE00u;
 	}
 	tile_value = (tile_value & ~0xFFFFu) | (uint16_t)(tile_value << 5);
-	d7 = tile_index;
-	d7 = (uint16_t)(d7 << 3);
-	d7 = (uint16_t)(d7 + tile_value);
-	*p_data_address = base_address + d7;
-	r82 = tile_value;
+	tile_scroll_address = tile_index;
+	tile_scroll_address = (uint16_t)(tile_scroll_address << 3);
+	tile_scroll_address = (uint16_t)(tile_scroll_address + tile_value);
+	*p_data_address = base_address + tile_scroll_address;
+	fetch_x_offset_0_7 = tile_value;
 	*p_tile_value = tile_value;
 }
 
@@ -2433,44 +2427,44 @@ void read_tile_scroll_data(uint8_t tile_index, uint8_t read_flags, uint32_t base
 void render_scroll_layer_a(uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint8_t flags = 0, tile_index = 0;
-	uint32_t a3 = 0, source_index = 0, tile_base = 0, tile_ram_address = 0;
+	uint32_t map_block_pointer = 0, source_index = 0, tile_base = 0, tile_ram_address = 0;
 
-	tile_base = unk_10603A;
-	tile_ram_address = unk_10605E;
-	source_index = unk_106076;
-	a3 = unk_106082;
-	r51 = a3;
-	*p_data_address = unk_1060BC_ADDRESS;
-	tile_index = unk_106080;
-	r79 = unk_106008;
-	r70 = (r70 & ~0xFFu) | unk_1060B8;
-	r74 = 0u;
-	*p_row_count = unk_10600C;
-	flags = (uint8_t)r79;
-	a3 = (a3 & ~0xFFFFu) | (r51 & 0xFFFFu);
-	render_scroll_tile_rows(tile_index, flags, tile_base, tile_ram_address, source_index, a3, p_row_count, p_scroll_word, p_tile_value, p_data_address);
+	tile_base = layer_a_map_data;
+	tile_ram_address = a_column_vram;
+	source_index = a_column_source;
+	map_block_pointer = layer_a_block_table;
+	stage_script_place = map_block_pointer;
+	*p_data_address = a_column_flags_ADDRESS;
+	tile_index = a_column_tile;
+	ground_distance_0_7 = layer_control_flags;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | a_column_offset;
+	probe_tile_number_8_15 = 0u;
+	*p_row_count = layer_a_map_rows;
+	flags = (uint8_t)ground_distance_0_7;
+	map_block_pointer = (map_block_pointer & ~0xFFFFu) | (stage_script_place & 0xFFFFu);
+	render_scroll_tile_rows(tile_index, flags, tile_base, tile_ram_address, source_index, map_block_pointer, p_row_count, p_scroll_word, p_tile_value, p_data_address);
 }
 
 /* Sets up the layer B descriptor and calls render_scroll_tile_rows to draw the layer B tile rows. */
 void render_scroll_layer_b(uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint8_t flags = 0, tile_index = 0;
-	uint32_t a3 = 0, source_index = 0, tile_base = 0, tile_ram_address = 0;
+	uint32_t block_table_address = 0, source_index = 0, tile_base = 0, tile_ram_address = 0;
 
-	tile_base = unk_10603E;
-	tile_ram_address = unk_106062;
-	source_index = unk_10607A;
-	a3 = unk_106086;
-	r51 = a3;
+	tile_base = layer_b_map_data;
+	tile_ram_address = b_column_vram;
+	source_index = b_column_source;
+	block_table_address = layer_b_block_table;
+	stage_script_place = block_table_address;
 	*p_data_address = 0x1060BDu;
-	r79 = unk_106008 >> 4;
-	r70 = (r70 & ~0xFFu) | unk_1060B9;
-	r74 = 0u;
-	*p_row_count = (uint8_t)(unk_106010 >> 8u);
-	tile_index = unk_106081;
-	flags = (uint8_t)r79;
-	a3 = (a3 & ~0xFFFFu) | (r51 & 0xFFFFu);
-	render_scroll_tile_rows(tile_index, flags, tile_base, tile_ram_address, source_index, a3, p_row_count, p_scroll_word, p_tile_value, p_data_address);
+	ground_distance_0_7 = layer_control_flags >> 4;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | b_column_offset;
+	probe_tile_number_8_15 = 0u;
+	*p_row_count = (uint8_t)(layer_b_map_rows >> 8u);
+	tile_index = b_column_tile;
+	flags = (uint8_t)ground_distance_0_7;
+	block_table_address = (block_table_address & ~0xFFFFu) | (stage_script_place & 0xFFFFu);
+	render_scroll_tile_rows(tile_index, flags, tile_base, tile_ram_address, source_index, block_table_address, p_row_count, p_scroll_word, p_tile_value, p_data_address);
 }
 
 /* Renders a block of tile rows into tile RAM by copying tile data from a source table row by row or
@@ -2479,19 +2473,19 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 {
 	uint32_t count = *p_count;
 	uint32_t source_address = *p_source_address;
-	uint16_t d4 = 0;
-	uint32_t a4 = 0, count_2 = 0;
-	uint8_t t6 = 0;
-	uint16_t t1 = 0, t2 = 0, t5 = 0, t7 = 0;
-	uint32_t t3 = 0, t4 = 0;
+	uint16_t doubled_strip_count = 0;
+	uint32_t count_2 = 0, row_boundary_address = 0;
+	uint8_t x_tiles_remaining = 0;
+	uint16_t blank_slot_count = 0, rows_remaining = 0, entry_in_row = 0, scroll_rows_remaining = 0;
+	uint32_t entry_address = 0, next_entry_address = 0;
 
-	a4 = (tile_ram_address & ~0x7Fu) + 0x80u;
-	r52 = a4;
+	row_boundary_address = (tile_ram_address & ~0x7Fu) + 0x80u;
+	tile_ram_cursor = row_boundary_address;
 	if ((mem_read8(source_address) & 1u) == 0u)
 	{
 		count_2 = 0xFu;
 		if ((int32_t)count_2 < 0)
-			r76 = count_2;
+			probe_tile_kind_0_15 = count_2;
 		else
 		{
 			do
@@ -2500,31 +2494,31 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 				do
 				{
 					tile_ram_address = write_tile_data_entry(tile_ram_address);
-					t1 = count - 1u;
-					count = t1;
-				} while (t1 != 0xFFFFu);
-				a4 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-				tile_ram_address = wrap_address_past_limit(tile_ram_address, a4);
-				t2 = count_2 - 1u;
-				count_2 = t2;
-			} while (t2 != 0xFFFFu);
-			r74 = count;
-			r76 = count_2;
+					blank_slot_count = count - 1u;
+					count = blank_slot_count;
+				} while (blank_slot_count != 0xFFFFu);
+				row_boundary_address = (row_boundary_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				tile_ram_address = wrap_address_past_limit(tile_ram_address, row_boundary_address);
+				rows_remaining = count_2 - 1u;
+				count_2 = rows_remaining;
+			} while (rows_remaining != 0xFFFFu);
+			probe_tile_number_8_15 = count;
+			probe_tile_kind_0_15 = count_2;
 		}
 	}
 	else
 	{
-		count = (uint16_t)((count | (r74 & 0xFF00u)) << 6);
-		d4 = (uint16_t)(count << 1);
+		count = (uint16_t)((count | (probe_tile_number_8_15 & 0xFF00u)) << 6);
+		doubled_strip_count = (uint16_t)(count << 1);
 		count = (uint16_t)(count - 8u);
 		if ((flags & 4u) != 0u && (tile_index & 0x80u) != 0u)
-			count = (uint16_t)(count - d4);
+			count = (uint16_t)(count - doubled_strip_count);
 		tile_index &= 0x7Fu;
 		if ((flags & 2u) != 0u)
 			count = (uint16_t)(count << 1);
 		count = (int16_t)count;
-		r74 = count;
-		unk_1060BE = count;
+		probe_tile_number_8_15 = count;
+		strip_count_save = count;
 		count_2 = 0xFu;
 		while (source_index <= source_end)
 		{
@@ -2532,44 +2526,44 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 			count = 3u;
 			do
 			{
-				t3 = tile_ram_address;
+				entry_address = tile_ram_address;
 				tile_ram_address++;
-				mem_write8(t3, mem_read8(source_address));
+				mem_write8(entry_address, mem_read8(source_address));
 				source_address++;
-				t4 = tile_ram_address;
+				next_entry_address = tile_ram_address;
 				tile_ram_address++;
-				mem_write8(t4, mem_read8(source_address));
-				t5 = count - 1u;
-				count = t5;
-				r74 = count;
+				mem_write8(next_entry_address, mem_read8(source_address));
+				entry_in_row = count - 1u;
+				count = entry_in_row;
+				probe_tile_number_8_15 = count;
 				source_address++;
-			} while (t5 != 0xFFFFu);
-			a4 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-			tile_ram_address = wrap_address_past_limit(tile_ram_address, a4);
+			} while (entry_in_row != 0xFFFFu);
+			row_boundary_address = (row_boundary_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			tile_ram_address = wrap_address_past_limit(tile_ram_address, row_boundary_address);
 			source_index++;
 			if ((flags & 2u) != 0u)
 				source_index++;
-			t6 = r70;
-			r70 = (uint8_t)(t6 - 1u);
-			if (t6 == 1u)
+			x_tiles_remaining = second_probe_x_0_15;
+			second_probe_x_0_15 = (uint8_t)(x_tiles_remaining - 1u);
+			if (x_tiles_remaining == 1u)
 			{
-				count = unk_1060BE;
-				r74 = count;
+				count = strip_count_save;
+				probe_tile_number_8_15 = count;
 				source_index += count;
-				r70 = 8u;
+				second_probe_x_0_15 = 8u;
 			}
-			t7 = count_2 - 1u;
-			count_2 = t7;
-			if (t7 != 0xFFFFu)
+			scroll_rows_remaining = count_2 - 1u;
+			count_2 = scroll_rows_remaining;
+			if (scroll_rows_remaining != 0xFFFFu)
 				continue;
-			r76 = count_2;
+			probe_tile_kind_0_15 = count_2;
 			*p_count = count;
 			*p_count_2 = count_2;
 			*p_source_address = source_address;
 			return;
 		}
 		if ((int32_t)count_2 < 0)
-			r76 = count_2;
+			probe_tile_kind_0_15 = count_2;
 		else
 		{
 			do
@@ -2578,16 +2572,16 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 				do
 				{
 					tile_ram_address = write_tile_data_entry(tile_ram_address);
-					t1 = count - 1u;
-					count = t1;
-				} while (t1 != 0xFFFFu);
-				a4 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-				tile_ram_address = wrap_address_past_limit(tile_ram_address, a4);
-				t2 = count_2 - 1u;
-				count_2 = t2;
-			} while (t2 != 0xFFFFu);
-			r74 = count;
-			r76 = count_2;
+					blank_slot_count = count - 1u;
+					count = blank_slot_count;
+				} while (blank_slot_count != 0xFFFFu);
+				row_boundary_address = (row_boundary_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				tile_ram_address = wrap_address_past_limit(tile_ram_address, row_boundary_address);
+				rows_remaining = count_2 - 1u;
+				count_2 = rows_remaining;
+			} while (rows_remaining != 0xFFFFu);
+			probe_tile_number_8_15 = count;
+			probe_tile_kind_0_15 = count_2;
 		}
 	}
 	*p_count = count;
@@ -2606,7 +2600,7 @@ uint32_t wrap_address_past_limit(uint32_t address, uint32_t limit)
 /* Writes two bytes at a tile address, using special values when the tile RAM is in a particular mode. */
 uint32_t write_tile_data_entry(uint32_t tile_address)
 {
-	if (unk_104300 != 5u || tile_address < TILE_RAM + 0x2000u)
+	if (stage_number != 5u || tile_address < TILE_RAM + 0x2000u)
 	{
 		mem_write8(tile_address, 0u);
 		tile_address++;
@@ -2626,89 +2620,89 @@ uint32_t write_tile_data_entry(uint32_t tile_address)
 void build_scroll_tile_map(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_byte_offset, uint32_t *p_layer_flags, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset)
 {
 	uint32_t layer_flags = *p_layer_flags;
-	uint8_t d1 = 0, d2 = 0;
-	uint32_t a1 = 0, a2 = 0, a3 = 0, a4 = 0, base_address = 0;
-	uint8_t t2 = 0;
-	uint16_t t1 = 0, t3 = 0;
+	uint8_t row_attribute = 0, row_tile_base = 0;
+	uint32_t base_address = 0, metatile_row_cursor = 0, metatile_row_end = 0, tile_ram_copy_base = 0, tile_ram_write_ptr = 0;
+	uint8_t rows_left = 0;
+	uint16_t remaining_bytes = 0, tile_count = 0;
 
-	a2 = unk_10606E;
-	a3 = unk_106082;
-	d1 = unk_10607E;
-	d2 = unk_1060B6;
-	*p_tile_ram_pointer = unk_1060BA_ADDRESS;
-	layer_flags = (layer_flags & ~0xFFu) | unk_1060F6;
-	a1 = unk_106066;
-	a4 = unk_107000_ADDRESS;
-	r52 = unk_107000_ADDRESS;
-	if ((unk_1060BA & 1u) == 0u)
+	metatile_row_end = a_row_source;
+	metatile_row_cursor = layer_a_block_table;
+	row_tile_base = a_row_tile;
+	row_attribute = a_row_offset;
+	*p_tile_ram_pointer = a_row_flags_ADDRESS;
+	layer_flags = (layer_flags & ~0xFFu) | a_row_attribute;
+	tile_ram_write_ptr = a_row_map_cursor;
+	tile_ram_copy_base = input_log_p1_ADDRESS;
+	tile_ram_cursor = input_log_p1_ADDRESS;
+	if ((a_row_flags & 1u) == 0u)
 	{
 		layer_flags = (layer_flags & ~0xFFu) | 0x1Eu;
-		r51 = a3;
-		r70 = d2;
-		r82 = layer_flags;
-		clear_tile_ram_block(a4, p_count, &a1, p_wrap_offset);
+		stage_script_place = metatile_row_cursor;
+		second_probe_x_0_15 = row_attribute;
+		fetch_x_offset_0_7 = layer_flags;
+		clear_tile_ram_block(tile_ram_copy_base, p_count, &tile_ram_write_ptr, p_wrap_offset);
 	}
 	else
 	{
 		if ((uint8_t)layer_flags != 0u)
 		{
-			r82 = layer_flags;
-			clear_tile_ram_block(a4, p_count, &a1, p_wrap_offset);
+			fetch_x_offset_0_7 = layer_flags;
+			clear_tile_ram_block(tile_ram_copy_base, p_count, &tile_ram_write_ptr, p_wrap_offset);
 		}
 		base_address = metatile_attributes_05e1da_ADDRESS;
-		*p_scroll_word = compute_scroll_byte(d1, *p_scroll_word);
-		r76 = *p_scroll_word;
+		*p_scroll_word = compute_scroll_byte(row_tile_base, *p_scroll_word);
+		probe_tile_kind_0_15 = *p_scroll_word;
 		for (;;)
 		{
-			if (a3 < a2)
+			if (metatile_row_cursor < metatile_row_end)
 			{
-				layer_flags = (layer_flags & ~0xFFu) | d2;
-				if (d2 != 0u)
+				layer_flags = (layer_flags & ~0xFFu) | row_attribute;
+				if (row_attribute != 0u)
 				{
-					r51 = a3;
-					r70 = d2;
-					r82 = layer_flags;
-					clear_tile_ram_block(a4, p_count, &a1, p_wrap_offset);
+					stage_script_place = metatile_row_cursor;
+					second_probe_x_0_15 = row_attribute;
+					fetch_x_offset_0_7 = layer_flags;
+					clear_tile_ram_block(tile_ram_copy_base, p_count, &tile_ram_write_ptr, p_wrap_offset);
 					break;
 				}
-				r51 = a3;
-				r70 = d2;
-				r82 = layer_flags;
+				stage_script_place = metatile_row_cursor;
+				second_probe_x_0_15 = row_attribute;
+				fetch_x_offset_0_7 = layer_flags;
 				break;
 			}
-			compute_sprite_offset_from_map(d1, base_address, a2, p_byte_offset, &layer_flags, p_tile_ram_pointer);
+			compute_sprite_offset_from_map(row_tile_base, base_address, metatile_row_end, p_byte_offset, &layer_flags, p_tile_ram_pointer);
 			do
 			{
 				*p_count = 3u;
 				do
 				{
 					layer_flags = (layer_flags & ~0xFFu) | mem_read8(*p_tile_ram_pointer);
-					mem_write8(a1, layer_flags);
-					t1 = *p_count - 1u;
-					*p_count = t1;
-					r74 = *p_count;
+					mem_write8(tile_ram_write_ptr, layer_flags);
+					remaining_bytes = *p_count - 1u;
+					*p_count = remaining_bytes;
+					probe_tile_number_8_15 = *p_count;
 					(*p_tile_ram_pointer)++;
-					a1++;
-				} while (t1 != 0xFFFFu);
-				a4 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-				wrap_tile_address_range(a4, &a1, p_wrap_offset);
-				t2 = d2;
-				d2 = (uint8_t)(t2 - 1u);
-				if (t2 == 1u)
+					tile_ram_write_ptr++;
+				} while (remaining_bytes != 0xFFFFu);
+				tile_ram_copy_base = (tile_ram_copy_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				wrap_tile_address_range(tile_ram_copy_base, &tile_ram_write_ptr, p_wrap_offset);
+				rows_left = row_attribute;
+				row_attribute = (uint8_t)(rows_left - 1u);
+				if (rows_left == 1u)
 				{
-					r51 = a3;
-					r70 = d2;
-					r82 = layer_flags;
+					stage_script_place = metatile_row_cursor;
+					second_probe_x_0_15 = row_attribute;
+					fetch_x_offset_0_7 = layer_flags;
 					*p_layer_flags = (*p_layer_flags & 0xFFFF0000u) | (layer_flags & 0xFFFFu);
 					return;
 				}
-				t3 = r76 - 1u;
-				r76 = t3;
-			} while (t3 != 0xFFFFu);
-			d1 = 0u;
+				tile_count = probe_tile_kind_0_15 - 1u;
+				probe_tile_kind_0_15 = tile_count;
+			} while (tile_count != 0xFFFFu);
+			row_tile_base = 0u;
 			*p_scroll_word = 3u;
-			r76 = 3u;
-			a2 += 0x10u;
+			probe_tile_kind_0_15 = 3u;
+			metatile_row_end += 0x10u;
 		}
 	}
 	*p_layer_flags = (*p_layer_flags & 0xFFFF0000u) | (layer_flags & 0xFFFFu);
@@ -2732,8 +2726,8 @@ void wrap_tile_address_range(uint32_t limit, uint32_t *p_tile_address, uint32_t 
 void clear_tile_ram_block(uint32_t tile_address, uint32_t *p_count, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset)
 {
 	uint32_t count = 0;
-	uint8_t t2 = 0;
-	uint16_t t1 = 0;
+	uint8_t pages_remaining = 0;
+	uint16_t bytes_remaining = 0;
 
 	do
 	{
@@ -2741,16 +2735,16 @@ void clear_tile_ram_block(uint32_t tile_address, uint32_t *p_count, uint32_t *p_
 		do
 		{
 			mem_write8(*p_tile_ram_pointer, 0u);
-			t1 = count - 1u;
-			count = t1;
+			bytes_remaining = count - 1u;
+			count = bytes_remaining;
 			(*p_tile_ram_pointer)++;
-		} while (t1 != 0xFFFFu);
-		tile_address = (tile_address & ~0xFFFFu) | (r52 & 0xFFFFu);
+		} while (bytes_remaining != 0xFFFFu);
+		tile_address = (tile_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 		wrap_tile_address_range(tile_address, p_tile_ram_pointer, p_wrap_offset);
-		t2 = r82;
-		r82 = (uint8_t)(t2 - 1u);
-	} while (t2 != 1u);
-	r74 = count;
+		pages_remaining = fetch_x_offset_0_7;
+		fetch_x_offset_0_7 = (uint8_t)(pages_remaining - 1u);
+	} while (pages_remaining != 1u);
+	probe_tile_number_8_15 = count;
 	*p_count = count;
 }
 
@@ -2759,34 +2753,34 @@ void clear_tile_ram_block(uint32_t tile_address, uint32_t *p_count, uint32_t *p_
 void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_attributes, uint32_t *p_colour, uint32_t *p_map_entry, uint32_t *p_metatile_table)
 {
 	uint32_t colour = *p_colour;
-	uint8_t d1 = 0, d2 = 0;
-	uint16_t d4_2 = 0;
-	uint32_t a1 = 0, a2 = 0, a3 = 0, a4 = 0, base_address = 0, count = 0, count_2 = 0, d4 = 0;
-	uint8_t t4 = 0;
-	uint16_t t1 = 0, t2 = 0, t3 = 0, t5 = 0;
+	uint8_t column_offset_counter = 0, column_tile_index = 0;
+	uint16_t tile_stride_bytes = 0;
+	uint32_t base_address = 0, count = 0, count_2 = 0, layer_block_table_ptr = 0, metatile_read_ptr = 0, tile_ram_row_base = 0, tile_ram_start_address = 0, tile_ram_write_ptr = 0;
+	uint8_t fill_offset_counter = 0;
+	uint16_t inner_attribute_count = 0, clear_rows_remaining = 0, attribute_count = 0, fill_rows_remaining = 0;
 
-	a2 = unk_106076;
-	a3 = unk_106082;
-	d1 = unk_106080;
-	d2 = unk_1060B8;
-	*p_tile_attributes = (*p_tile_attributes & ~0xFFu) | unk_106008;
-	r79 = *p_tile_attributes;
-	count = unk_10600C;
-	*p_metatile_table = unk_1060BC_ADDRESS;
-	a1 = unk_10606A;
-	d4 = (a1 & ~0x3Fu) + 0x40u;
-	a4 = d4;
-	r52 = a4;
-	unk_1060E2 = d4;
-	if ((unk_1060BC & 1u) == 0u)
+	metatile_read_ptr = a_column_source;
+	layer_block_table_ptr = layer_a_block_table;
+	column_tile_index = a_column_tile;
+	column_offset_counter = a_column_offset;
+	*p_tile_attributes = (*p_tile_attributes & ~0xFFu) | layer_control_flags;
+	ground_distance_0_7 = *p_tile_attributes;
+	count = layer_a_map_rows;
+	*p_metatile_table = a_column_flags_ADDRESS;
+	tile_ram_write_ptr = a_column_map_cursor;
+	tile_ram_start_address = (tile_ram_write_ptr & ~0x3Fu) + 0x40u;
+	tile_ram_row_base = tile_ram_start_address;
+	tile_ram_cursor = tile_ram_row_base;
+	strip_fill_save = tile_ram_start_address;
+	if ((a_column_flags & 1u) == 0u)
 	{
 		count_2 = 0xFu;
 		if ((int32_t)count_2 < 0)
 		{
-			r51 = a3;
-			r70 = d2;
-			r74 = count;
-			r76 = count_2;
+			stage_script_place = layer_block_table_ptr;
+			second_probe_x_0_15 = column_offset_counter;
+			probe_tile_number_8_15 = count;
+			probe_tile_kind_0_15 = count_2;
 		}
 		else
 		{
@@ -2795,67 +2789,67 @@ void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t
 				count = 3u;
 				do
 				{
-					mem_write8(a1, 0u);
-					t1 = count - 1u;
-					count = t1;
-					a1++;
-				} while (t1 != 0xFFFFu);
-				a4 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-				a1 = wrap_address_by_sixty_four(a1, a4);
-				t2 = count_2 - 1u;
-				count_2 = t2;
-			} while (t2 != 0xFFFFu);
-			r51 = a3;
-			r70 = d2;
-			r74 = count;
-			r76 = count_2;
+					mem_write8(tile_ram_write_ptr, 0u);
+					inner_attribute_count = count - 1u;
+					count = inner_attribute_count;
+					tile_ram_write_ptr++;
+				} while (inner_attribute_count != 0xFFFFu);
+				tile_ram_row_base = (tile_ram_row_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				tile_ram_write_ptr = wrap_address_by_sixty_four(tile_ram_write_ptr, tile_ram_row_base);
+				clear_rows_remaining = count_2 - 1u;
+				count_2 = clear_rows_remaining;
+			} while (clear_rows_remaining != 0xFFFFu);
+			stage_script_place = layer_block_table_ptr;
+			second_probe_x_0_15 = column_offset_counter;
+			probe_tile_number_8_15 = count;
+			probe_tile_kind_0_15 = count_2;
 		}
 	}
 	else
 	{
 		count = (uint16_t)(count << 6);
-		d4_2 = (uint16_t)(count << 1);
+		tile_stride_bytes = (uint16_t)(count << 1);
 		count = (uint16_t)(count - 8u);
-		if ((*p_tile_attributes & 4u) != 0u && (d1 & 0x80u) != 0u)
-			count = (uint16_t)(count - d4_2);
-		d1 &= 0x7Fu;
+		if ((*p_tile_attributes & 4u) != 0u && (column_tile_index & 0x80u) != 0u)
+			count = (uint16_t)(count - tile_stride_bytes);
+		column_tile_index &= 0x7Fu;
 		count = (int16_t)(count << 1);
-		unk_1060BE = count;
+		strip_count_save = count;
 		base_address = metatile_attributes_05e1da_ADDRESS;
 		count_2 = 0xFu;
-		while (a2 <= a3)
+		while (metatile_read_ptr <= layer_block_table_ptr)
 		{
-			compute_sprite_offset_from_map(d1, base_address, a2, p_tile_attributes, &colour, p_map_entry);
+			compute_sprite_offset_from_map(column_tile_index, base_address, metatile_read_ptr, p_tile_attributes, &colour, p_map_entry);
 			count = 3u;
 			do
 			{
 				colour = (colour & ~0xFFu) | mem_read8(*p_map_entry);
-				r82 = colour;
-				mem_write8(a1, colour);
-				t3 = count - 1u;
-				count = t3;
+				fetch_x_offset_0_7 = colour;
+				mem_write8(tile_ram_write_ptr, colour);
+				attribute_count = count - 1u;
+				count = attribute_count;
 				(*p_map_entry)++;
-				a1++;
-			} while (t3 != 0xFFFFu);
-			a4 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-			a1 = wrap_address_by_sixty_four(a1, a4);
-			t4 = d2;
-			d2 = (uint8_t)(t4 - 1u);
-			a2 += 2u;
-			if (t4 == 1u)
+				tile_ram_write_ptr++;
+			} while (attribute_count != 0xFFFFu);
+			tile_ram_row_base = (tile_ram_row_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			tile_ram_write_ptr = wrap_address_by_sixty_four(tile_ram_write_ptr, tile_ram_row_base);
+			fill_offset_counter = column_offset_counter;
+			column_offset_counter = (uint8_t)(fill_offset_counter - 1u);
+			metatile_read_ptr += 2u;
+			if (fill_offset_counter == 1u)
 			{
-				count = unk_1060BE;
-				a2 += count;
-				d2 = 8u;
+				count = strip_count_save;
+				metatile_read_ptr += count;
+				column_offset_counter = 8u;
 			}
-			t5 = count_2 - 1u;
-			count_2 = t5;
-			if (t5 != 0xFFFFu)
+			fill_rows_remaining = count_2 - 1u;
+			count_2 = fill_rows_remaining;
+			if (fill_rows_remaining != 0xFFFFu)
 				continue;
-			r51 = a3;
-			r70 = d2;
-			r74 = count;
-			r76 = count_2;
+			stage_script_place = layer_block_table_ptr;
+			second_probe_x_0_15 = column_offset_counter;
+			probe_tile_number_8_15 = count;
+			probe_tile_kind_0_15 = count_2;
 			*p_count = count;
 			*p_count_2 = count_2;
 			*p_colour = (*p_colour & 0xFFFF0000u) | (colour & 0xFFFFu);
@@ -2863,10 +2857,10 @@ void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t
 		}
 		if ((int32_t)count_2 < 0)
 		{
-			r51 = a3;
-			r70 = d2;
-			r74 = count;
-			r76 = count_2;
+			stage_script_place = layer_block_table_ptr;
+			second_probe_x_0_15 = column_offset_counter;
+			probe_tile_number_8_15 = count;
+			probe_tile_kind_0_15 = count_2;
 		}
 		else
 		{
@@ -2875,20 +2869,20 @@ void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t
 				count = 3u;
 				do
 				{
-					mem_write8(a1, 0u);
-					t1 = count - 1u;
-					count = t1;
-					a1++;
-				} while (t1 != 0xFFFFu);
-				a4 = (a4 & ~0xFFFFu) | (r52 & 0xFFFFu);
-				a1 = wrap_address_by_sixty_four(a1, a4);
-				t2 = count_2 - 1u;
-				count_2 = t2;
-			} while (t2 != 0xFFFFu);
-			r51 = a3;
-			r70 = d2;
-			r74 = count;
-			r76 = count_2;
+					mem_write8(tile_ram_write_ptr, 0u);
+					inner_attribute_count = count - 1u;
+					count = inner_attribute_count;
+					tile_ram_write_ptr++;
+				} while (inner_attribute_count != 0xFFFFu);
+				tile_ram_row_base = (tile_ram_row_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				tile_ram_write_ptr = wrap_address_by_sixty_four(tile_ram_write_ptr, tile_ram_row_base);
+				clear_rows_remaining = count_2 - 1u;
+				count_2 = clear_rows_remaining;
+			} while (clear_rows_remaining != 0xFFFFu);
+			stage_script_place = layer_block_table_ptr;
+			second_probe_x_0_15 = column_offset_counter;
+			probe_tile_number_8_15 = count;
+			probe_tile_kind_0_15 = count_2;
 		}
 	}
 	*p_count = count;
@@ -2915,7 +2909,7 @@ void compute_sprite_offset_from_map(uint8_t index, uint32_t base_address, uint32
 	byte_offset = (uint8_t)(byte_offset << 2);
 	combined_result = (uint16_t)(((mem_read16(map_entry) >> 5) & 0x7F0u) + byte_offset);
 	*p_final_address = base_address + combined_result;
-	r79 = byte_offset;
+	ground_distance_0_7 = byte_offset;
 	*p_byte_offset = byte_offset;
 	*p_combined_result = (*p_combined_result & 0xFFFF0000u) | combined_result;
 }
@@ -2944,7 +2938,7 @@ void run_layer_c_handler(void)
 	uint32_t handler_object = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, speed_flags = 0;
 
 	handler_object = handler_records_04f352_ADDRESS;
-	speed_flags = unk_106008 & 0x7Fu;
+	speed_flags = layer_control_flags & 0x7Fu;
 	run_scroll_layer_handler(handler_object, &ignored, &ignored_2, &ignored_3, &speed_flags, &ignored_4, &ignored_5, &ignored_6);
 }
 
@@ -2954,7 +2948,7 @@ void run_sprite_scroll_handler(uint32_t *p_scroll_base, uint32_t *p_speed_flags,
 	uint32_t handler_object = 0, ignored = 0, ignored_2 = 0, speed_flags = 0;
 
 	handler_object = 0x4F38Au;
-	speed_flags = (unk_106008 >> 4) | 0x80u;
+	speed_flags = (layer_control_flags >> 4) | 0x80u;
 	run_scroll_layer_handler(handler_object, p_scroll_base, &ignored, &ignored_2, &speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
 	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (speed_flags & 0xFFFFu);
 }
@@ -2968,13 +2962,13 @@ void render_scroll_layer_normal(uint32_t *p_scroll_word, uint32_t *p_row_count, 
 	uint32_t layer_handler = 0;
 
 	layer_handler = handler_records_04f352_ADDRESS;
-	layer_flags = (layer_flags & ~0xFFu) | unk_106008;
+	layer_flags = (layer_flags & ~0xFFu) | layer_control_flags;
 	layer_flags = layer_flags & ~0xF0u;
-	tile_base |= unk_106009;
+	tile_base |= scroll_direction_flags;
 	tile_base = tile_base & ~0xFCu;
 	tile_base = (tile_base & ~0xFFu) | (uint8_t)(tile_base << 4);
 	layer_flags = layer_flags | (uint8_t)tile_base;
-	r82 = tile_base;
+	fetch_x_offset_0_7 = tile_base;
 	*p_layer_flags = layer_flags;
 	*p_tile_base = tile_base;
 	render_scroll_layer(layer_handler, p_scroll_word, p_row_count, p_tile_value, p_layer_flags, p_tile_base, p_data_address, p_wrap_offset);
@@ -2994,14 +2988,14 @@ void render_scroll_layer_flipped(uint32_t *p_scroll_word, uint32_t *p_row_count,
 	uint32_t layer_handler = 0;
 
 	layer_handler = 0x4F38Au;
-	layer_flags = (layer_flags & ~0xFFu) | unk_106008;
+	layer_flags = (layer_flags & ~0xFFu) | layer_control_flags;
 	layer_flags = (layer_flags & ~0xFFu) | ((uint8_t)layer_flags >> 4);
 	layer_flags = layer_flags | 0x80u;
-	tile_base = (tile_base & ~0xFFu) | unk_106009;
+	tile_base = (tile_base & ~0xFFu) | scroll_direction_flags;
 	tile_base = tile_base & ~0xF3u;
 	tile_base = (tile_base & ~0xFFu) | (uint8_t)(tile_base << 2);
 	layer_flags = layer_flags | (uint8_t)tile_base;
-	r82 = tile_base;
+	fetch_x_offset_0_7 = tile_base;
 	*p_layer_flags = layer_flags;
 	*p_tile_base = tile_base;
 	render_scroll_layer(layer_handler, p_scroll_word, p_row_count, p_tile_value, p_layer_flags, p_tile_base, p_data_address, p_wrap_offset);
@@ -3013,45 +3007,45 @@ void render_scroll_layer(uint32_t layer_handler, uint32_t *p_scroll_word, uint32
 {
 	uint32_t scroll_word = *p_scroll_word;
 	uint32_t layer_flags = *p_layer_flags;
-	uint8_t d0_2 = 0;
-	uint16_t d0 = 0, d1 = 0;
-	uint32_t a3 = 0;
+	uint8_t cached_scroll_byte = 0;
+	uint16_t current_scroll_x = 0, target_scroll_x = 0;
+	uint32_t render_dispatch_code = 0;
 
-	d0 = mem_read16(mem_read32(layer_handler + 8u));
-	d1 = mem_read16(mem_read32(layer_handler + 4u));
-	scroll_word = (scroll_word & ~0xFFFFu) | d1;
-	if (d1 == d0 || d1 >> 5 == d0 >> 5)
+	current_scroll_x = mem_read16(mem_read32(layer_handler + 8u));
+	target_scroll_x = mem_read16(mem_read32(layer_handler + 4u));
+	scroll_word = (scroll_word & ~0xFFFFu) | target_scroll_x;
+	if (target_scroll_x == current_scroll_x || target_scroll_x >> 5 == current_scroll_x >> 5)
 	{
 		if ((layer_flags & 0x10u) != 0u)
 			scroll_word = (scroll_word & ~0xFFFFu) | (uint16_t)~scroll_word;
 		scroll_word = (scroll_word & ~0xFFFFu) | ((uint16_t)scroll_word >> 3);
 		scroll_word = scroll_word & ~0xFFFCu;
-		d0_2 = mem_read8(mem_read32(layer_handler + 0xCu));
-		if ((uint8_t)scroll_word != d0_2)
+		cached_scroll_byte = mem_read8(mem_read32(layer_handler + 0xCu));
+		if ((uint8_t)scroll_word != cached_scroll_byte)
 		{
-			r70 = scroll_word;
+			second_probe_x_0_15 = scroll_word;
 			clear_scroll_render_state();
 		}
 		else
 		{
-			a3 = TABLE32(code_table_04f2fe, (uint32_t)(int16_t)((uint32_t)(int8_t)d0_2 << 2));
-			r51 = a3;
-			switch (a3)
+			render_dispatch_code = TABLE32(code_table_04f2fe, (uint32_t)(int16_t)((uint32_t)(int8_t)cached_scroll_byte << 2));
+			stage_script_place = render_dispatch_code;
+			switch (render_dispatch_code)
 			{
 			case dispatch_scroll_render_if_enabled_ADDRESS:
-				r70 = scroll_word;
+				second_probe_x_0_15 = scroll_word;
 				dispatch_scroll_render_if_enabled((uint8_t)layer_flags, layer_handler, p_row_count, p_tile_value, p_tile_base, p_data_address, p_wrap_offset);
 				break;
 			case dispatch_scroll_render_if_disabled_ADDRESS:
-				r70 = scroll_word;
+				second_probe_x_0_15 = scroll_word;
 				dispatch_scroll_render_if_disabled((uint8_t)layer_flags, layer_handler, p_row_count, p_tile_value, p_tile_base, p_data_address, p_wrap_offset);
 				break;
 			case dispatch_scroll_handler_ADDRESS:
-				r70 = scroll_word;
+				second_probe_x_0_15 = scroll_word;
 				dispatch_scroll_handler(layer_handler, p_row_count, p_tile_value, &layer_flags, p_tile_base, p_data_address, p_wrap_offset);
 				break;
 			case clear_scroll_render_state_ADDRESS:
-				r70 = scroll_word;
+				second_probe_x_0_15 = scroll_word;
 				clear_scroll_render_state();
 				break;
 			}
@@ -3069,23 +3063,23 @@ void run_scroll_layer_handler(uint32_t handler_object, uint32_t *p_scroll_base, 
 {
 	uint32_t scroll_accumulator = *p_scroll_accumulator;
 	uint8_t speed_flags = (uint8_t)*p_speed_flags;
-	uint32_t a5 = 0, d5 = 0, scroll_accumulator_2 = 0;
+	uint32_t scroll_accumulator_2 = 0, speed_flags_result = 0, update_routine_address = 0;
 	uint32_t stack = 0;
 
 	mem_write8(mem_read32(handler_object + 0xCu), 0u);
 	if ((speed_flags & 4u) != 0u)
 		blit_sprite_row_strip(speed_flags, handler_object, &scroll_accumulator, p_column_offset);
 	stack = handler_object;
-	a5 = mem_read32(handler_object + 0x10u);
+	update_routine_address = mem_read32(handler_object + 0x10u);
 	*p_scroll_state = mem_read32(handler_object + 0x24u);
 	scroll_accumulator_2 = mem_read32(*p_scroll_state);
-	switch (a5)
+	switch (update_routine_address)
 	{
 	case update_scroll_layer_one_ADDRESS:
-		update_scroll_layer_one(scroll_accumulator_2, p_scroll_base, &d5, p_extra_flags);
+		update_scroll_layer_one(scroll_accumulator_2, p_scroll_base, &speed_flags_result, p_extra_flags);
 		break;
 	case update_scroll_layer_two_ADDRESS:
-		update_scroll_layer_two(scroll_accumulator_2, p_scroll_base, &d5, p_extra_flags);
+		update_scroll_layer_two(scroll_accumulator_2, p_scroll_base, &speed_flags_result, p_extra_flags);
 		break;
 	}
 	*p_handler_type = mem_read32(stack + 0x14u);
@@ -3099,14 +3093,14 @@ void run_scroll_layer_handler(uint32_t handler_object, uint32_t *p_scroll_base, 
 		break;
 	}
 	*p_scroll_accumulator = scroll_accumulator;
-	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (speed_flags_result & 0xFFFFu);
 }
 
 /* Renders the scroll layer through the handler record when the enable flag is clear, then increments the
    step counter. */
 void dispatch_scroll_render_if_enabled(uint8_t flags, uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address)
 {
-	uint32_t a2 = 0;
+	uint32_t step_counter = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3125,8 +3119,8 @@ void dispatch_scroll_render_if_enabled(uint8_t flags, uint32_t handler_record, u
 		}
 		handler_record = stack;
 	}
-	a2 = mem_read32(handler_record + 0xCu);
-	mem_write8(a2, mem_read8(a2) + 1u);
+	step_counter = mem_read32(handler_record + 0xCu);
+	mem_write8(step_counter, mem_read8(step_counter) + 1u);
 	clear_scroll_render_state();
 }
 
@@ -3134,7 +3128,7 @@ void dispatch_scroll_render_if_enabled(uint8_t flags, uint32_t handler_record, u
    step counter. */
 void dispatch_scroll_render_if_disabled(uint8_t flags, uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address)
 {
-	uint32_t a2 = 0;
+	uint32_t step_counter = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3153,8 +3147,8 @@ void dispatch_scroll_render_if_disabled(uint8_t flags, uint32_t handler_record, 
 		}
 		handler_record = stack;
 	}
-	a2 = mem_read32(handler_record + 0xCu);
-	mem_write8(a2, mem_read8(a2) + 1u);
+	step_counter = mem_read32(handler_record + 0xCu);
+	mem_write8(step_counter, mem_read8(step_counter) + 1u);
 	clear_scroll_render_state();
 }
 
@@ -3163,7 +3157,7 @@ void dispatch_scroll_render_if_disabled(uint8_t flags, uint32_t handler_record, 
 void dispatch_scroll_handler(uint32_t handler_record, uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_byte_offset, uint32_t *p_layer_flags, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset)
 {
 	uint32_t layer_flags = *p_layer_flags;
-	uint32_t a2 = 0;
+	uint32_t step_counter = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3183,8 +3177,8 @@ void dispatch_scroll_handler(uint32_t handler_record, uint32_t *p_count, uint32_
 		reset_unused_state();
 		break;
 	}
-	a2 = mem_read32(stack + 0xCu);
-	mem_write8(a2, mem_read8(a2) + 1u);
+	step_counter = mem_read32(stack + 0xCu);
+	mem_write8(step_counter, mem_read8(step_counter) + 1u);
 	clear_scroll_render_state();
 	*p_layer_flags = (*p_layer_flags & 0xFFFF0000u) | (layer_flags & 0xFFFFu);
 }
@@ -3199,72 +3193,72 @@ void clear_scroll_render_state(void)
 void blit_sprite_row_strip(uint8_t flags, uint32_t sprite_data, uint32_t *p_rows_remaining, uint32_t *p_column_offset)
 {
 	uint32_t negative = 0;
-	uint16_t a4 = 0, count = 0, d2 = 0;
-	uint32_t a3 = 0, a5 = 0, a6 = 0, count_2 = 0, d0 = 0, d3 = 0, d4 = 0, d6 = 0, d7 = 0;
-	uint8_t t1 = 0;
-	uint16_t t2 = 0, t3 = 0;
+	uint16_t count = 0, dest_line_base = 0, tile_x_index = 0;
+	uint32_t count_2 = 0, dest_write_ptr = 0, pixel_row_offset = 0, pixel_step = 0, row_pixel_count = 0, source_pixel_addr = 0, source_row_ptr = 0, tile_column_offset = 0, tile_line_offset = 0;
+	uint8_t row_terminator = 0;
+	uint16_t pixel_count_left = 0, rows_left = 0;
 
 	for (;;)
 	{
-		d3 = mem_read8(mem_read32(sprite_data + 0x28u));
-		d2 = mem_read16(mem_read32(sprite_data + 4u)) >> 5;
-		d4 = d2;
-		d2 = d2 >> 3;
-		d6 = (d2 & 1u) * d3;
-		a5 = mem_read32(mem_read32(sprite_data + 0x2Cu)) + d2 * d3;
-		a6 = mem_read32(sprite_data + 0x30u);
-		a4 = (uint16_t)(0x106046u + d6);
-		d6 = d6 << 6;
-		d4 &= 7u;
+		row_pixel_count = mem_read8(mem_read32(sprite_data + 0x28u));
+		tile_x_index = mem_read16(mem_read32(sprite_data + 4u)) >> 5;
+		tile_column_offset = tile_x_index;
+		tile_x_index = tile_x_index >> 3;
+		tile_line_offset = (tile_x_index & 1u) * row_pixel_count;
+		source_row_ptr = mem_read32(mem_read32(sprite_data + 0x2Cu)) + tile_x_index * row_pixel_count;
+		dest_write_ptr = mem_read32(sprite_data + 0x30u);
+		dest_line_base = (uint16_t)(0x106046u + tile_line_offset);
+		tile_line_offset = tile_line_offset << 6;
+		tile_column_offset &= 7u;
 		if ((flags & 2u) != 0u)
 		{
-			d6 = d6 << 1;
-			d4 = d4 << 1;
+			tile_line_offset = tile_line_offset << 1;
+			tile_column_offset = tile_column_offset << 1;
 		}
-		a6 = a6 + d4 + d6;
-		count_2 = d3;
-		r84 = count_2;
+		dest_write_ptr = dest_write_ptr + tile_column_offset + tile_line_offset;
+		count_2 = row_pixel_count;
+		fetch_x_offset_16_31 = count_2;
 		count_2 = (uint16_t)(count_2 - 1u);
 		for (;;)
 		{
-			t1 = mem_read8(a5);
-			negative = t1 >> 7;
-			d7 = t1;
-			a5++;
-			if (t1 != 0u)
+			row_terminator = mem_read8(source_row_ptr);
+			negative = row_terminator >> 7;
+			pixel_row_offset = row_terminator;
+			source_row_ptr++;
+			if (row_terminator != 0u)
 			{
 				if (negative)
 					break;
-				d0 = 8u;
-				d7 = (d7 - 1u) << 6;
+				pixel_step = 8u;
+				pixel_row_offset = (pixel_row_offset - 1u) << 6;
 				if ((flags & 2u) != 0u)
 				{
-					d7 = d7 << 1;
-					d0 = d0 << 1;
+					pixel_row_offset = pixel_row_offset << 1;
+					pixel_step = pixel_step << 1;
 				}
 				count = 7u;
-				a3 = mem_read32(mem_read32(sprite_data + 0x34u)) + d4 + d7;
+				source_pixel_addr = mem_read32(mem_read32(sprite_data + 0x34u)) + tile_column_offset + pixel_row_offset;
 				do
 				{
 					if ((flags & 2u) != 0u)
-						mem_write16(a6, mem_read16(a3));
+						mem_write16(dest_write_ptr, mem_read16(source_pixel_addr));
 					else
-						mem_write8(a6, mem_read8(a3));
-					a3 += d0;
-					a6 += d0;
-					t2 = count - 1u;
-					count = t2;
-				} while (t2 != 0xFFFFu);
+						mem_write8(dest_write_ptr, mem_read8(source_pixel_addr));
+					source_pixel_addr += pixel_step;
+					dest_write_ptr += pixel_step;
+					pixel_count_left = count - 1u;
+					count = pixel_count_left;
+				} while (pixel_count_left != 0xFFFFu);
 			}
-			t3 = count_2 - 1u;
-			count_2 = t3;
-			a4++;
-			if (t3 == 0xFFFFu)
+			rows_left = count_2 - 1u;
+			count_2 = rows_left;
+			dest_line_base++;
+			if (rows_left == 0xFFFFu)
 			{
-				r52 = a4;
+				tile_ram_cursor = dest_line_base;
 				reset_unused_state();
-				*p_rows_remaining = d3;
-				*p_column_offset = d4;
+				*p_rows_remaining = row_pixel_count;
+				*p_column_offset = tile_column_offset;
 				return;
 			}
 		}
@@ -3285,7 +3279,7 @@ void render_background_layer(uint32_t *p_scroll_word, uint32_t *p_tile_value, ui
 	uint32_t handler_record = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
 	handler_record = handler_records_04f55e_ADDRESS;
-	layer_flags = (layer_flags & ~0xFFu) | unk_106008;
+	layer_flags = (layer_flags & ~0xFFu) | layer_control_flags;
 	layer_flags = layer_flags & ~0x80u;
 	*p_layer_flags = layer_flags;
 	prepare_layer_render_state(handler_record, &ignored, &ignored_2, p_scroll_word, p_tile_value, p_layer_flags, p_tile_base, &ignored_3, &ignored_4);
@@ -3299,7 +3293,7 @@ void render_layer_with_flags(uint32_t *p_tile_index, uint32_t *p_x_position, uin
 	uint32_t handler_record = 0;
 
 	handler_record = 0x4F586u;
-	sprite_flags = (sprite_flags & ~0xFFu) | unk_106008;
+	sprite_flags = (sprite_flags & ~0xFFu) | layer_control_flags;
 	sprite_flags = (sprite_flags & ~0xFFu) | ((uint8_t)sprite_flags >> 4);
 	sprite_flags = sprite_flags | 0x80u;
 	*p_sprite_flags = sprite_flags;
@@ -3313,9 +3307,9 @@ void dispatch_layer_render_normal(uint32_t *p_tile_index, uint32_t *p_x_position
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint32_t handler_record = 0;
 
-	r49 = handler_records_04f55e_ADDRESS;
-	sprite_flags = (sprite_flags & ~0xFFu) | unk_106008;
-	r79 = sprite_flags & 0x7Fu;
+	nearby_player = handler_records_04f55e_ADDRESS;
+	sprite_flags = (sprite_flags & ~0xFFu) | layer_control_flags;
+	ground_distance_0_7 = sprite_flags & 0x7Fu;
 	handler_record = handler_records_04f55e_ADDRESS;
 	*p_sprite_flags = sprite_flags;
 	dispatch_layer_render(handler_record, p_tile_index, p_x_position, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address, p_metatile_table);
@@ -3333,10 +3327,10 @@ void dispatch_layer_render_flipped(uint32_t *p_tile_index, uint32_t *p_x_positio
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint32_t handler_record = 0;
 
-	r49 = 0x4F586u;
-	sprite_flags = (sprite_flags & ~0xFFu) | unk_106008;
+	nearby_player = 0x4F586u;
+	sprite_flags = (sprite_flags & ~0xFFu) | layer_control_flags;
 	sprite_flags = (sprite_flags & ~0xFFu) | ((uint8_t)sprite_flags >> 4);
-	r79 = (uint8_t)(sprite_flags | 0x80u);
+	ground_distance_0_7 = (uint8_t)(sprite_flags | 0x80u);
 	handler_record = 0x4F586u;
 	*p_sprite_flags = sprite_flags;
 	dispatch_layer_render(handler_record, p_tile_index, p_x_position, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address, p_metatile_table);
@@ -3347,64 +3341,64 @@ void dispatch_layer_render_flipped(uint32_t *p_tile_index, uint32_t *p_x_positio
 void dispatch_layer_render(uint32_t handler_record, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_metatile_table)
 {
 	uint32_t tile_index = *p_tile_index;
-	uint16_t d1 = 0;
-	uint32_t a2 = 0, a3 = 0;
+	uint16_t previous_row = 0;
+	uint32_t a2 = 0, handler_page_ptr = 0, layer_dispatch_code = 0;
 
-	a2 = mem_read32(handler_record + 0xCu);
-	tile_index = IN_PAGE(tile_index, mem_read8(a2));
+	handler_page_ptr = mem_read32(handler_record + 0xCu);
+	tile_index = IN_PAGE(tile_index, mem_read8(handler_page_ptr));
 	if ((uint8_t)tile_index != 1u)
 	{
 		if (mem_read32(mem_read32(handler_record)) == 0u)
 		{
 			a2 = mem_read32(handler_record + 0xCu);
 			mem_write8(a2, 2u);
-			r50 = a2;
-			r64 = tile_index;
+			script_arguments = a2;
+			probe_x_0_7 = tile_index;
 			*p_tile_index = tile_index;
 			return;
 		}
 		tile_index = mem_read16(mem_read32(handler_record + 8u));
-		d1 = mem_read16(mem_read32(handler_record + 4u));
-		r67 = d1;
-		if (d1 != tile_index)
+		previous_row = mem_read16(mem_read32(handler_record + 4u));
+		probe_y_0_15 = previous_row;
+		if (previous_row != tile_index)
 		{
 			tile_index = tile_index >> 3;
-			d1 = d1 >> 3;
-			r67 = d1;
-			if (d1 != tile_index)
+			previous_row = previous_row >> 3;
+			probe_y_0_15 = previous_row;
+			if (previous_row != tile_index)
 			{
-				*p_sprite_flags = (*p_sprite_flags & ~0xFFu) | (r79 & 0xFFu);
+				*p_sprite_flags = (*p_sprite_flags & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 				*p_tile_index = tile_index;
 				prepare_layer_render_state(handler_record, p_tile_index, p_x_position, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address, p_metatile_table);
 				return;
 			}
 		}
-		a2 = mem_read32(handler_record + 0xCu);
-		tile_index = IN_PAGE(tile_index, mem_read8(a2));
+		handler_page_ptr = mem_read32(handler_record + 0xCu);
+		tile_index = IN_PAGE(tile_index, mem_read8(handler_page_ptr));
 	}
 	tile_index = (uint16_t)(int8_t)tile_index;
 	tile_index = (uint16_t)(tile_index << 2);
-	a3 = TABLE32(code_table_04f51c, (uint32_t)(int16_t)tile_index);
-	switch (a3)
+	layer_dispatch_code = TABLE32(code_table_04f51c, (uint32_t)(int16_t)tile_index);
+	switch (layer_dispatch_code)
 	{
 	case dispatch_scroll_render_ADDRESS:
-		r64 = tile_index;
-		r65 = tile_index;
+		probe_x_0_7 = tile_index;
+		probe_x_8_15 = tile_index;
 		dispatch_scroll_render(handler_record, p_row_count, p_scroll_word, p_tile_value, p_data_address);
 		*p_tile_index = tile_index;
 		return;
 	case run_sprite_layer_handler_ADDRESS:
-		r51 = a3;
-		r64 = tile_index;
-		r65 = tile_index;
+		stage_script_place = layer_dispatch_code;
+		probe_x_0_7 = tile_index;
+		probe_x_8_15 = tile_index;
 		run_sprite_layer_handler(handler_record, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address, p_metatile_table);
 		*p_tile_index = tile_index;
 		return;
 	case clear_unused_flags_ADDRESS:
-		r50 = a2;
-		r51 = a3;
-		r64 = tile_index;
-		r65 = tile_index;
+		script_arguments = handler_page_ptr;
+		stage_script_place = layer_dispatch_code;
+		probe_x_0_7 = tile_index;
+		probe_x_8_15 = tile_index;
 		clear_unused_flags();
 		*p_tile_index = tile_index;
 		return;
@@ -3417,16 +3411,16 @@ void prepare_layer_render_state(uint32_t handler_record, uint32_t *p_tile_index,
 {
 	uint32_t y_offset = *p_y_offset;
 	uint32_t sprite_flags = *p_sprite_flags;
-	uint32_t a1 = 0, a2 = 0, a3 = 0, a5 = 0, d5 = 0, scroll_address = 0, tile_index = 0;
+	uint32_t a1 = 0, ground_distance_8 = 0, layer_dispatch_code = 0, layer_handler_record = 0, layer_scroll_handler = 0, layer_tile_map = 0, scroll_address = 0, tile_index = 0;
 	uint32_t stack = 0, stack_8 = 0;
 
 	mem_write8(mem_read32(handler_record + 0xCu), 0u);
 	stack_8 = sprite_flags;
 	stack = handler_record;
-	a5 = mem_read32(handler_record + 0x10u);
+	layer_scroll_handler = mem_read32(handler_record + 0x10u);
 	*p_data_address = mem_read32(handler_record + 0x24u);
 	scroll_address = mem_read32(*p_data_address);
-	switch (a5)
+	switch (layer_scroll_handler)
 	{
 	case compute_layer_a_background_scroll_ADDRESS:
 		compute_layer_a_background_scroll(scroll_address, &tile_index, p_x_position, p_scroll_flags);
@@ -3435,10 +3429,10 @@ void prepare_layer_render_state(uint32_t handler_record, uint32_t *p_tile_index,
 		compute_layer_b_background_scroll(scroll_address, &tile_index, p_x_position, p_scroll_flags);
 		break;
 	}
-	a1 = stack;
-	a5 = mem_read32(a1 + 0x14u);
-	stack = a1;
-	switch (a5)
+	layer_handler_record = stack;
+	*p_tile_value = mem_read32(layer_handler_record + 0x14u);
+	stack = layer_handler_record;
+	switch (*p_tile_value)
 	{
 	case accumulate_layer_a_wide_sprite_scroll_ADDRESS:
 		y_offset = accumulate_layer_a_wide_sprite_scroll(y_offset);
@@ -3447,46 +3441,45 @@ void prepare_layer_render_state(uint32_t handler_record, uint32_t *p_tile_index,
 		y_offset = accumulate_layer_b_wide_sprite_scroll(y_offset);
 		break;
 	}
-	d5 = stack_8;
-	r79 = d5;
+	ground_distance_8 = stack_8;
+	ground_distance_0_7 = ground_distance_8;
 	a1 = stack;
-	a2 = mem_read32(a1 + 0xCu);
-	tile_index = IN_PAGE(tile_index, mem_read8(a2));
+	layer_tile_map = mem_read32(a1 + 0xCu);
+	tile_index = IN_PAGE(tile_index, mem_read8(layer_tile_map));
 	tile_index = (uint16_t)(int8_t)tile_index;
 	tile_index = (uint16_t)(tile_index << 2);
-	a3 = TABLE32(code_table_04f51c, (uint32_t)(int16_t)tile_index);
-	switch (a3)
+	layer_dispatch_code = TABLE32(code_table_04f51c, (uint32_t)(int16_t)tile_index);
+	switch (layer_dispatch_code)
 	{
 	case dispatch_scroll_render_ADDRESS:
-		r64 = tile_index;
-		r65 = tile_index;
-		dispatch_scroll_render(a1, &y_offset, p_scroll_word, p_scroll_flags, &a5);
+		probe_x_0_7 = tile_index;
+		probe_x_8_15 = tile_index;
+		dispatch_scroll_render(a1, &y_offset, p_scroll_word, p_scroll_flags, p_tile_value);
 		break;
 	case run_sprite_layer_handler_ADDRESS:
-		r51 = a3;
-		r64 = tile_index;
-		r65 = tile_index;
-		run_sprite_layer_handler(a1, &y_offset, p_scroll_word, &d5, p_scroll_flags, &a5, p_data_address);
+		stage_script_place = layer_dispatch_code;
+		probe_x_0_7 = tile_index;
+		probe_x_8_15 = tile_index;
+		run_sprite_layer_handler(a1, &y_offset, p_scroll_word, &ground_distance_8, p_scroll_flags, p_tile_value, p_data_address);
 		break;
 	case clear_unused_flags_ADDRESS:
-		r50 = a2;
-		r51 = a3;
-		r64 = tile_index;
-		r65 = tile_index;
+		script_arguments = layer_tile_map;
+		stage_script_place = layer_dispatch_code;
+		probe_x_0_7 = tile_index;
+		probe_x_8_15 = tile_index;
 		clear_unused_flags();
 		break;
 	}
 	*p_tile_index = tile_index;
 	*p_y_offset = y_offset;
-	*p_sprite_flags = d5;
-	*p_tile_value = a5;
+	*p_sprite_flags = ground_distance_8;
 }
 
 /* Dispatches a scroll layer render to render_scroll_layer_a or render_scroll_layer_b, then advances the
    step counter. */
 void dispatch_scroll_render(uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
-	uint32_t a1 = 0, a2 = 0;
+	uint32_t scroll_layer_record = 0, step_pointer = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3501,10 +3494,10 @@ void dispatch_scroll_render(uint32_t handler_record, uint32_t *p_row_count, uint
 		render_scroll_layer_b(p_row_count, p_scroll_word, p_tile_value, p_data_address);
 		break;
 	}
-	a1 = stack;
-	a2 = mem_read32(a1 + 0xCu);
-	mem_write8(a2, mem_read8(a2) + 1u);
-	r50 = a2;
+	scroll_layer_record = stack;
+	step_pointer = mem_read32(scroll_layer_record + 0xCu);
+	mem_write8(step_pointer, mem_read8(step_pointer) + 1u);
+	script_arguments = step_pointer;
 	clear_unused_flags();
 }
 
@@ -3513,15 +3506,15 @@ void dispatch_scroll_render(uint32_t handler_record, uint32_t *p_row_count, uint
 void run_sprite_layer_handler(uint32_t handler_object, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_attributes, uint32_t *p_colour, uint32_t *p_map_entry, uint32_t *p_metatile_table)
 {
 	uint32_t colour = *p_colour;
-	uint32_t a2 = 0;
+	uint32_t a2 = 0, step_pointer = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
-	if ((r79 & 0x80u) != 0u)
+	if ((ground_distance_0_7 & 0x80u) != 0u)
 	{
 		a2 = mem_read32(handler_object + 0xCu);
 		mem_write8(a2, 2u);
-		r50 = a2;
+		script_arguments = a2;
 		return;
 	}
 	stack = handler_object;
@@ -3535,9 +3528,9 @@ void run_sprite_layer_handler(uint32_t handler_object, uint32_t *p_count, uint32
 		reset_unused_state();
 		break;
 	}
-	a2 = mem_read32(stack + 0xCu);
-	mem_write8(a2, mem_read8(a2) + 1u);
-	r50 = a2;
+	step_pointer = mem_read32(stack + 0xCu);
+	mem_write8(step_pointer, mem_read8(step_pointer) + 1u);
+	script_arguments = step_pointer;
 	clear_unused_flags();
 	*p_colour = (*p_colour & 0xFFFF0000u) | (colour & 0xFFFFu);
 }
@@ -3550,13 +3543,13 @@ void clear_unused_flags(void)
 /* Sets the unused state flag to 0x80. */
 void enable_unused_flag(void)
 {
-	unk_10619C = 0x80u;
+	camera_stop_pending = 0x80u;
 }
 
 /* Clears the unused state flag to zero. */
 void disable_unused_flag(void)
 {
-	unk_10619C = 0u;
+	camera_stop_pending = 0u;
 }
 
 /* Sets the layer type to scroll and fetches the scroll tile line for the background layer. */
@@ -3567,8 +3560,8 @@ void fetch_scroll_line_scroll_layer(uint8_t scroll_flags, uint32_t scroll_object
 	uint32_t carry = *p_carry;
 	uint32_t ignored = 0;
 
-	r67 = 8u;
-	scroll_offset = (scroll_offset & ~0xFFu) | (r82 & 0xFFu);
+	probe_y_0_15 = 8u;
+	scroll_offset = (scroll_offset & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
 	fetch_scroll_tile_line_simple(scroll_flags, scroll_object, &ignored, p_map_base, p_tile_index, p_tile_offset, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &carry);
 	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
@@ -3577,21 +3570,21 @@ void fetch_scroll_line_scroll_layer(uint8_t scroll_flags, uint32_t scroll_object
 
 /* Sets the layer type to scroll and fetches the scroll tile line with full condition flags for the
    background layer. */
-void fetch_scroll_line_full_scroll_layer(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
+void fetch_scroll_line_full_scroll_layer(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_tile_wrapped)
 {
 	uint32_t scroll_flags = *p_scroll_flags;
 	uint32_t scroll_offset = *p_scroll_offset;
 	uint32_t tile_position = *p_tile_position;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
+	uint32_t tile_wrapped = *p_tile_wrapped;
+	uint32_t zero = 0, negative = 0, overflow = 0, tile_position_wrapped = 0;
 	uint32_t ignored = 0;
 
-	r67 = 8u;
-	fetch_scroll_tile_line(scroll_object, &scroll_flags, &ignored, p_map_base, p_tile_index, p_tile_offset, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &carry, &extend);
+	probe_y_0_15 = 8u;
+	fetch_scroll_tile_line(scroll_object, &scroll_flags, &ignored, p_map_base, p_tile_index, p_tile_offset, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &tile_wrapped, &tile_position_wrapped);
 	*p_scroll_flags = (*p_scroll_flags & 0xFFFFFF00u) | (scroll_flags & 0xFFu);
 	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
-	*p_carry = carry;
+	*p_tile_wrapped = tile_wrapped;
 }
 
 /* Sets the layer type to map and fetches the map tile line for the overlay layer. */
@@ -3602,7 +3595,7 @@ void fetch_scroll_line_map_layer(uint8_t scroll_flags, uint32_t scroll_object, u
 	uint32_t carry = *p_carry;
 	uint32_t ignored = 0;
 
-	r67 = 0x10u;
+	probe_y_0_15 = 0x10u;
 	fetch_scroll_tile_line_simple(scroll_flags, scroll_object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, &ignored, &carry);
 	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
@@ -3611,49 +3604,49 @@ void fetch_scroll_line_map_layer(uint8_t scroll_flags, uint32_t scroll_object, u
 
 /* Sets the layer type to map and fetches the map tile line with full condition flags for the overlay
    layer. */
-void fetch_scroll_line_full_map_layer(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
+void fetch_scroll_line_full_map_layer(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_tile_wrapped, uint32_t *p_tile_position_wrapped)
 {
 	uint32_t scroll_offset = *p_scroll_offset;
 	uint32_t tile_position = *p_tile_position;
 	uint32_t zero = *p_zero;
 	uint32_t negative = *p_negative;
 	uint32_t overflow = *p_overflow;
-	uint32_t carry = *p_carry;
-	uint32_t extend = *p_extend;
+	uint32_t tile_wrapped = *p_tile_wrapped;
+	uint32_t tile_position_wrapped = *p_tile_position_wrapped;
 	uint32_t ignored = 0;
 
-	r67 = 0x10u;
-	scroll_offset = (scroll_offset & ~0xFFu) | (r82 & 0xFFu);
-	fetch_scroll_tile_line(scroll_object, &scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, &ignored, &zero, &negative, &overflow, &carry, &extend);
+	probe_y_0_15 = 0x10u;
+	scroll_offset = (scroll_offset & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	fetch_scroll_tile_line(scroll_object, &scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, &ignored, &zero, &negative, &overflow, &tile_wrapped, &tile_position_wrapped);
 	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_zero = zero;
 	*p_negative = negative;
 	*p_overflow = overflow;
-	*p_carry = carry;
-	*p_extend = extend;
+	*p_tile_wrapped = tile_wrapped;
+	*p_tile_position_wrapped = tile_position_wrapped;
 }
 
 /* Sets the tile size to 32 pixels and fetches the scroll tile attributes for the current line using the
    full fetch routine. */
-void fetch_scroll_line_full(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
+void fetch_scroll_line_full(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_tile_wrapped)
 {
 	uint32_t tile_line = *p_tile_line;
 	uint32_t tile_position = *p_tile_position;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
+	uint32_t tile_wrapped = *p_tile_wrapped;
+	uint32_t zero = 0, negative = 0, overflow = 0, tile_position_wrapped = 0;
 	uint32_t ignored = 0;
 
-	r67 = 0x20u;
-	fetch_scroll_tile_line(scroll_object, &scroll_flags, &ignored, p_map_base, p_tile_index, p_tile_offset, &tile_line, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &carry, &extend);
+	probe_y_0_15 = 0x20u;
+	fetch_scroll_tile_line(scroll_object, &scroll_flags, &ignored, p_map_base, p_tile_index, p_tile_offset, &tile_line, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &tile_wrapped, &tile_position_wrapped);
 	*p_tile_line = (*p_tile_line & 0xFFFF0000u) | (tile_line & 0xFFFFu);
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
-	*p_carry = carry;
+	*p_tile_wrapped = tile_wrapped;
 }
 
 /* Computes the scroll offset and tile position from the scroll object, then fetches the tile attributes
    for the current scroll line. */
-void fetch_scroll_tile_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
+void fetch_scroll_tile_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_tile_wrapped, uint32_t *p_tile_position_wrapped)
 {
 	uint32_t scroll_flags = *p_scroll_flags;
 	uint32_t scroll_offset = *p_scroll_offset;
@@ -3661,28 +3654,24 @@ void fetch_scroll_tile_line(uint32_t scroll_object, uint32_t *p_scroll_flags, ui
 	uint32_t zero = *p_zero;
 	uint32_t negative = *p_negative;
 	uint32_t overflow = *p_overflow;
-	uint32_t carry = *p_carry;
-	uint32_t extend = *p_extend;
+	uint32_t tile_wrapped = *p_tile_wrapped;
+	uint32_t tile_position_wrapped = *p_tile_position_wrapped;
 	uint8_t tile_mask = 0;
-	uint16_t t1 = 0;
 
 	scroll_flags = (uint8_t)(scroll_flags | 0x80u);
-	scroll_offset = (uint16_t)(scroll_offset + io_read16(scroll_object + 0x50u) - 0x60u);
-	r82 = scroll_offset;
-	t1 = io_read16(scroll_object + 0x54u);
-	carry = (uint16_t)(tile_position + t1) < (uint16_t)tile_position;
-	extend = carry;
-	tile_position = (uint16_t)(tile_position + t1);
-	tile_mask = (uint8_t)(r67 & 0xFFu);
-	fetch_scroll_tile_attributes(tile_mask, &scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &carry, &extend);
+	scroll_offset = (uint16_t)(scroll_offset + OBJECT(scroll_object)->x - 0x60u);
+	fetch_x_offset_0_7 = scroll_offset;
+	tile_position = (uint16_t)(tile_position + OBJECT(scroll_object)->y);
+	tile_mask = (uint8_t)(probe_y_0_15 & 0xFFu);
+	fetch_scroll_tile_attributes(tile_mask, &scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &tile_wrapped, &tile_position_wrapped);
 	*p_scroll_flags = (*p_scroll_flags & 0xFFFFFF00u) | (scroll_flags & 0xFFu);
 	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 	*p_zero = zero;
 	*p_negative = negative;
 	*p_overflow = overflow;
-	*p_carry = carry;
-	*p_extend = extend;
+	*p_tile_wrapped = tile_wrapped;
+	*p_tile_position_wrapped = tile_position_wrapped;
 }
 
 /* Sets the tile size to 32 pixels and fetches the scroll tile attributes for the current line using the
@@ -3693,7 +3682,7 @@ void fetch_scroll_line_simple(uint8_t scroll_flags, uint32_t tile_position, uint
 	uint32_t carry = *p_carry;
 	uint32_t ignored = 0;
 
-	r67 = 0x20u;
+	probe_y_0_15 = 0x20u;
 	fetch_scroll_tile_line_simple(scroll_flags, scroll_object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, &ignored, &carry);
 	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_carry = carry;
@@ -3709,10 +3698,10 @@ void fetch_scroll_tile_line_simple(uint32_t scroll_flags, uint32_t scroll_object
 	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint8_t tile_mask = 0;
 
-	scroll_offset = (uint16_t)(scroll_offset + io_read16(scroll_object + 0x50u) - 0x60u);
-	r82 = scroll_offset;
-	tile_position = (uint16_t)(tile_position + io_read16(scroll_object + 0x54u));
-	tile_mask = (uint8_t)(r67 & 0xFFu);
+	scroll_offset = (uint16_t)(scroll_offset + OBJECT(scroll_object)->x - 0x60u);
+	fetch_x_offset_0_7 = scroll_offset;
+	tile_position = (uint16_t)(tile_position + OBJECT(scroll_object)->y);
+	tile_mask = (uint8_t)(probe_y_0_15 & 0xFFu);
 	fetch_scroll_tile_attributes(tile_mask, &scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, &tile_position, p_tile_data_table, p_tile_pattern_table, &zero, &negative, &overflow, &carry, &extend);
 	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
@@ -3735,21 +3724,21 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 	uint32_t overflow = *p_overflow;
 	uint32_t carry = *p_carry;
 	uint32_t extend = *p_extend;
-	uint8_t d6 = 0;
-	uint16_t a4 = 0, d7 = 0;
-	uint32_t a2 = 0;
+	uint8_t subtile_column = 0;
+	uint16_t attribute_table_base = 0, subtile_row = 0;
+	uint32_t a2 = 0, protection_read_pointer = 0;
 	uint32_t stack = 0;
-	uint8_t t2 = 0, t4 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0;
-	uint16_t t1 = 0, t3 = 0, t5 = 0, t6 = 0;
+	uint8_t masked_attribute = 0, masked_next_attribute = 0, subtile_step = 0;
+	uint16_t pixels_to_previous_tile = 0, pixels_to_next_tile = 0, adjusted_scroll_x = 0;
 
-	unk_106106 = (scroll_speed & ~0xFFu) | (r82 & 0xFFu);
-	unk_106108 = scroll_offset;
-	if (unk_104300 != 1u || (scroll_flags & 1u) == 0u)
+	tile_fetch_step = (scroll_speed & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	tile_fetch_offset = scroll_offset;
+	if (stage_number != 1u || (scroll_flags & 1u) == 0u)
 	{
 		set_scroll_layer_parameters(&scroll_flags, &tile_index, &tile_offset, &tile_line, p_tile_data_table, p_tile_pattern_table);
-		unk_106160 = tile_line;
-		map_base = LINKED(map_base, r70 & 0xFFFFu);
-		scroll_speed = (uint16_t)((scroll_speed & ~0xFFu) | (r82 & 0xFFu));
+		tile_fetch_line = tile_line;
+		map_base = LINKED(map_base, second_probe_x_0_15 & 0xFFFFu);
+		scroll_speed = (uint16_t)((scroll_speed & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu));
 		adjust_scroll_position((uint16_t)map_base, scroll_speed, &scroll_flags, &tile_index, &tile_offset, &tile_line, &scroll_offset);
 		if ((scroll_flags & 0x40u) == 0u)
 		{
@@ -3757,20 +3746,20 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 			tile_line = (tile_line & ~0xFFFFu) | (uint16_t)(tile_line - 0x100u);
 			tile_line = (tile_line & ~0xFFFFu) | (uint16_t)(tile_line + tile_offset);
 			scroll_offset = (uint16_t)(scroll_offset + tile_line);
-			tile_line = (tile_line & ~0xFFFFu) | unk_105818;
-			unk_105818 = scroll_offset + tile_line;
+			tile_line = (tile_line & ~0xFFFFu) | map_lookup_x;
+			map_lookup_x = scroll_offset + tile_line;
 			a2 = 0x106800u + (int16_t)io_read16(PROTECTION_1C0800);
-			r50 = a2;
+			script_arguments = a2;
 			tile_offset = IN_PAGE(tile_offset, mem_read8(a2));
 		}
 		else if ((scroll_flags & 0x20u) == 0u)
 		{
 			map_base = ((uint16_t)tile_index >> 3) & 3u;
-			r70 = map_base;
+			second_probe_x_0_15 = map_base;
 			tile_index = LINKED(tile_index, (uint16_t)tile_index >> 5);
 			tile_line = ((uint16_t)tile_offset >> 3) & 3u;
 			tile_offset = (uint16_t)tile_offset >> 5;
-			d6 = (uint8_t)tile_offset;
+			subtile_column = (uint8_t)tile_offset;
 			tile_offset = (tile_offset >> 3) * ((uint16_t)scroll_offset >> 8);
 			if ((scroll_flags & 4u) != 0u)
 			{
@@ -3781,7 +3770,7 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 			}
 			tile_index = LINKED(tile_index, (uint16_t)(tile_index << 3));
 			tile_offset = (uint16_t)(tile_offset << 6);
-			tile_offset = (uint16_t)(tile_offset + (d6 & 7u));
+			tile_offset = (uint16_t)(tile_offset + (subtile_column & 7u));
 			tile_index = LINKED(tile_index, (uint16_t)(tile_index + tile_offset));
 			tile_index = LINKED(tile_index, (uint16_t)(tile_index << 1));
 			tile_offset = mem_read16(*p_tile_data_table + (int16_t)tile_index);
@@ -3790,12 +3779,12 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 			tile_index = LINKED(tile_index, tile_index & 0x7Fu);
 			tile_index = LINKED(tile_index, (uint16_t)(tile_index << 4));
 			scroll_speed = (uint16_t)(map_base << 2);
-			r82 = scroll_speed;
+			fetch_x_offset_0_7 = scroll_speed;
 			tile_index = LINKED(tile_index, (uint16_t)(tile_index + scroll_speed));
 			tile_index = LINKED(tile_index, (uint16_t)(tile_index + tile_line));
 			tile_offset = IN_PAGE(tile_offset, metatile_attributes_05e1da[(uint16_t)tile_index]);
 		}
-		a4 = 0xE9DAu;
+		attribute_table_base = 0xE9DAu;
 		tile_offset = LINKED(tile_offset, tile_offset & 0xFFu);
 		tile_offset = LINKED(tile_offset, (uint16_t)(tile_offset << 1));
 		tile_offset = LINKED(tile_offset, attribute_words_05e9da[(uint16_t)tile_offset / 2u]);
@@ -3805,38 +3794,29 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 		tile_index = LINKED(tile_index, (uint16_t)(tile_index << 2));
 		tile_index = LINKED(tile_index, tile_index & 0xF00u);
 		tile_index = LINKED(tile_index, (uint16_t)(tile_index | tile_line));
-		d7 = unk_106108;
-		t1 = unk_106160;
-		carry = (uint16_t)(d7 + t1) < d7;
-		extend = carry;
-		d7 = (d7 + t1) & 7u;
-		t2 = tile_offset & tile_mask;
-		tile_offset = IN_PAGE(tile_offset, t2);
-		if (t2 == 0u)
+		subtile_row = (tile_fetch_offset + tile_fetch_line) & 7u;
+		masked_attribute = tile_offset & tile_mask;
+		tile_offset = IN_PAGE(tile_offset, masked_attribute);
+		if (masked_attribute == 0u)
 		{
-			t3 = 0u - d7;
-			overflow = 0u - d7 != (uint32_t)(int16_t)(0u - d7);
-			negative = t3 >> 15;
-			zero = t3 == 0u;
-			scroll_offset = t3;
-			t4 = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xEEu;
-			extend = t4 >> 4;
-			negative = t4 >> 3;
-			zero = (t4 >> 2) & 1u;
-			overflow = (t4 >> 1) & 1u;
-			carry = t4 & 1u;
-			r52 = a4;
-			r74 = tile_index;
-			r76 = tile_offset;
-			r79 = tile_line;
+			pixels_to_previous_tile = 0u - subtile_row;
+			overflow = 0u - subtile_row != (uint32_t)(int16_t)(0u - subtile_row);
+			negative = pixels_to_previous_tile >> 15;
+			zero = pixels_to_previous_tile == 0u;
+			scroll_offset = pixels_to_previous_tile;
+			extend = 0u;
+			carry = 0u;
+			tile_ram_cursor = attribute_table_base;
+			probe_tile_number_8_15 = tile_index;
+			probe_tile_kind_0_15 = tile_offset;
+			ground_distance_0_7 = tile_line;
 		}
 		else
 		{
-			t5 = d7 ^ 7u;
-			negative = t5 >> 15;
+			pixels_to_next_tile = subtile_row ^ 7u;
+			negative = pixels_to_next_tile >> 15;
 			overflow = 0u;
-			carry = 0u;
-			scroll_offset = t5;
+			scroll_offset = pixels_to_next_tile;
 			zero = (scroll_flags & 0x10u) == 0u;
 			if ((scroll_flags & 0x10u) != 0u)
 			{
@@ -3847,57 +3827,49 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 					tile_offset = (tile_offset & ~0xFFu) | (uint8_t)(tile_offset - 1u);
 					if ((uint8_t)tile_offset < 2u)
 					{
-						map_base = LINKED(map_base, (uint16_t)(unk_106012 >> 16u));
-						map_base = LINKED(map_base, (uint16_t)(map_base + unk_106106));
+						map_base = LINKED(map_base, (uint16_t)(layer_a_x >> 16u));
+						map_base = LINKED(map_base, (uint16_t)(map_base + tile_fetch_step));
 						map_base = LINKED(map_base, map_base & 7u);
 						if ((uint8_t)tile_offset != 0u)
 							map_base = LINKED(map_base, (uint16_t)(map_base ^ 7u));
 						map_base = LINKED(map_base, (uint16_t)(map_base - 8u));
-						r70 = map_base;
-						t6 = scroll_offset + map_base;
-						carry = (uint16_t)(scroll_offset + map_base) < scroll_offset;
+						second_probe_x_0_15 = map_base;
+						adjusted_scroll_x = scroll_offset + map_base;
 						overflow = scroll_offset + (int16_t)map_base != (uint32_t)(int16_t)(scroll_offset + map_base);
-						extend = carry;
-						negative = t6 >> 15;
-						zero = t6 == 0u;
-						scroll_offset = t6;
+						negative = adjusted_scroll_x >> 15;
+						zero = adjusted_scroll_x == 0u;
+						scroll_offset = adjusted_scroll_x;
 					}
 					else
 					{
-						a2 = r50 - 0x40u;
-						r50 = a2;
-						if (a2 < 0x106800u)
+						protection_read_pointer = script_arguments - 0x40u;
+						script_arguments = protection_read_pointer;
+						if (protection_read_pointer < 0x106800u)
 						{
-							a2 = a2 - 0x106800u + unk_107000_ADDRESS;
-							r50 = a2;
+							protection_read_pointer = protection_read_pointer - 0x106800u + input_log_p1_ADDRESS;
+							script_arguments = protection_read_pointer;
 						}
-						map_base = IN_PAGE(map_base, mem_read8(a2));
-						a4 = 0xE9DAu;
+						map_base = IN_PAGE(map_base, mem_read8(protection_read_pointer));
+						attribute_table_base = 0xE9DAu;
 						map_base = LINKED(map_base, map_base & 0xFFu);
-						carry = (uint16_t)map_base >> 15;
-						extend = carry;
 						map_base = LINKED(map_base, (uint16_t)(map_base << 1));
 						map_base = LINKED(map_base, attribute_words_05e9da[(uint16_t)map_base / 2u]);
 						tile_offset = LINKED(tile_offset, (uint16_t)map_base);
-						t7 = map_base & tile_mask;
-						negative = t7 >> 7;
-						zero = t7 == 0u;
+						masked_next_attribute = map_base & tile_mask;
+						negative = masked_next_attribute >> 7;
+						zero = masked_next_attribute == 0u;
 						overflow = 0u;
-						carry = 0u;
-						r70 = IN_PAGE(map_base, t7);
-						if (t7 != 0u)
+						second_probe_x_0_15 = IN_PAGE(map_base, masked_next_attribute);
+						if (masked_next_attribute != 0u)
 						{
 							map_base = LINKED(map_base, (uint16_t)tile_offset);
-							r70 = map_base;
+							second_probe_x_0_15 = map_base;
 							tile_offset = LINKED(tile_offset, tile_offset & 7u);
-							carry = (uint8_t)tile_offset == 0u;
-							extend = carry;
 							tile_offset = (tile_offset & ~0xFFu) | (uint8_t)(tile_offset - 1u);
-							t8 = tile_offset - 2u;
-							carry = (uint8_t)tile_offset < 2u;
+							subtile_step = tile_offset - 2u;
 							overflow = (int8_t)tile_offset - 2u != (uint32_t)(int8_t)(tile_offset - 2u);
-							negative = t8 >> 7;
-							zero = t8 == 0u;
+							negative = subtile_step >> 7;
+							zero = subtile_step == 0u;
 							if ((uint8_t)tile_offset < 2u)
 							{
 								tile_index = LINKED(tile_index, tile_index & 0xFC00u);
@@ -3907,35 +3879,29 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 								map_base = LINKED(map_base, map_base & 0xF00u);
 								tile_index = LINKED(tile_index, (uint16_t)(tile_index | map_base));
 								scroll_offset = (uint16_t)(scroll_offset + 8u);
-								map_base = LINKED(map_base, (uint16_t)(unk_106012 >> 16u));
-								map_base = LINKED(map_base, (uint16_t)(map_base + unk_106106));
+								map_base = LINKED(map_base, (uint16_t)(layer_a_x >> 16u));
+								map_base = LINKED(map_base, (uint16_t)(map_base + tile_fetch_step));
 								map_base = LINKED(map_base, map_base & 7u);
 								if ((uint8_t)tile_offset != 0u)
 									map_base = LINKED(map_base, (uint16_t)(map_base ^ 7u));
 								map_base = LINKED(map_base, (uint16_t)(map_base - 8u));
-								r70 = map_base;
-								t6 = scroll_offset + map_base;
-								carry = (uint16_t)(scroll_offset + map_base) < scroll_offset;
+								second_probe_x_0_15 = map_base;
+								adjusted_scroll_x = scroll_offset + map_base;
 								overflow = scroll_offset + (int16_t)map_base != (uint32_t)(int16_t)(scroll_offset + map_base);
-								extend = carry;
-								negative = t6 >> 15;
-								zero = t6 == 0u;
-								scroll_offset = t6;
+								negative = adjusted_scroll_x >> 15;
+								zero = adjusted_scroll_x == 0u;
+								scroll_offset = adjusted_scroll_x;
 							}
 						}
 					}
 				}
 			}
-			t9 = (extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 0x11u;
-			extend = t9 >> 4;
-			negative = (t9 >> 3) & 1u;
-			zero = (t9 >> 2) & 1u;
-			overflow = (t9 >> 1) & 1u;
-			carry = t9 & 1u;
-			r52 = a4;
-			r74 = tile_index;
-			r76 = tile_offset;
-			r79 = tile_line;
+			extend = 1u;
+			carry = 1u;
+			tile_ram_cursor = attribute_table_base;
+			probe_tile_number_8_15 = tile_index;
+			probe_tile_kind_0_15 = tile_offset;
+			ground_distance_0_7 = tile_line;
 		}
 	}
 	else
@@ -3943,15 +3909,10 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 		negative = 0u;
 		zero = 0u == 0u;
 		overflow = 0u;
-		carry = 0u;
 		tile_index = 0u;
-		r74 = 0u;
-		t10 = (extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 0x11u;
-		extend = t10 >> 4;
-		negative = (t10 >> 3) & 1u;
-		zero = (t10 >> 2) & 1u;
-		overflow = (t10 >> 1) & 1u;
-		carry = t10 & 1u;
+		probe_tile_number_8_15 = 0u;
+		extend = 1u;
+		carry = 1u;
 	}
 	*p_scroll_flags = (*p_scroll_flags & 0xFFFFFF00u) | (scroll_flags & 0xFFu);
 	*p_map_base = map_base;
@@ -3979,48 +3940,48 @@ void set_scroll_layer_parameters(uint32_t *p_flags, uint32_t *p_map_base, uint32
 
 	if ((flags & 1u) != 0u)
 	{
-		scroll_x = (scroll_x & ~0xFFu) | unk_106008;
+		scroll_x = (scroll_x & ~0xFFu) | layer_control_flags;
 		scroll_x = (scroll_x & ~0xFFu) | ((uint8_t)scroll_x >> 4);
 		scroll_x = scroll_x & ~0xF9u;
 		scroll_x = scroll_x | 0x80u;
 		flags = combine_byte_pair(flags, (uint8_t)scroll_x);
-		scroll_x = (scroll_x & ~0xFFFFu) | (uint16_t)(unk_10601A >> 16u);
-		if ((int16_t)(uint16_t)(unk_1040D0 >> 16u) < 0)
+		scroll_x = (scroll_x & ~0xFFFFu) | (uint16_t)(layer_b_x >> 16u);
+		if ((int16_t)(uint16_t)(layer_b_scroll_x >> 16u) < 0)
 			scroll_x += 0xFF00u;
 		scroll_x = (scroll_x << 16) | (scroll_x >> 16);
-		scroll_y = (scroll_y & ~0xFFFFu) | (uint16_t)(unk_10601E >> 16u);
-		if ((int16_t)(uint16_t)(unk_1040D4 >> 16u) < 0)
+		scroll_y = (scroll_y & ~0xFFFFu) | (uint16_t)(layer_b_y >> 16u);
+		if ((int16_t)(uint16_t)(layer_b_scroll_y >> 16u) < 0)
 			scroll_y += 0xFF00u;
 		scroll_y = (scroll_y << 16) | (scroll_y >> 16);
-		r70 = unk_10600E;
-		map_base = unk_106010;
-		*p_tile_base = unk_1060F2;
-		*p_palette_base = unk_1060EA;
-		unk_106100 = unk_1060FC;
-		unk_106101 = unk_1060FD;
-		unk_106102 = unk_1060FE;
-		unk_106103 = unk_1060FF;
+		second_probe_x_0_15 = layer_b_tile_setting;
+		map_base = layer_b_map_rows;
+		*p_tile_base = layer_b_tile_base;
+		*p_palette_base = layer_b_palette_base;
+		active_wrap_one = layer_b_wrap_one;
+		active_wrap_two = layer_b_wrap_two;
+		active_wrap_three = layer_b_wrap_three;
+		active_wrap_four = layer_b_wrap_four;
 	}
 	else
 	{
-		low_byte = unk_106008 & 6u;
+		low_byte = layer_control_flags & 6u;
 		flags = combine_byte_pair(flags, low_byte);
-		scroll_x = unk_106012;
-		if ((int16_t)(((uint32_t)unk_1040C8 << 8u) | unk_1040C9) < 0)
+		scroll_x = layer_a_x;
+		if ((int16_t)(((uint32_t)layer_a_scroll_x_high << 8u) | layer_a_scroll_x_low) < 0)
 			scroll_x += 0xFF00u;
 		scroll_x = (scroll_x << 16) | (scroll_x >> 16);
-		scroll_y = unk_106016;
-		if ((int16_t)(uint16_t)(unk_1040CC >> 16u) < 0)
+		scroll_y = layer_a_y;
+		if ((int16_t)(uint16_t)(layer_a_scroll_y >> 16u) < 0)
 			scroll_y += 0xFF00u;
 		scroll_y = (scroll_y << 16) | (scroll_y >> 16);
-		r70 = unk_10600A;
-		map_base = AT16(unk_10600C, -1);
-		*p_tile_base = unk_1060EE;
-		*p_palette_base = unk_1060E6;
-		unk_106100 = unk_1060F8;
-		unk_106101 = unk_1060F9;
-		unk_106102 = unk_1060FA;
-		unk_106103 = unk_1060FB;
+		second_probe_x_0_15 = layer_a_tile_setting;
+		map_base = AT16(layer_a_map_rows, -1);
+		*p_tile_base = layer_a_tile_base;
+		*p_palette_base = layer_a_palette_base;
+		active_wrap_one = layer_a_wrap_one;
+		active_wrap_two = layer_a_wrap_two;
+		active_wrap_three = layer_a_wrap_three;
+		active_wrap_four = layer_a_wrap_four;
 	}
 	*p_flags = (*p_flags & 0xFFFFFF00u) | (flags & 0xFFu);
 	*p_map_base = (*p_map_base & 0xFFFF0000u) | map_base;
@@ -4046,7 +4007,7 @@ void adjust_scroll_position(uint16_t screen_width, uint16_t scroll_speed, uint32
 	uint32_t scroll_y = *p_scroll_y;
 	uint32_t new_offset = *p_new_offset;
 	uint32_t carry = 0;
-	uint8_t t1 = 0, t2 = 0;
+	uint8_t left_wrap_tile_index = 0, right_wrap_tile_index = 0;
 
 	set_screen_offset((uint16_t)scroll_x, (uint16_t)scroll_y, scroll_speed, &flags, &new_offset, &carry);
 	if (carry)
@@ -4057,9 +4018,9 @@ void adjust_scroll_position(uint16_t screen_width, uint16_t scroll_speed, uint32
 			scroll_x = (uint16_t)(scroll_x - 0x160u + scroll_speed);
 			if ((int16_t)scroll_x < 0)
 			{
-				t1 = unk_106103;
-				scroll_x = (scroll_x & ~0xFFu) | t1;
-				if (t1 == 0u)
+				left_wrap_tile_index = active_wrap_four;
+				scroll_x = (scroll_x & ~0xFFu) | left_wrap_tile_index;
+				if (left_wrap_tile_index == 0u)
 				{
 					map_base = (map_base & ~0xFFu) | (uint8_t)scroll_x;
 					flags = (uint8_t)(flags | 0x20u);
@@ -4069,9 +4030,9 @@ void adjust_scroll_position(uint16_t screen_width, uint16_t scroll_speed, uint32
 			}
 			else if ((uint16_t)screen_width <= scroll_x)
 			{
-				t2 = unk_106102;
-				scroll_x = (scroll_x & ~0xFFu) | t2;
-				if (t2 == 0u)
+				right_wrap_tile_index = active_wrap_three;
+				scroll_x = (scroll_x & ~0xFFu) | right_wrap_tile_index;
+				if (right_wrap_tile_index == 0u)
 				{
 					map_base = (map_base & ~0xFFu) | (uint8_t)scroll_x;
 					flags = (uint8_t)(flags | 0x20u);
@@ -4098,31 +4059,28 @@ void subtract_and_check_range(uint32_t *p_flags, uint32_t *p_low_result, uint32_
 	uint16_t difference = (uint16_t)*p_difference;
 	uint16_t old_value = (uint16_t)*p_old_value;
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint16_t t1 = 0;
+	uint16_t adjusted_low_result = 0;
 
 	difference = (uint16_t)(difference - 0xF8u + old_value);
 	old_value = (uint16_t)low_result;
 	if ((int16_t)difference < 0)
 	{
-		low_byte = unk_106101;
+		low_byte = active_wrap_two;
 		low_result = (uint16_t)((low_result & ~0xFFu) | low_byte);
-		carry = 0u;
 		flags |= 0x20u;
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		carry = 1u;
 	}
 	else
 	{
-		t1 = low_result - 0x21u;
-		carry = t1 < difference;
-		low_result = (uint16_t)(t1 - difference);
-		if (t1 < difference)
+		adjusted_low_result = low_result - 0x21u;
+		carry = adjusted_low_result < difference;
+		low_result = (uint16_t)(adjusted_low_result - difference);
+		if (adjusted_low_result < difference)
 		{
-			low_byte = unk_106100;
+			low_byte = active_wrap_one;
 			low_result = (uint16_t)((low_result & ~0xFFu) | low_byte);
-			carry = 0u;
 			flags |= 0x20u;
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+			carry = 1u;
 		}
 	}
 	*p_flags = (*p_flags & 0xFFFFFF00u) | flags;
@@ -4140,44 +4098,40 @@ void set_screen_offset(uint16_t x_value, uint16_t y_value, uint16_t scroll_pos, 
 	uint8_t flags = (uint8_t)*p_flags;
 	uint16_t new_offset = (uint16_t)*p_new_offset;
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 
-	unk_105818 = x_value;
-	unk_105A0A = y_value;
+	map_lookup_x = x_value;
+	protection_argument = y_value;
 	new_offset -= 0x10u;
 	if ((flags & 0x80u) != 0u)
 	{
-		unk_105CB0 = scroll_pos;
-		unk_105806 = new_offset;
-		unk_1058FC = 0x8ABCu;
-		carry = 0u;
+		map_lookup_scroll = scroll_pos;
+		map_lookup_y = new_offset;
+		protection_command = 0x8ABCu;
 		flags |= 0x40u;
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		carry = 1u;
 	}
 	else
 	{
-		unk_105CB0 = scroll_pos;
+		map_lookup_scroll = scroll_pos;
 		if (new_offset >= 0xE0u)
 		{
-			unk_105806 = new_offset;
-			unk_1058FC = 0x8ABCu;
-			carry = 0u;
+			map_lookup_y = new_offset;
+			protection_command = 0x8ABCu;
 			flags |= 0x40u;
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+			carry = 1u;
 		}
 		else
 		{
-			unk_105806 = new_offset;
+			map_lookup_y = new_offset;
 			if (scroll_pos >= 0x160u)
 			{
-				unk_1058FC = 0x8ABCu;
-				carry = 0u;
+				protection_command = 0x8ABCu;
 				flags |= 0x40u;
-				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+				carry = 1u;
 			}
 			else
 			{
-				unk_1058FC = 0x8ABCu;
+				protection_command = 0x8ABCu;
 				carry = 0u;
 				flags = (uint8_t)flags;
 			}
@@ -4196,49 +4150,47 @@ void check_screen_boundary(uint32_t object, uint32_t *p_tile_value, uint32_t *p_
 	uint16_t screen_y = (uint16_t)*p_screen_y;
 	uint16_t offset = (uint16_t)*p_offset;
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint16_t d4 = 0;
+	uint16_t layer_a_scroll_offset = 0;
 	uint32_t tile_value = 0;
 
 	tile_value = 0u;
-	if (unk_104300 != 6u)
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+	if (stage_number != 6u)
+		carry = 0u;
 	else
 	{
-		d4 = (uint16_t)((uint16_t)(unk_106012 >> 16u) - 0x160u);
-		screen_y = (uint16_t)((r82 & 0xFFu) + io_read16(object + 0x50u) - 0x60u + d4);
+		layer_a_scroll_offset = (uint16_t)((uint16_t)(layer_a_x >> 16u) - 0x160u);
+		screen_y = (uint16_t)((fetch_x_offset_0_7 & 0xFFu) + OBJECT(object)->x - 0x60u + layer_a_scroll_offset);
 		carry = screen_y < 0x24C0u;
 		if (screen_y < 0x24C0u)
 		{
 			if (screen_y < 0x2000u)
 				tile_value = 0x100u;
-			offset += io_read16(object + 0x54u);
+			offset += OBJECT(object)->y;
 			carry = offset < 0x58u;
 			if (offset < 0x58u)
 			{
 				threshold = 0x2420u;
-				r79 = 0x2420u;
+				ground_distance_0_7 = 0x2420u;
 				if (offset < 0x40u)
 				{
 					threshold += 0x10u;
-					r79 = threshold;
+					ground_distance_0_7 = threshold;
 					if (offset < 0x30u)
 					{
 						threshold += 0x20u;
-						r79 = threshold;
+						ground_distance_0_7 = threshold;
 					}
 				}
 				carry = screen_y < threshold;
 				if (screen_y < threshold)
 				{
-					carry = (uint8_t)(tile_value + 4u) < (uint8_t)tile_value;
 					tile_value |= (uint8_t)(tile_value + 4u);
-					carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 0x11u) & 1u;
+					carry = 1u;
 				}
 			}
 		}
-		r76 = d4;
-		r82 = screen_y;
+		probe_tile_kind_0_15 = layer_a_scroll_offset;
+		fetch_x_offset_0_7 = screen_y;
 	}
 	*p_tile_value = tile_value;
 	*p_threshold = (*p_threshold & 0xFFFF0000u) | threshold;
@@ -4251,8 +4203,8 @@ void check_screen_boundary(uint32_t object, uint32_t *p_tile_value, uint32_t *p_
    commands from the protection maps, and fills tile RAM with a colour pattern. */
 void init_scroll_layer_display(uint16_t row_count, uint32_t *p_scroll_index, uint32_t *p_tile_data, uint32_t *p_tile_pattern)
 {
-	uint16_t d7 = 0;
-	uint32_t a4 = 0, a6 = 0, command_stream = 0, ignored = 0;
+	uint16_t command_offset = 0;
+	uint32_t command_source = 0, command_stream = 0, ignored = 0, protection_command_word = 0;
 	uint32_t stack = 0, stack_8 = 0;
 
 	io_write8(PRIORITY_5C0709, 0x34u);
@@ -4264,54 +4216,53 @@ void init_scroll_layer_display(uint16_t row_count, uint32_t *p_scroll_index, uin
 	stack = row_count;
 	clear_scroll_layer_tiles(row_count);
 	init_scroll_state(p_scroll_index, &ignored);
-	unk_105A0A = stack;
-	unk_1058FC = 0x6003u;
-	d7 = (uint16_t)(io_read16(PROTECTION_1C0800) * 0xCu);
-	stack = protection_maps_ADDRESS + (int16_t)d7;
-	clear_tile_ram_region((uint8_t)d7);
-	a6 = stack;
-	a4 = DATA32(a6);
-	a6 += 4u;
-	*p_tile_data = DATA32(a6);
-	command_stream = DATA32(a6 + 4u);
-	stack_8 = a4;
+	protection_argument = stack;
+	protection_command = 0x6003u;
+	command_offset = (uint16_t)(io_read16(PROTECTION_1C0800) * 0xCu);
+	stack = protection_maps_ADDRESS + (int16_t)command_offset;
+	clear_tile_ram_region((uint8_t)command_offset);
+	command_source = stack;
+	protection_command_word = DATA32(command_source);
+	command_source += 4u;
+	*p_tile_data = DATA32(command_source);
+	command_stream = DATA32(command_source + 4u);
+	stack_8 = protection_command_word;
 	stack = *p_tile_data;
 	dispatch_display_command(command_stream);
 	command_stream = stack_8;
 	dispatch_display_command(command_stream);
 	command_stream = stack;
 	dispatch_display_command(command_stream);
-	a6 = init_tile_ram_pattern();
-	unk_1060AC = 0u;
-	*p_tile_pattern = a6;
+	*p_tile_pattern = init_tile_ram_pattern();
+	screen_building = 0u;
 }
 
 /* Fills the entire sprite RAM with zeros, clearing all sprites on screen. */
 void clear_all_sprite_ram(void)
 {
 	uint16_t count = 0;
-	uint32_t a6 = 0, d0 = 0;
-	uint16_t t1 = 0;
+	uint32_t sprite_ram_address = 0, zero_data = 0;
+	uint16_t remaining = 0;
 
-	a6 = SPRITE_RAM;
+	sprite_ram_address = SPRITE_RAM;
 	count = 0xFFFu;
-	d0 = 0u;
+	zero_data = 0u;
 	do
 	{
-		io_write32(a6, d0);
-		t1 = count - 1u;
-		count = t1;
-		a6 += 4u;
-	} while (t1 != 0xFFFFu);
-	r82 = count;
+		mem_write32(sprite_ram_address, zero_data);
+		remaining = count - 1u;
+		count = remaining;
+		sprite_ram_address += 4u;
+	} while (remaining != 0xFFFFu);
+	fetch_x_offset_0_7 = count;
 }
 
 /* Initializes a wave stage scene by loading object data from a table, setting scroll layers and
    priorities, processing display commands, and dispatching the scene setup routine. */
 void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators, uint32_t *p_fill_mask, uint32_t *p_command_stream)
 {
-	uint8_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a4 = 0, a6 = 0, command_stream = 0, ignored = 0, ignored_2 = 0;
+	uint8_t d0 = 0, layer_a_priority_flag = 0, layer_b_priority_flag = 0, priority_byte = 0;
+	uint32_t command_stream = 0, data_read_ptr = 0, ignored = 0, ignored_2 = 0, tile_ram_cursor_save = 0;
 	uint32_t stack = 0, stack_8 = 0, stack_C = 0, stack_10 = 0;
 	uint32_t jump_target = 0;
 
@@ -4320,61 +4271,61 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 		clear_all_sprite_ram();
 	clear_scroll_layer_tiles(wave_count);
 	init_scroll_state(&ignored, &ignored_2);
-	r70 = 0u;
+	second_probe_x_0_15 = 0u;
 	reset_stage_counters();
-	unk_106012 &= 0xFFFF0000u;
-	unk_10601A &= 0xFFFF0000u;
-	unk_106186 &= 0xFFFF0000u;
-	unk_10618A &= 0xFFFF0000u;
-	unk_1040F8 = 0u;
-	unk_104100 = 0u;
-	unk_1040FC = 0u;
-	unk_104104 = 0u;
-	unk_105A0A = stack;
-	unk_1058FC = 0x6004u;
-	a6 = 0x5A938u + (int16_t)(io_read16(PROTECTION_1C0800) * 0x18u);
-	unk_106012 = (unk_106012 & 0xFFFFu) | ((DATA16(a6) & 0xFFFFu) << 16u);
-	a6 += 2u;
-	unk_10601A = (unk_10601A & 0xFFFFu) | ((DATA16(a6) & 0xFFFFu) << 16u);
-	a6 += 2u;
-	unk_106186 = (unk_106186 & 0xFFFFu) | ((DATA16(a6) & 0xFFFFu) << 16u);
-	a6 += 2u;
-	unk_10618A = (unk_10618A & 0xFFFFu) | ((DATA16(a6) & 0xFFFFu) << 16u);
-	a6 += 2u;
-	d0 = DATA8(a6);
-	d1 = d0 & 0x80u;
-	io_write8(PRIORITY_5C0709, d0 & 0x7Fu);
-	a6++;
-	d0 = DATA8(a6);
-	d2 = d0 & 0x80u;
-	r70 = (r70 & ~0xFFu) | d2;
+	layer_a_x &= 0xFFFF0000u;
+	layer_b_x &= 0xFFFF0000u;
+	layer_a_base_y &= 0xFFFF0000u;
+	layer_b_base_y &= 0xFFFF0000u;
+	layer_a_speed_x = 0;
+	layer_b_speed_x = 0;
+	layer_a_speed_y = 0;
+	layer_b_speed_y = 0u;
+	protection_argument = stack;
+	protection_command = 0x6004u;
+	data_read_ptr = 0x5A938u + (int16_t)(io_read16(PROTECTION_1C0800) * 0x18u);
+	layer_a_x = (layer_a_x & 0xFFFFu) | ((DATA16(data_read_ptr) & 0xFFFFu) << 16u);
+	data_read_ptr += 2u;
+	layer_b_x = (layer_b_x & 0xFFFFu) | ((DATA16(data_read_ptr) & 0xFFFFu) << 16u);
+	data_read_ptr += 2u;
+	layer_a_base_y = (layer_a_base_y & 0xFFFFu) | ((DATA16(data_read_ptr) & 0xFFFFu) << 16u);
+	data_read_ptr += 2u;
+	layer_b_base_y = (layer_b_base_y & 0xFFFFu) | ((DATA16(data_read_ptr) & 0xFFFFu) << 16u);
+	data_read_ptr += 2u;
+	priority_byte = DATA8(data_read_ptr);
+	layer_a_priority_flag = priority_byte & 0x80u;
+	io_write8(PRIORITY_5C0709, priority_byte & 0x7Fu);
+	data_read_ptr++;
+	d0 = DATA8(data_read_ptr);
+	layer_b_priority_flag = d0 & 0x80u;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | layer_b_priority_flag;
 	io_write8(PRIORITY_5C0707, d0 & 0x7Fu);
-	a6++;
-	io_write8(TILES_603B00, DATA8(a6));
-	a6++;
-	io_write8(TILES_603E00, DATA8(a6));
-	a6++;
-	a4 = DATA32(a6);
-	r52 = a4;
-	a6 += 4u;
-	*p_fill_mask = DATA32(a6);
-	stack_10 = d1;
-	stack_C = d2 | (r70 & 0xFF00u);
+	data_read_ptr++;
+	io_write8(TILES_603B00, DATA8(data_read_ptr));
+	data_read_ptr++;
+	io_write8(TILES_603E00, DATA8(data_read_ptr));
+	data_read_ptr++;
+	tile_ram_cursor_save = DATA32(data_read_ptr);
+	tile_ram_cursor = tile_ram_cursor_save;
+	data_read_ptr += 4u;
+	*p_fill_mask = DATA32(data_read_ptr);
+	stack_10 = layer_a_priority_flag;
+	stack_C = layer_b_priority_flag | (second_probe_x_0_15 & 0xFF00u);
 	stack_8 = *p_fill_mask;
-	stack = a6 + 4u;
+	stack = data_read_ptr + 4u;
 	*p_scroll_accumulators = update_scroll_accumulators();
-	io_write8(TILES_603402, unk_1040C8);
-	io_write8(TILES_603400, unk_1040C9);
-	io_write8(TILES_603018, (uint8_t)(unk_1040CC >> 16u));
-	io_write8(TILES_603403, (uint8_t)(unk_1040D0 >> 24u));
-	io_write8(TILES_603401, (uint8_t)(unk_1040D0 >> 16u));
-	io_write8(TILES_603019, (uint8_t)(unk_1040D4 >> 16u));
-	command_stream = a4;
-	r67 = stack_10;
+	io_write8(TILES_603402, layer_a_scroll_x_high);
+	io_write8(TILES_603400, layer_a_scroll_x_low);
+	io_write8(TILES_603018, (uint8_t)(layer_a_scroll_y >> 16u));
+	io_write8(TILES_603403, (uint8_t)(layer_b_scroll_x >> 24u));
+	io_write8(TILES_603401, (uint8_t)(layer_b_scroll_x >> 16u));
+	io_write8(TILES_603019, (uint8_t)(layer_b_scroll_y >> 16u));
+	command_stream = tile_ram_cursor_save;
+	probe_y_0_15 = stack_10;
 	process_display_command(command_stream, p_scroll_accumulators, p_fill_mask);
-	r67 = stack_C;
-	a6 = stack_8;
-	process_display_command(a6, p_scroll_accumulators, p_fill_mask);
+	probe_y_0_15 = stack_C;
+	*p_command_stream = stack_8;
+	process_display_command(*p_command_stream, p_scroll_accumulators, p_fill_mask);
 	jump_target = DATA32(stack);
 	switch (jump_target)
 	{
@@ -4382,37 +4333,37 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 		set_video_mode_reset();
 		break;
 	case load_palette_and_clear_screen_ADDRESS:
-		load_palette_and_clear_screen(p_fill_mask, &a6);
+		load_palette_and_clear_screen(p_fill_mask, p_command_stream);
 		break;
 	case set_pose_table_pointers_ADDRESS:
 		set_pose_table_pointers();
 		break;
 	case parse_picture_block_fc_ADDRESS:
-		parse_picture_block_fc(p_scroll_accumulators, p_fill_mask, &a6);
+		parse_picture_block_fc(p_scroll_accumulators, p_fill_mask, p_command_stream);
 		break;
 	case parse_picture_block_fd_ADDRESS:
-		parse_picture_block_fd(p_scroll_accumulators, p_fill_mask, &a6);
+		parse_picture_block_fd(p_scroll_accumulators, p_fill_mask, p_command_stream);
 		break;
 	case clear_and_parse_picture_block_ADDRESS:
-		clear_and_parse_picture_block(p_scroll_accumulators, p_fill_mask, &a6);
+		clear_and_parse_picture_block(p_scroll_accumulators, p_fill_mask, p_command_stream);
 		break;
 	case load_first_object_batch_ADDRESS:
-		load_first_object_batch(p_fill_mask, &a6);
+		load_first_object_batch(p_fill_mask, p_command_stream);
 		break;
 	case load_second_object_batch_ADDRESS:
-		load_second_object_batch(p_fill_mask, &a6);
+		load_second_object_batch(p_fill_mask, p_command_stream);
 		break;
 	case load_picture_script_with_palette_clear_ADDRESS:
-		load_picture_script_with_palette_clear(p_scroll_accumulators, p_fill_mask, &a6);
+		load_picture_script_with_palette_clear(p_scroll_accumulators, p_fill_mask, p_command_stream);
 		break;
 	case load_third_object_batch_ADDRESS:
-		load_third_object_batch(p_scroll_accumulators, p_fill_mask, &a6);
+		load_third_object_batch(p_scroll_accumulators, p_fill_mask, p_command_stream);
 		break;
 	case load_fourth_object_batch_ADDRESS:
-		load_fourth_object_batch(p_scroll_accumulators, p_fill_mask, &a6);
+		load_fourth_object_batch(p_scroll_accumulators, p_fill_mask, p_command_stream);
 		break;
 	case load_picture_script_ADDRESS:
-		load_picture_script(p_scroll_accumulators, p_fill_mask, &a6);
+		load_picture_script(p_scroll_accumulators, p_fill_mask, p_command_stream);
 		break;
 	case init_scroll_layer_state_ADDRESS:
 		init_scroll_layer_state();
@@ -4421,62 +4372,61 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 		clear_background_color();
 		break;
 	case init_wave_stage_scene_ADDRESS:
-		init_wave_stage_scene(p_fill_mask, &a6);
+		init_wave_stage_scene(p_fill_mask, p_command_stream);
 		break;
 	case init_sprite_ram_batch_ADDRESS:
-		init_sprite_ram_batch(p_fill_mask, &a6);
+		init_sprite_ram_batch(p_fill_mask, p_command_stream);
 		break;
 	}
-	unk_1060AC = 0u;
-	*p_command_stream = a6;
+	screen_building = 0u;
 }
 
 /* Reads a display command header and either dispatches it or, when the high flag is set, fills tile RAM
    layers and stores the tile RAM address and source data back. */
 void process_display_command(uint32_t command_stream, uint32_t *p_tile_ram_address, uint32_t *p_source_data)
 {
-	uint16_t count = 0, d2 = 0, row_stride = 0;
-	uint32_t a4 = 0, d0 = 0;
+	uint16_t count = 0, row_stride = 0, tile_count = 0;
+	uint32_t tile_ram_address = 0, tile_word = 0;
 
 	if (command_stream == 0xFFFFFFFFu)
 		return;
-	if ((r67 & 0x80u) == 0u)
+	if ((probe_y_0_15 & 0x80u) == 0u)
 	{
 		dispatch_display_command(command_stream);
 		return;
 	}
-	a4 = mem_read32(command_stream);
+	tile_ram_address = mem_read32(command_stream);
 	command_stream += 4u;
-	d0 = mem_read32(command_stream);
-	r64 = d0;
-	r65 = d0;
+	tile_word = mem_read32(command_stream);
+	probe_x_0_7 = tile_word;
+	probe_x_8_15 = tile_word;
 	command_stream += 4u;
 	*p_source_data = mem_read32(command_stream);
-	r70 = 0u;
+	second_probe_x_0_15 = 0u;
 	command_stream += 4u;
-	d2 = mem_read8(command_stream);
+	tile_count = mem_read8(command_stream);
 	command_stream++;
 	count = mem_read8(command_stream);
 	command_stream++;
 	row_stride = mem_read16(command_stream);
 	command_stream = mem_read32(command_stream + 2u);
-	d0 = (((d0 & ~0xFFu) | (r64 & 0xFFu)) & ~0xFF00u) | (r65 & 0xFF00u);
-	d2 = (uint16_t)d2;
-	r52 = a4;
-	r67 = 0u;
-	fill_tile_ram_layers(d0, count, d2, row_stride, a4, *p_source_data, command_stream);
-	*p_tile_ram_address = d0;
+	tile_word = (((tile_word & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	tile_count = (uint16_t)tile_count;
+	tile_ram_cursor = tile_ram_address;
+	probe_y_0_15 = 0u;
+	fill_tile_ram_layers(tile_word, count, tile_count, row_stride, tile_ram_address, *p_source_data, command_stream);
+	*p_tile_ram_address = tile_word;
 }
 
 /* Fills tile RAM planes with data from the source, reading row commands from a stream, then resets the
    video mode. */
 void fill_tile_ram_layers(uint32_t tile_ram_limit, uint16_t count, uint16_t rows_per_plane, uint32_t row_stride, uint32_t tile_ram_address, uint32_t source_data, uint32_t command_stream)
 {
-	uint16_t count_2 = 0, d6 = 0;
+	uint16_t command_byte = 0, count_2 = 0;
 	uint32_t count_3 = 0;
 	uint32_t stack = 0, stack_8 = 0;
-	uint16_t t9 = 0, t10 = 0, t11 = 0;
-	uint32_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0;
+	uint16_t pixel_count = 0, rows_remaining = 0, plane_index = 0;
+	uint32_t pixel_write_addr = 0, pixel_write_addr_1 = 0, pixel_write_addr_2 = 0, pixel_write_addr_3 = 0, pixel_write_addr_4 = 0, pixel_write_addr_5 = 0, pixel_write_addr_6 = 0, pixel_write_addr_7 = 0;
 
 	row_stride = (int16_t)row_stride;
 	count = (uint8_t)(count - 1u);
@@ -4484,75 +4434,75 @@ void fill_tile_ram_layers(uint32_t tile_ram_limit, uint16_t count, uint16_t rows
 	do
 	{
 		count_2 = (uint16_t)rows_per_plane;
-		stack = (tile_ram_address & ~0xFFFFu) | (r52 & 0xFFFFu);
+		stack = (tile_ram_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 		do
 		{
-			d6 = mem_read8(command_stream);
+			command_byte = mem_read8(command_stream);
 			command_stream++;
 			stack_8 = source_data;
-			source_data += (uint16_t)((uint32_t)d6 << 5);
+			source_data += (uint16_t)((uint32_t)command_byte << 5);
 			count_3 = 3u;
 			do
 			{
-				t1 = (tile_ram_address & ~0xFFFFu) | (r52 & 0xFFFFu);
-				tile_ram_address = ((tile_ram_address & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u;
-				mem_write8(t1, mem_read8(source_data));
+				pixel_write_addr = (tile_ram_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				tile_ram_address = ((tile_ram_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
+				mem_write8(pixel_write_addr, mem_read8(source_data));
 				source_data++;
-				t2 = tile_ram_address;
+				pixel_write_addr_1 = tile_ram_address;
 				tile_ram_address++;
-				mem_write8(t2, mem_read8(source_data));
+				mem_write8(pixel_write_addr_1, mem_read8(source_data));
 				source_data++;
-				t3 = tile_ram_address;
+				pixel_write_addr_2 = tile_ram_address;
 				tile_ram_address++;
-				mem_write8(t3, mem_read8(source_data));
+				mem_write8(pixel_write_addr_2, mem_read8(source_data));
 				source_data++;
-				t4 = tile_ram_address;
+				pixel_write_addr_3 = tile_ram_address;
 				tile_ram_address++;
-				mem_write8(t4, mem_read8(source_data));
+				mem_write8(pixel_write_addr_3, mem_read8(source_data));
 				source_data++;
-				t5 = tile_ram_address;
+				pixel_write_addr_4 = tile_ram_address;
 				tile_ram_address++;
-				mem_write8(t5, mem_read8(source_data));
+				mem_write8(pixel_write_addr_4, mem_read8(source_data));
 				source_data++;
-				t6 = tile_ram_address;
+				pixel_write_addr_5 = tile_ram_address;
 				tile_ram_address++;
-				mem_write8(t6, mem_read8(source_data));
+				mem_write8(pixel_write_addr_5, mem_read8(source_data));
 				source_data++;
-				t7 = tile_ram_address;
+				pixel_write_addr_6 = tile_ram_address;
 				tile_ram_address++;
-				mem_write8(t7, mem_read8(source_data));
+				mem_write8(pixel_write_addr_6, mem_read8(source_data));
 				source_data++;
-				t8 = tile_ram_address;
-				mem_write8(t8, mem_read8(source_data));
+				pixel_write_addr_7 = tile_ram_address;
+				mem_write8(pixel_write_addr_7, mem_read8(source_data));
 				tile_ram_address += 0x79u;
-				r52 = tile_ram_address;
-				t9 = count_3 - 1u;
-				count_3 = t9;
+				tile_ram_cursor = tile_ram_address;
+				pixel_count = count_3 - 1u;
+				count_3 = pixel_count;
 				source_data++;
-			} while (t9 != 0xFFFFu);
+			} while (pixel_count != 0xFFFFu);
 			source_data = stack_8;
 			tile_ram_address -= 0x1F8u;
-			r52 = tile_ram_address;
-			t10 = count_2 - 1u;
-			count_2 = t10;
-		} while (t10 != 0xFFFFu);
+			tile_ram_cursor = tile_ram_address;
+			rows_remaining = count_2 - 1u;
+			count_2 = rows_remaining;
+		} while (rows_remaining != 0xFFFFu);
 		tile_ram_address = stack + 0x200u;
-		r52 = tile_ram_address;
+		tile_ram_cursor = tile_ram_address;
 		if (tile_ram_limit <= tile_ram_address)
 		{
 			tile_ram_address -= 0x1000u;
-			r52 = tile_ram_address;
+			tile_ram_cursor = tile_ram_address;
 		}
 		command_stream += row_stride;
-		t11 = ((count & ~0xFF00u) | (r67 & 0xFF00u)) - 1u;
-		count = t11;
-		r67 = count;
-	} while (t11 != 0xFFFFu);
-	r70 = rows_per_plane;
-	r74 = row_stride;
-	r79 = count_2;
-	r82 = count_3;
-	r84 = count_3;
+		plane_index = ((count & ~0xFF00u) | (probe_y_0_15 & 0xFF00u)) - 1u;
+		count = plane_index;
+		probe_y_0_15 = count;
+	} while (plane_index != 0xFFFFu);
+	second_probe_x_0_15 = rows_per_plane;
+	probe_tile_number_8_15 = row_stride;
+	ground_distance_0_7 = count_2;
+	fetch_x_offset_0_7 = count_3;
+	fetch_x_offset_16_31 = count_3;
 	set_video_mode_reset();
 }
 
@@ -4566,16 +4516,16 @@ void init_scroll_layer_state(void)
 {
 	io_write8(TILES_603900, io_read8(TILES_603900) & ~3u);
 	io_write8(TILES_603900, io_read8(TILES_603900) | 2u);
-	unk_106118 |= 4u;
-	unk_106122 = unk_106012;
-	unk_106164 = unk_106012;
-	unk_10612E = 0u;
-	unk_106130 = 0u;
-	unk_106121 = 0x13u;
-	unk_106163 = 1u;
-	unk_1040F8 = 0x60000u;
-	unk_10612A = 0x100u;
-	unk_10612C = 0x300u;
+	layer_a_scroll_flags |= 4u;
+	a_parallax_one = layer_a_x;
+	a_parallax_two = layer_a_x;
+	b_parallax_divisor_one = 0u;
+	b_parallax_divisor_two = 0u;
+	parallax_rows_one = 0x13u;
+	parallax_rows_two = 1u;
+	layer_a_speed_x = 0x60000;
+	a_parallax_divisor_one = 0x100u;
+	a_parallax_divisor_two = 0x300u;
 }
 
 /* Clears the background colour registers to black for the current scene. */
@@ -4593,19 +4543,19 @@ void init_wave_stage_scene(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 	load_stage_object_batch_setup(object_table, p_speed_result, p_data_pointer);
 	io_write8(TILES_603900, io_read8(TILES_603900) & 0xE7u);
 	io_write8(TILES_603900, io_read8(TILES_603900) | 0x10u);
-	unk_106119 |= 4u;
-	unk_106126 = unk_10601A;
-	unk_106168 = unk_10601A;
-	unk_10612A = 0u;
-	unk_10612C = 0u;
-	unk_106121 = 7u;
-	unk_106163 = 7u;
-	unk_10611A = 4u;
-	unk_10619E = 2u;
-	unk_10611C = 4u;
-	unk_106114 = 0x40u;
-	unk_1061A0 = 0x20u;
-	unk_106116 = 0x40u;
+	layer_b_scroll_flags |= 4u;
+	b_parallax_one = layer_b_x;
+	b_parallax_two = layer_b_x;
+	a_parallax_divisor_one = 0u;
+	a_parallax_divisor_two = 0u;
+	parallax_rows_one = 7u;
+	parallax_rows_two = 7u;
+	layer_a_rate_target = 4u;
+	scene_spare_word = 2u;
+	layer_b_rate_target = 4u;
+	layer_a_rate_step = 0x40;
+	parallax_divisor_step = 0x20u;
+	layer_b_rate_step = 0x40;
 }
 
 /* Loads stage objects into sprite RAM at offset 0x180, sets their sprite attributes, and initialises all
@@ -4616,88 +4566,92 @@ void init_sprite_ram_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 
 	object_table = object_list_069da6_ADDRESS;
 	object_ram_base = SPRITE_RAM + 0x180u;
-	r84 = 4u;
-	r52 = SPRITE_RAM + 0x180u;
-	r82 = 4u;
+	fetch_x_offset_16_31 = 4u;
+	tile_ram_cursor = SPRITE_RAM + 0x180u;
+	fetch_x_offset_0_7 = 4u;
 	load_stage_object_batch(object_table, object_ram_base, p_speed_result, p_data_pointer);
-	io_write8(SPRITES_18000F, 0xA0u);
-	io_write8(SPRITES_18008F, 0xA0u);
-	io_write8(SPRITES_18010F, 0xA0u);
-	io_write16(SPRITES_180070, 0xFF00u);
-	io_write16(SPRITES_180072, 0xD0u);
-	io_write8(SPRITES_18018F, 0xA0u);
-	io_write8(SPRITES_18020F, 0xA0u);
-	io_write8(SPRITES_18028F, 0xA0u);
-	io_write16(SPRITES_1801F0, 0xFF80u);
-	io_write16(SPRITES_1801F2, 0xE0u);
-	io_write8(SPRITES_18030F, 0xA0u);
-	io_write8(SPRITES_18038F, 0xA0u);
-	io_write8(SPRITES_18040F, 0xA0u);
-	io_write16(SPRITES_180370, 0x80u);
-	io_write16(SPRITES_180372, 0xF0u);
-	io_write8(SPRITES_18048F, 0xA0u);
-	io_write8(SPRITES_18050F, 0xA0u);
-	io_write8(SPRITES_18058F, 0xA0u);
-	io_write16(SPRITES_1804F0, 0x100u);
-	io_write16(SPRITES_1804F2, 0x100u);
+	OBJECT(SPRITE_RAM)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x80u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x100u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM)->scroll_speed = -0x100;
+	OBJECT(SPRITE_RAM)->wait = 0u;
+	OBJECT(SPRITE_RAM)->step = 0xD0u;
+	OBJECT(SPRITE_RAM + 0x180u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x200u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x280u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x180u)->scroll_speed = -0x80;
+	OBJECT(SPRITE_RAM + 0x180u)->wait = 0u;
+	OBJECT(SPRITE_RAM + 0x180u)->step = 0xE0u;
+	OBJECT(SPRITE_RAM + 0x300u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x380u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x400u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x300u)->scroll_speed = 0x80;
+	OBJECT(SPRITE_RAM + 0x300u)->wait = 0u;
+	OBJECT(SPRITE_RAM + 0x300u)->step = 0xF0u;
+	OBJECT(SPRITES_180480_ADDRESS)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x500u)->scale = 0xA0u;
+	OBJECT(SPRITE_RAM + 0x580u)->scale = 0xA0u;
+	OBJECT(SPRITES_180480_ADDRESS)->scroll_speed = 0x100;
+	OBJECT(SPRITES_180480_ADDRESS)->wait = 1u;
+	OBJECT(SPRITES_180480_ADDRESS)->step = 0u;
 	set_all_scroll_speeds();
-	r64 = 0xA0u;
+	probe_x_0_7 = 0xA0u;
 }
 
 /* Clears a section of palette RAM to black and fills the remaining entries with white. */
 void clear_palette_ram(void)
 {
 	uint16_t count = 0;
-	uint32_t a4 = 0, d6 = 0, d7 = 0;
-	uint16_t t1 = 0, t2 = 0;
+	uint32_t black_color_word = 0, palette_write_ptr = 0, white_color_word = 0;
+	uint16_t black_loop_counter = 0, white_loop_counter = 0;
 
-	d6 = 0x7FFF7FFFu;
-	d7 = 0u;
-	a4 = PALETTE_RAM + 0xC00u;
+	white_color_word = 0x7FFF7FFFu;
+	black_color_word = 0u;
+	palette_write_ptr = PALETTE_RAM + 0xC00u;
 	count = 0xFu;
 	do
 	{
-		io_write32(a4, d7);
-		a4 += 4u;
-		io_write32(a4, d7);
-		a4 += 4u;
-		io_write32(a4, d7);
-		a4 += 4u;
-		io_write32(a4, d7);
-		a4 += 4u;
-		io_write32(a4, d7);
-		a4 += 4u;
-		io_write32(a4, d7);
-		a4 += 4u;
-		io_write32(a4, d7);
-		a4 += 4u;
-		io_write32(a4, d7);
-		t1 = count - 1u;
-		count = t1;
-		a4 += 4u;
-	} while (t1 != 0xFFFFu);
+		io_write32(palette_write_ptr, black_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, black_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, black_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, black_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, black_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, black_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, black_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, black_color_word);
+		black_loop_counter = count - 1u;
+		count = black_loop_counter;
+		palette_write_ptr += 4u;
+	} while (black_loop_counter != 0xFFFFu);
 	count = 7u;
 	do
 	{
-		io_write32(a4, d6);
-		a4 += 4u;
-		io_write32(a4, d6);
-		a4 += 4u;
-		io_write32(a4, d6);
-		a4 += 4u;
-		io_write32(a4, d6);
-		a4 += 4u;
-		io_write32(a4, d6);
-		a4 += 4u;
-		io_write32(a4, d6);
-		a4 += 4u;
-		io_write32(a4, d6);
-		a4 += 4u;
-		io_write32(a4, d6);
-		t2 = count - 1u;
-		count = t2;
-		a4 += 4u;
-	} while (t2 != 0xFFFFu);
+		io_write32(palette_write_ptr, white_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, white_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, white_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, white_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, white_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, white_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, white_color_word);
+		palette_write_ptr += 4u;
+		io_write32(palette_write_ptr, white_color_word);
+		white_loop_counter = count - 1u;
+		count = white_loop_counter;
+		palette_write_ptr += 4u;
+	} while (white_loop_counter != 0xFFFFu);
 }
 
 /* Fills the screen's tile background, clearing a region when flags are set or filling tile RAM with
@@ -4711,15 +4665,15 @@ uint32_t fill_screen_tile_background(uint8_t clear_flags)
 	if (clear_flags != 0u)
 		return clear_tile_ram_region(clear_flags);
 	count = 0x1Bu;
-	r84 = 0x1Bu;
-	r79 = 0x27u;
+	fetch_x_offset_16_31 = 0x1Bu;
+	ground_distance_0_7 = 0x27u;
 	tile_ram_address = TILE_RAM + 0x118u;
-	r64 = 0u;
-	r67 = 0x90u;
+	probe_x_0_7 = 0u;
+	probe_y_0_15 = 0x90u;
 	first_value = 0u;
 	second_value = 0x90u;
 	pair_count = 0x27u;
-	r82 = 0x1Bu;
+	fetch_x_offset_0_7 = 0x1Bu;
 	return fill_tile_ram_pairs(first_value, second_value, pair_count, count, tile_ram_address);
 }
 
@@ -4734,27 +4688,27 @@ uint32_t clear_tile_ram_region(uint8_t flags)
 	if ((flags & 0x80u) != 0u)
 	{
 		count = 0x1Bu;
-		r84 = 0x1Bu;
-		r79 = 0x23u;
+		fetch_x_offset_16_31 = 0x1Bu;
+		ground_distance_0_7 = 0x23u;
 		tile_ram_address = TILE_RAM + 0x11Cu;
-		r64 = 0u;
-		r67 = 0x10u;
+		probe_x_0_7 = 0u;
+		probe_y_0_15 = 0x10u;
 		first_value = 0u;
 		second_value = 0x10u;
 		pair_count = 0x23u;
-		r82 = 0x1Bu;
+		fetch_x_offset_0_7 = 0x1Bu;
 		return fill_tile_ram_pairs(first_value, second_value, pair_count, count, tile_ram_address);
 	}
 	count = 0x17u;
-	r84 = 0x17u;
-	r79 = 0x23u;
+	fetch_x_offset_16_31 = 0x17u;
+	ground_distance_0_7 = 0x23u;
 	tile_ram_address = TILE_RAM + 0x21Cu;
-	r64 = 0u;
-	r67 = 0x10u;
+	probe_x_0_7 = 0u;
+	probe_y_0_15 = 0x10u;
 	first_value = 0u;
 	second_value = 0x10u;
 	pair_count = 0x23u;
-	r82 = 0x17u;
+	fetch_x_offset_0_7 = 0x17u;
 	return fill_tile_ram_pairs(first_value, second_value, pair_count, count, tile_ram_address);
 }
 
@@ -4763,7 +4717,7 @@ uint32_t clear_tile_ram_region(uint8_t flags)
 uint32_t fill_tile_ram_pairs(uint8_t first_value, uint8_t second_value, uint16_t pair_count, uint16_t count, uint32_t tile_ram_address)
 {
 	uint16_t count_2 = 0;
-	uint16_t t1 = 0, t2 = 0;
+	uint16_t remaining_pair_count = 0, remaining_row_count = 0;
 
 	do
 	{
@@ -4773,16 +4727,16 @@ uint32_t fill_tile_ram_pairs(uint8_t first_value, uint8_t second_value, uint16_t
 			io_write8(tile_ram_address, first_value);
 			tile_ram_address++;
 			io_write8(tile_ram_address, second_value);
-			t1 = count_2 - 1u;
-			count_2 = t1;
+			remaining_pair_count = count_2 - 1u;
+			count_2 = remaining_pair_count;
 			tile_ram_address++;
-		} while (t1 != 0xFFFFu);
+		} while (remaining_pair_count != 0xFFFFu);
 		tile_ram_address += (int16_t)((0u - (pair_count - 0x3Fu)) << 1);
-		t2 = ((count & ~0xFFu) | (r82 & 0xFFu)) - 1u;
-		count = t2;
-		r82 = count;
-	} while (t2 != 0xFFFFu);
-	unk_1060AC = 0u;
+		remaining_row_count = ((count & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu)) - 1u;
+		count = remaining_row_count;
+		fetch_x_offset_0_7 = count;
+	} while (remaining_row_count != 0xFFFFu);
+	screen_building = 0u;
 	return tile_ram_address;
 }
 
@@ -4792,7 +4746,7 @@ void init_stage_display(uint32_t fill_mask, uint32_t *p_scroll_index, uint32_t *
 {
 	uint32_t command_stream = 0, ignored = 0, ignored_2 = 0, record = 0;
 
-	unk_1060AC = 1u;
+	screen_building = 1u;
 	record = palette_record_00e084_ADDRESS;
 	copy_palette_from_record(record, &ignored, &fill_mask, p_first_entry);
 	io_write8(PRIORITY_5C0709, 0x34u);
@@ -4804,7 +4758,7 @@ void init_stage_display(uint32_t fill_mask, uint32_t *p_scroll_index, uint32_t *
 	init_tile_ram_pattern();
 	command_stream = tile_map_0a60da_ADDRESS;
 	command_stream = dispatch_display_command(command_stream);
-	unk_1060AC = 0u;
+	screen_building = 0u;
 	*p_command_stream = command_stream;
 }
 
@@ -4812,94 +4766,94 @@ void init_stage_display(uint32_t fill_mask, uint32_t *p_scroll_index, uint32_t *
    two-byte tile entries with bit-manipulated high bytes. */
 void unreached_05ac64(void)
 {
-	uint8_t d1 = 0;
-	uint16_t count = 0, count_2 = 0, d0 = 0;
-	uint32_t a6 = 0;
-	uint16_t t1 = 0, t2 = 0;
+	uint8_t tile_high_byte = 0;
+	uint16_t count = 0, count_2 = 0, tile_code = 0;
+	uint32_t tile_ram_ptr = 0;
+	uint16_t inner_count = 0, outer_count = 0;
 
-	a6 = TILE_RAM + 0x120u;
-	d0 = 0x446u;
+	tile_ram_ptr = TILE_RAM + 0x120u;
+	tile_code = 0x446u;
 	count = 0x1Bu;
 	do
 	{
 		count_2 = 0xFu;
 		do
 		{
-			d1 = (uint8_t)(d0 >> 8);
-			io_write8(a6, (d1 & 3u) | ((d1 & 4u) << 2) | ((d1 & 0x18u) >> 1));
-			a6++;
-			io_write8(a6, (uint8_t)d0);
-			d0++;
-			t1 = count_2 - 1u;
-			count_2 = t1;
-			a6++;
-		} while (t1 != 0xFFFFu);
-		a6 += 0x60u;
-		t2 = count - 1u;
-		count = t2;
-	} while (t2 != 0xFFFFu);
-	unk_1060AC = 0u;
+			tile_high_byte = (uint8_t)(tile_code >> 8);
+			io_write8(tile_ram_ptr, (tile_high_byte & 3u) | ((tile_high_byte & 4u) << 2) | ((tile_high_byte & 0x18u) >> 1));
+			tile_ram_ptr++;
+			io_write8(tile_ram_ptr, (uint8_t)tile_code);
+			tile_code++;
+			inner_count = count_2 - 1u;
+			count_2 = inner_count;
+			tile_ram_ptr++;
+		} while (inner_count != 0xFFFFu);
+		tile_ram_ptr += 0x60u;
+		outer_count = count - 1u;
+		count = outer_count;
+	} while (outer_count != 0xFFFFu);
+	screen_building = 0u;
 }
 
 /* Decompresses a tile data block from a compressed table, writing decoded bytes and tile attributes into
    work RAM and returning the address past the end marker. */
 uint32_t decompress_tile_data(uint16_t compressed_index)
 {
-	uint8_t d6 = 0, d7 = 0;
-	uint32_t a4 = 0, a6 = 0;
+	uint8_t d7 = 0, tile_color = 0, tile_command = 0;
+	uint32_t compress_read_ptr = 0, tile_write_ptr = 0;
 
 	compressed_index = (uint16_t)((uint32_t)compressed_index << 2);
 	if ((compressed_index & 0x200u) != 0u)
 	{
-		a6 = TABLE32(data_019ad2, compressed_index & 0x1FFu);
+		compress_read_ptr = TABLE32(data_019ad2, compressed_index & 0x1FFu);
 		for (;;)
 		{
-			a4 = mem_read32(a6);
-			a6 += 4u;
-			d6 = mem_read8(a6);
-			a6++;
+			tile_write_ptr = mem_read32(compress_read_ptr);
+			compress_read_ptr += 4u;
+			tile_color = mem_read8(compress_read_ptr);
+			compress_read_ptr++;
 			for (;;)
 			{
-				d7 = mem_read8(a6);
-				a6++;
+				d7 = mem_read8(compress_read_ptr);
+				compress_read_ptr++;
 				if (d7 == 0x7Eu)
 				{
-					r52 = a4;
-					r82 = d6;
-					return a6;
+					tile_ram_cursor = tile_write_ptr;
+					fetch_x_offset_0_7 = tile_color;
+					return compress_read_ptr;
 				}
 				if (d7 == 0x7Fu)
 					break;
-				mem_write8(a4, d6);
-				a4++;
-				mem_write8(a4, 0x10u);
-				a4++;
+				mem_write8(tile_write_ptr, tile_color);
+				tile_write_ptr++;
+				mem_write8(tile_write_ptr, 0x10u);
+				tile_write_ptr++;
 			}
 		}
 	}
-	a6 = TABLE32(data_019ad2, compressed_index);
+	compress_read_ptr = TABLE32(data_019ad2, compressed_index);
 	for (;;)
 	{
-		a4 = mem_read32(a6);
-		a6 += 4u;
-		d6 = mem_read8(a6);
-		a6++;
+		tile_write_ptr = mem_read32(compress_read_ptr);
+		compress_read_ptr += 4u;
+		tile_color = mem_read8(compress_read_ptr);
+		compress_read_ptr++;
 		for (;;)
 		{
-			d7 = mem_read8(a6);
-			a6++;
-			if (d7 == 0x7Eu)
+			tile_command = mem_read8(compress_read_ptr);
+			compress_read_ptr++;
+			if (tile_command == 0x7Eu)
 			{
-				r52 = a4;
-				r82 = d6;
-				return a6;
+				tile_ram_cursor = tile_write_ptr;
+				fetch_x_offset_0_7 = tile_color;
+				return compress_read_ptr;
 			}
-			if (d7 == 0x7Fu)
+			if (tile_command == 0x7Fu)
 				break;
-			mem_write8(a4, d6);
-			a4++;
-			mem_write8(a4, d7 - 0x30u);
-			a4++;
+			mem_write8(tile_write_ptr, tile_color);
+			tile_write_ptr++;
+			mem_write8(tile_write_ptr, tile_command - 0x30u);
+			tile_write_ptr++;
 		}
 	}
 	unreachable();
@@ -4927,7 +4881,7 @@ void init_display_for_stage(uint16_t count, uint32_t *p_scroll_index, uint32_t *
 	dispatch_display_command(command_stream);
 	command_stream = tile_map_0a59f0_ADDRESS;
 	command_stream = dispatch_display_command(command_stream);
-	unk_1060AC = 0u;
+	screen_building = 0u;
 	*p_command_stream = command_stream;
 }
 
@@ -4935,26 +4889,26 @@ void init_display_for_stage(uint16_t count, uint32_t *p_scroll_index, uint32_t *
    the scroll state, then dispatches the display script and stores the command stream. */
 void init_display_with_protection(uint16_t protection_index, uint32_t *p_scroll_index, uint32_t *p_command_stream)
 {
-	uint16_t d7 = 0;
-	uint32_t a1 = 0, command_stream = 0, ignored = 0;
+	uint16_t protection_offset = 0;
+	uint32_t command_stream = 0, ignored = 0, tile_address = 0;
 	uint32_t stack = 0;
 
 	io_write8(PRIORITY_5C0709, 0x34u);
 	io_write8(PRIORITY_5C0707, 0x2Cu);
-	unk_105A0A = protection_index;
-	unk_1058FC = 0x6000u;
-	d7 = (uint16_t)(io_read16(PROTECTION_1C0800) * 6u);
-	a1 = protection_map_records_ADDRESS + (int16_t)d7;
-	io_write8(TILES_603B00, DATA8(a1));
-	a1++;
-	io_write8(TILES_603E00, DATA8(a1));
-	stack = a1 + 1u;
-	clear_scroll_layer_tiles(d7);
+	protection_argument = protection_index;
+	protection_command = 0x6000u;
+	protection_offset = (uint16_t)(io_read16(PROTECTION_1C0800) * 6u);
+	tile_address = protection_map_records_ADDRESS + (int16_t)protection_offset;
+	io_write8(TILES_603B00, DATA8(tile_address));
+	tile_address++;
+	io_write8(TILES_603E00, DATA8(tile_address));
+	stack = tile_address + 1u;
+	clear_scroll_layer_tiles(protection_offset);
 	init_scroll_state(p_scroll_index, &ignored);
 	init_tile_ram_pattern();
 	command_stream = DATA32(stack);
 	command_stream = dispatch_display_command(command_stream);
-	unk_1060AC = 0u;
+	screen_building = 0u;
 	*p_command_stream = command_stream;
 }
 
@@ -4962,19 +4916,19 @@ void init_display_with_protection(uint16_t protection_index, uint32_t *p_scroll_
    the scroll accumulators for the next frame. */
 uint32_t update_scroll_accumulators(void)
 {
-	uint32_t d0 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, scroll_accumulator_x = 0;
 
-	unk_106012 += unk_1040F8;
-	unk_106186 += unk_1040FC;
-	unk_10601A += unk_104100;
-	unk_10618A += unk_104104;
-	unk_106122 += (uint32_t)(int16_t)unk_10612A << 8;
-	unk_106164 += (uint32_t)(int16_t)unk_10612C << 8;
-	unk_106126 += (uint32_t)(int16_t)unk_10612E << 8;
-	unk_106168 += (uint32_t)(int16_t)unk_106130 << 8;
+	layer_a_x += layer_a_speed_x;
+	layer_a_base_y += layer_a_speed_y;
+	layer_b_x += layer_b_speed_x;
+	layer_b_base_y += layer_b_speed_y;
+	a_parallax_one += (uint32_t)(int16_t)a_parallax_divisor_one << 8;
+	a_parallax_two += (uint32_t)(int16_t)a_parallax_divisor_two << 8;
+	b_parallax_one += (uint32_t)(int16_t)b_parallax_divisor_one << 8;
+	b_parallax_two += (uint32_t)(int16_t)b_parallax_divisor_two << 8;
 	tick_scroll_camera_position(&ignored, &ignored_2, &ignored_3);
-	update_scroll_accumulator_pair(&d0, &ignored_2);
-	return d0;
+	update_scroll_accumulator_pair(&scroll_accumulator_x, &ignored_2);
+	return scroll_accumulator_x;
 }
 
 /* Loads the background tile layer and then draws the next tile layer if its scroll position is visible
@@ -4984,9 +4938,9 @@ void render_scroll_tile_layers(void)
 	uint32_t scroll_pointer = 0, scroll_position = 0, table_pointer = 0;
 
 	load_background_layer();
-	table_pointer = unk_106036_ADDRESS;
-	scroll_position = unk_10601A;
-	scroll_pointer = unk_104100_ADDRESS;
+	table_pointer = layer_b_progress_ADDRESS;
+	scroll_position = layer_b_x;
+	scroll_pointer = layer_b_speed_x_ADDRESS;
 	load_tile_layer_if_visible(scroll_position, table_pointer, scroll_pointer);
 }
 
@@ -4996,9 +4950,9 @@ void load_background_layer(void)
 {
 	uint32_t scroll_pointer = 0, scroll_position = 0, table_pointer = 0;
 
-	table_pointer = unk_106032_ADDRESS;
-	scroll_position = unk_106012;
-	scroll_pointer = unk_1040F8_ADDRESS;
+	table_pointer = layer_a_progress_ADDRESS;
+	scroll_position = layer_a_x;
+	scroll_pointer = layer_a_speed_x_ADDRESS;
 	load_tile_layer_if_visible(scroll_position, table_pointer, scroll_pointer);
 }
 
@@ -5007,55 +4961,55 @@ void load_background_layer(void)
 void load_tile_layer_if_visible(uint32_t scroll_position, uint32_t table_pointer, uint32_t scroll_pointer)
 {
 	uint16_t count = 0, row_stride = 0, rows_per_plane = 0;
-	uint32_t a1 = 0, a4 = 0, command_stream = 0, d1 = 0, source_data = 0, tile_ram_limit = 0;
+	uint32_t command_stream = 0, record_cursor = 0, scroll_threshold = 0, source_data = 0, tile_ram_limit = 0, tile_ram_start = 0;
 
-	a1 = mem_read32(table_pointer);
-	d1 = mem_read32(a1);
-	a1 += 4u;
-	if (d1 == 0xFFFFFFFFu)
+	record_cursor = mem_read32(table_pointer);
+	scroll_threshold = mem_read32(record_cursor);
+	record_cursor += 4u;
+	if (scroll_threshold == 0xFFFFFFFFu)
 		return;
 	if ((int16_t)mem_read16(scroll_pointer) < 0)
 	{
-		if (scroll_position <= d1)
+		if (scroll_position <= scroll_threshold)
 		{
-			a4 = mem_read32(a1);
-			a1 += 4u;
-			tile_ram_limit = mem_read32(a1);
-			a1 += 4u;
-			source_data = mem_read32(a1);
-			a1 += 4u;
-			rows_per_plane = mem_read8(a1);
-			a1++;
-			count = mem_read8(a1);
-			a1++;
-			row_stride = mem_read16(a1);
-			a1 += 2u;
-			command_stream = mem_read32(a1);
-			mem_write32(table_pointer, a1 + 4u);
-			r52 = a4;
-			r67 = 0u;
-			fill_tile_ram_layers(tile_ram_limit, count, rows_per_plane, row_stride, a4, source_data, command_stream);
+			tile_ram_start = mem_read32(record_cursor);
+			record_cursor += 4u;
+			tile_ram_limit = mem_read32(record_cursor);
+			record_cursor += 4u;
+			source_data = mem_read32(record_cursor);
+			record_cursor += 4u;
+			rows_per_plane = mem_read8(record_cursor);
+			record_cursor++;
+			count = mem_read8(record_cursor);
+			record_cursor++;
+			row_stride = mem_read16(record_cursor);
+			record_cursor += 2u;
+			command_stream = mem_read32(record_cursor);
+			mem_write32(table_pointer, record_cursor + 4u);
+			tile_ram_cursor = tile_ram_start;
+			probe_y_0_15 = 0u;
+			fill_tile_ram_layers(tile_ram_limit, count, rows_per_plane, row_stride, tile_ram_start, source_data, command_stream);
 		}
 	}
-	else if (d1 <= scroll_position)
+	else if (scroll_threshold <= scroll_position)
 	{
-		a4 = mem_read32(a1);
-		a1 += 4u;
-		tile_ram_limit = mem_read32(a1);
-		a1 += 4u;
-		source_data = mem_read32(a1);
-		a1 += 4u;
-		rows_per_plane = mem_read8(a1);
-		a1++;
-		count = mem_read8(a1);
-		a1++;
-		row_stride = mem_read16(a1);
-		a1 += 2u;
-		command_stream = mem_read32(a1);
-		mem_write32(table_pointer, a1 + 4u);
-		r52 = a4;
-		r67 = 0u;
-		fill_tile_ram_layers(tile_ram_limit, count, rows_per_plane, row_stride, a4, source_data, command_stream);
+		tile_ram_start = mem_read32(record_cursor);
+		record_cursor += 4u;
+		tile_ram_limit = mem_read32(record_cursor);
+		record_cursor += 4u;
+		source_data = mem_read32(record_cursor);
+		record_cursor += 4u;
+		rows_per_plane = mem_read8(record_cursor);
+		record_cursor++;
+		count = mem_read8(record_cursor);
+		record_cursor++;
+		row_stride = mem_read16(record_cursor);
+		record_cursor += 2u;
+		command_stream = mem_read32(record_cursor);
+		mem_write32(table_pointer, record_cursor + 4u);
+		tile_ram_cursor = tile_ram_start;
+		probe_y_0_15 = 0u;
+		fill_tile_ram_layers(tile_ram_limit, count, rows_per_plane, row_stride, tile_ram_start, source_data, command_stream);
 		return;
 	}
 }
@@ -5064,20 +5018,20 @@ void load_tile_layer_if_visible(uint32_t scroll_position, uint32_t table_pointer
    sound) when the countdown reaches one. */
 void run_wave_command_list(uint32_t command_list)
 {
-	uint16_t d0 = 0;
-	uint8_t t1 = 0;
+	uint16_t command_delay = 0;
+	uint8_t subsubstep_countdown = 0;
 	uint32_t jump_target = 0;
 
-	t1 = unk_10400C;
-	unk_10400C = t1 - 1u;
-	if (t1 == 1u)
+	subsubstep_countdown = subsubstep_timer;
+	subsubstep_timer = subsubstep_countdown - 1u;
+	if (subsubstep_countdown == 1u)
 	{
-		command_list += unk_10400D * 6u;
-		d0 = mem_read16(command_list);
+		command_list += scene_minor_step * 6u;
+		command_delay = mem_read16(command_list);
 		command_list += 2u;
-		if (d0 != 0xFFFFu)
+		if (command_delay != 0xFFFFu)
 		{
-			unk_10400C = (uint8_t)d0;
+			subsubstep_timer = (uint8_t)command_delay;
 			jump_target = mem_read32(command_list);
 			switch (jump_target)
 			{
@@ -5097,7 +5051,7 @@ void run_wave_command_list(uint32_t command_list)
 				set_priority_layer_four_max();
 				break;
 			}
-			unk_10400D++;
+			scene_minor_step++;
 		}
 	}
 }

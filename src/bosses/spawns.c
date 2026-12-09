@@ -3,7 +3,7 @@
  *    Description: the bosses' entrances and the outlaws they call
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -38,15 +38,15 @@ uint32_t run_boss_state_handler(uint32_t return_value, uint16_t state_index, uin
    counter, and starts its appearance sequence. */
 uint32_t load_el_greco_boss(uint32_t boss)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t ignored = 0, table_base_address = 0, table_offset = 0;
 
-	io_write32(boss + 0x4Cu, 0x33F12u);
-	a6 = el_greco_parts_ADDRESS;
-	load_object_data_from_table(boss, &d4, &ignored, &a6);
-	set_object_initial_direction(boss, a6);
-	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
+	OBJECT(boss)->animations = 0x33F12u;
+	table_base_address = el_greco_parts_ADDRESS;
+	load_object_data_from_table(boss, &table_offset, &ignored, &table_base_address);
+	set_object_initial_direction(boss, table_base_address);
+	OBJECT(boss)->state++;
 	start_boss_appearance(boss);
-	return d4;
+	return table_offset;
 }
 
 /* Steps the boss spawner's timer and plays the boss entry sound when its countdown reaches one. */
@@ -65,16 +65,16 @@ void update_boss_spawner_timers(uint32_t boss)
    incrementing the explosion counter. */
 void trigger_explosion(uint32_t object)
 {
-	io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
-	unk_104317 = 1u;
-	unk_104308 = 1u;
-	unk_104007++;
-	io_write8(object + 0x2Au, 8u);
-	io_write8(object + 0x73u, 0u);
-	io_write16(object + 0x7Au, 0u);
-	io_write16(object + 0x78u, 0u);
-	io_write16(object + 0x7Eu, 0u);
-	io_write16(object + 0x7Cu, 0u);
+	OBJECT(object)->state--;
+	boss_death_cleanup = 1u;
+	boss_defeated = 1u;
+	scene_step++;
+	OBJECT(object)->action = 8u;
+	OBJECT(object)->step = 0u;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
 }
 
 /* Resets the explosion system flags and counters to prepare for a new explosion sequence. */
@@ -104,19 +104,19 @@ void dispatch_type_72_handler(uint16_t state_index, uint32_t object, uint32_t *p
    state byte and returns the loaded count. */
 uint32_t spawn_type_minus_72(uint32_t table)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, loaded_count = 0;
 
-	unk_10615C = table;
+	shared_object = table;
 	data_pointer = type_minus_72_parts_ADDRESS;
-	load_object_data_from_table(table, &d4, &ignored, &data_pointer);
-	io_write32(table + 0x4Cu, 0x38F64u);
-	io_write8(table + 6u, 4u);
-	io_write8(table + 0x86u, 4u);
-	io_write8(table + 0x106u, 4u);
-	io_write8(table + 0x186u, 4u);
-	io_write8(table + 0x13u, 0x1Fu);
-	io_write8(table + 0x31u, io_read8(table + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(table, &loaded_count, &ignored, &data_pointer);
+	OBJECT(table)->animations = 0x38F64u;
+	OBJECT(table)->draw_order = 4u;
+	OBJECT(table + 0x80u)->draw_order = 4u;
+	OBJECT(table + 0x100u)->draw_order = 4u;
+	OBJECT(table + 0x180u)->draw_order = 4u;
+	OBJECT(table)->animation = 0x1Fu;
+	OBJECT(table)->state++;
+	return loaded_count;
 }
 
 /* Resets the stream buffer, then loads three map blocks onto the enemy object with the given tile
@@ -126,37 +126,37 @@ void load_wave_map_blocks(uint32_t enemy, uint32_t *p_column_count, uint32_t *p_
 	uint8_t tile_offset = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, source_pointer = 0;
 
-	if (io_read8(enemy + 0x40u) == 0u)
+	if ((uint8_t)(OBJECT(enemy)->link >> 24u) == 0u)
 	{
 		reset_object_stream_buffer();
 		return;
 	}
-	io_write8(enemy + 0x16u, io_read8(enemy + 0x16u) & ~4u);
-	io_write8(enemy + 0x96u, io_read8(enemy + 0x96u) & ~4u);
-	io_write8(enemy + 0x116u, io_read8(enemy + 0x116u) & ~4u);
-	io_write8(enemy + 0x196u, io_read8(enemy + 0x196u) & ~4u);
-	io_write8(enemy + 6u, 0x40u);
-	io_write8(enemy + 0x86u, 0x40u);
-	io_write8(enemy + 0x106u, 0x40u);
-	io_write8(enemy + 0x186u, 0x40u);
-	io_write16(enemy + 0x50u, io_read16(enemy + 0x50u) + 0x40u);
-	io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) - 0x40u);
+	OBJECT(enemy)->animation_flags &= ~4u;
+	OBJECT(enemy + 0x80u)->animation_flags &= ~4u;
+	OBJECT(enemy + 0x100u)->animation_flags &= ~4u;
+	OBJECT(enemy + 0x180u)->animation_flags &= ~4u;
+	OBJECT(enemy)->draw_order = 0x40u;
+	OBJECT(enemy + 0x80u)->draw_order = 0x40u;
+	OBJECT(enemy + 0x100u)->draw_order = 0x40u;
+	OBJECT(enemy + 0x180u)->draw_order = 0x40u;
+	OBJECT(enemy)->x += 0x40u;
+	OBJECT(enemy)->y -= 0x40u;
 	source_pointer = data_026c48_ADDRESS;
 	*p_tile_offset_out = 0xFFC0u;
 	tile_offset = 0x20u;
-	r79 = 1u;
+	ground_distance_0_7 = 1u;
 	load_wave_map_block(tile_offset, enemy, &ignored, &ignored_2, &ignored_3, &ignored_4, &ignored_5, p_tile_offset_out, &ignored_6, &source_pointer);
 	source_pointer = data_026c56_ADDRESS;
 	*p_tile_offset_out = 0xFFE0u;
 	tile_offset = 0xE0u;
-	r79 = 1u;
+	ground_distance_0_7 = 1u;
 	load_wave_map_block(tile_offset, enemy, &ignored, &ignored_2, &ignored_3, &ignored_4, &ignored_5, p_tile_offset_out, &ignored_6, &source_pointer);
 	source_pointer = data_026c5c_ADDRESS;
 	*p_tile_offset_out = 0xFFA0u;
 	tile_offset = 0xE0u;
-	r79 = 0u;
+	ground_distance_0_7 = 0u;
 	load_wave_map_block(tile_offset, enemy, &ignored, p_column_count, p_row_count, p_copy_flags, p_tile_index, p_tile_offset_out, p_source_pointer, &source_pointer);
-	io_write8(enemy + 0x31u, io_read8(enemy + 0x31u) + 1u);
+	OBJECT(enemy)->state++;
 	reset_object_stream_buffer();
 }
 
@@ -192,18 +192,19 @@ void dispatch_boss_wave_handler(uint16_t state_index, uint32_t boss, uint32_t *p
    value, writes its state byte and returns the count. */
 uint32_t spawn_type_minus_74(uint32_t table)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, object_count = 0;
 
-	unk_106158 = table;
+	featured_object = table;
 	data_pointer = type_minus_74_parts_ADDRESS;
-	load_object_data_from_table(table, &d4, &ignored, &data_pointer);
-	io_write32(table + 0x4Cu, 0x38F64u);
-	io_write8(table + 6u, 4u);
-	io_write8(table + 0x86u, 4u);
-	io_write8(table + 0x13u, 0x21u);
-	io_write16(table + 0x72u, 0xF0u);
-	io_write8(table + 0x31u, io_read8(table + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(table, &object_count, &ignored, &data_pointer);
+	OBJECT(table)->animations = 0x38F64u;
+	OBJECT(table)->draw_order = 4u;
+	OBJECT(table + 0x80u)->draw_order = 4u;
+	OBJECT(table)->animation = 0x21u;
+	OBJECT(table)->wait = 0u;
+	OBJECT(table)->step = 0xF0u;
+	OBJECT(table)->state++;
+	return object_count;
 }
 
 /* Plays a sound and spawns two batches of enemies from script tables when the boss's wave timer expires. */
@@ -213,20 +214,23 @@ void spawn_boss_wave(uint32_t boss, uint32_t *p_wave_state, uint32_t *p_speed_x,
 	uint32_t extend = 0;
 	uint8_t sound_byte = 0;
 	uint32_t entity = 0, ignored = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, table_address = 0;
-	uint16_t t1 = 0;
+	uint16_t wait = 0;
+	uint32_t wait_halfword = 0;
 
-	t1 = io_read16(boss + 0x72u);
-	io_write16(boss + 0x72u, t1 - 1u);
-	if (t1 != 1u)
+	wait = (((uint32_t)OBJECT(boss)->wait << 8u) | OBJECT(boss)->step);
+	wait_halfword = wait - 1u;
+	OBJECT(boss)->wait = (uint8_t)(wait_halfword >> 8u);
+	OBJECT(boss)->step = (uint8_t)wait_halfword;
+	if (wait != 1u)
 		return;
 	sound_byte = 3u;
 	queue_or_play_sound(sound_byte, 0u);
-	io_write32(boss + 0x4Cu, 0x30CCEu);
-	io_write8(boss + 0x13u, 0u);
-	io_write8(boss + 0x16u, 0u);
-	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
-	unk_105801 = 0x20u;
-	io_write8(boss + 0x72u, 8u);
+	OBJECT(boss)->animations = 0x30CCEu;
+	OBJECT(boss)->animation = 0u;
+	OBJECT(boss)->animation_flags = 0u;
+	OBJECT(boss)->state++;
+	screen_flash_timer = 0x20u;
+	OBJECT(boss)->wait = 8u;
 	table_address = child_script_026d16_ADDRESS;
 	entity = boss;
 	spawn_wave_from_entity(entity, &ignored, &wave_state, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, &ignored_5, &table_address, &extend);
@@ -240,17 +244,17 @@ void spawn_boss_wave(uint32_t boss, uint32_t *p_wave_state, uint32_t *p_speed_x,
    a flag on a shared object. */
 void decrement_object_delay(uint32_t object)
 {
-	uint32_t a1 = 0;
-	uint8_t t1 = 0;
+	uint32_t player = 0;
+	uint8_t wait = 0;
 
-	t1 = io_read8(object + 0x72u);
-	io_write8(object + 0x72u, t1 - 1u);
-	if (t1 == 1u)
+	wait = OBJECT(object)->wait;
+	OBJECT(object)->wait = wait - 1u;
+	if (wait == 1u)
 	{
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-		a1 = unk_10615C;
-		r49 = a1;
-		mem_write8(a1 + 0x40u, 1u);
+		OBJECT(object)->state++;
+		player = shared_object;
+		nearby_player = player;
+		mem_write8(player + 0x40u, 1u);
 	}
 }
 
@@ -282,17 +286,17 @@ uint32_t dispatch_boss_type_handler(uint32_t return_value, uint16_t state_index,
    state byte and returns the loaded count. */
 uint32_t spawn_type_minus_76(uint32_t table)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, loaded_count = 0;
 
-	unk_10615C = table;
+	shared_object = table;
 	data_pointer = type_minus_76_parts_ADDRESS;
-	load_object_data_from_table(table, &d4, &ignored, &data_pointer);
-	io_write32(table + 0x4Cu, 0x38F64u);
-	io_write8(table + 6u, 4u);
-	io_write8(table + 0x86u, 4u);
-	io_write8(table + 0x13u, 0x22u);
-	io_write8(table + 0x31u, io_read8(table + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(table, &loaded_count, &ignored, &data_pointer);
+	OBJECT(table)->animations = 0x38F64u;
+	OBJECT(table)->draw_order = 4u;
+	OBJECT(table + 0x80u)->draw_order = 4u;
+	OBJECT(table)->animation = 0x22u;
+	OBJECT(table)->state++;
+	return loaded_count;
 }
 
 /* Clears the boss's flash flag and plays sound four when the flag at offset 0x42 is set. */
@@ -300,22 +304,22 @@ void clear_boss_flash_flag(uint32_t boss)
 {
 	uint8_t sound_byte = 0;
 
-	if (io_read8(boss + 0x42u) != 0u)
+	if ((uint8_t)(OBJECT(boss)->link >> 8u) != 0u)
 	{
-		io_write8(boss + 0x42u, 0u);
-		io_write8(boss + 0x16u, io_read8(boss + 0x16u) & ~4u);
-		io_write8(boss + 0x96u, io_read8(boss + 0x96u) & ~4u);
+		OBJECT(boss)->link &= 0xFFFF00FFu;
+		OBJECT(boss)->animation_flags &= ~4u;
+		OBJECT(boss + 0x80u)->animation_flags &= ~4u;
 		sound_byte = 4u;
 		queue_or_play_sound(sound_byte, 0u);
-		io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
+		OBJECT(boss)->state++;
 	}
 }
 
 /* Sets the animation flip flag on the object when its state flags have bit 2. */
 void set_animation_flip_flag(uint32_t object)
 {
-	if ((io_read8(object + 0x16u) & 4u) != 0u)
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	if ((OBJECT(object)->animation_flags & 4u) != 0u)
+		OBJECT(object)->state++;
 }
 
 /* Clears the boss's flash flag and plays sound five when the flag at offset 0x42 is set. */
@@ -323,17 +327,17 @@ void clear_boss_flash_flag_alt(uint32_t boss)
 {
 	uint8_t sound_byte = 0;
 
-	if (io_read8(boss + 0x42u) == 0u)
+	if ((uint8_t)(OBJECT(boss)->link >> 8u) == 0u)
 	{
 		empty_stub_handler();
 		return;
 	}
-	io_write8(boss + 0x42u, 0u);
-	io_write8(boss + 0x16u, io_read8(boss + 0x16u) & ~4u);
-	io_write8(boss + 0x96u, io_read8(boss + 0x96u) & ~4u);
+	OBJECT(boss)->link &= 0xFFFF00FFu;
+	OBJECT(boss)->animation_flags &= ~4u;
+	OBJECT(boss + 0x80u)->animation_flags &= ~4u;
 	sound_byte = 5u;
 	queue_or_play_sound(sound_byte, 0u);
-	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
+	OBJECT(boss)->state++;
 	empty_stub_handler();
 }
 
@@ -360,25 +364,25 @@ uint32_t dispatch_object_spawn_command(uint32_t result, uint16_t command, uint32
    flags, then returns the loaded count. */
 uint32_t spawn_type_minus_83(uint32_t table)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, loaded_part_count = 0;
 
 	data_pointer = type_minus_83_parts_ADDRESS;
-	load_object_data_from_table(table, &d4, &ignored, &data_pointer);
-	io_write32(table + 0x4Cu, 0x38F64u);
-	io_write8(table + 6u, 0x40u);
-	io_write8(table + 0x86u, 0x40u);
-	io_write8(table + 0x106u, 0x40u);
-	io_write8(table + 0x186u, 0x40u);
-	io_write8(table + 0x13u, 0x2Bu);
-	io_write8(table + 0x31u, io_read8(table + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(table, &loaded_part_count, &ignored, &data_pointer);
+	OBJECT(table)->animations = 0x38F64u;
+	OBJECT(table)->draw_order = 0x40u;
+	OBJECT(table + 0x80u)->draw_order = 0x40u;
+	OBJECT(table + 0x100u)->draw_order = 0x40u;
+	OBJECT(table + 0x180u)->draw_order = 0x40u;
+	OBJECT(table)->animation = 0x2Bu;
+	OBJECT(table)->state++;
+	return loaded_part_count;
 }
 
 /* Clears the enemy slot table at the given address when the global flag is set or the object's word at
    0x50 plus 0x30 is negative. */
 void reset_enemy_slot_table(uint32_t table)
 {
-	if (unk_1060AD != 0u || (int16_t)(io_read16(table + 0x50u) + 0x30u) < 0)
+	if (camera_stopped != 0u || (int16_t)(OBJECT(table)->x + 0x30u) < 0)
 		clear_enemy_slot_table(table);
 }
 
@@ -389,89 +393,89 @@ void boss_spawn_on_clear(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_an
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint32_t animation_link = *p_animation_link;
 	uint32_t carry = 0;
-	uint8_t d2 = 0;
+	uint8_t health_low_byte = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, sprite_index = 0;
-	uint16_t t1 = 0, t2 = 0;
+	uint16_t masked_sprite_flags_left = 0, masked_sprite_flags_right = 0;
 
-	if (io_read8(boss + 0xFAu) != 0u)
+	if ((uint8_t)(OBJECT(boss + 0x80u)->x_acceleration >> 8u) != 0u)
 	{
-		if (io_read8(boss + 0xFAu) == 1u)
+		if ((uint8_t)(OBJECT(boss + 0x80u)->x_acceleration >> 8u) == 1u)
 		{
-			io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x8000u);
-			io_write8(boss + 0x60u, 0u);
-			io_write8(boss + 0x6Cu, 0u);
-			io_write8(boss + 0x13u, 0u);
-			sprite_flags = (sprite_flags & ~0xFFFFu) | io_read16(boss + 0x22u);
-			t1 = sprite_flags & 0x4C06u;
-			sprite_flags = (sprite_flags & ~0xFFFFu) | t1;
-			if (t1 == 0u)
+			OBJECT(boss)->status |= 0x8000u;
+			OBJECT(boss)->combat = 0u;
+			OBJECT(boss)->colour_override = 0u;
+			OBJECT(boss)->animation = 0u;
+			sprite_flags = (sprite_flags & ~0xFFFFu) | OBJECT(boss)->status;
+			masked_sprite_flags_left = sprite_flags & 0x4C06u;
+			sprite_flags = (sprite_flags & ~0xFFFFu) | masked_sprite_flags_left;
+			if (masked_sprite_flags_left == 0u)
 			{
-				if (io_read8(boss + 0x2Cu) == 4u)
+				if (OBJECT(boss)->ride_state == 4u)
 				{
-					io_write8(boss + 6u, io_read8(boss + 0xE4u));
-					io_write8(boss + 0x83u, io_read8(boss + 0x83u) & ~8u);
-					io_write8(boss + 0x103u, io_read8(boss + 0x103u) & ~8u);
-					io_write8(boss + 0x183u, io_read8(boss + 0x183u) & ~8u);
-					io_write8(boss + 0x203u, io_read8(boss + 0x203u) & ~8u);
-					io_write8(boss + 0x283u, io_read8(boss + 0x283u) & ~8u);
+					OBJECT(boss)->draw_order = (uint8_t)(OBJECT(boss + 0x80u)->box_width >> 8u);
+					OBJECT(boss + 0x80u)->contact_mask &= ~8u;
+					OBJECT(boss + 0x100u)->contact_mask &= ~8u;
+					OBJECT(boss + 0x180u)->contact_mask &= ~8u;
+					OBJECT(boss + 0x200u)->contact_mask &= ~8u;
+					OBJECT(boss + 0x280u)->contact_mask &= ~8u;
 				}
-				if ((io_read8(boss + 0x23u) & 1u) != 0u)
+				if ((OBJECT(boss)->move_flags & 1u) != 0u)
 					carry = advance_sprite_scroll(boss);
-				if ((io_read8(boss + 3u) & 0x20u) != 0u)
+				if ((OBJECT(boss)->contact_mask & 0x20u) != 0u)
 					boss_stage_enter_left(boss, &sprite_flags, &animation_link, p_sprite_index, p_sprite_attributes, &ignored_2, p_sprite_flags_2, &ignored_4, p_source_data, p_source_data_2, &carry);
 				else
 				{
-					io_write8(boss + 0x31u, 5u);
-					io_write8(boss + 0x35u, 0x43u);
+					OBJECT(boss)->state = 5u;
+					OBJECT(boss)->counter = 0x43u;
 					sprite_index = 0xAu;
 					boss_spawn_first_group(boss, &sprite_index, &animation_link, &ignored, p_sprite_attributes, &ignored_2, &ignored_3, &ignored_4, &ignored_5, &ignored_6);
 					sprite_flags = 9u;
 					boss_spawn_followup_group(boss, &sprite_flags, &animation_link, p_sprite_index, p_sprite_attributes, &ignored_2, p_sprite_flags_2, &ignored_4, p_source_data, p_source_data_2, &carry);
-					io_write16(boss + 0x78u, 0x200u);
-					io_write8(boss + 0xBu, 0u);
-					io_write8(boss + 0x26u, 0x40u);
-					io_write8(boss + 0xCCu, 0x40u);
+					OBJECT(boss)->x_speed = 0x200;
+					OBJECT(boss)->health &= 0xFF00u;
+					OBJECT(boss)->angle = 0x40u;
+					OBJECT(boss + 0x80u)->animations = (OBJECT(boss + 0x80u)->animations & 0xFFFFFFu) | 0x40000000u;
 					carry = reset_object_combat_state(boss);
-					io_write8(boss + 2u, io_read8(boss + 2u) | 2u);
+					OBJECT(boss)->flags |= 2u;
 				}
 			}
 		}
 		else
 		{
-			io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x8000u);
-			io_write8(boss + 0x60u, 0u);
-			io_write8(boss + 0x6Cu, 0u);
-			io_write8(boss + 0x13u, 0u);
-			sprite_flags = (sprite_flags & ~0xFFFFu) | io_read16(boss + 0x22u);
-			t2 = sprite_flags & 0x6C06u;
-			sprite_flags = (sprite_flags & ~0xFFFFu) | t2;
-			if (t2 == 0u)
+			OBJECT(boss)->status |= 0x8000u;
+			OBJECT(boss)->combat = 0u;
+			OBJECT(boss)->colour_override = 0u;
+			OBJECT(boss)->animation = 0u;
+			sprite_flags = (sprite_flags & ~0xFFFFu) | OBJECT(boss)->status;
+			masked_sprite_flags_right = sprite_flags & 0x6C06u;
+			sprite_flags = (sprite_flags & ~0xFFFFu) | masked_sprite_flags_right;
+			if (masked_sprite_flags_right == 0u)
 			{
-				if (io_read8(boss + 0x2Cu) == 4u)
+				if (OBJECT(boss)->ride_state == 4u)
 				{
-					io_write8(boss + 6u, io_read8(boss + 0xE4u));
-					io_write8(boss + 0x83u, io_read8(boss + 0x83u) & ~8u);
-					io_write8(boss + 0x103u, io_read8(boss + 0x103u) & ~8u);
-					io_write8(boss + 0x183u, io_read8(boss + 0x183u) & ~8u);
-					io_write8(boss + 0x203u, io_read8(boss + 0x203u) & ~8u);
-					io_write8(boss + 0x283u, io_read8(boss + 0x283u) & ~8u);
+					OBJECT(boss)->draw_order = (uint8_t)(OBJECT(boss + 0x80u)->box_width >> 8u);
+					OBJECT(boss + 0x80u)->contact_mask &= ~8u;
+					OBJECT(boss + 0x100u)->contact_mask &= ~8u;
+					OBJECT(boss + 0x180u)->contact_mask &= ~8u;
+					OBJECT(boss + 0x200u)->contact_mask &= ~8u;
+					OBJECT(boss + 0x280u)->contact_mask &= ~8u;
 				}
-				if ((io_read8(boss + 0x23u) & 1u) != 0u)
+				if ((OBJECT(boss)->move_flags & 1u) != 0u)
 					carry = advance_sprite_scroll(boss);
-				if ((io_read8(boss + 3u) & 0x20u) != 0u)
+				if ((OBJECT(boss)->contact_mask & 0x20u) != 0u)
 					boss_stage_enter_left(boss, &sprite_flags, &animation_link, p_sprite_index, p_sprite_attributes, &ignored_2, p_sprite_flags_2, &ignored_4, p_source_data, p_source_data_2, &carry);
 				else
 				{
-					io_write8(boss + 0x31u, 5u);
+					OBJECT(boss)->state = 5u;
 					sprite_flags = (sprite_flags & ~0xFFu) | 0x4Fu;
 					animation_link = (animation_link & ~0xFFFFu) | 0xFE00u;
-					d2 = 0x10u;
-					r70 = (r70 & ~0xFFu) | 0x10u;
-					if (io_read16(boss + 0x54u) < 0x50u)
+					health_low_byte = 0x10u;
+					second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | 0x10u;
+					if (OBJECT(boss)->y < 0x50u)
 					{
-						io_write8(boss + 0xBu, d2);
-						io_write8(boss + 0x35u, sprite_flags);
-						io_write16(boss + 0x78u, animation_link);
+						OBJECT(boss)->health = (OBJECT(boss)->health & 0xFF00u) | (health_low_byte & 0xFFu);
+						OBJECT(boss)->counter = sprite_flags;
+						OBJECT(boss)->x_speed = animation_link;
 						sprite_index = 0xAu;
 						boss_spawn_first_group(boss, &sprite_index, &animation_link, &ignored, p_sprite_attributes, &ignored_2, &ignored_3, &ignored_4, &ignored_5, &ignored_6);
 						sprite_flags = 9u;
@@ -482,13 +486,13 @@ void boss_spawn_on_clear(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_an
 					{
 						sprite_flags = (sprite_flags & ~0xFFu) | (uint8_t)(sprite_flags + 1u);
 						animation_link = (animation_link & ~0xFFFFu) | (uint16_t)(0u - animation_link);
-						d2 = 0u;
-						r70 &= ~0xFFu;
-						if (io_read16(boss + 0x54u) < 0x90u)
+						health_low_byte = 0u;
+						second_probe_x_0_15 &= ~0xFFu;
+						if (OBJECT(boss)->y < 0x90u)
 						{
-							io_write8(boss + 0xBu, d2);
-							io_write8(boss + 0x35u, sprite_flags);
-							io_write16(boss + 0x78u, animation_link);
+							OBJECT(boss)->health = (OBJECT(boss)->health & 0xFF00u) | (health_low_byte & 0xFFu);
+							OBJECT(boss)->counter = sprite_flags;
+							OBJECT(boss)->x_speed = animation_link;
 							sprite_index = 0xAu;
 							boss_spawn_first_group(boss, &sprite_index, &animation_link, &ignored, p_sprite_attributes, &ignored_2, &ignored_3, &ignored_4, &ignored_5, &ignored_6);
 							sprite_flags = 9u;
@@ -497,9 +501,9 @@ void boss_spawn_on_clear(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_an
 						}
 						else
 						{
-							io_write8(boss + 0x35u, 0x54u);
+							OBJECT(boss)->counter = 0x54u;
 							carry = reset_object_combat_state(boss);
-							r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+							probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 						}
 					}
 				}
@@ -518,93 +522,93 @@ void check_boss_spawn_ready(uint32_t boss, uint32_t *p_action_flags, uint32_t *p
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
-	uint16_t t1 = 0, t2 = 0, t3 = 0;
+	uint16_t spawn_status_mask = 0, sprite_status_mask = 0, reset_status_mask = 0;
 
-	if ((unk_106119 & 0x20u) != 0u)
+	if ((layer_b_scroll_flags & 0x20u) != 0u)
 	{
-		action_flags = (action_flags & ~0xFFFFu) | io_read16(boss + 0x22u);
-		t1 = action_flags & 0x5E7Eu;
-		action_flags = (action_flags & ~0xFFFFu) | t1;
-		if (t1 == 0u)
+		action_flags = (action_flags & ~0xFFFFu) | OBJECT(boss)->status;
+		spawn_status_mask = action_flags & 0x5E7Eu;
+		action_flags = (action_flags & ~0xFFFFu) | spawn_status_mask;
+		if (spawn_status_mask == 0u)
 		{
-			io_write8(boss + 0x60u, 0u);
-			io_write8(boss + 0x6Cu, 0u);
-			io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x8000u);
-			io_write8(boss + 0x13u, 0u);
-			if (io_read8(boss + 0x2Eu) != 0u)
+			OBJECT(boss)->combat = 0u;
+			OBJECT(boss)->colour_override = 0u;
+			OBJECT(boss)->status |= 0x8000u;
+			OBJECT(boss)->animation = 0u;
+			if (OBJECT(boss)->angle_offset != 0u)
 				init_boss_from_spawn_params(boss, &action_flags, &sprite_flags, p_y_position, p_sprite_word, p_active_flag, p_source_data, p_source_data_2);
-			else if ((io_read8(boss + 3u) & 0x20u) != 0u)
+			else if ((OBJECT(boss)->contact_mask & 0x20u) != 0u)
 				boss_stage_enter_left(boss, &action_flags, &sprite_flags, p_y_position, p_sprite_word, &ignored, p_active_flag, &ignored_2, p_source_data, p_source_data_2, &carry);
 			else
 			{
-				io_write8(boss + 0x31u, 5u);
-				io_write8(boss + 0x6Cu, 0u);
-				io_write8(boss + 0x35u, 0x57u);
+				OBJECT(boss)->state = 5u;
+				OBJECT(boss)->colour_override = 0u;
+				OBJECT(boss)->counter = 0x57u;
 			}
 		}
 	}
-	else if ((unk_104302 & 0x80u) != 0u)
+	else if ((section_flags & 0x80u) != 0u)
 	{
-		io_write8(boss + 0x60u, 0u);
-		io_write8(boss + 0x6Cu, 0u);
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x8000u);
-		action_flags = (action_flags & ~0xFFFFu) | io_read16(boss + 0x22u);
+		OBJECT(boss)->combat = 0u;
+		OBJECT(boss)->colour_override = 0u;
+		OBJECT(boss)->status |= 0x8000u;
+		action_flags = (action_flags & ~0xFFFFu) | OBJECT(boss)->status;
 		sprite_flags = (sprite_flags & ~0xFFFFu) | (uint16_t)action_flags;
-		t2 = sprite_flags & 0x402u;
-		sprite_flags = (sprite_flags & ~0xFFFFu) | t2;
-		r67 = sprite_flags;
-		if (t2 != 0u)
+		sprite_status_mask = sprite_flags & 0x402u;
+		sprite_flags = (sprite_flags & ~0xFFFFu) | sprite_status_mask;
+		probe_y_0_15 = sprite_flags;
+		if (sprite_status_mask != 0u)
 		{
 			sprite_flags = (sprite_flags & ~0xFFu) | 0x10u;
-			r67 = (r67 & ~0xFFu) | (sprite_flags & 0xFFu);
-			if ((int16_t)io_read16(boss + 0x78u) < 0)
-				io_write8(boss + 0xBu, sprite_flags);
-			else if (io_read16(boss + 0x78u) != 0u)
+			probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (sprite_flags & 0xFFu);
+			if (OBJECT(boss)->x_speed < 0)
+				OBJECT(boss)->health = (OBJECT(boss)->health & 0xFF00u) | (sprite_flags & 0xFFu);
+			else if ((uint16_t)OBJECT(boss)->x_speed != 0u)
 			{
 				sprite_flags &= ~0xFFu;
-				r67 &= ~0xFFu;
-				io_write8(boss + 0xBu, sprite_flags);
+				probe_y_0_15 &= ~0xFFu;
+				OBJECT(boss)->health = (OBJECT(boss)->health & 0xFF00u) | (sprite_flags & 0xFFu);
 			}
-			if (unk_104300 == 5u && io_read16(boss + 0x78u) == 0u)
-				io_write8(boss + 0xBu, 0u);
+			if (stage_number == 5u && (uint16_t)OBJECT(boss)->x_speed == 0u)
+				OBJECT(boss)->health &= 0xFF00u;
 		}
-		t3 = action_flags & 0x5E7Eu;
-		action_flags = (action_flags & ~0xFFFFu) | t3;
-		if (t3 == 0u)
+		reset_status_mask = action_flags & 0x5E7Eu;
+		action_flags = (action_flags & ~0xFFFFu) | reset_status_mask;
+		if (reset_status_mask == 0u)
 			reset_boss_after_spawn(boss, &action_flags, &sprite_flags, p_y_position, p_sprite_word, p_active_flag, p_source_data, p_source_data_2);
 	}
-	else if ((unk_1060AD & 1u) != 0u)
+	else if ((camera_stopped & 1u) != 0u)
 	{
-		if (unk_104318 == 0u)
-			io_write16(boss + 0x22u, io_read16(boss + 0x22u) & 0x7FFFu);
+		if (boss_active == 0u)
+			OBJECT(boss)->status &= 0x7FFFu;
 		else
 		{
-			io_write8(boss + 0x60u, 0u);
-			io_write8(boss + 0x6Cu, 0u);
-			io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x8000u);
-			action_flags = (action_flags & ~0xFFFFu) | io_read16(boss + 0x22u);
+			OBJECT(boss)->combat = 0u;
+			OBJECT(boss)->colour_override = 0u;
+			OBJECT(boss)->status |= 0x8000u;
+			action_flags = (action_flags & ~0xFFFFu) | OBJECT(boss)->status;
 			sprite_flags = (sprite_flags & ~0xFFFFu) | (uint16_t)action_flags;
-			t2 = sprite_flags & 0x402u;
-			sprite_flags = (sprite_flags & ~0xFFFFu) | t2;
-			r67 = sprite_flags;
-			if (t2 != 0u)
+			sprite_status_mask = sprite_flags & 0x402u;
+			sprite_flags = (sprite_flags & ~0xFFFFu) | sprite_status_mask;
+			probe_y_0_15 = sprite_flags;
+			if (sprite_status_mask != 0u)
 			{
 				sprite_flags = (sprite_flags & ~0xFFu) | 0x10u;
-				r67 = (r67 & ~0xFFu) | (sprite_flags & 0xFFu);
-				if ((int16_t)io_read16(boss + 0x78u) < 0)
-					io_write8(boss + 0xBu, sprite_flags);
-				else if (io_read16(boss + 0x78u) != 0u)
+				probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (sprite_flags & 0xFFu);
+				if (OBJECT(boss)->x_speed < 0)
+					OBJECT(boss)->health = (OBJECT(boss)->health & 0xFF00u) | (sprite_flags & 0xFFu);
+				else if ((uint16_t)OBJECT(boss)->x_speed != 0u)
 				{
 					sprite_flags &= ~0xFFu;
-					r67 &= ~0xFFu;
-					io_write8(boss + 0xBu, sprite_flags);
+					probe_y_0_15 &= ~0xFFu;
+					OBJECT(boss)->health = (OBJECT(boss)->health & 0xFF00u) | (sprite_flags & 0xFFu);
 				}
-				if (unk_104300 == 5u && io_read16(boss + 0x78u) == 0u)
-					io_write8(boss + 0xBu, 0u);
+				if (stage_number == 5u && (uint16_t)OBJECT(boss)->x_speed == 0u)
+					OBJECT(boss)->health &= 0xFF00u;
 			}
-			t3 = action_flags & 0x5E7Eu;
-			action_flags = (action_flags & ~0xFFFFu) | t3;
-			if (t3 == 0u)
+			reset_status_mask = action_flags & 0x5E7Eu;
+			action_flags = (action_flags & ~0xFFFFu) | reset_status_mask;
+			if (reset_status_mask == 0u)
 				reset_boss_after_spawn(boss, &action_flags, &sprite_flags, p_y_position, p_sprite_word, p_active_flag, p_source_data, p_source_data_2);
 		}
 	}
@@ -618,15 +622,15 @@ void reset_boss_after_spawn(uint32_t boss, uint32_t *p_action_flags, uint32_t *p
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
 
-	io_write8(boss + 0x13u, 0u);
-	io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x8000u);
-	if (io_read8(boss + 0x2Eu) != 0u)
+	OBJECT(boss)->animation = 0u;
+	OBJECT(boss)->status |= 0x8000u;
+	if (OBJECT(boss)->angle_offset != 0u)
 		init_boss_from_spawn_params(boss, p_action_flags, p_sprite_flags, p_y_position, p_sprite_word, p_active_flag, p_source_data, p_source_data_2);
-	else if ((io_read8(boss + 0x36u) & 4u) == 0u || (io_read8(boss + 3u) & 0x20u) == 0u)
+	else if ((OBJECT(boss)->terrain_flags & 0x400u) == 0u || (OBJECT(boss)->contact_mask & 0x20u) == 0u)
 	{
-		io_write8(boss + 0x31u, 5u);
-		io_write8(boss + 0x6Cu, 0u);
-		io_write8(boss + 0x35u, 0x2Du);
+		OBJECT(boss)->state = 5u;
+		OBJECT(boss)->colour_override = 0u;
+		OBJECT(boss)->counter = 0x2Du;
 	}
 	else
 		boss_stage_enter_left(boss, p_action_flags, p_sprite_flags, p_y_position, p_sprite_word, &ignored, p_active_flag, &ignored_2, p_source_data, p_source_data_2, &carry);
@@ -646,7 +650,7 @@ void init_boss_from_spawn_params(uint32_t boss, uint32_t *p_action_type, uint32_
    at offset 0x20. */
 void set_horse_walk_speed(uint32_t object)
 {
-	io_write16(object + 0x54u, mem_read16(TABLE32(data_067a76, (uint32_t)(int16_t)((uint32_t)(int8_t)unk_104300 << 2)) + (uint16_t)((io_read8(object + 0x20u) & 3u) << 1)));
+	OBJECT(object)->y = mem_read16(TABLE32(data_067a76, (uint32_t)(int16_t)((uint32_t)(int8_t)stage_number << 2)) + (uint16_t)((OBJECT(object)->kind & 3u) << 1));
 }
 
 /* Decrements the boss's timer each frame, plays a sound and returns when it reaches zero, otherwise
@@ -655,12 +659,12 @@ void decrement_boss_timer_and_tick(uint32_t boss, uint32_t *p_timer, uint32_t *p
 {
 	uint32_t timer = *p_timer;
 	uint8_t sound_byte = 0;
-	uint32_t a1 = 0;
+	uint32_t record_pointer = 0;
 
 	if ((uint8_t)timer == 0u)
 	{
-		a1 = io_read32(boss + 0xE6u);
-		mem_write8(a1, mem_read8(a1) + 1u);
+		record_pointer = OBJECT(boss + 0x80u)->record_pointer;
+		mem_write8(record_pointer, mem_read8(record_pointer) + 1u);
 		sound_byte = 0x6Eu;
 		*p_source_data_2 = queue_or_play_sound(sound_byte, *p_source_data_2);
 		return;
@@ -677,92 +681,92 @@ void horse_rider_leave_mount(uint32_t horse_rider, uint32_t *p_dismount_type, ui
 	uint32_t dismount_type = *p_dismount_type;
 	uint32_t sound_handle = *p_sound_handle;
 	uint32_t carry = 0, extend = 0;
-	uint8_t d6 = 0, score_flags = 0, sound_byte = 0;
-	uint32_t a1 = 0, ignored = 0, ignored_2 = 0;
+	uint8_t dismount_bonus_code = 0, score_flags = 0, sound_byte = 0;
+	uint32_t ignored = 0, ignored_2 = 0, record_pointer = 0;
 	uint32_t stack = 0;
-	uint16_t t1 = 0;
+	uint16_t masked_status = 0;
 
-	io_write8(horse_rider + 0x6Fu, 0u);
+	OBJECT(horse_rider)->hit = 0u;
 	if ((uint8_t)dismount_type < 2u)
 	{
-		stack = (dismount_type & ~0xFF00u) | (r65 & 0xFF00u);
+		stack = (dismount_type & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 		set_sprite_priority_flags(horse_rider);
 		sound_byte = 0x5Du;
 		sound_handle = queue_or_play_sound(sound_byte, sound_handle);
 		dismount_type = stack;
-		d6 = 6u;
+		dismount_bonus_code = 6u;
 		if ((uint8_t)dismount_type != 0u)
-			d6 = 0xAu;
-		dismount_type = (dismount_type & ~0xFFu) | io_read8(horse_rider + 0xFFu);
+			dismount_bonus_code = 0xAu;
+		dismount_type = (dismount_type & ~0xFFu) | (uint8_t)OBJECT(horse_rider + 0x80u)->y_acceleration;
 		dismount_type = dismount_type & ~0xFFFCu;
-		r65 = dismount_type;
+		probe_x_8_15 = dismount_type;
 		carry = (uint8_t)(dismount_type + 4u) < (uint8_t)dismount_type;
 		extend = carry;
 		dismount_type = (dismount_type & ~0xFFu) | (uint8_t)(dismount_type + 4u);
-		score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + d6);
+		score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + dismount_bonus_code);
 		update_bonus_score_display(score_flags, p_animation_link, p_sprite_flags, p_sprite_attributes, p_sprite_data, &sound_handle);
 	}
 	else if ((uint8_t)dismount_type != 2u)
 	{
-		if ((io_read8(horse_rider + 0x27u) & 2u) != 0u)
+		if ((OBJECT(horse_rider)->target_angle & 2u) != 0u)
 		{
 			set_sprite_priority_flags(horse_rider);
 			sound_byte = 0x18u;
 			sound_handle = queue_or_play_sound(sound_byte, sound_handle);
-			d6 = 9u;
-			dismount_type = (dismount_type & ~0xFFu) | io_read8(horse_rider + 0xFFu);
+			dismount_bonus_code = 9u;
+			dismount_type = (dismount_type & ~0xFFu) | (uint8_t)OBJECT(horse_rider + 0x80u)->y_acceleration;
 			dismount_type = dismount_type & ~0xFFFCu;
-			r65 = dismount_type;
+			probe_x_8_15 = dismount_type;
 			carry = (uint8_t)(dismount_type + 4u) < (uint8_t)dismount_type;
 			extend = carry;
 			dismount_type = (dismount_type & ~0xFFu) | (uint8_t)(dismount_type + 4u);
-			score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + d6);
+			score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + dismount_bonus_code);
 			update_bonus_score_display(score_flags, p_animation_link, p_sprite_flags, p_sprite_attributes, p_sprite_data, &sound_handle);
 		}
 		else
 		{
-			io_write8(horse_rider + 0x27u, io_read8(horse_rider + 0x27u) | 2u);
-			if (io_read8(horse_rider + 0x31u) != 5u && io_read8(horse_rider + 0x2Cu) != 0u && io_read8(horse_rider + 0x2Eu) == 0u && io_read8(horse_rider + 0x75u) != 5u)
+			OBJECT(horse_rider)->target_angle |= 2u;
+			if (OBJECT(horse_rider)->state != 5u && OBJECT(horse_rider)->ride_state != 0u && OBJECT(horse_rider)->angle_offset == 0u && OBJECT(horse_rider)->sub_step != 5u)
 			{
-				dismount_type = (dismount_type & ~0xFFFFu) | io_read16(horse_rider + 0x22u);
-				t1 = dismount_type & 0xF824u;
-				dismount_type = (dismount_type & ~0xFFFFu) | t1;
-				r65 = dismount_type;
-				if (t1 == 0u)
+				dismount_type = (dismount_type & ~0xFFFFu) | OBJECT(horse_rider)->status;
+				masked_status = dismount_type & 0xF824u;
+				dismount_type = (dismount_type & ~0xFFFFu) | masked_status;
+				probe_x_8_15 = dismount_type;
+				if (masked_status == 0u)
 					horse_rider_update_animation(horse_rider, &dismount_type, p_sprite_index, p_animation_link, p_sprite_flags, p_sprite_attributes, &ignored, &ignored_2, p_sprite_table, p_sprite_data, &sound_handle);
 			}
-			dismount_type = (dismount_type & ~0xFFu) | io_read8(horse_rider + 0x1Bu);
+			dismount_type = (dismount_type & ~0xFFu) | OBJECT(horse_rider)->script_end;
 			dismount_type = (dismount_type & ~0xFFu) | (uint8_t)(dismount_type << 1);
-			io_write8(horse_rider + 0x1Bu, dismount_type);
-			a1 = io_read32(horse_rider + 0xE6u);
-			mem_write8(a1 + 0x11u, io_read8(horse_rider + 0x27u));
-			mem_write8(a1 + 0x14u, io_read8(horse_rider + 0x1Bu));
+			OBJECT(horse_rider)->script_end = dismount_type;
+			record_pointer = OBJECT(horse_rider + 0x80u)->record_pointer;
+			mem_write8(record_pointer + 0x11u, OBJECT(horse_rider)->target_angle);
+			mem_write8(record_pointer + 0x14u, OBJECT(horse_rider)->script_end);
 			set_sprite_priority_flags(horse_rider);
 			sound_byte = 0x18u;
 			sound_handle = queue_or_play_sound(sound_byte, sound_handle);
 		}
 	}
-	else if ((io_read8(horse_rider + 0x27u) & 1u) != 0u)
+	else if ((OBJECT(horse_rider)->target_angle & 1u) != 0u)
 	{
 		set_sprite_priority_flags(horse_rider);
 		sound_byte = 0x18u;
 		sound_handle = queue_or_play_sound(sound_byte, sound_handle);
-		d6 = 9u;
-		dismount_type = (dismount_type & ~0xFFu) | io_read8(horse_rider + 0xFFu);
+		dismount_bonus_code = 9u;
+		dismount_type = (dismount_type & ~0xFFu) | (uint8_t)OBJECT(horse_rider + 0x80u)->y_acceleration;
 		dismount_type = dismount_type & ~0xFFFCu;
-		r65 = dismount_type;
+		probe_x_8_15 = dismount_type;
 		carry = (uint8_t)(dismount_type + 4u) < (uint8_t)dismount_type;
 		extend = carry;
 		dismount_type = (dismount_type & ~0xFFu) | (uint8_t)(dismount_type + 4u);
-		score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + d6);
+		score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + dismount_bonus_code);
 		update_bonus_score_display(score_flags, p_animation_link, p_sprite_flags, p_sprite_attributes, p_sprite_data, &sound_handle);
 	}
 	else
 	{
-		io_write8(horse_rider + 0x27u, io_read8(horse_rider + 0x27u) | 1u);
-		a1 = io_read32(horse_rider + 0xE6u);
-		mem_write8(a1 + 0x11u, io_read8(horse_rider + 0x27u));
-		mem_write8(a1 + 0x14u, io_read8(horse_rider + 0x1Bu));
+		OBJECT(horse_rider)->target_angle |= 1u;
+		record_pointer = OBJECT(horse_rider + 0x80u)->record_pointer;
+		mem_write8(record_pointer + 0x11u, OBJECT(horse_rider)->target_angle);
+		mem_write8(record_pointer + 0x14u, OBJECT(horse_rider)->script_end);
 		set_sprite_priority_flags(horse_rider);
 		sound_byte = 0x18u;
 		sound_handle = queue_or_play_sound(sound_byte, sound_handle);
@@ -779,7 +783,7 @@ void run_horse_rider_state_step(uint32_t *p_action_word, uint32_t *p_sprite_coun
 	uint32_t action_table = 0, ignored = 0, ignored_2 = 0;
 
 	action_table = code_table_051f60_ADDRESS;
-	*p_action_word = (*p_action_word & ~0xFFu) | io_read8(*p_horse_rider + 0x70u);
+	*p_action_word = (*p_action_word & ~0xFFu) | OBJECT(*p_horse_rider)->controls;
 	run_object_action_dispatch(action_table, p_action_word, p_sprite_count, p_sprite_flags, p_sprite_attributes, p_closest_distance, &ignored, p_source_data_2, p_horse_rider, &ignored_2, p_source_data, p_object_slot, &carry);
 }
 
@@ -793,61 +797,61 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
 	uint32_t carry = *p_carry;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, sprite_index = 0;
 	uint32_t stack = 0;
-	uint16_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0;
+	uint16_t masked_direction_flags = 0, dismount_buttons = 0, y_fraction = 0, direction_status_mask = 0, spawn_pending_flag = 0, direction_status_mask_2 = 0, spawn_pending_flag_2 = 0;
 
-	if (io_read8(horse_rider + 0x2Cu) == 4u)
+	if (OBJECT(horse_rider)->ride_state == 4u)
 	{
-		facing_direction = (facing_direction & ~0xFFu) | io_read8(horse_rider + 0xBu);
+		facing_direction = (facing_direction & ~0xFFu) | (uint8_t)OBJECT(horse_rider)->health;
 		facing_direction = (facing_direction & ~0xFFu) | (uint8_t)(facing_direction + 8u);
 		facing_direction = (facing_direction & ~0xFFu) | (uint8_t)(facing_direction << 3);
 		clamp_horse_anim_frame((uint8_t)facing_direction, horse_rider);
-		io_write8(horse_rider + 0x12u, 0u);
-		io_write8(horse_rider + 0x32u, 0u);
+		OBJECT(horse_rider)->mode = 0u;
+		OBJECT(horse_rider)->countdown_byte = 0u;
 		carry = apply_scroll_speed_offset(horse_rider);
 	}
 	else
 	{
-		facing_direction = (facing_direction & ~0xFFFFu) | io_read16(horse_rider + 0x22u);
+		facing_direction = (facing_direction & ~0xFFFFu) | OBJECT(horse_rider)->status;
 		action_flags = (action_flags & ~0xFFFFu) | (uint16_t)facing_direction;
-		r67 = action_flags;
-		t1 = facing_direction & 0xE804u;
+		probe_y_0_15 = action_flags;
+		masked_direction_flags = facing_direction & 0xE804u;
 		carry = 0u;
-		facing_direction = (facing_direction & ~0xFFFFu) | t1;
-		r65 = facing_direction;
-		if (t1 == 0u)
+		facing_direction = (facing_direction & ~0xFFFFu) | masked_direction_flags;
+		probe_x_8_15 = facing_direction;
+		if (masked_direction_flags == 0u)
 		{
 			carry = 0u;
 			facing_direction = (facing_direction & ~0xFFFFu) | (uint16_t)action_flags;
-			r65 = facing_direction;
+			probe_x_8_15 = facing_direction;
 			if ((action_flags & 0x100u) != 0u)
 			{
 				if ((action_flags & 0x10u) != 0u)
 					horse_rider_reset_dismount_timer(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, &sprite_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer, &carry);
 				else
 				{
-					t2 = action_flags & 0x28u;
+					dismount_buttons = action_flags & 0x28u;
 					carry = 0u;
-					action_flags = (action_flags & ~0xFFFFu) | t2;
-					r67 = action_flags;
-					if (t2 == 0u)
+					action_flags = (action_flags & ~0xFFFFu) | dismount_buttons;
+					probe_y_0_15 = action_flags;
+					if (dismount_buttons == 0u)
 					{
 						carry = 0u;
-						if (io_read8(horse_rider + 0x2Eu) == 0u)
+						if (OBJECT(horse_rider)->angle_offset == 0u)
 						{
 							carry = 0u;
-							if (io_read8(horse_rider + 0x75u) == 0u)
+							if (OBJECT(horse_rider)->sub_step == 0u)
 							{
-								t3 = io_read16(horse_rider + 0xD6u);
-								carry = t3 == 0u;
-								io_write16(horse_rider + 0xD6u, t3 - 1u);
-								if (t3 == 1u)
+								y_fraction = OBJECT(horse_rider + 0x80u)->y_fraction;
+								carry = y_fraction == 0u;
+								OBJECT(horse_rider + 0x80u)->y_fraction = y_fraction - 1u;
+								if (y_fraction == 1u)
 								{
-									io_write8(horse_rider + 0x75u, 7u);
-									if (io_read8(horse_rider + 0x2Du) == 2u)
+									OBJECT(horse_rider)->sub_step = 7u;
+									if (OBJECT(horse_rider)->start_ride_state == 2u)
 									{
-										io_write8(horse_rider + 0x2Cu, io_read8(horse_rider + 0x2Du));
-										io_write8(horse_rider + 0x75u, io_read8(horse_rider + 0x75u) + 1u);
-										io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) | 0x1000u);
+										OBJECT(horse_rider)->ride_state = OBJECT(horse_rider)->start_ride_state;
+										OBJECT(horse_rider)->sub_step++;
+										OBJECT(horse_rider)->status |= 0x1000u;
 										horse_rider_load_sprites(horse_rider, &ignored_5, &sprite_count, &ignored_3, &ignored_4, &ignored_6);
 										facing_direction = 0x11u;
 										boss_spawn_next_wave(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer, &carry);
@@ -866,19 +870,19 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
 			}
 			else if ((action_flags & 8u) != 0u)
 			{
-				t4 = facing_direction & 0x402u;
-				facing_direction = (facing_direction & ~0xFFFFu) | t4;
-				r65 = facing_direction;
-				if (t4 != 0u)
+				direction_status_mask = facing_direction & 0x402u;
+				facing_direction = (facing_direction & ~0xFFFFu) | direction_status_mask;
+				probe_x_8_15 = facing_direction;
+				if (direction_status_mask != 0u)
 				{
-					io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x81u);
-					t5 = action_flags & 0x200u;
+					OBJECT(horse_rider)->status &= ~0x81u;
+					spawn_pending_flag = action_flags & 0x200u;
 					carry = 0u;
-					action_flags = (action_flags & ~0xFFFFu) | t5;
-					r67 = action_flags;
-					if (t5 == 0u)
+					action_flags = (action_flags & ~0xFFFFu) | spawn_pending_flag;
+					probe_y_0_15 = action_flags;
+					if (spawn_pending_flag == 0u)
 					{
-						io_write8(horse_rider + 0xCCu, 0x40u);
+						OBJECT(horse_rider + 0x80u)->animations = (OBJECT(horse_rider + 0x80u)->animations & 0xFFFFFFu) | 0x40000000u;
 						spawn_boss_group_with_wraparound(horse_rider, p_sprite_attributes, p_active_flag, p_pointer);
 						spawn_boss_group_with_sprite_data(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer, &carry);
 					}
@@ -887,90 +891,90 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
 				{
 					if ((action_flags & 0x200u) == 0u)
 					{
-						io_write8(horse_rider + 0xCCu, 0x40u);
+						OBJECT(horse_rider + 0x80u)->animations = (OBJECT(horse_rider + 0x80u)->animations & 0xFFFFFFu) | 0x40000000u;
 						spawn_boss_group_from_direction(horse_rider, p_sprite_attributes, p_active_flag, p_pointer);
 						spawn_boss_group_with_sprite_data(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer, &carry);
 					}
-					io_write16(horse_rider + 0x7Au, 0u);
-					io_write16(horse_rider + 0x78u, 0u);
+					OBJECT(horse_rider)->x_acceleration = 0;
+					OBJECT(horse_rider)->x_speed = 0;
 					carry = 0u;
-					io_write16(horse_rider + 0x7Eu, 0u);
-					io_write16(horse_rider + 0x7Cu, 0u);
+					OBJECT(horse_rider)->y_acceleration = 0;
+					OBJECT(horse_rider)->y_speed = 0;
 				}
 			}
 			else if ((action_flags & 0x10u) != 0u)
 			{
 				if ((action_flags & 0x200u) == 0u)
 				{
-					io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) | 0x100u);
+					OBJECT(horse_rider)->status |= 0x100u;
 					carry = reset_object_combat_state(horse_rider);
 					spawn_boss_group_from_timer(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer);
 					carry = advance_sprite_scroll(horse_rider);
-					io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x81u);
-					io_write16(horse_rider + 0x7Au, 0u);
-					io_write16(horse_rider + 0x78u, 0u);
+					OBJECT(horse_rider)->status &= ~0x81u;
+					OBJECT(horse_rider)->x_acceleration = 0;
+					OBJECT(horse_rider)->x_speed = 0;
 					carry = horse_rider_set_mount_anim(horse_rider);
 				}
 			}
 			else
 			{
-				t6 = facing_direction & 0x402u;
-				facing_direction = (facing_direction & ~0xFFFFu) | t6;
-				r65 = facing_direction;
-				if (t6 != 0u)
+				direction_status_mask_2 = facing_direction & 0x402u;
+				facing_direction = (facing_direction & ~0xFFFFu) | direction_status_mask_2;
+				probe_x_8_15 = facing_direction;
+				if (direction_status_mask_2 != 0u)
 				{
-					io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x81u);
-					t7 = action_flags & 0x200u;
+					OBJECT(horse_rider)->status &= ~0x81u;
+					spawn_pending_flag_2 = action_flags & 0x200u;
 					carry = 0u;
-					action_flags = (action_flags & ~0xFFFFu) | t7;
-					r67 = action_flags;
-					if (t7 == 0u)
+					action_flags = (action_flags & ~0xFFFFu) | spawn_pending_flag_2;
+					probe_y_0_15 = action_flags;
+					if (spawn_pending_flag_2 == 0u)
 					{
-						if (io_read16(horse_rider + 0x78u) != 0u)
+						if ((uint16_t)OBJECT(horse_rider)->x_speed != 0u)
 						{
-							if ((int16_t)io_read16(horse_rider + 0x78u) >= 0)
+							if (OBJECT(horse_rider)->x_speed >= 0)
 							{
-								facing_direction = (facing_direction & ~0xFFu) | io_read8(horse_rider + 0xCCu);
+								facing_direction = (facing_direction & ~0xFFu) | (uint8_t)(OBJECT(horse_rider + 0x80u)->animations >> 24u);
 								if ((uint8_t)facing_direction >= 0x81u)
 								{
-									io_write8(horse_rider + 0x12u, 0u);
-									io_write8(horse_rider + 0xCCu, 0u - io_read8(horse_rider + 0xCCu));
-									facing_direction = (facing_direction & ~0xFFu) | io_read8(horse_rider + 0xCCu);
+									OBJECT(horse_rider)->mode = 0u;
+									OBJECT(horse_rider + 0x80u)->animations = (OBJECT(horse_rider + 0x80u)->animations & 0xFFFFFFu) | ((0u - (uint8_t)(OBJECT(horse_rider + 0x80u)->animations >> 24u) & 0xFFu) << 24u);
+									facing_direction = (facing_direction & ~0xFFu) | (uint8_t)(OBJECT(horse_rider + 0x80u)->animations >> 24u);
 									action_flags |= (uint8_t)facing_direction;
-									r67 |= action_flags & 0xFFu;
-									io_write8(horse_rider + 0x26u, facing_direction);
+									probe_y_0_15 |= action_flags & 0xFFu;
+									OBJECT(horse_rider)->angle = facing_direction;
 									facing_direction = (facing_direction & ~0xFFu) | ((uint8_t)facing_direction >> 5);
-									io_write8(horse_rider + 0x25u, facing_direction);
-									io_write8(horse_rider + 0xBu, 0u);
+									OBJECT(horse_rider)->direction = facing_direction;
+									OBJECT(horse_rider)->health &= 0xFF00u;
 									if ((uint8_t)action_flags >= 0x81u)
-										io_write8(horse_rider + 0xBu, 0x10u);
+										OBJECT(horse_rider)->health = (OBJECT(horse_rider)->health & 0xFF00u) | 0x10u;
 								}
 							}
 							else
 							{
-								facing_direction = (facing_direction & ~0xFFu) | io_read8(horse_rider + 0xCCu);
+								facing_direction = (facing_direction & ~0xFFu) | (uint8_t)(OBJECT(horse_rider + 0x80u)->animations >> 24u);
 								facing_direction = (facing_direction & ~0xFFu) | (uint8_t)(facing_direction - 1u);
 								if ((uint8_t)facing_direction < 0x7Fu)
 								{
-									io_write8(horse_rider + 0x12u, 0u);
-									io_write8(horse_rider + 0xCCu, 0u - io_read8(horse_rider + 0xCCu));
-									facing_direction = (facing_direction & ~0xFFu) | io_read8(horse_rider + 0xCCu);
+									OBJECT(horse_rider)->mode = 0u;
+									OBJECT(horse_rider + 0x80u)->animations = (OBJECT(horse_rider + 0x80u)->animations & 0xFFFFFFu) | ((0u - (uint8_t)(OBJECT(horse_rider + 0x80u)->animations >> 24u) & 0xFFu) << 24u);
+									facing_direction = (facing_direction & ~0xFFu) | (uint8_t)(OBJECT(horse_rider + 0x80u)->animations >> 24u);
 									action_flags |= (uint8_t)facing_direction;
-									r67 |= action_flags & 0xFFu;
-									io_write8(horse_rider + 0x26u, facing_direction);
+									probe_y_0_15 |= action_flags & 0xFFu;
+									OBJECT(horse_rider)->angle = facing_direction;
 									facing_direction = (facing_direction & ~0xFFu) | ((uint8_t)facing_direction >> 5);
-									io_write8(horse_rider + 0x25u, facing_direction);
-									io_write8(horse_rider + 0xBu, 0u);
+									OBJECT(horse_rider)->direction = facing_direction;
+									OBJECT(horse_rider)->health &= 0xFF00u;
 									if ((uint8_t)action_flags >= 0x81u)
-										io_write8(horse_rider + 0xBu, 0x10u);
+										OBJECT(horse_rider)->health = (OBJECT(horse_rider)->health & 0xFF00u) | 0x10u;
 								}
 							}
 						}
-						facing_direction = (facing_direction & ~0xFFu) | io_read8(horse_rider + 0x25u);
+						facing_direction = (facing_direction & ~0xFFu) | OBJECT(horse_rider)->direction;
 						stack = facing_direction;
 						carry = horse_rider_set_mount_anim(horse_rider);
 						facing_direction = stack;
-						r65 = facing_direction;
+						probe_x_8_15 = facing_direction;
 						carry = (uint8_t)facing_direction < 2u;
 						if ((uint8_t)facing_direction != 2u)
 						{
@@ -982,36 +986,36 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
 				}
 				else if ((action_flags & 0x20u) != 0u)
 				{
-					io_write16(horse_rider + 0x7Eu, 0u);
-					io_write16(horse_rider + 0x7Cu, 0u);
+					OBJECT(horse_rider)->y_acceleration = 0;
+					OBJECT(horse_rider)->y_speed = 0;
 					carry = advance_sprite_scroll(horse_rider);
-					io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x81u);
-					io_write16(horse_rider + 0x7Au, 0u);
-					io_write16(horse_rider + 0x78u, 0u);
+					OBJECT(horse_rider)->status &= ~0x81u;
+					OBJECT(horse_rider)->x_acceleration = 0;
+					OBJECT(horse_rider)->x_speed = 0;
 					carry = horse_rider_set_mount_anim(horse_rider);
 				}
 				else
 				{
 					carry = 0u;
-					if (io_read8(horse_rider + 0x2Eu) == 0u)
+					if (OBJECT(horse_rider)->angle_offset == 0u)
 					{
 						if ((action_flags & 0x200u) != 0u)
 						{
-							io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x80u);
-							io_write16(horse_rider + 0x7Eu, 0u);
-							io_write16(horse_rider + 0x7Cu, 0u);
-							io_write16(horse_rider + 0x7Au, 0u);
-							io_write16(horse_rider + 0x78u, 0u);
+							OBJECT(horse_rider)->status &= ~0x80u;
+							OBJECT(horse_rider)->y_acceleration = 0;
+							OBJECT(horse_rider)->y_speed = 0;
+							OBJECT(horse_rider)->x_acceleration = 0;
+							OBJECT(horse_rider)->x_speed = 0;
 							if ((action_flags & 1u) != 0u)
 								carry = reset_horse_anim_state(horse_rider);
 							else
 							{
 								facing_direction = 1u;
-								r65 = 1u;
-								if (io_read8(horse_rider + 0x25u) == 0u)
+								probe_x_8_15 = 1u;
+								if (OBJECT(horse_rider)->direction == 0u)
 								{
 									facing_direction = 0x45u;
-									r65 = 0x45u;
+									probe_x_8_15 = 0x45u;
 								}
 								spawn_boss_group_plain(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer);
 								carry = reset_horse_anim_state(horse_rider);
@@ -1020,13 +1024,13 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
 						else
 						{
 							spawn_boss_group_with_facing(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer);
-							io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) | 0x100u);
-							io_write16(horse_rider + 0x7Eu, 0u);
-							io_write16(horse_rider + 0x7Cu, 0u);
+							OBJECT(horse_rider)->status |= 0x100u;
+							OBJECT(horse_rider)->y_acceleration = 0;
+							OBJECT(horse_rider)->y_speed = 0;
 							carry = advance_sprite_scroll(horse_rider);
-							io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x81u);
-							io_write16(horse_rider + 0x7Au, 0u);
-							io_write16(horse_rider + 0x78u, 0u);
+							OBJECT(horse_rider)->status &= ~0x81u;
+							OBJECT(horse_rider)->x_acceleration = 0;
+							OBJECT(horse_rider)->x_speed = 0;
 							carry = horse_rider_set_mount_anim(horse_rider);
 						}
 					}
@@ -1035,17 +1039,17 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
 						sprite_index = 0x1Fu;
 						boss_spawn_first_group(horse_rider, &sprite_index, &action_flags, &ignored, p_sprite_attributes, p_active_flag, &ignored_2, &ignored_3, &ignored_4, p_pointer);
 						boss_group_spawn_facing_right(horse_rider, &facing_direction, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer, &carry);
-						io_write16(horse_rider + 0x64u, 6u);
-						io_write16(horse_rider + 0x66u, 0x15u);
-						io_write16(horse_rider + 0x68u, 0u);
-						io_write16(horse_rider + 0x6Au, 0u);
-						io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) | 0x100u);
-						io_write16(horse_rider + 0x7Eu, 0u);
-						io_write16(horse_rider + 0x7Cu, 0u);
+						OBJECT(horse_rider)->box_width = 6u;
+						OBJECT(horse_rider)->box_height = 0x15u;
+						OBJECT(horse_rider)->box_offset_x = 0;
+						OBJECT(horse_rider)->box_offset_y = 0;
+						OBJECT(horse_rider)->status |= 0x100u;
+						OBJECT(horse_rider)->y_acceleration = 0;
+						OBJECT(horse_rider)->y_speed = 0;
 						carry = advance_sprite_scroll(horse_rider);
-						io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x81u);
-						io_write16(horse_rider + 0x7Au, 0u);
-						io_write16(horse_rider + 0x78u, 0u);
+						OBJECT(horse_rider)->status &= ~0x81u;
+						OBJECT(horse_rider)->x_acceleration = 0;
+						OBJECT(horse_rider)->x_speed = 0;
 						carry = horse_rider_set_mount_anim(horse_rider);
 					}
 				}
@@ -1062,8 +1066,8 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
    animation state. */
 uint32_t horse_rider_set_mount_anim(uint32_t horse_rider)
 {
-	io_write8(horse_rider + 0xCCu, (io_read8(horse_rider + 0xBu) + 8u) << 3);
-	io_write8(horse_rider + 0x25u, (io_read8(horse_rider + 0xBu) >> 2) + 2u);
+	OBJECT(horse_rider + 0x80u)->animations = (OBJECT(horse_rider + 0x80u)->animations & 0xFFFFFFu) | ((((uint8_t)OBJECT(horse_rider)->health + 8u) << 3 & 0xFFu) << 24u);
+	OBJECT(horse_rider)->direction = ((uint8_t)OBJECT(horse_rider)->health >> 2) + 2u;
 	return reset_horse_anim_state(horse_rider);
 }
 
@@ -1073,10 +1077,10 @@ uint32_t reset_horse_anim_state(uint32_t object)
 {
 	uint32_t carry = 0;
 
-	io_write8(object + 0x12u, 0u);
-	io_write8(object + 0x32u, 0u);
+	OBJECT(object)->mode = 0u;
+	OBJECT(object)->countdown_byte = 0u;
 	carry = 0u;
-	io_write8(object + 0x26u, ((io_read8(object + 0xBu) & 0x10u) + 8u) << 3);
+	OBJECT(object)->angle = (((uint8_t)OBJECT(object)->health & 0x10u) + 8u) << 3;
 	return carry;
 }
 
@@ -1084,25 +1088,25 @@ uint32_t reset_horse_anim_state(uint32_t object)
    of 0 to 4, writing the result to offset 0xF5. */
 void clamp_horse_anim_frame(uint8_t frame, uint32_t object)
 {
-	uint8_t d1 = 0, d2 = 0;
+	uint8_t previous_frame = 0, sub_step = 0;
 
-	io_write8(object + 0xF3u, frame);
-	d1 = io_read8(object + 0xCCu);
-	d2 = (uint8_t)d1;
-	d1 -= frame;
-	frame -= d2;
-	if (frame <= d1)
+	OBJECT(object + 0x80u)->step = frame;
+	sub_step = (uint8_t)(OBJECT(object + 0x80u)->animations >> 24u);
+	previous_frame = (uint8_t)sub_step;
+	sub_step -= frame;
+	frame -= previous_frame;
+	if (frame <= sub_step)
 	{
-		if (d1 >= 4u)
-			d1 = 4u;
-		io_write8(object + 0xF5u, d1);
-		r70 = d2;
+		if (sub_step >= 4u)
+			sub_step = 4u;
+		OBJECT(object + 0x80u)->sub_step = sub_step;
+		second_probe_x_0_15 = previous_frame;
 		return;
 	}
 	if (frame >= 4u)
 		frame = 4u;
-	io_write8(object + 0xF5u, 0u - frame);
-	r70 = d2;
+	OBJECT(object + 0x80u)->sub_step = 0u - frame;
+	second_probe_x_0_15 = previous_frame;
 }
 
 /* Spawns a boss group with fixed sprite data, sets the boss's facing direction and animation state, then
@@ -1112,15 +1116,15 @@ void spawn_boss_group_with_sprite_data(uint32_t boss, uint32_t *p_sprite_data, u
 	uint32_t carry = *p_carry;
 
 	*p_sprite_data = 0x1120101u;
-	r65 = 0x1120101u;
+	probe_x_8_15 = 0x1120101u;
 	boss_group_spawn_with_direction(boss, p_sprite_data, p_sprite_flags, p_count_out, p_sprite_attributes, p_count_3_2, p_active_flag, p_source_data, p_object_slot, p_source_data_2, &carry);
-	io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x100u);
-	io_write8(boss + 0x26u, 0x40u);
-	io_write8(boss + 0x25u, 2u);
-	io_write16(boss + 0x22u, io_read16(boss + 0x22u) & ~0x81u);
-	io_write8(boss + 0x12u, 0u);
+	OBJECT(boss)->status |= 0x100u;
+	OBJECT(boss)->angle = 0x40u;
+	OBJECT(boss)->direction = 2u;
+	OBJECT(boss)->status &= ~0x81u;
+	OBJECT(boss)->mode = 0u;
 	carry = 0u;
-	io_write8(boss + 0x32u, 0u);
+	OBJECT(boss)->countdown_byte = 0u;
 	*p_carry = carry;
 }
 
@@ -1133,179 +1137,179 @@ void horse_rider_update_state(uint32_t horse_rider, uint32_t *p_direction_flags,
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = *p_carry;
 	uint32_t count = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0;
-	uint8_t t2 = 0, t3 = 0;
-	uint16_t t1 = 0, t4 = 0, t5 = 0, t6 = 0;
+	uint8_t dismount_ready = 0, mount_ready = 0;
+	uint16_t status_flags = 0, movement_flags = 0, spawn_group_flags = 0, movement_status = 0;
 
-	if (io_read8(horse_rider + 0x2Cu) == 4u)
+	if (OBJECT(horse_rider)->ride_state == 4u)
 	{
 		direction_flags &= ~0xFFu;
 		clamp_horse_anim_frame((uint8_t)direction_flags, horse_rider);
-		io_write8(horse_rider + 0x12u, 1u);
-		io_write8(horse_rider + 0x32u, 0u);
+		OBJECT(horse_rider)->mode = 1u;
+		OBJECT(horse_rider)->countdown_byte = 0u;
 		carry = apply_scroll_speed_offset(horse_rider);
 	}
 	else
 	{
-		direction_flags = (direction_flags & ~0xFFFFu) | io_read16(horse_rider + 0x22u);
+		direction_flags = (direction_flags & ~0xFFFFu) | OBJECT(horse_rider)->status;
 		state_flags = (state_flags & ~0xFFFFu) | (uint16_t)direction_flags;
-		r67 = state_flags;
-		t1 = direction_flags & 0xE804u;
+		probe_y_0_15 = state_flags;
+		status_flags = direction_flags & 0xE804u;
 		carry = 0u;
-		direction_flags = (direction_flags & ~0xFFFFu) | t1;
-		r65 = direction_flags;
-		if (t1 == 0u)
+		direction_flags = (direction_flags & ~0xFFFFu) | status_flags;
+		probe_x_8_15 = direction_flags;
+		if (status_flags == 0u)
 		{
 			if ((state_flags & 0x10u) != 0u)
 			{
 				if ((state_flags & 0x200u) == 0u)
 				{
-					t2 = io_read8(horse_rider + 0x12u);
-					carry = t2 == 0u;
-					if (t2 != 1u)
+					dismount_ready = OBJECT(horse_rider)->mode;
+					carry = dismount_ready == 0u;
+					if (dismount_ready != 1u)
 					{
 						horse_rider_tick_if_dismounted(horse_rider, &direction_flags, &ignored_6, &ignored, p_sprite_flags, &sprite_count, p_source_data, &ignored_2, &ignored_3, &ignored_4, p_carry_flag, &carry);
-						io_write8(horse_rider + 0x2Cu, io_read8(horse_rider + 0x2Du));
+						OBJECT(horse_rider)->ride_state = OBJECT(horse_rider)->start_ride_state;
 						direction_flags = (direction_flags & ~0xFFFFu) | 0x13Fu;
-						r65 = direction_flags;
+						probe_x_8_15 = direction_flags;
 						spawn_boss_group_plain(horse_rider, &direction_flags, &ignored_6, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, p_carry_flag);
 						direction_flags = (direction_flags & ~0xFFFFu) | 0x140u;
-						r65 = direction_flags;
+						probe_x_8_15 = direction_flags;
 						boss_group_spawn_facing_left(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag);
-						io_write8(horse_rider + 0x25u, 0u);
+						OBJECT(horse_rider)->direction = 0u;
 						carry = horse_rider_reset_after_mount(horse_rider);
-						io_write16(horse_rider + 0x7Au, 0u);
-						io_write16(horse_rider + 0x78u, 0u);
+						OBJECT(horse_rider)->x_acceleration = 0;
+						OBJECT(horse_rider)->x_speed = 0;
 						carry = 0u;
-						io_write16(horse_rider + 0x7Eu, 0u);
-						io_write16(horse_rider + 0x7Cu, 0u);
+						OBJECT(horse_rider)->y_acceleration = 0;
+						OBJECT(horse_rider)->y_speed = 0;
 					}
 				}
 			}
-			else if ((state_flags & 0x20u) != 0u || (io_read8(horse_rider + 0xC0u) & 0x80u) != 0u)
+			else if ((state_flags & 0x20u) != 0u || (OBJECT(horse_rider + 0x80u)->link & 0x80000000u) != 0u)
 				boss_turn_and_charge(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag, &carry);
 			else
 			{
-				t3 = io_read8(horse_rider + 0x12u);
-				carry = t3 == 0u;
-				if (t3 != 1u)
+				mount_ready = OBJECT(horse_rider)->mode;
+				carry = mount_ready == 0u;
+				if (mount_ready != 1u)
 				{
 					if ((state_flags & 8u) != 0u)
 					{
 						direction_flags = (direction_flags & ~0xFFFFu) | (uint16_t)state_flags;
-						t4 = direction_flags & 0x402u;
-						direction_flags = (direction_flags & ~0xFFFFu) | t4;
-						r65 = direction_flags;
-						if (t4 != 0u)
+						movement_flags = direction_flags & 0x402u;
+						direction_flags = (direction_flags & ~0xFFFFu) | movement_flags;
+						probe_x_8_15 = direction_flags;
+						if (movement_flags != 0u)
 						{
-							io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x180u);
-							t5 = state_flags & 0x200u;
+							OBJECT(horse_rider)->status &= ~0x180u;
+							spawn_group_flags = state_flags & 0x200u;
 							carry = 0u;
-							state_flags = (state_flags & ~0xFFFFu) | t5;
-							r67 = state_flags;
-							if (t5 == 0u)
+							state_flags = (state_flags & ~0xFFFFu) | spawn_group_flags;
+							probe_y_0_15 = state_flags;
+							if (spawn_group_flags == 0u)
 							{
-								io_write8(horse_rider + 0xCCu, 0u);
+								OBJECT(horse_rider + 0x80u)->animations &= 0xFFFFFFu;
 								spawn_boss_group_with_wraparound(horse_rider, p_sprite_flags, p_source_data, p_carry_flag);
 								spawn_boss_group_alt_sprite(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag, &carry);
 							}
 						}
 						else if ((state_flags & 0x200u) != 0u)
 						{
-							io_write16(horse_rider + 0x7Au, 0u);
-							io_write16(horse_rider + 0x78u, 0u);
+							OBJECT(horse_rider)->x_acceleration = 0;
+							OBJECT(horse_rider)->x_speed = 0;
 							carry = 0u;
-							io_write16(horse_rider + 0x7Eu, 0u);
-							io_write16(horse_rider + 0x7Cu, 0u);
+							OBJECT(horse_rider)->y_acceleration = 0;
+							OBJECT(horse_rider)->y_speed = 0;
 						}
 						else
 						{
-							io_write8(horse_rider + 0xCCu, 0u);
+							OBJECT(horse_rider + 0x80u)->animations &= 0xFFFFFFu;
 							spawn_boss_group_from_direction(horse_rider, p_sprite_flags, p_source_data, p_carry_flag);
 							spawn_boss_group_alt_sprite(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag, &carry);
-							io_write16(horse_rider + 0x7Au, 0u);
-							io_write16(horse_rider + 0x78u, 0u);
+							OBJECT(horse_rider)->x_acceleration = 0;
+							OBJECT(horse_rider)->x_speed = 0;
 							carry = 0u;
-							io_write16(horse_rider + 0x7Eu, 0u);
-							io_write16(horse_rider + 0x7Cu, 0u);
+							OBJECT(horse_rider)->y_acceleration = 0;
+							OBJECT(horse_rider)->y_speed = 0;
 						}
 					}
-					else if (io_read8(horse_rider + 0x2Eu) != 0u)
+					else if (OBJECT(horse_rider)->angle_offset != 0u)
 					{
 						if ((state_flags & 0x200u) != 0u)
 						{
-							io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x180u);
-							io_write8(horse_rider + 0x32u, 0u);
-							io_write8(horse_rider + 0x26u, 0u);
-							io_write8(horse_rider + 0xCCu, 0u);
+							OBJECT(horse_rider)->status &= ~0x180u;
+							OBJECT(horse_rider)->countdown_byte = 0u;
+							OBJECT(horse_rider)->angle = 0u;
+							OBJECT(horse_rider + 0x80u)->animations &= 0xFFFFFFu;
 							carry = 0u;
-							io_write8(horse_rider + 0x25u, 0u);
+							OBJECT(horse_rider)->direction = 0u;
 						}
 						else
 						{
 							if ((state_flags & 0x402u) == 0u)
 							{
 								count = 1u;
-								r65 = 1u;
+								probe_x_8_15 = 1u;
 								spawn_boss_group_plain(horse_rider, &count, &state_flags, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
 								clear_horse_anim_fields(horse_rider);
 							}
 							else
 							{
 								count = 0x14u;
-								r65 = 0x14u;
+								probe_x_8_15 = 0x14u;
 								spawn_boss_group_plain(horse_rider, &count, &state_flags, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
 								set_object_scroll_position(horse_rider);
 							}
 							direction_flags = 0x2Eu;
 							boss_spawn_followup_group(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag, &carry);
-							io_write8(horse_rider + 0x25u, 0u);
+							OBJECT(horse_rider)->direction = 0u;
 							carry = horse_rider_reset_after_mount(horse_rider);
 						}
 					}
 					else if ((state_flags & 0x200u) != 0u)
 					{
-						t6 = state_flags & 0x402u;
-						state_flags = (state_flags & ~0xFFFFu) | t6;
-						r67 = state_flags;
-						if (t6 == 0u)
+						movement_status = state_flags & 0x402u;
+						state_flags = (state_flags & ~0xFFFFu) | movement_status;
+						probe_y_0_15 = state_flags;
+						if (movement_status == 0u)
 						{
 							clear_horse_anim_fields(horse_rider);
-							io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x180u);
-							io_write8(horse_rider + 0x32u, 0u);
-							io_write8(horse_rider + 0x26u, 0u);
-							io_write8(horse_rider + 0xCCu, 0u);
+							OBJECT(horse_rider)->status &= ~0x180u;
+							OBJECT(horse_rider)->countdown_byte = 0u;
+							OBJECT(horse_rider)->angle = 0u;
+							OBJECT(horse_rider + 0x80u)->animations &= 0xFFFFFFu;
 							carry = 0u;
-							io_write8(horse_rider + 0x25u, 0u);
+							OBJECT(horse_rider)->direction = 0u;
 						}
 						else
 						{
-							io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x180u);
-							io_write8(horse_rider + 0x32u, 0u);
-							io_write8(horse_rider + 0x26u, 0u);
-							io_write8(horse_rider + 0xCCu, 0u);
+							OBJECT(horse_rider)->status &= ~0x180u;
+							OBJECT(horse_rider)->countdown_byte = 0u;
+							OBJECT(horse_rider)->angle = 0u;
+							OBJECT(horse_rider + 0x80u)->animations &= 0xFFFFFFu;
 							carry = 0u;
-							io_write8(horse_rider + 0x25u, 0u);
+							OBJECT(horse_rider)->direction = 0u;
 						}
 					}
-					else if (io_read8(horse_rider + 0x2Cu) != 0u)
+					else if (OBJECT(horse_rider)->ride_state != 0u)
 					{
 						if ((state_flags & 0x402u) != 0u)
 						{
 							count = 0x46u;
-							r65 = 0x46u;
+							probe_x_8_15 = 0x46u;
 							spawn_boss_group_plain(horse_rider, &count, &ignored_6, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, p_carry_flag);
 							set_object_scroll_position(horse_rider);
 						}
 						else
 						{
 							count = 0x45u;
-							r65 = 0x45u;
+							probe_x_8_15 = 0x45u;
 							spawn_boss_group_plain(horse_rider, &count, &ignored_6, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, p_carry_flag);
 							clear_horse_anim_fields(horse_rider);
 						}
-						io_write8(horse_rider + 0x25u, 0u);
+						OBJECT(horse_rider)->direction = 0u;
 						direction_flags = 0x660042u;
-						r65 = 0x660042u;
+						probe_x_8_15 = 0x660042u;
 						boss_group_spawn_with_direction(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag, &carry);
 						horse_rider_tick_if_dismounted(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, &sprite_count, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag, &carry);
 						carry = horse_rider_reset_after_mount(horse_rider);
@@ -1315,7 +1319,7 @@ void horse_rider_update_state(uint32_t horse_rider, uint32_t *p_direction_flags,
 						if ((state_flags & 0x402u) == 0u)
 						{
 							count = 1u;
-							r65 = 1u;
+							probe_x_8_15 = 1u;
 							spawn_boss_group_plain(horse_rider, &count, &state_flags, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
 							load_boss_sprites_set_state(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, &sprite_count, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag);
 							clear_horse_anim_fields(horse_rider);
@@ -1323,19 +1327,19 @@ void horse_rider_update_state(uint32_t horse_rider, uint32_t *p_direction_flags,
 						else
 						{
 							count = 0x14u;
-							r65 = 0x14u;
+							probe_x_8_15 = 0x14u;
 							spawn_boss_group_plain(horse_rider, &count, &state_flags, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
 							load_boss_sprites_set_state(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, &sprite_count, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag);
 							set_object_scroll_position(horse_rider);
 						}
 						carry = advance_sprite_scroll(horse_rider);
-						io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x181u);
-						io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x180u);
-						io_write8(horse_rider + 0x32u, 0u);
-						io_write8(horse_rider + 0x26u, 0u);
-						io_write8(horse_rider + 0xCCu, 0u);
+						OBJECT(horse_rider)->status &= ~0x181u;
+						OBJECT(horse_rider)->status &= ~0x180u;
+						OBJECT(horse_rider)->countdown_byte = 0u;
+						OBJECT(horse_rider)->angle = 0u;
+						OBJECT(horse_rider + 0x80u)->animations &= 0xFFFFFFu;
 						carry = 0u;
-						io_write8(horse_rider + 0x25u, 0u);
+						OBJECT(horse_rider)->direction = 0u;
 					}
 				}
 			}
@@ -1354,12 +1358,12 @@ uint32_t horse_rider_reset_after_mount(uint32_t horse_rider)
 	uint32_t carry = 0;
 
 	carry = advance_sprite_scroll(horse_rider);
-	io_write16(horse_rider + 0x22u, io_read16(horse_rider + 0x22u) & ~0x181u);
-	io_write8(horse_rider + 0x12u, 1u);
-	io_write8(horse_rider + 0xCCu, 0u);
-	io_write8(horse_rider + 0x32u, 0u);
+	OBJECT(horse_rider)->status &= ~0x181u;
+	OBJECT(horse_rider)->mode = 1u;
+	OBJECT(horse_rider + 0x80u)->animations &= 0xFFFFFFu;
+	OBJECT(horse_rider)->countdown_byte = 0u;
 	carry = 0u;
-	io_write8(horse_rider + 0x26u, 0u);
+	OBJECT(horse_rider)->angle = 0u;
 	return carry;
 }
 
@@ -1370,14 +1374,14 @@ void spawn_boss_group_alt_sprite(uint32_t boss, uint32_t *p_sprite_data, uint32_
 	uint32_t carry = *p_carry;
 
 	*p_sprite_data = 0x10A00FBu;
-	r65 = 0x10A00FBu;
+	probe_x_8_15 = 0x10A00FBu;
 	boss_group_spawn_with_direction(boss, p_sprite_data, p_sprite_flags, p_count_out, p_sprite_attributes, p_count_3_2, p_active_flag, p_source_data, p_object_slot, p_source_data_2, &carry);
-	io_write8(boss + 0x26u, 0u);
-	io_write8(boss + 0x25u, 0u);
-	io_write16(boss + 0x22u, io_read16(boss + 0x22u) & ~0x181u);
-	io_write8(boss + 0x12u, 1u);
+	OBJECT(boss)->angle = 0u;
+	OBJECT(boss)->direction = 0u;
+	OBJECT(boss)->status &= ~0x181u;
+	OBJECT(boss)->mode = 1u;
 	carry = 0u;
-	io_write8(boss + 0x32u, 0u);
+	OBJECT(boss)->countdown_byte = 0u;
 	*p_carry = carry;
 }
 
@@ -1386,38 +1390,38 @@ void spawn_boss_group_alt_sprite(uint32_t boss, uint32_t *p_sprite_data, uint32_
 void boss_turn_and_charge(uint32_t boss, uint32_t *p_frame_index, uint32_t *p_animation_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
-	uint16_t d0 = 0;
+	uint16_t x_speed = 0;
 
-	if (io_read8(boss + 0x25u) != 0u)
+	if (OBJECT(boss)->direction != 0u)
 		boss_handle_riding_frame(boss, p_frame_index, p_animation_index, p_sprite_flags, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_source_data_2, p_object_slot);
 	carry = check_horse_facing_right(boss);
 	if (carry)
 	{
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) & ~0xA0u);
-		d0 = 0x200u;
-		if ((io_read8(boss + 0xBu) & 0x10u) != 0u)
-			d0 = (uint16_t)(0u - d0);
-		io_write16(boss + 0x78u, d0);
-		io_write16(boss + 0x7Au, 0u);
-		io_write8(boss + 0x32u, 0u);
-		io_write32(boss + 0xE0u, io_read32(boss + 0x54u));
-		io_write16(boss + 0xB6u, io_read16(boss + 0x36u));
-		io_write8(boss + 0x26u, 0x40u);
-		io_write8(boss + 0xCCu, 0x40u);
-		io_write8(boss + 0x25u, 2u);
+		OBJECT(boss)->status &= ~0xA0u;
+		x_speed = 0x200u;
+		if ((OBJECT(boss)->health & 0x10u) != 0u)
+			x_speed = (uint16_t)(0u - x_speed);
+		OBJECT(boss)->x_speed = x_speed;
+		OBJECT(boss)->x_acceleration = 0;
+		OBJECT(boss)->countdown_byte = 0u;
+		OBJECT(boss + 0x80u)->rest_y_fixed = OBJECT(boss)->y_fixed;
+		OBJECT(boss + 0x80u)->terrain_flags = OBJECT(boss)->terrain_flags;
+		OBJECT(boss)->angle = 0x40u;
+		OBJECT(boss + 0x80u)->animations = (OBJECT(boss + 0x80u)->animations & 0xFFFFFFu) | 0x40000000u;
+		OBJECT(boss)->direction = 2u;
 		boss_spawn_group_with_sound(boss, p_frame_index, p_animation_index, p_sprite_flags, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_source_data_2, p_object_slot, &carry);
 	}
 	else
 	{
-		io_write16(boss + 0x7Cu, 0x180u);
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x80u);
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) & 0xEFFFu);
-		io_write8(boss + 0x25u, 0u);
-		io_write8(boss + 0x12u, 1u);
-		io_write8(boss + 0xCCu, 0u);
-		io_write8(boss + 0x32u, 0u);
+		OBJECT(boss)->y_speed = 0x180;
+		OBJECT(boss)->status |= 0x80u;
+		OBJECT(boss)->status &= 0xEFFFu;
+		OBJECT(boss)->direction = 0u;
+		OBJECT(boss)->mode = 1u;
+		OBJECT(boss + 0x80u)->animations &= 0xFFFFFFu;
+		OBJECT(boss)->countdown_byte = 0u;
 		carry = 0u;
-		io_write8(boss + 0x26u, 0u);
+		OBJECT(boss)->angle = 0u;
 	}
 	*p_carry = carry;
 }
@@ -1428,7 +1432,7 @@ void boss_load_sprites_or_spawn(uint32_t boss, uint32_t *p_direction, uint32_t *
 {
 	uint32_t sprite_data = *p_sprite_data;
 
-	if ((*p_flags & 0x80u) != 0u || (io_read8(boss + 0x2Eu) != 0u && (io_read8(boss + 0x22u) & 2u) != 0u))
+	if ((*p_flags & 0x80u) != 0u || (OBJECT(boss)->angle_offset != 0u && (OBJECT(boss)->status & 0x200u) != 0u))
 		horse_rider_load_sprites(boss, p_direction, &sprite_data, p_sprite_table, p_source_data, p_source_data_2);
 	else
 	{
@@ -1444,7 +1448,7 @@ void load_boss_sprites_set_state(uint32_t boss, uint32_t *p_sprite_index, uint32
 	uint32_t sprite_count = *p_sprite_count;
 
 	boss_load_sprites_next_wave(boss, p_sprite_index, p_animation_link, p_sprite_flags, p_sprite_attributes, &sprite_count, p_count_3, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
-	io_write8(boss + 0x75u, 9u);
+	OBJECT(boss)->sub_step = 9u;
 	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
@@ -1457,21 +1461,21 @@ void spawn_boss_group_6e_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 
-	animation_link = (animation_link & ~0xFFFFu) | io_read16(boss + 0x22u);
-	if (io_read8(boss + 0x2Cu) != 0u)
+	animation_link = (animation_link & ~0xFFFFu) | OBJECT(boss)->status;
+	if (OBJECT(boss)->ride_state != 0u)
 	{
-		r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+		probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 		boss_spawn_group_6e(boss, &sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, &sprite_count, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
 	}
 	else if ((animation_link & 0x80u) != 0u)
 	{
-		r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+		probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 		set_script_pointer_from_index(boss);
 	}
 	else
 	{
 		sprite_index = 0x24u;
-		if (io_read8(boss + 0x20u) == 2u && (io_read8(boss + 0x27u) & 2u) != 0u)
+		if (OBJECT(boss)->kind == 2u && (OBJECT(boss)->target_angle & 2u) != 0u)
 			sprite_index = (uint8_t)(sprite_index + 1u);
 		boss_spawn_followup_group(boss, &sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
 	}
@@ -1486,9 +1490,9 @@ void spawn_boss_group_6e_direction(uint32_t boss, uint32_t *p_sprite_index, uint
 {
 	uint32_t sprite_count = *p_sprite_count;
 
-	*p_animation_link = io_read16(boss + 0x22u);
-	r67 = *p_animation_link;
-	if (io_read8(boss + 0x2Cu) != 0u)
+	*p_animation_link = OBJECT(boss)->status;
+	probe_y_0_15 = *p_animation_link;
+	if (OBJECT(boss)->ride_state != 0u)
 		boss_spawn_group_6e(boss, p_sprite_index, p_animation_link, p_sprite_flags, p_sprite_attributes, &sprite_count, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
 	else
 		select_boss_group_facing_direction(boss, p_sprite_index, p_animation_link, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
@@ -1504,11 +1508,11 @@ void boss_spawn_group_6e(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_an
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0;
-	uint16_t t1 = 0;
+	uint16_t animation_link_flag = 0;
 
-	if (io_read8(boss + 0x2Eu) != 0u)
+	if (OBJECT(boss)->angle_offset != 0u)
 	{
-		if ((io_read8(boss + 0x22u) & 2u) == 0u)
+		if ((OBJECT(boss)->status & 0x200u) == 0u)
 		{
 			sprite_index = (sprite_index & ~0xFFu) | 0x2Eu;
 			boss_spawn_followup_group(boss, &sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
@@ -1516,14 +1520,14 @@ void boss_spawn_group_6e(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_an
 	}
 	else
 	{
-		t1 = animation_link & 0x1000u;
-		animation_link = (animation_link & ~0xFFFFu) | t1;
-		r67 = animation_link;
-		if (t1 == 0u)
+		animation_link_flag = animation_link & 0x1000u;
+		animation_link = (animation_link & ~0xFFFFu) | animation_link_flag;
+		probe_y_0_15 = animation_link;
+		if (animation_link_flag == 0u)
 		{
 			horse_rider_tick_if_dismounted(boss, &ignored, &ignored_2, &ignored_3, p_sprite_attributes, &sprite_count, p_count, &ignored_4, &ignored_5, &ignored_6, p_object_slot, &carry);
 			sprite_index = 0x6E0000u;
-			r65 = 0x6E0000u;
+			probe_x_8_15 = 0x6E0000u;
 			boss_group_spawn_with_direction(boss, &sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
 		}
 	}
@@ -1540,17 +1544,17 @@ void spawn_boss_group_6a_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 
-	animation_link = (animation_link & ~0xFFFFu) | io_read16(boss + 0x22u);
-	if (io_read8(boss + 0x2Cu) != 0u)
+	animation_link = (animation_link & ~0xFFFFu) | OBJECT(boss)->status;
+	if (OBJECT(boss)->ride_state != 0u)
 	{
-		r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+		probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 		boss_spawn_group_6a(boss, p_sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, &sprite_count, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
 	}
 	else if ((animation_link & 0x1000u) != 0u)
-		r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+		probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 	else if ((animation_link & 0x80u) != 0u)
 	{
-		r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+		probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 		set_script_pointer_from_index(boss);
 	}
 	else
@@ -1567,15 +1571,15 @@ void spawn_boss_group_6a_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t
 void spawn_boss_group_6a_direction(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_sprite_count, uint32_t *p_count, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2, uint32_t *p_object_slot)
 {
 	uint32_t sprite_count = *p_sprite_count;
-	uint32_t d1 = 0;
+	uint32_t boss_status = 0;
 
-	d1 = io_read16(boss + 0x22u);
-	r67 = d1;
-	if (io_read8(boss + 0x2Cu) != 0u)
-		boss_spawn_group_6a(boss, p_sprite_index, &d1, p_sprite_flags, p_sprite_attributes, &sprite_count, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
-	else if ((d1 & 0x1000u) == 0u)
-		select_boss_group_facing_direction(boss, p_sprite_index, &d1, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
-	*p_animation_link = d1;
+	boss_status = OBJECT(boss)->status;
+	probe_y_0_15 = boss_status;
+	if (OBJECT(boss)->ride_state != 0u)
+		boss_spawn_group_6a(boss, p_sprite_index, &boss_status, p_sprite_flags, p_sprite_attributes, &sprite_count, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
+	else if ((boss_status & 0x1000u) == 0u)
+		select_boss_group_facing_direction(boss, p_sprite_index, &boss_status, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
+	*p_animation_link = boss_status;
 	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
@@ -1588,11 +1592,11 @@ void boss_spawn_group_6a(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_an
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0;
-	uint16_t t1 = 0;
+	uint16_t link_bit = 0;
 
-	if (io_read8(boss + 0x2Eu) != 0u)
+	if (OBJECT(boss)->angle_offset != 0u)
 	{
-		if ((io_read8(boss + 0x22u) & 2u) == 0u)
+		if ((OBJECT(boss)->status & 0x200u) == 0u)
 		{
 			sprite_index = (sprite_index & ~0xFFu) | 0x2Eu;
 			boss_spawn_followup_group(boss, &sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
@@ -1600,14 +1604,14 @@ void boss_spawn_group_6a(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_an
 	}
 	else
 	{
-		t1 = animation_link & 0x1000u;
-		animation_link = (animation_link & ~0xFFFFu) | t1;
-		r67 = animation_link;
-		if (t1 == 0u)
+		link_bit = animation_link & 0x1000u;
+		animation_link = (animation_link & ~0xFFFFu) | link_bit;
+		probe_y_0_15 = animation_link;
+		if (link_bit == 0u)
 		{
 			horse_rider_tick_if_dismounted(boss, &ignored, &ignored_2, &ignored_3, p_sprite_attributes, &sprite_count, p_count, &ignored_4, &ignored_5, &ignored_6, p_object_slot, &carry);
 			sprite_index = 0x6A0047u;
-			r65 = 0x6A0047u;
+			probe_x_8_15 = 0x6A0047u;
 			boss_group_spawn_with_direction(boss, &sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
 		}
 	}
@@ -1624,17 +1628,17 @@ void spawn_boss_group_72_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 
-	animation_link = (animation_link & ~0xFFFFu) | io_read16(boss + 0x22u);
-	if (io_read8(boss + 0x2Cu) != 0u)
+	animation_link = (animation_link & ~0xFFFFu) | OBJECT(boss)->status;
+	if (OBJECT(boss)->ride_state != 0u)
 	{
-		r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+		probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 		boss_spawn_group_72(boss, p_sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, &sprite_count, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
 	}
 	else if ((animation_link & 0x1000u) != 0u)
-		r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+		probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 	else if ((animation_link & 0x80u) != 0u)
 	{
-		r67 = (r67 & ~0xFFu) | (animation_link & 0xFFu);
+		probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (animation_link & 0xFFu);
 		set_script_pointer_from_index(boss);
 	}
 	else
@@ -1653,9 +1657,9 @@ void spawn_boss_phase_group(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p
 	uint32_t sprite_data = *p_sprite_data;
 	uint32_t sprite_index = 0;
 
-	sprite_index = io_read16(boss + 0x22u);
-	r67 = sprite_index;
-	if (io_read8(boss + 0x2Cu) != 0u)
+	sprite_index = OBJECT(boss)->status;
+	probe_y_0_15 = sprite_index;
+	if (OBJECT(boss)->ride_state != 0u)
 		boss_spawn_group_72(boss, p_sprite_flags, &sprite_index, p_sprite_attributes, p_sprite_count, &sprite_data, p_active_flag, p_object_slot, p_source_data, p_source_data_2, p_spawn_offset);
 	else if ((sprite_index & 0x1000u) == 0u)
 		select_boss_group_facing_direction(boss, p_sprite_flags, &sprite_index, p_sprite_attributes, p_sprite_count, p_active_flag, p_object_slot, p_source_data, p_source_data_2, p_spawn_offset);
@@ -1672,11 +1676,11 @@ void boss_spawn_group_72(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_an
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0;
-	uint16_t t1 = 0;
+	uint16_t animation_link_high_bit = 0;
 
-	if (io_read8(boss + 0x2Eu) != 0u)
+	if (OBJECT(boss)->angle_offset != 0u)
 	{
-		if ((io_read8(boss + 0x22u) & 2u) == 0u)
+		if ((OBJECT(boss)->status & 0x200u) == 0u)
 		{
 			sprite_index = (sprite_index & ~0xFFu) | 0x2Eu;
 			boss_spawn_followup_group(boss, &sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
@@ -1684,14 +1688,14 @@ void boss_spawn_group_72(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_an
 	}
 	else
 	{
-		t1 = animation_link & 0x1000u;
-		animation_link = (animation_link & ~0xFFFFu) | t1;
-		r67 = animation_link;
-		if (t1 == 0u)
+		animation_link_high_bit = animation_link & 0x1000u;
+		animation_link = (animation_link & ~0xFFFFu) | animation_link_high_bit;
+		probe_y_0_15 = animation_link;
+		if (animation_link_high_bit == 0u)
 		{
 			horse_rider_tick_if_dismounted(boss, &ignored, &ignored_2, &ignored_3, p_sprite_attributes, &sprite_count, p_count, &ignored_4, &ignored_5, &ignored_6, p_object_slot, &carry);
 			sprite_index = 0x72004Cu;
-			r65 = 0x72004Cu;
+			probe_x_8_15 = 0x72004Cu;
 			boss_group_spawn_with_direction(boss, &sprite_index, &animation_link, p_sprite_flags, p_sprite_attributes, p_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
 		}
 	}
@@ -1708,13 +1712,13 @@ void horse_rider_tick_if_dismounted(uint32_t horse_rider, uint32_t *p_state_byte
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = *p_carry;
 
-	state_byte = (state_byte & ~0xFFu) | io_read8(horse_rider + 0x75u);
+	state_byte = (state_byte & ~0xFFu) | OBJECT(horse_rider)->sub_step;
 	state_byte = (state_byte & ~0xFFu) | (uint8_t)(state_byte - 1u);
 	carry = (uint8_t)state_byte < 3u;
 	if ((uint8_t)state_byte >= 3u)
 	{
 		carry = 0u;
-		if (io_read8(horse_rider + 0x2Cu) != 0u)
+		if (OBJECT(horse_rider)->ride_state != 0u)
 			horse_rider_update(horse_rider, &state_byte, p_sprite_index, p_animation_link, p_sprite_flags, &sprite_count, p_source_data, p_sprite_table, p_sprite_data, p_source_data_2, p_carry_flag, &carry);
 	}
 	*p_state_byte = state_byte;
@@ -1730,12 +1734,12 @@ void horse_rider_reset_dismount_timer(uint32_t horse_rider, uint32_t *p_state_by
 	uint32_t sprite_count = *p_sprite_count;
 	uint32_t carry = *p_carry;
 
-	state_byte = (state_byte & ~0xFFu) | io_read8(horse_rider + 0x75u);
+	state_byte = (state_byte & ~0xFFu) | OBJECT(horse_rider)->sub_step;
 	state_byte = (state_byte & ~0xFFu) | (uint8_t)(state_byte - 1u);
 	carry = (uint8_t)state_byte < 3u;
 	if ((uint8_t)state_byte >= 3u)
 	{
-		io_write8(horse_rider + 0x2Cu, io_read8(horse_rider + 0x2Du));
+		OBJECT(horse_rider)->ride_state = OBJECT(horse_rider)->start_ride_state;
 		horse_rider_update(horse_rider, &state_byte, p_sprite_index, p_animation_link, p_sprite_flags, &sprite_count, p_source_data, p_sprite_table, p_sprite_data, p_source_data_2, p_carry_flag, &carry);
 	}
 	*p_state_byte = state_byte;
@@ -1747,17 +1751,17 @@ void horse_rider_reset_dismount_timer(uint32_t horse_rider, uint32_t *p_state_by
    into the object. */
 void set_script_pointer_from_index(uint32_t object)
 {
-	io_write32(object + 0xC8u, steve_scripts_36_ADDRESS + (uint16_t)(((io_read16(object + 0xECu) - 5u) & 7u) << 2));
-	io_write8(object + 0x17u, io_read8(object + 0xAu));
+	OBJECT(object + 0x80u)->table = steve_scripts_36_ADDRESS + (uint16_t)(((OBJECT(object + 0x80u)->frame_number - 5u) & 7u) << 2);
+	OBJECT(object)->frame_time = (uint8_t)(OBJECT(object)->health >> 8u);
 }
 
 /* Replaces the low byte of direction with the object's facing byte and resets the object's timer when
    the direction does not match the expected one. */
 uint32_t check_direction_and_reset_timer(uint8_t expected_direction, uint32_t direction, uint32_t object)
 {
-	direction = (direction & ~0xFFu) | io_read8(object + 0xBu);
+	direction = (direction & ~0xFFu) | (uint8_t)OBJECT(object)->health;
 	if ((uint8_t)direction != expected_direction)
-		io_write16(object + 0x78u, 0u);
+		OBJECT(object)->x_speed = 0;
 	return direction;
 }
 
@@ -1765,44 +1769,44 @@ uint32_t check_direction_and_reset_timer(uint8_t expected_direction, uint32_t di
    animation timing fields. */
 void spawn_boss_group_from_direction(uint32_t boss, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2)
 {
-	uint8_t d2_2 = 0;
-	uint16_t d1 = 0, d2 = 0, d3 = 0;
-	uint32_t a1 = 0, d0 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint8_t forward_offset_byte = 0;
+	uint16_t backward_offset = 0, d2 = 0, direction_offset = 0, forward_offset = 0;
+	uint32_t direction_index = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, script_table_address = 0;
 	uint32_t stack = 0, stack_8 = 0, stack_C = 0;
 
-	d0 = io_read16(boss + 0xECu);
-	d1 = (uint16_t)(d0 - 0x11Eu);
-	if (d1 < 8u)
+	direction_index = OBJECT(boss + 0x80u)->frame_number;
+	direction_offset = (uint16_t)(direction_index - 0x11Eu);
+	if (direction_offset < 8u)
 	{
-		d2 = 0xCDu;
-		if ((io_read8(boss + 0x27u) & 2u) != 0u)
-			d2 = 0x12Fu;
-		d0 = (uint16_t)(d1 + d2);
+		forward_offset = 0xCDu;
+		if ((OBJECT(boss)->target_angle & 2u) != 0u)
+			forward_offset = 0x12Fu;
+		direction_index = (uint16_t)(direction_offset + forward_offset);
 	}
-	a1 = steve_scripts_81_ADDRESS;
+	script_table_address = steve_scripts_81_ADDRESS;
 	d2 = 0x12Fu;
-	d3 = 0xCDu;
-	if ((io_read8(boss + 0x27u) & 2u) == 0u && (io_read8(boss + 0x20u) != 2u || io_read8(boss + 0xCCu) != 0xE0u))
+	backward_offset = 0xCDu;
+	if ((OBJECT(boss)->target_angle & 2u) == 0u && (OBJECT(boss)->kind != 2u || (uint8_t)(OBJECT(boss + 0x80u)->animations >> 24u) != 0xE0u))
 	{
-		a1 = 0x66188u;
+		script_table_address = 0x66188u;
 		d2 = 0xCDu;
-		d3 = 0x12Fu;
+		backward_offset = 0x12Fu;
 	}
-	if ((uint16_t)(d0 - d2) >= 8u)
-		d0 = (uint16_t)(d0 - d3 + d2);
-	r67 = io_read8(boss + 0xAu);
-	stack_C = d0;
+	if ((uint16_t)(direction_index - d2) >= 8u)
+		direction_index = (uint16_t)(direction_index - backward_offset + d2);
+	probe_y_0_15 = (uint8_t)(OBJECT(boss)->health >> 8u);
+	stack_C = direction_index;
 	stack_8 = d2;
-	stack = a1;
-	r65 = d0;
-	spawn_boss_group(boss, &d0, &ignored, p_sprite_attributes, p_count_3, &ignored_2, &ignored_3, &ignored_4, p_source_data_2);
-	d2_2 = (uint8_t)stack_8;
-	io_write32(boss + 0x48u, stack + (uint16_t)(((stack_C - d2_2 + 1u) & 7u) << 2));
-	io_write16(boss + 0x64u, 8u);
-	io_write16(boss + 0x66u, 0xBu);
-	io_write16(boss + 0x68u, 0u);
-	io_write16(boss + 0x6Au, 0x21u);
-	r70 = (r70 & ~0xFFu) | (d2_2 & 0xFFu);
+	stack = script_table_address;
+	probe_x_8_15 = direction_index;
+	spawn_boss_group(boss, &direction_index, &ignored, p_sprite_attributes, p_count_3, &ignored_2, &ignored_3, &ignored_4, p_source_data_2);
+	forward_offset_byte = (uint8_t)stack_8;
+	OBJECT(boss)->table = stack + (uint16_t)(((stack_C - forward_offset_byte + 1u) & 7u) << 2);
+	OBJECT(boss)->box_width = 8u;
+	OBJECT(boss)->box_height = 0xBu;
+	OBJECT(boss)->box_offset_x = 0;
+	OBJECT(boss)->box_offset_y = 0x21;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (forward_offset_byte & 0xFFu);
 }
 
 /* Reads the boss's facing direction with wrapping, calls spawn_boss_group, and sets the boss's animation
@@ -1810,33 +1814,33 @@ void spawn_boss_group_from_direction(uint32_t boss, uint32_t *p_sprite_attribute
 void spawn_boss_group_wrap_direction(uint32_t boss, uint32_t *p_direction, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2)
 {
 	uint32_t direction = *p_direction;
-	uint16_t d1 = 0, d2 = 0;
+	uint16_t wrap_threshold = 0, wrapped_direction = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	direction = (direction & ~0xFFFFu) | io_read16(boss + 0xECu);
-	d2 = 0xCDu;
-	r70 = 0xCDu;
-	if ((io_read8(boss + 0x27u) & 2u) != 0u)
+	direction = (direction & ~0xFFFFu) | OBJECT(boss + 0x80u)->frame_number;
+	wrap_threshold = 0xCDu;
+	second_probe_x_0_15 = 0xCDu;
+	if ((OBJECT(boss)->target_angle & 2u) != 0u)
 	{
-		d2 = 0x12Fu;
-		r70 = 0x12Fu;
+		wrap_threshold = 0x12Fu;
+		second_probe_x_0_15 = 0x12Fu;
 	}
-	d1 = (uint16_t)(direction - d2);
-	if (d1 < 8u)
-		direction = (direction & ~0xFFFFu) | (uint16_t)(d1 + 0x11Eu);
-	r67 = io_read8(boss + 0xAu);
-	r65 = direction;
+	wrapped_direction = (uint16_t)(direction - wrap_threshold);
+	if (wrapped_direction < 8u)
+		direction = (direction & ~0xFFFFu) | (uint16_t)(wrapped_direction + 0x11Eu);
+	probe_y_0_15 = (uint8_t)(OBJECT(boss)->health >> 8u);
+	probe_x_8_15 = direction;
 	spawn_boss_group(boss, &direction, &ignored, p_sprite_attributes, p_count_3, &ignored_2, &ignored_3, &ignored_4, p_source_data_2);
-	direction = (direction & ~0xFFFFu) | io_read16(boss + 0xECu);
+	direction = (direction & ~0xFFFFu) | OBJECT(boss + 0x80u)->frame_number;
 	direction = (direction & ~0xFFFFu) | (uint16_t)(direction - 0x11Eu);
 	direction = (direction & ~0xFFFFu) | (uint16_t)(direction + 1u);
 	direction = direction & ~0xFFF8u;
 	direction = (direction & ~0xFFFFu) | (uint16_t)(direction << 2);
-	io_write32(boss + 0x48u, steve_scripts_74_ADDRESS + (uint16_t)direction);
-	io_write16(boss + 0x64u, 8u);
-	io_write16(boss + 0x66u, 6u);
-	io_write16(boss + 0x68u, 2u);
-	io_write16(boss + 0x6Au, 0x12u);
+	OBJECT(boss)->table = steve_scripts_74_ADDRESS + (uint16_t)direction;
+	OBJECT(boss)->box_width = 8u;
+	OBJECT(boss)->box_height = 6u;
+	OBJECT(boss)->box_offset_x = 2;
+	OBJECT(boss)->box_offset_y = 0x12;
 	*p_direction = direction;
 }
 
@@ -1844,22 +1848,22 @@ void spawn_boss_group_wrap_direction(uint32_t boss, uint32_t *p_direction, uint3
    group with the result as sprite data. */
 void spawn_boss_group_with_wraparound(uint32_t boss, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2)
 {
-	uint16_t d2 = 0, d3 = 0;
-	uint32_t d0 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
+	uint16_t wraparound_base = 0, wraparound_offset = 0;
+	uint32_t boss_timer = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
 
-	d0 = io_read16(boss + 0xECu);
-	d2 = 0x12Du;
-	d3 = 0xCBu;
-	if ((io_read8(boss + 0x27u) & 2u) == 0u && (io_read8(boss + 0x2Du) != 2u || io_read8(boss + 0xCCu) != 0xE0u))
+	boss_timer = OBJECT(boss + 0x80u)->frame_number;
+	wraparound_base = 0x12Du;
+	wraparound_offset = 0xCBu;
+	if ((OBJECT(boss)->target_angle & 2u) == 0u && (OBJECT(boss)->start_ride_state != 2u || (uint8_t)(OBJECT(boss + 0x80u)->animations >> 24u) != 0xE0u))
 	{
-		d2 = 0xCBu;
-		d3 = 0x12Du;
+		wraparound_base = 0xCBu;
+		wraparound_offset = 0x12Du;
 	}
-	if ((uint16_t)(d0 - d2) >= 2u)
-		d0 = (uint16_t)(d0 - d3 + d2);
-	r65 = d0;
-	r70 = (r70 & ~0xFFu) | (d2 & 0xFFu);
-	spawn_boss_group_plain(boss, &d0, &ignored, &ignored_2, p_sprite_attributes, p_count_3, &ignored_3, &ignored_4, &ignored_5, p_source_data_2);
+	if ((uint16_t)(boss_timer - wraparound_base) >= 2u)
+		boss_timer = (uint16_t)(boss_timer - wraparound_offset + wraparound_base);
+	probe_x_8_15 = boss_timer;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (wraparound_base & 0xFFu);
+	spawn_boss_group_plain(boss, &boss_timer, &ignored, &ignored_2, p_sprite_attributes, p_count_3, &ignored_3, &ignored_4, &ignored_5, p_source_data_2);
 }
 
 /* Draws a background scroll layer or finds the closest sprite for a target, depending on the game mode. */
@@ -1867,7 +1871,7 @@ void draw_scroll_or_find_sprite(uint32_t scroll_object, uint32_t *p_tile_index, 
 {
 	uint32_t carry = *p_carry;
 
-	if (unk_104300 != 3u)
+	if (stage_number != 3u)
 		draw_background_scroll_layer(scroll_object, p_tile_index, p_tile_offset, p_scroll_offset, p_tile_position, p_tile_data_table, p_tile_pattern_table, p_result_carry, &carry);
 	else
 		find_closest_sprite_for_target(scroll_object, p_tile_index, p_scroll_offset, p_tile_position, p_tile_data_table, p_tile_pattern_table, &carry);
@@ -1882,15 +1886,15 @@ void boss_projectile_and_vertical_step(uint8_t direction, uint32_t boss, uint32_
 	uint32_t attack_timer = *p_attack_timer;
 	uint32_t carry = *p_carry;
 
-	if (io_read8(boss + 0x2Eu) == 0u || (io_read8(boss + 0x22u) & 2u) == 0u)
+	if (OBJECT(boss)->angle_offset == 0u || (OBJECT(boss)->status & 0x200u) == 0u)
 	{
-		io_write16(boss + 0x78u, (direction & ~0xFF00u) | (r65 & 0xFF00u));
+		OBJECT(boss)->x_speed = (direction & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 		boss_countdown_spawn_projectile(boss, &attack_timer, p_sprite_flags, p_sound_data, p_source_data_2);
-		io_write16(boss + 0x7Cu, 0u);
-		vertical_speed = (vertical_speed & ~0xFFFFu) | io_read16(boss + 0x36u);
+		OBJECT(boss)->y_speed = 0;
+		vertical_speed = (vertical_speed & ~0xFFFFu) | OBJECT(boss)->terrain_flags;
 		vertical_speed = vertical_speed & ~0xFFF8u;
 		vertical_speed = (vertical_speed & ~0xFFFFu) | (uint16_t)(vertical_speed - 1u);
-		r67 = vertical_speed;
+		probe_y_0_15 = vertical_speed;
 		carry = (uint16_t)vertical_speed == 0u;
 		if ((uint16_t)vertical_speed == 1u)
 		{
@@ -1906,7 +1910,7 @@ void boss_projectile_and_vertical_step(uint8_t direction, uint32_t boss, uint32_
 	else
 	{
 		carry = 0u;
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) & ~0x80u);
+		OBJECT(boss)->status &= ~0x80u;
 	}
 	*p_vertical_speed = vertical_speed;
 	*p_attack_timer = (*p_attack_timer & 0xFFFF0000u) | (attack_timer & 0xFFFFu);
@@ -1921,19 +1925,19 @@ void boss_countdown_spawn_projectile(uint32_t boss, uint32_t *p_sprite_flags, ui
 	uint8_t x_high_byte = 0;
 	uint16_t y_high_byte = 0;
 	uint32_t ignored = 0;
-	uint8_t t1 = 0;
+	uint8_t countdown_byte = 0;
 
-	if ((io_read16(boss + 0x36u) & 7u) != 4u)
+	if ((OBJECT(boss)->terrain_flags & 7u) != 4u)
 		return;
-	t1 = io_read8(boss + 0x32u);
-	io_write8(boss + 0x32u, t1 - 1u);
-	if (t1 != 1u)
+	countdown_byte = OBJECT(boss)->countdown_byte;
+	OBJECT(boss)->countdown_byte = countdown_byte - 1u;
+	if (countdown_byte != 1u)
 		return;
 	x_high_byte = 0x80u;
-	r65 = 0x80u;
+	probe_x_8_15 = 0x80u;
 	y_high_byte = 0xCu;
 	spawn_boss_projectile_type2(x_high_byte, y_high_byte, boss, &sprite_flags, p_sprite_priority, &ignored, p_sound_data);
-	io_write8(boss + 0x32u, 0xCu);
+	OBJECT(boss)->countdown_byte = 0xCu;
 	*p_sound_number = 0x14u;
 	*p_sound_data = queue_or_play_sound((uint8_t)*p_sound_number, *p_sound_data);
 	*p_sprite_flags = (*p_sprite_flags & 0xFFFF0000u) | (sprite_flags & 0xFFFFu);
@@ -1944,13 +1948,13 @@ void boss_countdown_spawn_projectile(uint32_t boss, uint32_t *p_sprite_flags, ui
 uint32_t advance_sprite_scroll(uint32_t object)
 {
 	uint32_t carry = 0;
-	uint16_t d0 = 0;
+	uint16_t scroll_amount = 0;
 
-	d0 = (uint16_t)(io_read16(object + 0xAEu) + 0x21u);
-	io_write16(object + 0x54u, io_read16(object + 0x54u) + d0);
+	scroll_amount = (uint16_t)(OBJECT(object + 0x80u)->tile_position + 0x21u);
+	OBJECT(object)->y += scroll_amount;
 	carry = 0u;
-	io_write16(object + 0xAEu, 0xFFDFu);
-	r65 = d0;
+	OBJECT(object + 0x80u)->tile_position = 0xFFDFu;
+	probe_x_8_15 = scroll_amount;
 	return carry;
 }
 
@@ -1959,22 +1963,22 @@ uint32_t advance_sprite_scroll(uint32_t object)
 uint32_t apply_scroll_speed_offset(uint32_t object)
 {
 	uint32_t carry = 0;
-	uint16_t d0 = 0, d1 = 0;
-	uint32_t a1 = 0, a2 = 0;
+	uint16_t d0 = 0, scroll_speed_index = 0, y = 0;
+	uint32_t object_2 = 0, scroll_speed_offset_ptr = 0;
 
-	d0 = (io_read8(object + 0xCCu) >> 3) & 0x1Eu;
-	a1 = io_read32(object + 0xDCu);
-	mem_write32(a1 + 0x40u, object);
-	a2 = data_0483b4_ADDRESS + d0;
-	io_write16(object + 0x50u, mem_read16(a1 + 0x50u) + (int8_t)DATA8(a2));
-	a2++;
-	d0 = (uint16_t)(int8_t)DATA8(a2);
-	d1 = (uint16_t)(mem_read16(a1 + 0x54u) + d0);
+	scroll_speed_index = ((uint8_t)(OBJECT(object + 0x80u)->animations >> 24u) >> 3) & 0x1Eu;
+	object_2 = OBJECT(object + 0x80u)->target;
+	OBJECT(object_2)->link = object;
+	scroll_speed_offset_ptr = data_0483b4_ADDRESS + scroll_speed_index;
+	OBJECT(object)->x = OBJECT(object_2)->x + (int8_t)DATA8(scroll_speed_offset_ptr);
+	scroll_speed_offset_ptr++;
+	d0 = (uint16_t)(int8_t)DATA8(scroll_speed_offset_ptr);
+	y = (uint16_t)(OBJECT(object_2)->y + d0);
 	carry = 0u;
-	io_write16(object + 0x54u, d1);
-	r50 = a2;
-	r65 = d0;
-	r67 = d1 & 0xFFu;
+	OBJECT(object)->y = y;
+	script_arguments = scroll_speed_offset_ptr;
+	probe_x_8_15 = d0;
+	probe_y_0_15 = y & 0xFFu;
 	return carry;
 }
 
@@ -1984,17 +1988,17 @@ void spawn_boss_group_with_phase_data(uint32_t boss, uint32_t *p_sprite_data, ui
 {
 	uint32_t carry = *p_carry;
 	uint16_t flags = 0;
-	uint32_t a2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, phase_entry = 0;
 
-	a2 = data_053e22_ADDRESS + ((io_read8(boss + 0xCCu) >> 2) & 0x3Cu);
-	flags = DATA16(a2);
-	a2 += 2u;
+	phase_entry = data_053e22_ADDRESS + (((uint8_t)(OBJECT(boss + 0x80u)->animations >> 24u) >> 2) & 0x3Cu);
+	flags = DATA16(phase_entry);
+	phase_entry += 2u;
 	set_sprite_flip_priority(flags, boss);
-	*p_sprite_data = DATA16(a2);
-	r65 = *p_sprite_data;
+	*p_sprite_data = DATA16(phase_entry);
+	probe_x_8_15 = *p_sprite_data;
 	spawn_boss_group_plain(boss, p_sprite_data, p_sprite_flags, &ignored, p_sprite_attributes, p_count_3, &ignored_2, &ignored_3, &ignored_4, p_source_data_2);
 	boss_group_spawn_facing_right(boss, p_sprite_data, p_count_out, p_sprite_attributes, p_count_3, p_active_flag, p_source_data, p_object_slot, p_source_data_2, &carry);
-	r50 = a2;
+	script_arguments = phase_entry;
 	*p_carry = carry;
 }
 
@@ -2002,32 +2006,32 @@ void spawn_boss_group_with_phase_data(uint32_t boss, uint32_t *p_sprite_data, ui
    priority byte from the scroll data. */
 void set_sprite_flip_priority(uint16_t flags, uint32_t object)
 {
-	uint8_t d0 = 0;
+	uint8_t box_width = 0;
 
 	if ((flags & 0x8000u) != 0u)
 	{
-		io_write8(object + 0xBu, (uint8_t)flags);
-		io_write8(object + 0x83u, io_read8(object + 0x83u) | 8u);
-		io_write8(object + 0x103u, io_read8(object + 0x103u) | 8u);
-		io_write8(object + 0x183u, io_read8(object + 0x183u) | 8u);
-		io_write8(object + 0x203u, io_read8(object + 0x203u) | 8u);
-		io_write8(object + 0x283u, io_read8(object + 0x283u) | 8u);
-		d0 = io_read8(object + 0xE4u);
-		io_write8(object + 0x86u, d0);
-		io_write8(object + 0x106u, d0);
-		io_write8(object + 0x186u, d0);
-		io_write8(object + 0x206u, d0);
-		io_write8(object + 0x286u, d0);
-		io_write8(object + 6u, mem_read8(io_read32(object + 0xDCu) + 6u) >> 1);
+		OBJECT(object)->health = (OBJECT(object)->health & 0xFF00u) | (flags & 0xFFu);
+		OBJECT(object + 0x80u)->contact_mask |= 8u;
+		OBJECT(object + 0x100u)->contact_mask |= 8u;
+		OBJECT(object + 0x180u)->contact_mask |= 8u;
+		OBJECT(object + 0x200u)->contact_mask |= 8u;
+		OBJECT(object + 0x280u)->contact_mask |= 8u;
+		box_width = (uint8_t)(OBJECT(object + 0x80u)->box_width >> 8u);
+		OBJECT(object + 0x80u)->draw_order = box_width;
+		OBJECT(object + 0x100u)->draw_order = box_width;
+		OBJECT(object + 0x180u)->draw_order = box_width;
+		OBJECT(object + 0x200u)->draw_order = box_width;
+		OBJECT(object + 0x280u)->draw_order = box_width;
+		OBJECT(object)->draw_order = OBJECT(OBJECT(object + 0x80u)->target)->draw_order >> 1;
 		return;
 	}
-	io_write8(object + 0xBu, (uint8_t)flags);
-	io_write8(object + 0x83u, io_read8(object + 0x83u) & ~8u);
-	io_write8(object + 0x103u, io_read8(object + 0x103u) & ~8u);
-	io_write8(object + 0x183u, io_read8(object + 0x183u) & ~8u);
-	io_write8(object + 0x203u, io_read8(object + 0x203u) & ~8u);
-	io_write8(object + 0x283u, io_read8(object + 0x283u) & ~8u);
-	io_write8(object + 6u, io_read8(object + 0xE4u));
+	OBJECT(object)->health = (OBJECT(object)->health & 0xFF00u) | (flags & 0xFFu);
+	OBJECT(object + 0x80u)->contact_mask &= ~8u;
+	OBJECT(object + 0x100u)->contact_mask &= ~8u;
+	OBJECT(object + 0x180u)->contact_mask &= ~8u;
+	OBJECT(object + 0x200u)->contact_mask &= ~8u;
+	OBJECT(object + 0x280u)->contact_mask &= ~8u;
+	OBJECT(object)->draw_order = (uint8_t)(OBJECT(object + 0x80u)->box_width >> 8u);
 }
 
 /* Sets the boss's state for entering from the right, then calls boss_stage_enter_action and
@@ -2036,11 +2040,11 @@ void boss_enter_right(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_anima
 {
 	uint32_t carry = *p_carry;
 
-	io_write8(boss + 0x35u, 0x11u);
-	io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 0x4000u);
-	io_write16(boss + 0x36u, io_read16(boss + 0x36u) & 0xEFFFu);
-	io_write16(boss + 0xB4u, 0x280u);
-	io_write16(boss + 0xACu, io_read16(boss + 0x54u) + 8u);
+	OBJECT(boss)->counter = 0x11u;
+	OBJECT(boss)->status |= 0x4000u;
+	OBJECT(boss)->terrain_flags &= 0xEFFFu;
+	OBJECT(boss + 0x80u)->delay = 0x280u;
+	OBJECT(boss + 0x80u)->goal_position = OBJECT(boss)->y + 8u;
 	boss_stage_enter_action(boss, p_sprite_index, p_animation_link, p_sprite_flags, p_sprite_attributes, p_count_3, p_active_flag, p_source_data, p_source_data_2, p_object_slot);
 	carry = reset_object_combat_state(boss);
 	*p_carry = carry;
@@ -2054,7 +2058,7 @@ void boss_reappear_setup_group(uint32_t boss, uint32_t *p_sprite_index, uint32_t
 
 	*p_sprite_index = 0u;
 	*p_animation_link = 0u;
-	r70 = (r70 & ~0xFFu) | 2u;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | 2u;
 	boss_reappear_with_group(boss, p_sprite_index, p_animation_link, p_sprite_flags, p_sprite_attributes, p_count_3, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
 	*p_carry = carry;
 }
@@ -2064,10 +2068,10 @@ void boss_spawn_riders_if_ready(uint32_t boss, uint32_t *p_sprite_index, uint32_
 {
 	uint32_t carry = *p_carry;
 
-	if ((io_read8(boss + 0x23u) & 0x20u) == 0u)
+	if ((OBJECT(boss)->move_flags & 0x20u) == 0u)
 	{
 		*p_sprite_index = 0u;
-		r65 = 0u;
+		probe_x_8_15 = 0u;
 		boss_spawn_rider_group(boss, p_sprite_index, p_animation_link, p_sprite_flags, p_sprite_attributes, p_count_3, p_active_flag, p_source_data, p_source_data_2, p_object_slot, &carry);
 	}
 	*p_carry = carry;
@@ -2081,13 +2085,13 @@ void boss_spawn_riders_with_flags(uint32_t boss, uint32_t *p_spawn_flags, uint32
 	uint32_t carry = *p_carry;
 
 	spawn_flags = (spawn_flags & ~0xFFFFu) | 0x200u;
-	r65 = spawn_flags;
-	if ((unk_106118 & 8u) == 0u || (unk_106009 & 1u) != 0u || io_read32(boss + 0x54u) < 0xC90000u)
+	probe_x_8_15 = spawn_flags;
+	if ((layer_a_scroll_flags & 8u) == 0u || (scroll_direction_flags & 1u) != 0u || OBJECT(boss)->y_fixed < 0xC90000u)
 		boss_spawn_rider_group(boss, &spawn_flags, p_sprite_index, p_sprite_flags, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_object_slot, p_carry_data, &carry);
 	else
 	{
 		spawn_flags &= ~0xFFFFu;
-		r65 = spawn_flags;
+		probe_x_8_15 = spawn_flags;
 		boss_spawn_rider_group(boss, &spawn_flags, p_sprite_index, p_sprite_flags, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_object_slot, p_carry_data, &carry);
 	}
 	*p_spawn_flags = spawn_flags;
@@ -2120,8 +2124,8 @@ void clear_state_and_spawn_riders(uint32_t boss, uint32_t *p_spawn_flags, uint32
 	uint32_t carry = *p_carry;
 
 	*p_spawn_flags = 0x200u;
-	io_write8(boss + 0xBu, 0u);
-	r70 = (r70 & ~0xFFu) | 1u;
+	OBJECT(boss)->health &= 0xFF00u;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | 1u;
 	boss_reappear_center_right(boss, p_spawn_flags, p_sprite_flags, p_sprite_index, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_object_slot, p_carry_data, &carry);
 	*p_carry = carry;
 }
@@ -2134,13 +2138,13 @@ void spawn_riders_with_direction_check(uint32_t boss, uint32_t *p_spawn_flags, u
 	uint32_t carry = *p_carry;
 
 	spawn_flags = (spawn_flags & ~0xFFFFu) | 0xFE00u;
-	r65 = spawn_flags;
-	if ((unk_106118 & 8u) == 0u || (unk_106009 & 1u) == 0u || io_read32(boss + 0x54u) < 0xC90000u)
+	probe_x_8_15 = spawn_flags;
+	if ((layer_a_scroll_flags & 8u) == 0u || (scroll_direction_flags & 1u) == 0u || OBJECT(boss)->y_fixed < 0xC90000u)
 		boss_spawn_rider_group(boss, &spawn_flags, p_sprite_flags, p_sprite_index, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_object_slot, p_carry_data, &carry);
 	else
 	{
 		spawn_flags &= ~0xFFFFu;
-		r65 = spawn_flags;
+		probe_x_8_15 = spawn_flags;
 		boss_spawn_rider_group(boss, &spawn_flags, p_sprite_flags, p_sprite_index, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_object_slot, p_carry_data, &carry);
 	}
 	*p_spawn_flags = spawn_flags;
@@ -2153,114 +2157,114 @@ void boss_spawn_rider_group(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_
 {
 	uint32_t spawn_flags = *p_spawn_flags;
 	uint32_t carry = *p_carry;
-	bool L_054F7E = false;
+	bool position_in_spawn_range = false;
 	uint8_t sound_byte = 0;
-	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a1 = 0, a2 = 0, d0_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
-	uint32_t stack = 0, stack_8 = 0, stack_C = 0, stack_10 = 0;
+	uint16_t d0 = 0, d1 = 0, health_offset = 0, projectile_offset = 0, projectile_offset_max = 0;
+	uint32_t a1 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, projectile_direction_table = 0, projectile_table_base = 0, spawn_offset_y = 0;
+	uint32_t stack = 0, stack_8 = 0, saved_frame_time = 0, stack_10 = 0;
 
 	clear_object_walk_counter(boss);
-	if ((io_read8(boss + 0x23u) & 8u) != 0u)
+	if ((OBJECT(boss)->move_flags & 8u) != 0u)
 	{
-		io_write16(boss + 0x78u, (spawn_flags & ~0xFF00u) | (r65 & 0xFF00u));
-		io_write16(boss + 0x7Au, 0u);
-		io_write8(boss + 0x32u, 0u);
-		if ((io_read8(boss + 0x23u) & 1u) != 0u)
+		OBJECT(boss)->x_speed = (spawn_flags & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		OBJECT(boss)->x_acceleration = 0;
+		OBJECT(boss)->countdown_byte = 0u;
+		if ((OBJECT(boss)->move_flags & 1u) != 0u)
 		{
-			d1 = 0x107u;
-			a1 = data_05506a_ADDRESS;
-			d2 = 0x11Au;
-			r70 = 0x11Au;
-			a2 = data_05509a_ADDRESS;
-			r50 = data_05509a_ADDRESS;
-			d0 = (uint16_t)(io_read16(boss + 0x62u) - 0xECu);
-			L_054F7E = d0 < 3u;
-			if (!L_054F7E)
+			projectile_offset = 0x107u;
+			projectile_table_base = data_05506a_ADDRESS;
+			projectile_offset_max = 0x11Au;
+			second_probe_x_0_15 = 0x11Au;
+			projectile_direction_table = data_05509a_ADDRESS;
+			script_arguments = data_05509a_ADDRESS;
+			health_offset = (uint16_t)(OBJECT(boss)->start_health - 0xECu);
+			position_in_spawn_range = health_offset < 3u;
+			if (!position_in_spawn_range)
 			{
-				d1 = 0x104u;
-				a1 = data_05505a_ADDRESS;
-				d2 = 0x116u;
-				r70 = 0x116u;
-				a2 = data_05508a_ADDRESS;
-				r50 = data_05508a_ADDRESS;
-				d0 -= 0x90u;
-				L_054F7E = d0 < 3u;
-				if (!L_054F7E)
+				projectile_offset = 0x104u;
+				projectile_table_base = data_05505a_ADDRESS;
+				projectile_offset_max = 0x116u;
+				second_probe_x_0_15 = 0x116u;
+				projectile_direction_table = data_05508a_ADDRESS;
+				script_arguments = data_05508a_ADDRESS;
+				health_offset -= 0x90u;
+				position_in_spawn_range = health_offset < 3u;
+				if (!position_in_spawn_range)
 				{
-					d1 = 0xE3u;
-					a1 = data_05504a_ADDRESS;
-					d2 = 0xEFu;
-					r70 = 0xEFu;
-					a2 = data_05507a_ADDRESS;
-					r50 = data_05507a_ADDRESS;
-					d0 -= 3u;
-					L_054F7E = d0 < 3u;
+					projectile_offset = 0xE3u;
+					projectile_table_base = data_05504a_ADDRESS;
+					projectile_offset_max = 0xEFu;
+					second_probe_x_0_15 = 0xEFu;
+					projectile_direction_table = data_05507a_ADDRESS;
+					script_arguments = data_05507a_ADDRESS;
+					health_offset -= 3u;
+					position_in_spawn_range = health_offset < 3u;
 				}
 			}
-			if (L_054F7E)
+			if (position_in_spawn_range)
 			{
-				if ((io_read8(boss + 0x27u) & 2u) != 0u)
+				if ((OBJECT(boss)->target_angle & 2u) != 0u)
 				{
-					d1 = (uint16_t)d2;
-					a1 = a2;
+					projectile_offset = (uint16_t)projectile_offset_max;
+					projectile_table_base = projectile_direction_table;
 				}
-				stack_8 = d1;
-				stack = a1;
-				stack_10 = (uint16_t)(d0 + d1);
-				stack_C = io_read8(boss + 0x17u);
+				stack_8 = projectile_offset;
+				stack = projectile_table_base;
+				stack_10 = (uint16_t)(health_offset + projectile_offset);
+				saved_frame_time = OBJECT(boss)->frame_time;
 				spawn_boss_group_from_direction(boss, p_sprite_attributes, p_active_flag, p_carry_data);
-				d0_2 = stack_10;
-				r65 = d0_2;
-				r67 = stack_C;
-				spawn_boss_group_continuation(boss, &d0_2, &ignored, p_sprite_attributes, p_active_flag, &ignored_2, &ignored_3, &ignored_4, p_carry_data, &carry);
+				spawn_offset_y = stack_10;
+				probe_x_8_15 = spawn_offset_y;
+				probe_y_0_15 = saved_frame_time;
+				spawn_boss_group_continuation(boss, &spawn_offset_y, &ignored, p_sprite_attributes, p_active_flag, &ignored_2, &ignored_3, &ignored_4, p_carry_data, &carry);
 				d1 = (uint16_t)stack_8;
 				a1 = stack;
-				if (io_read8(boss + 0x17u) != 0u)
+				if (OBJECT(boss)->frame_time != 0u)
 				{
-					d0 = (uint16_t)(io_read16(boss + 0x62u) - d1);
+					d0 = (uint16_t)(OBJECT(boss)->start_health - d1);
 					d0 = (uint16_t)((d0 & ~0xFFu) | (uint8_t)(d0 + 1u));
 					if ((uint8_t)d0 == 3u)
 						d0 = 0u;
-					io_write32(boss + 0xC8u, DATA32(a1 + (uint16_t)((io_read8(boss + 0x20u) & 3u) << 2)) + (int16_t)((uint32_t)d0 << 2));
+					OBJECT(boss + 0x80u)->table = DATA32(a1 + (uint16_t)((OBJECT(boss)->kind & 3u) << 2)) + (int16_t)((uint32_t)d0 << 2);
 				}
 			}
 		}
 		sound_byte = 0x1Cu;
 		*p_carry_data = queue_or_play_sound(sound_byte, *p_carry_data);
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 2u);
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) & ~0x181u);
-		io_write8(boss + 0x35u, 0x16u);
-		io_write16(boss + 0x7Cu, 0x480u);
-		io_write16(boss + 0x7Eu, 0xFFC0u);
-		io_write32(boss + 0xE0u, io_read32(boss + 0x54u));
-		io_write16(boss + 0xB6u, io_read16(boss + 0x36u));
+		OBJECT(boss)->status |= 2u;
+		OBJECT(boss)->status &= ~0x181u;
+		OBJECT(boss)->counter = 0x16u;
+		OBJECT(boss)->y_speed = 0x480;
+		OBJECT(boss)->y_acceleration = -0x40;
+		OBJECT(boss + 0x80u)->rest_y_fixed = OBJECT(boss)->y_fixed;
+		OBJECT(boss + 0x80u)->terrain_flags = OBJECT(boss)->terrain_flags;
 		spawn_flags = 0x12D00CBu;
-		r65 = 0x12D00CBu;
+		probe_x_8_15 = 0x12D00CBu;
 		spawn_boss_group_with_special_flip(boss, &spawn_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_carry_data);
 		spawn_boss_group_with_position(boss, &spawn_flags, p_sprite_index, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_object_slot, p_carry_data);
 		clear_explosion_object(boss);
 		boss_fire_projectile(boss, p_sprite_index, p_sprite_attributes, p_count, p_carry_data);
-		io_write16(boss + 0x64u, 0xAu);
-		io_write16(boss + 0x66u, 0xAu);
-		io_write16(boss + 0x68u, 0xFFF8u);
+		OBJECT(boss)->box_width = 0xAu;
+		OBJECT(boss)->box_height = 0xAu;
+		OBJECT(boss)->box_offset_x = -8;
 		carry = 0u;
-		io_write16(boss + 0x6Au, 0x2Au);
+		OBJECT(boss)->box_offset_y = 0x2A;
 	}
-	else if ((io_read8(boss + 0x23u) & 1u) == 0u || (io_read8(boss + 0x22u) & 2u) == 0u)
+	else if ((OBJECT(boss)->move_flags & 1u) == 0u || (OBJECT(boss)->status & 0x200u) == 0u)
 	{
-		io_write16(boss + 0x78u, (spawn_flags & ~0xFF00u) | (r65 & 0xFF00u));
-		io_write8(boss + 0x32u, 0u);
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) | 2u);
-		io_write16(boss + 0x22u, io_read16(boss + 0x22u) & ~0x181u);
-		io_write8(boss + 0x35u, 1u);
+		OBJECT(boss)->x_speed = (spawn_flags & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		OBJECT(boss)->countdown_byte = 0u;
+		OBJECT(boss)->status |= 2u;
+		OBJECT(boss)->status &= ~0x181u;
+		OBJECT(boss)->counter = 1u;
 		boss_spawn_group_with_sound(boss, &spawn_flags, p_sprite_flags, p_sprite_index, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_object_slot, p_carry_data, &carry);
 	}
 	else
 	{
-		io_write16(boss + 0xB2u, (spawn_flags & ~0xFF00u) | (r65 & 0xFF00u));
-		io_write8(boss + 0x13u, 1u);
+		OBJECT(boss + 0x80u)->countdown = (spawn_flags & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		OBJECT(boss)->animation = 1u;
 		carry = 0u;
-		io_write8(boss + 0x35u, 0x1Au);
+		OBJECT(boss)->counter = 0x1Au;
 	}
 	*p_spawn_flags = spawn_flags;
 	*p_carry = carry;
@@ -2292,8 +2296,8 @@ void boss_face_right_reappear(uint32_t boss, uint32_t *p_x_position, uint32_t *p
 	uint32_t carry = *p_carry;
 
 	*p_x_position = 0xFE00u;
-	io_write8(boss + 0xBu, 0x10u);
-	r70 = (r70 & ~0xFFu) | 1u;
+	OBJECT(boss)->health = (OBJECT(boss)->health & 0xFF00u) | 0x10u;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | 1u;
 	boss_reappear_center_right(boss, p_x_position, p_y_position, p_spawn_flags, p_sprite_index, p_sprite_attributes, p_active_flag, p_source_data, p_object_slot, p_carry_data, &carry);
 	*p_carry = carry;
 }
@@ -2301,8 +2305,8 @@ void boss_face_right_reappear(uint32_t boss, uint32_t *p_x_position, uint32_t *p
 /* Resets the object's walk or action counter at offset 0x2C to zero if it equals four. */
 void clear_object_walk_counter(uint32_t object)
 {
-	if (io_read8(object + 0x2Cu) == 4u)
-		io_write8(object + 0x2Cu, 0u);
+	if (OBJECT(object)->ride_state == 4u)
+		OBJECT(object)->ride_state = 0u;
 }
 
 /* During the boss fight it dispatches the wave-spawning sub-state; when the game state equals 2 it
@@ -2314,9 +2318,9 @@ void update_boss_wave_state(uint32_t *p_wave_entity, uint32_t *p_spawn_delay, ui
 	uint8_t sound_byte = 0;
 	uint32_t input_flags = 0;
 
-	if (unk_106157 != 2u)
+	if (boss_encounter_state != 2u)
 	{
-		switch ((uint32_t)(int8_t)unk_10400B)
+		switch ((uint32_t)(int8_t)scene_subsubstep)
 		{
 		case 0:
 			spawn_boss_wave_group(p_wave_entity, &spawn_delay, &speed_x, p_speed_y, p_wave_table);
@@ -2338,20 +2342,20 @@ void update_boss_wave_state(uint32_t *p_wave_entity, uint32_t *p_spawn_delay, ui
 	else
 	{
 		update_player23_input_flags(&input_flags, &spawn_delay);
-		speed_x = (speed_x & ~0xFFu) | (r76 & 0xFFu);
-		if ((uint8_t)r67 != 0u || (uint8_t)input_flags != 0u || (uint8_t)spawn_delay != 0u || (uint8_t)speed_x != 0u)
+		speed_x = (speed_x & ~0xFFu) | (probe_tile_kind_0_15 & 0xFFu);
+		if ((uint8_t)probe_y_0_15 != 0u || (uint8_t)input_flags != 0u || (uint8_t)spawn_delay != 0u || (uint8_t)speed_x != 0u)
 		{
-			if (unk_10400B < 4u)
+			if (scene_subsubstep < 4u)
 			{
 				sound_byte = 0xFEu;
 				queue_or_play_sound(sound_byte, 0u);
-				unk_10400A = 0x70u;
-				unk_10400B = 4u;
+				substep_timer = 0x70u;
+				scene_subsubstep = 4u;
 			}
 		}
 		else
 		{
-			switch ((uint32_t)(int8_t)unk_10400B)
+			switch ((uint32_t)(int8_t)scene_subsubstep)
 			{
 			case 0:
 				spawn_boss_wave_group(p_wave_entity, &spawn_delay, &speed_x, p_speed_y, p_wave_table);
@@ -2382,33 +2386,33 @@ void spawn_boss_wave_group(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint
 	uint32_t spawn_data = *p_spawn_data;
 	uint32_t extend = 0;
 	uint8_t sound_byte = 0;
-	uint32_t a4 = 0, a6 = 0, enemy = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t enemy = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, sound_id = 0, wave_entity = 0;
 
-	unk_106157 = 1u;
+	boss_encounter_state = 1u;
 	enemy = SPRITE_RAM + 0x1C80u;
 	set_enemy_state_to_five(enemy);
 	enemy = SPRITE_RAM + 0x1F80u;
 	set_enemy_state_to_five(enemy);
 	enemy = SPRITE_RAM + 0x2280u;
 	set_enemy_state_to_five(enemy);
-	r49 = SPRITE_RAM + 0x2580u;
+	nearby_player = SPRITE_RAM + 0x2580u;
 	enemy = SPRITE_RAM + 0x2580u;
 	set_enemy_state_to_five(enemy);
-	unk_10400A = 1u;
-	unk_106185 = 0u;
-	unk_10400B++;
-	a4 = unk_10615C;
-	*p_wave_entity = a4;
-	if (a4 == 0u)
+	substep_timer = 1u;
+	boss_helper_count = 0u;
+	scene_subsubstep++;
+	wave_entity = shared_object;
+	*p_wave_entity = wave_entity;
+	if (wave_entity == 0u)
 	{
-		unk_106157 = 0u;
+		boss_encounter_state = 0u;
 		return;
 	}
-	a6 = 0x5B356u;
-	spawn_wave_from_entity(a4, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &a6, &extend);
-	unk_10400C = 0x14u;
+	sound_id = 0x5B356u;
+	spawn_wave_from_entity(wave_entity, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &sound_id, &extend);
+	subsubstep_timer = 0x14u;
 	sound_byte = 0x8Bu;
-	queue_or_play_sound(sound_byte, a6);
+	queue_or_play_sound(sound_byte, sound_id);
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
@@ -2416,10 +2420,10 @@ void spawn_boss_wave_group(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint
    active. */
 void set_enemy_state_to_five(uint32_t enemy)
 {
-	if (io_read8(enemy + 2u) != 0u)
+	if (OBJECT(enemy)->flags != 0u)
 	{
-		io_write8(enemy + 0x31u, 5u);
-		io_write8(enemy + 0x35u, 0x5Bu);
+		OBJECT(enemy)->state = 5u;
+		OBJECT(enemy)->counter = 0x5Bu;
 	}
 }
 
@@ -2429,30 +2433,30 @@ void update_boss_wave_spawner(uint32_t *p_command_stream, uint32_t *p_wave_state
 {
 	uint32_t wave_state = *p_wave_state;
 	uint32_t extend = 0;
-	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
-	uint8_t t1 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, spawned_boss_object = 0, table_address = 0;
+	uint8_t substep_countdown = 0;
 
 	spawn_boss_delayed_wave(p_command_stream, &wave_state, p_speed_x, p_speed_y, p_table_address);
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	substep_countdown = substep_timer;
+	substep_timer = substep_countdown - 1u;
+	if (substep_countdown == 1u)
 	{
-		a4 = unk_10615C;
-		*p_command_stream = a4;
-		if (a4 == 0u)
-			unk_106157 = 0u;
+		spawned_boss_object = shared_object;
+		*p_command_stream = spawned_boss_object;
+		if (spawned_boss_object == 0u)
+			boss_encounter_state = 0u;
 		else
 		{
 			table_address = child_script_05b34e_ADDRESS;
-			spawn_wave_from_entity(a4, p_command_stream, &wave_state, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address, &extend);
-			unk_10400A = 0x20u;
-			unk_106185++;
-			if (unk_106185 == 3u)
+			spawn_wave_from_entity(spawned_boss_object, p_command_stream, &wave_state, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address, &extend);
+			substep_timer = 0x20u;
+			boss_helper_count++;
+			if (boss_helper_count == 3u)
 			{
-				unk_106185 = 0u;
-				unk_10400A = 0x14u;
-				unk_10400C = 0x14u;
-				unk_10400B++;
+				boss_helper_count = 0u;
+				substep_timer = 0x14u;
+				subsubstep_timer = 0x14u;
+				scene_subsubstep++;
 			}
 		}
 	}
@@ -2466,15 +2470,15 @@ void spawn_boss_delayed_wave(uint32_t *p_wave_entity, uint32_t *p_spawn_data, ui
 	uint32_t spawn_data = *p_spawn_data;
 	uint32_t extend = 0;
 	uint32_t entity = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
-	uint8_t t1 = 0;
+	uint8_t remaining = 0;
 
-	if (unk_10400C == 0u)
+	if (subsubstep_timer == 0u)
 		return;
-	t1 = unk_10400C;
-	unk_10400C = t1 - 1u;
-	if (t1 != 1u)
+	remaining = subsubstep_timer;
+	subsubstep_timer = remaining - 1u;
+	if (remaining != 1u)
 		return;
-	entity = unk_10615C;
+	entity = shared_object;
 	table_address = 0x5B35Eu;
 	spawn_wave_from_entity(entity, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address, &extend);
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
@@ -2484,13 +2488,13 @@ void spawn_boss_delayed_wave(uint32_t *p_wave_entity, uint32_t *p_spawn_data, ui
 void unreached_05b332(void)
 {
 	uint8_t sound_byte = 0;
-	uint8_t t1 = 0;
+	uint8_t delay_remaining = 0;
 
-	if (unk_10400C != 0u)
+	if (subsubstep_timer != 0u)
 	{
-		t1 = unk_10400C;
-		unk_10400C = t1 - 1u;
-		if (t1 == 1u)
+		delay_remaining = subsubstep_timer;
+		subsubstep_timer = delay_remaining - 1u;
+		if (delay_remaining == 1u)
 		{
 			sound_byte = 0x8Bu;
 			queue_or_play_sound(sound_byte, 0u);
@@ -2502,15 +2506,15 @@ void unreached_05b332(void)
 void countdown_wave_spawn_timer(void)
 {
 	uint8_t sound_byte = 0;
-	uint8_t t1 = 0;
+	uint8_t current_substep = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	current_substep = substep_timer;
+	substep_timer = current_substep - 1u;
+	if (current_substep == 1u)
 	{
 		sound_byte = 0x68u;
 		queue_or_play_sound(sound_byte, 0u);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -2519,31 +2523,31 @@ void trigger_boss_spawn_sound(void)
 {
 	uint8_t sound_byte = 0;
 
-	if (unk_106185 != 0u)
+	if (boss_helper_count != 0u)
 	{
 		sound_byte = 0xFEu;
 		queue_or_play_sound(sound_byte, 0u);
-		unk_10400A = 0x70u;
-		unk_10400B = 4u;
+		substep_timer = 0x70u;
+		scene_subsubstep = 4u;
 	}
 }
 
 /* Decrements a global counter and clears a separate flag variable when the counter reaches 1. */
 void decrement_global_counter(void)
 {
-	uint8_t t1 = 0;
+	uint8_t saved_substep_timer = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
-		unk_106157 = 0u;
+	saved_substep_timer = substep_timer;
+	substep_timer = saved_substep_timer - 1u;
+	if (saved_substep_timer == 1u)
+		boss_encounter_state = 0u;
 }
 
 /* Activates the boss sprites with offset values in phase zero or clears the active sprite flag in phase
    one, based on the current boss phase counter. */
 void process_boss_group_state(void)
 {
-	switch ((uint32_t)(int8_t)unk_10400B)
+	switch ((uint32_t)(int8_t)scene_subsubstep)
 	{
 	case 0:
 		activate_boss_with_offset();
@@ -2567,10 +2571,10 @@ void activate_boss_with_offset(void)
 	set_enemy_state_with_offset(enemy);
 	enemy = SPRITE_RAM + 0x2280u;
 	set_enemy_state_with_offset(enemy);
-	r49 = SPRITE_RAM + 0x2580u;
+	nearby_player = SPRITE_RAM + 0x2580u;
 	enemy = SPRITE_RAM + 0x2580u;
 	set_enemy_state_with_offset(enemy);
-	unk_10400B++;
+	scene_subsubstep++;
 	sound_byte = 0x95u;
 	queue_or_play_sound(sound_byte, 0u);
 }
@@ -2579,15 +2583,15 @@ void activate_boss_with_offset(void)
    on whether the byte at offset 0xC1 is zero. */
 void set_enemy_state_with_offset(uint32_t enemy)
 {
-	uint8_t d0 = 0;
+	uint8_t counter = 0;
 
-	if (io_read8(enemy + 2u) == 0u)
+	if (OBJECT(enemy)->flags == 0u)
 		return;
-	d0 = 0x3Cu;
-	if (io_read8(enemy + 0xC1u) == 0u)
-		d0 = 0x3Fu;
-	io_write8(enemy + 0x31u, 5u);
-	io_write8(enemy + 0x35u, d0);
+	counter = 0x3Cu;
+	if ((uint8_t)(OBJECT(enemy + 0x80u)->link >> 16u) == 0u)
+		counter = 0x3Fu;
+	OBJECT(enemy)->state = 5u;
+	OBJECT(enemy)->counter = counter;
 }
 
 /* Scans four sprite slots for one that is not yet active, leaving it selected, or clears the active flag
@@ -2597,26 +2601,26 @@ void clear_active_sprite_flag(void)
 	uint32_t carry = 0;
 	uint32_t object = 0;
 
-	r49 = SPRITE_RAM + 0x1C80u;
+	nearby_player = SPRITE_RAM + 0x1C80u;
 	object = SPRITE_RAM + 0x1C80u;
 	carry = check_sprite_active(object);
 	if (carry == 0u)
 	{
-		r49 = SPRITE_RAM + 0x1F80u;
+		nearby_player = SPRITE_RAM + 0x1F80u;
 		object = SPRITE_RAM + 0x1F80u;
 		carry = check_sprite_active(object);
 		if (carry == 0u)
 		{
-			r49 = SPRITE_RAM + 0x2280u;
+			nearby_player = SPRITE_RAM + 0x2280u;
 			object = SPRITE_RAM + 0x2280u;
 			carry = check_sprite_active(object);
 			if (carry == 0u)
 			{
-				r49 = SPRITE_RAM + 0x2580u;
+				nearby_player = SPRITE_RAM + 0x2580u;
 				object = SPRITE_RAM + 0x2580u;
 				carry = check_sprite_active(object);
 				if (carry == 0u)
-					unk_106157 = 0u;
+					boss_encounter_state = 0u;
 			}
 		}
 	}
@@ -2625,19 +2629,16 @@ void clear_active_sprite_flag(void)
 /* Checks whether the sprite object is active and its sprite slot is still available. */
 uint32_t check_sprite_active(uint32_t object)
 {
-	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
-	uint8_t t1 = 0;
+	uint32_t carry = 0;
 
 	carry = 0u;
-	if (io_read8(object + 2u) == 0u)
+	if (OBJECT(object)->flags == 0u)
 		return carry;
-	t1 = io_read8(object + 0x35u);
-	carry = t1 < 0x28u;
-	if (t1 != 0x28u)
+	if (OBJECT(object)->counter != 0x28u)
 	{
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		carry = 1u;
 		return carry;
 	}
-	carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+	carry = 0u;
 	return carry;
 }

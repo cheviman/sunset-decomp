@@ -3,7 +3,7 @@
  *    Description: the code the board runs by address (the vectors' handlers), the reset entry, and the tables the game loads by name
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -12,11 +12,11 @@
 #include "game.h"
 
 /* what the code carries in its registers (game.h) */
-uint32_t memory_sp = 0x104E00u, r47 = 0u, r49 = 0u, r50 = 0u, r51 = 0u, r52 = 0u, r64 = 0u, r65 = 0u, r66 = 0u, r67 = 0u, r69 = 0u, r70 = 0u, r72 = 0u, r73 = 0u, r74 = 0u, r75 = 0u, r76 = 0u, r78 = 0u, r79 = 0u, r80 = 0u, r82 = 0u, r83 = 0u, r84 = 0u;
+uint32_t memory_sp = 0x104E00u, test_page_high_word = 0u, nearby_player = 0u, script_arguments = 0u, stage_script_place = 0u, tile_ram_cursor = 0u, probe_x_0_7 = 0u, probe_x_8_15 = 0u, probe_x_16_31 = 0u, probe_y_0_15 = 0u, probe_y_16_31 = 0u, second_probe_x_0_15 = 0u, second_probe_x_16_31 = 0u, probe_tile_number_0_7 = 0u, probe_tile_number_8_15 = 0u, probe_tile_number_16_31 = 0u, probe_tile_kind_0_15 = 0u, probe_tile_kind_16_31 = 0u, ground_distance_0_7 = 0u, ground_distance_8_31 = 0u, fetch_x_offset_0_7 = 0u, fetch_x_offset_8_15 = 0u, fetch_x_offset_16_31 = 0u;
 
 /* the same, for the runtime to put back what an interrupt's handler found there when it returns, as the
    handler does */
-uint32_t *const game_context[] = { &memory_sp, &r47, &r49, &r50, &r51, &r52, &r64, &r65, &r66, &r67, &r69, &r70, &r72, &r73, &r74, &r75, &r76, &r78, &r79, &r80, &r82, &r83, &r84 };
+uint32_t *const game_context[] = { &memory_sp, &test_page_high_word, &nearby_player, &script_arguments, &stage_script_place, &tile_ram_cursor, &probe_x_0_7, &probe_x_8_15, &probe_x_16_31, &probe_y_0_15, &probe_y_16_31, &second_probe_x_0_15, &second_probe_x_16_31, &probe_tile_number_0_7, &probe_tile_number_8_15, &probe_tile_number_16_31, &probe_tile_kind_0_15, &probe_tile_kind_16_31, &ground_distance_0_7, &ground_distance_8_31, &fetch_x_offset_0_7, &fetch_x_offset_8_15, &fetch_x_offset_16_31 };
 const size_t game_context_count = 23;
 
 /* How call_code() runs reset_and_setup_display_a from a slot that holds its address: with 0 for what it

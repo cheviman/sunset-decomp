@@ -3,7 +3,7 @@
  *    Description: the bonus stage
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -17,17 +17,17 @@ void init_bonus_stage(void)
 {
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0;
 
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
-		unk_104007++;
+		scene_step++;
 		entry_list = colour_cycles_010da4_ADDRESS;
 		build_palette_lookup_table(entry_list);
 		build_current_palette_table();
 		io_write8(PRIORITY_5C0713, 4u);
 		io_write8(PRIORITY_5C0715, 0x25u);
 		io_write8(PRIORITY_5C070B, 0x26u);
-		unk_1040A0 &= 0xFu;
-		io_write8(IO_1C0301, unk_1040A0);
+		board_output &= 0xFu;
+		io_write8(IO_1C0301, board_output);
 		init_scroll_state(&ignored, &ignored_2);
 		reset_scroll_and_stage_state();
 		setup_wave_spawn_table();
@@ -39,8 +39,8 @@ void init_bonus_stage(void)
 void advance_camera_after_event(void)
 {
 	trigger_camera_event();
-	if (unk_106043 == 0u)
-		unk_104007++;
+	if (stage_intro_active == 0u)
+		scene_step++;
 }
 
 /* Loads waveform data, writes a start value into the wave buffer, sets the waveform state flag, and
@@ -52,22 +52,22 @@ void start_waveform_sequence(void)
 
 	draw_third_score_digit_row(&ignored, &ignored_2, &ignored_3, &ignored_4);
 	load_waveform_data();
-	if (unk_10418C != 0u)
+	if (game_on != 0u)
 	{
 		value = 0xF43u;
 		advance_wave_buffer(value);
-		unk_104006 = 0x60u;
+		scene_timer = 0x60u;
 	}
 	else
 	{
 		value = 0xF49u;
 		advance_wave_buffer(value);
-		unk_104006 = 0u;
-		unk_105858 = 0x3840u;
+		scene_timer = 0u;
+		scene_timeout = 0x3840u;
 	}
-	unk_104005++;
-	unk_104007 = 0u;
-	unk_104009 = 0u;
+	game_scene++;
+	scene_step = 0u;
+	scene_substep = 0u;
 }
 
 /* Loads a waveform table from program ROM into the sound buffer for the sound CPU. */
@@ -82,13 +82,13 @@ void load_waveform_data(void)
 /* Looks up a sound number from the bonus stage table and plays it when the bonus stage is active. */
 void play_bonus_stage_sound(void)
 {
-	uint8_t d7 = 0;
+	uint8_t bonus_stage_sound_number = 0, d7 = 0;
 
-	d7 = unk_104300;
-	if (unk_10418C != 0u)
+	bonus_stage_sound_number = stage_number;
+	if (game_on != 0u)
 	{
-		d7 = (uint8_t)TABLE16(data_00502e, (uint32_t)(int16_t)((uint32_t)(int8_t)d7 << 1));
-		unk_104305 = d7;
+		d7 = (uint8_t)TABLE16(data_00502e, (uint32_t)(int16_t)((uint32_t)(int8_t)bonus_stage_sound_number << 1));
+		stage_music = d7;
 		queue_or_play_sound(d7, 0u);
 		return;
 	}
@@ -99,22 +99,22 @@ void play_bonus_stage_sound(void)
 void stop_bonus_stage(void)
 {
 	clear_all_display_ram();
-	unk_10418C = 0u;
+	game_on = 0u;
 	fill_all_test_patterns();
-	unk_104171 = 0u;
-	unk_104170 = 0u;
-	unk_104001 = 1u;
-	unk_104002 = (unk_104002 & 0xFF00u) | 0x7u;
-	unk_104005 = 0u;
-	unk_104007 = 0u;
-	unk_104009 = 0u;
+	gameplay_started = 0u;
+	players_playing = 0u;
+	game_mode = 1u;
+	mode_step = (mode_step & 0xFF00u) | 0x7u;
+	game_scene = 0u;
+	scene_step = 0u;
+	scene_substep = 0u;
 }
 
 /* Dispatches the bonus stage phase: runs the phase step, increments the frame counter, handles the wave
    state transition, or checks for a wave timeout. */
 void run_bonus_stage_phase_dispatch(void)
 {
-	switch ((uint32_t)(int8_t)unk_104007)
+	switch ((uint32_t)(int8_t)scene_step)
 	{
 	case 0:
 		run_bonus_stage_phase();
@@ -135,7 +135,7 @@ void run_bonus_stage_phase_dispatch(void)
    to block transitions and reset. */
 void run_bonus_stage_phase(void)
 {
-	switch ((uint32_t)(int8_t)unk_104009)
+	switch ((uint32_t)(int8_t)scene_substep)
 	{
 	case 0:
 		begin_bonus_stage_first_frame();
@@ -164,11 +164,11 @@ void begin_bonus_stage_first_frame(void)
 {
 	uint16_t value = 0;
 
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
-		unk_104009++;
+		scene_substep++;
 		clear_all_display_ram();
-		unk_104136++;
+		jobs_pending++;
 		value = 7u;
 		advance_wave_buffer(value);
 	}
@@ -180,15 +180,15 @@ void setup_first_display_block(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, record = 0;
 
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
-		unk_104009++;
-		unk_10400B = 0u;
+		scene_substep++;
+		scene_subsubstep = 0u;
 		io_write8(PRIORITY_5C0713, 4u);
 		io_write8(PRIORITY_5C0715, 0x25u);
 		io_write8(PRIORITY_5C070B, 0x26u);
-		unk_1040A0 &= 0xFu;
-		io_write8(IO_1C0301, unk_1040A0);
+		board_output &= 0xFu;
+		io_write8(IO_1C0301, board_output);
 		init_scroll_state(&ignored, &ignored_2);
 		record = palette_record_00e056_ADDRESS;
 		copy_palette_from_record(record, &ignored_3, &ignored_4, &ignored_5);
@@ -199,20 +199,20 @@ void setup_first_display_block(void)
    objects. */
 void run_wave_state_step(void)
 {
-	uint8_t d1 = 0, sound_byte = 0;
+	uint8_t player_input_mask = 0, sound_byte = 0;
 
-	if (unk_106185 != 0u)
+	if (boss_helper_count != 0u)
 	{
-		d1 = 0x10u;
-		if ((unk_104058 & 0x10u) != 0u || (unk_104059 & d1) != 0u || (unk_10405A & d1) != 0u || (unk_10405B & d1) != 0u)
+		player_input_mask = 0x10u;
+		if ((p1_controls & 0x10u) != 0u || (p2_controls & player_input_mask) != 0u || (p3_controls & player_input_mask) != 0u || (p4_controls & player_input_mask) != 0u)
 		{
 			sound_byte = 0u;
 			play_sound_if_enabled(sound_byte, 0u);
-			unk_104009++;
+			scene_substep++;
 			return;
 		}
 	}
-	switch ((uint32_t)(int8_t)unk_10400B)
+	switch ((uint32_t)(int8_t)scene_subsubstep)
 	{
 	case 0:
 		play_stage_start_cue();
@@ -299,8 +299,8 @@ void advance_to_next_block(void)
 {
 	uint16_t value = 0;
 
-	unk_104009++;
-	unk_104136++;
+	scene_substep++;
+	jobs_pending++;
 	value = 7u;
 	advance_wave_buffer(value);
 	clear_all_display_ram();
@@ -312,15 +312,15 @@ void setup_second_display_block(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, record = 0;
 
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
-		unk_104009++;
-		unk_105801 = 0u;
+		scene_substep++;
+		screen_flash_timer = 0u;
 		io_write8(PRIORITY_5C0713, 4u);
 		io_write8(PRIORITY_5C0715, 0x25u);
 		io_write8(PRIORITY_5C070B, 0x26u);
-		unk_1040A0 &= 0xFu;
-		io_write8(IO_1C0301, unk_1040A0);
+		board_output &= 0xFu;
+		io_write8(IO_1C0301, board_output);
 		init_scroll_state(&ignored, &ignored_2);
 		record = palette_record_00d1aa_ADDRESS;
 		copy_palette_from_record(record, &ignored_3, &ignored_4, &ignored_5);
@@ -330,21 +330,21 @@ void setup_second_display_block(void)
 /* Increments the global frame counter and clears the eight following state bytes to zero. */
 void reset_frame_and_clear_state(void)
 {
-	unk_104007++;
-	unk_104008 = 0u;
-	unk_104009 = 0u;
-	unk_10400A = 0u;
-	unk_10400B = 0u;
-	unk_10400C = 0u;
-	unk_10400D = 0u;
-	unk_10400E = 0u;
-	unk_10400F = 0u;
+	scene_step++;
+	step_timer = 0u;
+	scene_substep = 0u;
+	substep_timer = 0u;
+	scene_subsubstep = 0u;
+	subsubstep_timer = 0u;
+	scene_minor_step = 0u;
+	minor_step_timer = 0u;
+	scene_last_step = 0u;
 }
 
 /* Increments the global frame counter by one. */
 void increment_frame_counter_four(void)
 {
-	unk_104007++;
+	scene_step++;
 }
 
 /* Resets the wave counters and queues a sound when the wave has not started, otherwise restarts the wave
@@ -355,51 +355,51 @@ void handle_wave_state_transition(void)
 	uint16_t value = 0;
 	uint32_t ignored = 0;
 
-	if (unk_104164 == 0u)
+	if (power_on_shown == 0u)
 	{
 		sound_byte = 0u;
 		queue_or_play_sound(sound_byte, 0u);
-		unk_104300 = 0u;
-		unk_104304 = 0u;
-		unk_10432C = 0u;
-		unk_104172 = unk_104170;
-		unk_104307 = 0u;
-		unk_104005 = 2u;
-		unk_104007 = 0u;
-		unk_104009 = 0u;
-		unk_10400B = 0u;
-		unk_10400D = 0u;
+		stage_number = 0u;
+		round_marker = 0u;
+		bounty_index = 0u;
+		players_entering = players_playing;
+		status_advanced = 0u;
+		game_scene = 2u;
+		scene_step = 0u;
+		scene_substep = 0u;
+		scene_subsubstep = 0u;
+		scene_minor_step = 0u;
 		return;
 	}
-	if (unk_10430B == 0u)
+	if (second_loop == 0u)
 	{
-		unk_10430B = 8u;
+		second_loop = 8u;
 		sound_byte = 0u;
 		queue_or_play_sound(sound_byte, 0u);
-		unk_104300 = 0u;
-		unk_104304 = 0u;
-		unk_10432C = 0u;
-		unk_104172 = unk_104170;
-		unk_104307 = 0u;
-		unk_104005 = 2u;
-		unk_104007 = 0u;
-		unk_104009 = 0u;
-		unk_10400B = 0u;
-		unk_10400D = 0u;
+		stage_number = 0u;
+		round_marker = 0u;
+		bounty_index = 0u;
+		players_entering = players_playing;
+		status_advanced = 0u;
+		game_scene = 2u;
+		scene_step = 0u;
+		scene_substep = 0u;
+		scene_subsubstep = 0u;
+		scene_minor_step = 0u;
 		return;
 	}
 	sound_byte = 0u;
 	queue_or_play_sound(sound_byte, 0u);
-	unk_104174 = 0u;
-	unk_104200 = 0u;
-	unk_104240 = 0u;
-	unk_104280 = 0u;
-	unk_1042C0 = 0u;
-	unk_10404D = 0u;
+	players_dying = 0u;
+	p1_lives = 0u;
+	p2_lives = 0u;
+	p3_lives = 0u;
+	p4_lives = 0u;
+	players_in_game = 0u;
 	value = 0xF41u;
 	advance_wave_buffer(value);
-	unk_104006 = 0xF0u;
-	unk_104007++;
+	scene_timer = 0xF0u;
+	scene_step++;
 	sound_byte = 0x86u;
 	queue_or_play_sound(sound_byte, ignored);
 }
@@ -410,21 +410,21 @@ void check_wave_timeout(void)
 {
 	uint8_t sound_byte = 0;
 	uint32_t input_flags = 0, player3_flags = 0;
-	uint8_t t1 = 0;
+	uint8_t wave_countdown = 0;
 
-	if (unk_104136 != 0u)
+	if (jobs_pending != 0u)
 		return;
 	update_player23_input_flags(&input_flags, &player3_flags);
-	if ((uint8_t)((r67 & 0xFFu) | input_flags | player3_flags | (r76 & 0xFFu)) == 0u)
+	if ((uint8_t)((probe_y_0_15 & 0xFFu) | input_flags | player3_flags | (probe_tile_kind_0_15 & 0xFFu)) == 0u)
 	{
-		t1 = unk_104006;
-		unk_104006 = t1 - 1u;
-		if (t1 != 1u)
+		wave_countdown = scene_timer;
+		scene_timer = wave_countdown - 1u;
+		if (wave_countdown != 1u)
 			return;
 	}
-	unk_104005 = 7u;
-	unk_104007 = 6u;
-	unk_104009 = 0u;
+	game_scene = 7u;
+	scene_step = 6u;
+	scene_substep = 0u;
 	sound_byte = 0u;
 	queue_or_play_sound(sound_byte, 0u);
 }
@@ -433,49 +433,49 @@ void check_wave_timeout(void)
    layer priorities, clears sprite RAM and initialises the text layers. */
 void init_bonus_stage_scene(void)
 {
-	uint8_t d0 = 0, sound_byte = 0;
-	uint16_t count = 0, d1 = 0, x_position = 0;
-	uint32_t a1 = 0, a6 = 0, ignored = 0, ignored_3 = 0, ignored_4 = 0, record = 0, source_data = 0, table_pointer = 0;
-	uint16_t t1 = 0;
+	uint8_t sound_byte = 0, sprite_priority = 0;
+	uint16_t count = 0, source_offset = 0, x_position = 0;
+	uint32_t ignored = 0, ignored_3 = 0, ignored_4 = 0, object = 0, record = 0, source_data = 0, sprite_row_base = 0, table_pointer = 0;
+	uint16_t rows_left = 0;
 
 	sound_byte = 0x98u;
 	queue_or_play_sound(sound_byte, 0u);
 	table_pointer = data_05df9a_ADDRESS;
 	fill_sprite_row_normal(table_pointer);
-	unk_1061AC = 0x4B0u;
-	unk_1041A4 = 0u;
-	unk_1041A5 = 1u;
-	unk_1041A6 = 2u;
-	unk_1041A7 = 3u;
+	bonus_stage_timer = 0x4B0;
+	p1_character = 0u;
+	p2_character = 1u;
+	p3_character = 2u;
+	p4_character = 3u;
 	record = palette_record_00dcce_ADDRESS;
 	copy_palette_from_record(record, &ignored, &ignored_3, &ignored_4);
 	io_write8(PRIORITY_5C0713, 4u);
 	io_write8(PRIORITY_5C0715, 0x25u);
-	unk_10400D = 1u;
-	unk_10400A = 0u;
-	unk_10400C = 0u;
-	unk_10400B++;
-	d0 = 0u;
-	a1 = SPRITE_RAM;
+	scene_minor_step = 1u;
+	substep_timer = 0u;
+	subsubstep_timer = 0u;
+	scene_subsubstep++;
+	sprite_priority = 0u;
+	object = SPRITE_RAM;
 	do
 	{
-		io_write8(a1 + 1u, d0);
-		a1 += 0x80u;
-		d0++;
-	} while (d0 < 0x80u);
-	a6 = 0x180000u;
+		OBJECT(object)->sprite_priority = sprite_priority;
+		object += 0x80u;
+		sprite_priority++;
+	} while (sprite_priority < 0x80u);
+	sprite_row_base = 0x180000u;
 	source_data = data_05d24c_ADDRESS;
-	d1 = 0x94u;
+	source_offset = 0x94u;
 	x_position = 0x68u;
 	count = 3u;
 	do
 	{
-		source_data = write_sprite_entry(d1, x_position, source_data, a6);
-		d1 += 0x48u;
-		a6 += 0x100u;
-		t1 = count - 1u;
-		count = t1;
-	} while (t1 != 0xFFFFu);
+		source_data = write_sprite_entry(source_offset, x_position, source_data, sprite_row_base);
+		source_offset += 0x48u;
+		sprite_row_base += 0x100u;
+		rows_left = count - 1u;
+		count = rows_left;
+	} while (rows_left != 0xFFFFu);
 	init_text_layer_sprites();
 }
 
@@ -486,34 +486,34 @@ void update_map_cursors(void)
 	uint8_t check_match = 0, enabled = 0;
 	uint16_t map_index = 0;
 	uint32_t compare_byte = 0, current_direction = 0, direction_byte = 0, mask_byte = 0, sprite_ram = 0, transition_flag = 0;
-	uint16_t t1 = 0;
+	uint16_t map_countdown = 0;
 
-	t1 = unk_1061AC;
-	unk_1061AC = t1 - 1u;
-	if (t1 == 1u)
+	map_countdown = bonus_stage_timer;
+	bonus_stage_timer = map_countdown - 1u;
+	if (map_countdown == 1u)
 	{
 		clear_camera_scroll_flag();
 		return;
 	}
-	direction_byte = unk_1041A4_ADDRESS;
-	current_direction = unk_1041A5_ADDRESS;
-	mask_byte = unk_104058_ADDRESS;
-	compare_byte = unk_10405C_ADDRESS;
-	transition_flag = unk_10400A_ADDRESS;
+	direction_byte = p1_character_ADDRESS;
+	current_direction = p2_character_ADDRESS;
+	mask_byte = p1_controls_ADDRESS;
+	compare_byte = p1_controls_last_ADDRESS;
+	transition_flag = substep_timer_ADDRESS;
 	sprite_ram = SPRITE_RAM + 0x80u;
 	map_index = 0u;
-	enabled = unk_104200;
-	check_match = unk_104240;
+	enabled = p1_lives;
+	check_match = p2_lives;
 	update_map_cursor_sprite(map_index, check_match, enabled, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
-	direction_byte = unk_1041A5_ADDRESS;
-	current_direction = unk_1041A4_ADDRESS;
-	mask_byte = unk_104059_ADDRESS;
-	compare_byte = unk_10405D_ADDRESS;
-	transition_flag = unk_10400C_ADDRESS;
+	direction_byte = p2_character_ADDRESS;
+	current_direction = p1_character_ADDRESS;
+	mask_byte = p2_controls_ADDRESS;
+	compare_byte = p2_controls_last_ADDRESS;
+	transition_flag = subsubstep_timer_ADDRESS;
 	sprite_ram = SPRITE_RAM + 0x180u;
 	map_index = 1u;
-	enabled = unk_104240;
-	check_match = unk_104200;
+	enabled = p2_lives;
+	check_match = p1_lives;
 	update_map_cursor_sprite(map_index, check_match, enabled, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
 }
 
@@ -521,9 +521,9 @@ void update_map_cursors(void)
    transition sound and scroll clear when the cursor reaches a new edge. */
 void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t enabled, uint32_t direction_byte, uint32_t current_direction, uint32_t mask_byte, uint32_t compare_byte, uint32_t transition_flag, uint32_t sprite_ram)
 {
-	uint8_t d6 = 0, d7 = 0, sound_byte = 0;
-	uint16_t d5 = 0, x_position = 0, y_position = 0;
-	uint32_t a2 = 0, source_data = 0;
+	uint8_t input_mask = 0, pressed_direction = 0, sound_byte = 0;
+	uint16_t cursor_direction = 0, x_position = 0, y_position = 0;
+	uint32_t object = 0, source_data = 0;
 
 	if (enabled == 0u)
 	{
@@ -532,19 +532,19 @@ void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t e
 	}
 	if (mem_read8(transition_flag) != 0u)
 	{
-		d5 = mem_read8(direction_byte) & 3u;
-		y_position = (uint16_t)(d5 * 0x48u + 0x94u);
+		cursor_direction = mem_read8(direction_byte) & 3u;
+		y_position = (uint16_t)(cursor_direction * 0x48u + 0x94u);
 		x_position = 0xB4u;
-		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)d5 << 2);
+		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)cursor_direction << 2);
 		write_sprite_entry(y_position, x_position, source_data, sprite_ram);
 		init_text_layer_sprites();
 		return;
 	}
-	d6 = mem_read8(mask_byte);
-	d7 = (mem_read8(compare_byte) ^ d6) & d6;
-	if ((d7 & 0x30u) == 0u)
+	input_mask = mem_read8(mask_byte);
+	pressed_direction = (mem_read8(compare_byte) ^ input_mask) & input_mask;
+	if ((pressed_direction & 0x30u) == 0u)
 	{
-		switch ((uint16_t)((d7 & 3u) << 2))
+		switch ((uint16_t)((pressed_direction & 3u) << 2))
 		{
 		case 0:
 		case 12:
@@ -557,22 +557,22 @@ void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t e
 			cycle_direction_forwards(check_match, direction_byte, current_direction);
 			break;
 		}
-		d5 = mem_read8(direction_byte) & 3u;
-		y_position = (uint16_t)(d5 * 0x48u + 0x94u);
+		cursor_direction = mem_read8(direction_byte) & 3u;
+		y_position = (uint16_t)(cursor_direction * 0x48u + 0x94u);
 		x_position = 0xB4u;
-		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)d5 << 2);
+		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)cursor_direction << 2);
 		write_sprite_entry(y_position, x_position, source_data, sprite_ram);
 		init_text_layer_sprites();
 		return;
 	}
 	sound_byte = (uint8_t)data_05d1ec[mem_read8(direction_byte)];
 	queue_or_play_sound(sound_byte, sprite_ram);
-	a2 = 0x180000u + (int16_t)((uint32_t)mem_read8(direction_byte) << 8);
-	io_write8(a2 + 3u, io_read8(a2 + 3u) | 0x80u);
+	object = 0x180000u + (int16_t)((uint32_t)mem_read8(direction_byte) << 8);
+	OBJECT(object)->contact_mask |= 0x80u;
 	mem_write8(transition_flag, 1u);
 	if (check_match != 0u)
 	{
-		if ((uint8_t)(unk_10400A + unk_10400C) < 2u)
+		if ((uint8_t)(substep_timer + subsubstep_timer) < 2u)
 			return;
 		clear_camera_scroll_flag();
 		return;
@@ -580,124 +580,124 @@ void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t e
 	clear_camera_scroll_flag();
 	if (map_index != 0u)
 	{
-		if (unk_104200 != 0u)
+		if (p1_lives != 0u)
 			return;
-		unk_1041A4 = (unk_1041A5 + 2u) & 3u;
+		p1_character = (p2_character + 2u) & 3u;
 		return;
 	}
-	if (unk_104240 != 0u)
+	if (p2_lives != 0u)
 		return;
-	unk_1041A5 = (unk_1041A4 + 2u) & 3u;
+	p2_character = (p1_character + 2u) & 3u;
 }
 
 /* Sets up the four sprite text layers for scrolling and loads the digit font pattern data from a lookup
    table. */
 void init_text_layer_sprites(void)
 {
-	uint8_t d5 = 0;
-	uint16_t d6 = 0;
-	uint32_t a1 = 0, a5 = 0, a6 = 0, d0 = 0;
-	uint32_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0;
+	uint8_t layer_slot_index = 0;
+	uint16_t layer_colour = 0;
+	uint32_t digit_font_source_cursor = 0, digit_font_write_cursor = 0, object = 0, scaled_stage_number = 0;
+	uint32_t digit_pattern_byte = 0, digit_pattern_byte_1 = 0, digit_pattern_byte_2 = 0, digit_pattern_byte_3 = 0, digit_pattern_byte_4 = 0, digit_pattern_byte_5 = 0, digit_pattern_byte_6 = 0, digit_pattern_byte_7 = 0;
 
-	a1 = SPRITE_RAM;
-	d5 = 0u;
+	object = SPRITE_RAM;
+	layer_slot_index = 0u;
 	do
 	{
-		if ((io_read8(a1 + 3u) & 0x80u) == 0u || (unk_104176 & 4u) != 0u)
-			io_write8(a1, io_read8(a1) | 0x80u);
+		if ((OBJECT(object)->contact_mask & 0x80u) == 0u || (vblank_count & 4u) != 0u)
+			OBJECT(object)->sprite_flags |= 0x80u;
 		else
-			io_write8(a1, io_read8(a1) & 0x7Fu);
-		if ((unk_104200 == 0u || d5 != unk_1041A4) && (unk_104240 == 0u || d5 != unk_1041A5))
+			OBJECT(object)->sprite_flags &= 0x7Fu;
+		if ((p1_lives == 0u || layer_slot_index != p1_character) && (p2_lives == 0u || layer_slot_index != p2_character))
 		{
-			io_write8(a1 + 0x19u, io_read8(a1 + 0x19u) & 0xE0u);
-			io_write8(a1 + 0x19u, io_read8(a1 + 0x19u) | (d5 + 0xCu));
-			d6 = 0x80u;
+			OBJECT(object)->colour &= 0xE0u;
+			OBJECT(object)->colour |= layer_slot_index + 0xCu;
+			layer_colour = 0x80u;
 		}
 		else
 		{
-			io_write8(a1 + 0x19u, io_read8(a1 + 0x19u) & 0xE0u);
-			io_write8(a1 + 0x19u, io_read8(a1 + 0x19u) | (d5 + 4u));
-			d6 = 0x40u;
+			OBJECT(object)->colour &= 0xE0u;
+			OBJECT(object)->colour |= layer_slot_index + 4u;
+			layer_colour = 0x40u;
 		}
-		io_write16(a1 + 0x10u, d6);
-		io_write16(a1 + 0x14u, d6);
-		d5++;
-		a1 += 0x100u;
-	} while (d5 < 4u);
-	d0 = (int16_t)unk_1061AC;
-	d0 = 0x3Cu == 0u ? d0 : d0 / 0x3Cu;
+		OBJECT(object)->sprite_zoom_y = layer_colour;
+		OBJECT(object)->sprite_zoom_x = layer_colour;
+		layer_slot_index++;
+		object += 0x100u;
+	} while (layer_slot_index < 4u);
+	scaled_stage_number = bonus_stage_timer;
+	scaled_stage_number = 0x3Cu == 0u ? scaled_stage_number : scaled_stage_number / 0x3Cu;
 	if (0x3Cu == 0u)
 		halt_forever();
-	a6 = TABLE32(data_05dfe2, (uint32_t)(int16_t)(d0 << 2));
-	a5 = mem_read32(a6);
-	t1 = a5;
-	a5++;
-	a6 += 4u;
-	mem_write8(t1, mem_read8(a6));
-	t2 = a5;
-	a5++;
-	a6++;
-	mem_write8(t2, mem_read8(a6));
-	t3 = a5;
-	a5++;
-	a6++;
-	mem_write8(t3, mem_read8(a6));
-	t4 = a5;
-	a5++;
-	a6++;
-	mem_write8(t4, mem_read8(a6));
-	t5 = a5;
-	a5++;
-	a6++;
-	mem_write8(t5, mem_read8(a6));
-	t6 = a5;
-	a5++;
-	a6++;
-	mem_write8(t6, mem_read8(a6));
-	t7 = a5;
-	a5++;
-	a6++;
-	mem_write8(t7, mem_read8(a6));
-	t8 = a5;
-	a6++;
-	mem_write8(t8, mem_read8(a6));
-	a6++;
-	a5 += 0x79u;
-	mem_write8(a5, mem_read8(a6));
-	a6++;
-	a5++;
-	mem_write8(a5, mem_read8(a6));
-	a6++;
-	a5++;
-	mem_write8(a5, mem_read8(a6));
-	a6++;
-	a5++;
-	mem_write8(a5, mem_read8(a6));
-	a6++;
-	a5++;
-	mem_write8(a5, mem_read8(a6));
-	a6++;
-	a5++;
-	mem_write8(a5, mem_read8(a6));
-	a6++;
-	a5++;
-	mem_write8(a5, mem_read8(a6));
-	mem_write8(a5 + 1u, mem_read8(a6 + 1u));
+	digit_font_source_cursor = TABLE32(data_05dfe2, (uint32_t)(int16_t)(scaled_stage_number << 2));
+	digit_font_write_cursor = mem_read32(digit_font_source_cursor);
+	digit_pattern_byte = digit_font_write_cursor;
+	digit_font_write_cursor++;
+	digit_font_source_cursor += 4u;
+	mem_write8(digit_pattern_byte, mem_read8(digit_font_source_cursor));
+	digit_pattern_byte_1 = digit_font_write_cursor;
+	digit_font_write_cursor++;
+	digit_font_source_cursor++;
+	mem_write8(digit_pattern_byte_1, mem_read8(digit_font_source_cursor));
+	digit_pattern_byte_2 = digit_font_write_cursor;
+	digit_font_write_cursor++;
+	digit_font_source_cursor++;
+	mem_write8(digit_pattern_byte_2, mem_read8(digit_font_source_cursor));
+	digit_pattern_byte_3 = digit_font_write_cursor;
+	digit_font_write_cursor++;
+	digit_font_source_cursor++;
+	mem_write8(digit_pattern_byte_3, mem_read8(digit_font_source_cursor));
+	digit_pattern_byte_4 = digit_font_write_cursor;
+	digit_font_write_cursor++;
+	digit_font_source_cursor++;
+	mem_write8(digit_pattern_byte_4, mem_read8(digit_font_source_cursor));
+	digit_pattern_byte_5 = digit_font_write_cursor;
+	digit_font_write_cursor++;
+	digit_font_source_cursor++;
+	mem_write8(digit_pattern_byte_5, mem_read8(digit_font_source_cursor));
+	digit_pattern_byte_6 = digit_font_write_cursor;
+	digit_font_write_cursor++;
+	digit_font_source_cursor++;
+	mem_write8(digit_pattern_byte_6, mem_read8(digit_font_source_cursor));
+	digit_pattern_byte_7 = digit_font_write_cursor;
+	digit_font_source_cursor++;
+	mem_write8(digit_pattern_byte_7, mem_read8(digit_font_source_cursor));
+	digit_font_source_cursor++;
+	digit_font_write_cursor += 0x79u;
+	mem_write8(digit_font_write_cursor, mem_read8(digit_font_source_cursor));
+	digit_font_source_cursor++;
+	digit_font_write_cursor++;
+	mem_write8(digit_font_write_cursor, mem_read8(digit_font_source_cursor));
+	digit_font_source_cursor++;
+	digit_font_write_cursor++;
+	mem_write8(digit_font_write_cursor, mem_read8(digit_font_source_cursor));
+	digit_font_source_cursor++;
+	digit_font_write_cursor++;
+	mem_write8(digit_font_write_cursor, mem_read8(digit_font_source_cursor));
+	digit_font_source_cursor++;
+	digit_font_write_cursor++;
+	mem_write8(digit_font_write_cursor, mem_read8(digit_font_source_cursor));
+	digit_font_source_cursor++;
+	digit_font_write_cursor++;
+	mem_write8(digit_font_write_cursor, mem_read8(digit_font_source_cursor));
+	digit_font_source_cursor++;
+	digit_font_write_cursor++;
+	mem_write8(digit_font_write_cursor, mem_read8(digit_font_source_cursor));
+	mem_write8(digit_font_write_cursor + 1u, mem_read8(digit_font_source_cursor + 1u));
 }
 
 /* Writes a single sprite entry into sprite RAM from source data at the given position, setting
    coordinates and colour attributes. */
 uint32_t write_sprite_entry(uint16_t y_position, uint16_t x_position, uint32_t source_data, uint32_t sprite_ram)
 {
-	io_write8(sprite_ram, mem_read8(source_data));
+	OBJECT(sprite_ram)->sprite_flags = mem_read8(source_data);
 	source_data++;
-	io_write8(sprite_ram + 0x19u, mem_read8(source_data));
+	OBJECT(sprite_ram)->colour = mem_read8(source_data);
 	source_data++;
-	io_write16(sprite_ram + 4u, mem_read16(source_data));
-	io_write16(sprite_ram + 0xCu, y_position);
-	io_write16(sprite_ram + 8u, x_position);
-	io_write16(sprite_ram + 0x10u, 0x40u);
-	io_write16(sprite_ram + 0x14u, 0x40u);
+	OBJECT(sprite_ram)->sprite_code = mem_read16(source_data);
+	OBJECT(sprite_ram)->sprite_x = y_position;
+	OBJECT(sprite_ram)->sprite_y = x_position;
+	OBJECT(sprite_ram)->sprite_zoom_y = 0x40u;
+	OBJECT(sprite_ram)->sprite_zoom_x = 0x40u;
 	source_data += 2u;
 	noop_camera_placeholder();
 	return source_data;
@@ -713,15 +713,15 @@ void noop_camera_placeholder(void)
 void cycle_direction_backwards(uint8_t check_match, uint32_t direction_byte, uint32_t current_direction)
 {
 	uint8_t sound_byte = 0;
-	uint8_t t1 = 0;
+	uint8_t raw_direction_byte = 0;
 
 	sound_byte = 0x70u;
 	queue_or_play_sound(sound_byte, 0u);
 	do
 	{
-		t1 = mem_read8(direction_byte);
-		mem_write8(direction_byte, t1 - 1u);
-		if (t1 == 0u)
+		raw_direction_byte = mem_read8(direction_byte);
+		mem_write8(direction_byte, raw_direction_byte - 1u);
+		if (raw_direction_byte == 0u)
 			mem_write8(direction_byte, 3u);
 		if (check_match == 0u)
 		{
@@ -755,25 +755,25 @@ void cycle_direction_forwards(uint8_t check_match, uint32_t direction_byte, uint
 /* Resets the camera scroll direction flag to zero. */
 void clear_camera_scroll_flag(void)
 {
-	unk_10400D = 0u;
+	scene_minor_step = 0u;
 }
 
 /* Unused: Increments a camera scroll timer and resets a related counter to a fixed value. */
 void unreached_05d22c(void)
 {
-	unk_10400B++;
-	unk_10400A = 0x28u;
+	scene_subsubstep++;
+	substep_timer = 0x28u;
 }
 
 /* Decrements the delay frame counter and clears the companion counter when it reaches one. */
 void tick_delay_frame_counter(void)
 {
-	uint8_t t1 = 0;
+	uint8_t current_delay_frame = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
-		unk_10400D = 0u;
+	current_delay_frame = substep_timer;
+	substep_timer = current_delay_frame - 1u;
+	if (current_delay_frame == 1u)
+		scene_minor_step = 0u;
 }
 
 /* Fills sprite RAM from a data table in normal mode by calling fill_sprite_row_from_table with fill mode
@@ -800,25 +800,25 @@ void unreached_05d2a0(uint32_t table_pointer)
    terminator is reached. */
 void fill_sprite_row_from_table(uint8_t fill_mode, uint32_t table_pointer)
 {
-	uint8_t colour = 0, d4 = 0, y_position = 0;
-	uint16_t d6 = 0;
+	uint8_t colour = 0, colour_high_bits = 0, y_position = 0;
+	uint16_t sprite_row_terminator = 0;
 	uint32_t sprite_ram = 0;
 
 	for (;;)
 	{
 		sprite_ram = mem_read32(table_pointer);
 		table_pointer += 4u;
-		d4 = (uint8_t)((uint32_t)mem_read16(table_pointer) << 5);
+		colour_high_bits = (uint8_t)((uint32_t)mem_read16(table_pointer) << 5);
 		table_pointer += 2u;
 		for (;;)
 		{
-			d6 = mem_read16(table_pointer);
+			sprite_row_terminator = mem_read16(table_pointer);
 			table_pointer += 2u;
-			if (d6 == 0xFFFFu)
+			if (sprite_row_terminator == 0xFFFFu)
 				return;
-			if (d6 == 0u)
+			if (sprite_row_terminator == 0u)
 				break;
-			colour = mem_read8(table_pointer - 2u) | d4;
+			colour = mem_read8(table_pointer - 2u) | colour_high_bits;
 			y_position = mem_read8(table_pointer - 1u);
 			sprite_ram = fill_sprite_row_pair(fill_mode, colour, y_position, sprite_ram);
 		}

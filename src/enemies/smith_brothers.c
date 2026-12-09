@@ -3,7 +3,7 @@
  *    Description: the Smith Brothers
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -17,13 +17,13 @@ void step_brother_state(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_scre
 {
 	uint32_t speed_x = *p_speed_x;
 	uint32_t speed_y = *p_speed_y;
-	uint16_t d7 = 0;
+	uint16_t state_shift = 0;
 
-	d7 = (uint16_t)((uint32_t)(int8_t)io_read8(brother + 0x73u) << 2);
-	switch ((uint32_t)(int16_t)d7)
+	state_shift = (uint16_t)((uint32_t)(int8_t)OBJECT(brother)->step << 2);
+	switch ((uint32_t)(int16_t)state_shift)
 	{
 	case 0:
-		update_brother_pre_spawning(d7, brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x, &speed_y);
+		update_brother_pre_spawning(state_shift, brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x, &speed_y);
 		break;
 	case 4:
 		aim_rider_with_proximity_check(brother, &speed_x, &speed_y);
@@ -38,7 +38,7 @@ void step_brother_state(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_scre
 		check_rider_proximity_reanimate(brother);
 		break;
 	case 20:
-		update_brother_delay_countdown(d7, brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x, &speed_y);
+		update_brother_delay_countdown(state_shift, brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x, &speed_y);
 		break;
 	case 24:
 		aim_rider_and_face_forward(brother, &speed_x, &speed_y);
@@ -54,32 +54,32 @@ void update_brother_pre_spawning(uint32_t speed_x, uint32_t brother, uint32_t *p
 {
 	uint32_t speed_x_low = *p_speed_x_low;
 	uint32_t speed_y = *p_speed_y;
-	uint32_t carry = 0;
-	uint32_t d7 = 0, sprite = 0;
+	uint32_t sprite_nearby = 0;
+	uint32_t delay = 0, object = 0;
 
-	if (io_read16(brother + 0x34u) == 0u)
+	if (OBJECT(brother)->delay == 0u)
 	{
-		r82 = 0x78u;
-		d7 = 0x12Cu;
+		fetch_x_offset_0_7 = 0x78u;
+		delay = 0x12Cu;
 		speed_y = 0x78u;
-		randomise_group_spacing((uint16_t)speed_y, &speed_x_low, &d7);
-		io_write16(brother + 0x34u, d7);
-		io_write8(brother + 0x2Au, 2u);
-		io_write8(brother + 0x73u, 0u);
+		randomise_group_spacing((uint16_t)speed_y, &speed_x_low, &delay);
+		OBJECT(brother)->delay = delay;
+		OBJECT(brother)->action = 2u;
+		OBJECT(brother)->step = 0u;
 	}
 	else
 	{
-		carry = check_rider_screen_proximity(brother);
-		if (carry)
+		sprite_nearby = check_rider_screen_proximity(brother);
+		if (sprite_nearby)
 		{
-			io_write8(brother + 0x2Au, 2u);
-			io_write8(brother + 0x73u, 0u);
+			OBJECT(brother)->action = 2u;
+			OBJECT(brother)->step = 0u;
 		}
 		else
 		{
-			compute_entity_sprite_speeds(brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x_low, &speed_y, &speed_x, &sprite);
-			if (io_read8(sprite + 0x12u) != 0u)
-				io_write8(brother + 0x73u, io_read8(brother + 0x73u) + 1u);
+			compute_entity_sprite_speeds(brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x_low, &speed_y, &speed_x, &object);
+			if (OBJECT(object)->mode != 0u)
+				OBJECT(brother)->step++;
 		}
 	}
 	*p_speed_x_low = (*p_speed_x_low & 0xFFFF0000u) | (speed_x_low & 0xFFFFu);
@@ -90,52 +90,52 @@ void update_brother_pre_spawning(uint32_t speed_x, uint32_t brother, uint32_t *p
    proximity check or a countdown timer. */
 void aim_rider_with_proximity_check(uint32_t rider, uint32_t *p_angle, uint32_t *p_direction_vector)
 {
-	uint32_t carry = 0;
-	uint32_t d5 = 0, direction_vector = 0;
-	uint8_t t1 = 0;
+	uint32_t sprite_nearby = 0;
+	uint32_t aim_angle = 0, direction_vector = 0;
+	uint8_t wait = 0;
 
-	aim_rider_at_screen_position_wide(rider, &d5, &direction_vector);
-	if (io_read8(rider + 0xF3u) != 0u)
+	aim_rider_at_screen_position_wide(rider, &aim_angle, &direction_vector);
+	if (OBJECT(rider + 0x80u)->step != 0u)
 	{
-		io_write8(rider + 0x16u, io_read8(rider + 0x16u) | 1u);
-		io_write8(rider + 0x96u, io_read8(rider + 0x96u) | 1u);
-		io_write8(rider + 0x116u, io_read8(rider + 0x116u) | 1u);
-		io_write8(rider + 0x196u, io_read8(rider + 0x196u) | 1u);
-		io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
-		io_write8(rider + 0x39u, io_read8(rider + 0x39u) | 0x10u);
+		OBJECT(rider)->animation_flags |= 1u;
+		OBJECT(rider + 0x80u)->animation_flags |= 1u;
+		OBJECT(rider + 0x100u)->animation_flags |= 1u;
+		OBJECT(rider + 0x180u)->animation_flags |= 1u;
+		OBJECT(rider)->step++;
+		OBJECT(rider)->script_flags |= 0x10u;
 	}
 	else
 	{
-		carry = check_rider_screen_proximity(rider);
-		if (carry)
+		sprite_nearby = check_rider_screen_proximity(rider);
+		if (sprite_nearby)
 		{
-			io_write8(rider + 0x2Au, 2u);
-			io_write8(rider + 0x73u, 0u);
+			OBJECT(rider)->action = 2u;
+			OBJECT(rider)->step = 0u;
 		}
 		else
 		{
-			t1 = io_read8(rider + 0x72u);
-			io_write8(rider + 0x72u, t1 - 1u);
-			if (t1 == 1u)
+			wait = OBJECT(rider)->wait;
+			OBJECT(rider)->wait = wait - 1u;
+			if (wait == 1u)
 			{
-				io_write8(rider + 0x16u, io_read8(rider + 0x16u) | 1u);
-				io_write8(rider + 0x96u, io_read8(rider + 0x96u) | 1u);
-				io_write8(rider + 0x116u, io_read8(rider + 0x116u) | 1u);
-				io_write8(rider + 0x196u, io_read8(rider + 0x196u) | 1u);
-				io_write8(rider + 0x73u, io_read8(rider + 0x73u) + 1u);
-				io_write8(rider + 0x39u, io_read8(rider + 0x39u) | 0x10u);
+				OBJECT(rider)->animation_flags |= 1u;
+				OBJECT(rider + 0x80u)->animation_flags |= 1u;
+				OBJECT(rider + 0x100u)->animation_flags |= 1u;
+				OBJECT(rider + 0x180u)->animation_flags |= 1u;
+				OBJECT(rider)->step++;
+				OBJECT(rider)->script_flags |= 0x10u;
 			}
 			else
 			{
-				io_write8(rider + 0x73u, io_read8(rider + 0x73u) - 1u);
-				io_write8(rider + 0x16u, io_read8(rider + 0x16u) | 1u);
-				io_write8(rider + 0x96u, io_read8(rider + 0x96u) | 1u);
-				io_write8(rider + 0x116u, io_read8(rider + 0x116u) | 1u);
-				io_write8(rider + 0x196u, io_read8(rider + 0x196u) | 1u);
+				OBJECT(rider)->step--;
+				OBJECT(rider)->animation_flags |= 1u;
+				OBJECT(rider + 0x80u)->animation_flags |= 1u;
+				OBJECT(rider + 0x100u)->animation_flags |= 1u;
+				OBJECT(rider + 0x180u)->animation_flags |= 1u;
 			}
 		}
 	}
-	*p_angle = (*p_angle & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	*p_angle = (*p_angle & 0xFFFF0000u) | (aim_angle & 0xFFFFu);
 	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (direction_vector & 0xFFFFu);
 }
 
@@ -143,58 +143,58 @@ void aim_rider_with_proximity_check(uint32_t rider, uint32_t *p_angle, uint32_t 
    clearing movement flags and resetting facing when needed. */
 void check_boss_state_flags(uint32_t object)
 {
-	uint8_t t1 = 0, t2 = 0, t3 = 0;
+	uint8_t flags_before = 0, flags_aim_bit = 0, state_flags = 0;
 
-	t1 = io_read8(object + 0x39u);
-	io_write8(object + 0x39u, t1 & ~2u);
-	if ((t1 & 2u) != 0u)
+	flags_before = OBJECT(object)->script_flags;
+	OBJECT(object)->script_flags = flags_before & ~2u;
+	if ((flags_before & 2u) != 0u)
 	{
-		io_write8(object + 0x73u, 4u);
+		OBJECT(object)->step = 4u;
 		return;
 	}
-	t2 = io_read8(object + 0x39u);
-	io_write8(object + 0x39u, t2 & ~1u);
-	if ((t2 & 1u) == 0u)
+	flags_aim_bit = OBJECT(object)->script_flags;
+	OBJECT(object)->script_flags = flags_aim_bit & ~1u;
+	if ((flags_aim_bit & 1u) == 0u)
 		return;
-	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
-	io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
-	io_write8(object + 0x116u, io_read8(object + 0x116u) & ~4u);
-	io_write8(object + 0x196u, io_read8(object + 0x196u) & ~4u);
-	io_write8(object + 0xF3u, 0u);
-	t3 = io_read8(object + 0x39u);
-	io_write8(object + 0x39u, t3 & 0xEFu);
-	if ((t3 & 0x10u) != 0u)
+	OBJECT(object)->animation_flags &= ~4u;
+	OBJECT(object + 0x80u)->animation_flags &= ~4u;
+	OBJECT(object + 0x100u)->animation_flags &= ~4u;
+	OBJECT(object + 0x180u)->animation_flags &= ~4u;
+	OBJECT(object + 0x80u)->step = 0u;
+	state_flags = OBJECT(object)->script_flags;
+	OBJECT(object)->script_flags = state_flags & 0xEFu;
+	if ((state_flags & 0x10u) != 0u)
 	{
-		io_write8(object + 0x73u, 5u);
-		io_write8(object + 0x72u, TABLE8(rank_pairs_01593c, 0x1u + (uint32_t)(int16_t)((uint32_t)(int8_t)unk_104310 << 1)));
+		OBJECT(object)->step = 5u;
+		OBJECT(object)->wait = TABLE8(rank_pairs_01593c, 0x1u + (uint32_t)(int16_t)((uint32_t)(int8_t)difficulty_rank << 1));
 		return;
 	}
-	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
+	OBJECT(object)->step++;
 }
 
 /* Forces the object's state byte at 0x73 to 4 when the flag at offset 0x16 bit 2 is set. */
 void force_boss_state_four(uint32_t object)
 {
-	if ((io_read8(object + 0x16u) & 4u) != 0u)
-		io_write8(object + 0x73u, 4u);
+	if ((OBJECT(object)->animation_flags & 4u) != 0u)
+		OBJECT(object)->step = 4u;
 }
 
 /* Checks whether the rider is close to any active sprite on screen and, if not, re-picks a random wave
    animation to keep the rider moving. */
 void check_rider_proximity_reanimate(uint32_t rider)
 {
-	uint32_t carry = 0;
+	uint32_t sprite_nearby = 0;
 
-	if ((io_read8(rider + 0x16u) & 4u) == 0u)
+	if ((OBJECT(rider)->animation_flags & 4u) == 0u)
 		return;
-	carry = check_rider_screen_proximity(rider);
-	if (carry)
+	sprite_nearby = check_rider_screen_proximity(rider);
+	if (sprite_nearby)
 	{
-		io_write8(rider + 0x2Au, 2u);
-		io_write8(rider + 0x73u, 0u);
+		OBJECT(rider)->action = 2u;
+		OBJECT(rider)->step = 0u;
 		return;
 	}
-	io_write8(rider + 0x73u, 0u);
+	OBJECT(rider)->step = 0u;
 	pick_random_wave_animation(rider);
 }
 
@@ -204,28 +204,28 @@ void update_brother_delay_countdown(uint32_t speed_x, uint32_t brother, uint32_t
 {
 	uint32_t speed_x_low = *p_speed_x_low;
 	uint32_t speed_y = *p_speed_y;
-	uint32_t carry = 0;
-	uint32_t sprite = 0;
-	uint8_t t1 = 0;
+	uint32_t sprite_nearby = 0;
+	uint32_t object = 0;
+	uint8_t wait = 0;
 
-	if ((io_read8(brother + 0x16u) & 4u) != 0u)
+	if ((OBJECT(brother)->animation_flags & 4u) != 0u)
 	{
-		carry = check_rider_screen_proximity(brother);
-		if (carry)
+		sprite_nearby = check_rider_screen_proximity(brother);
+		if (sprite_nearby)
 		{
-			io_write8(brother + 0x2Au, 2u);
-			io_write8(brother + 0x73u, 0u);
+			OBJECT(brother)->action = 2u;
+			OBJECT(brother)->step = 0u;
 		}
 		else
 		{
-			t1 = io_read8(brother + 0x72u);
-			io_write8(brother + 0x72u, t1 - 1u);
-			if (t1 == 1u)
+			wait = OBJECT(brother)->wait;
+			OBJECT(brother)->wait = wait - 1u;
+			if (wait == 1u)
 			{
-				io_write8(brother + 0x73u, io_read8(brother + 0x73u) + 1u);
-				compute_entity_sprite_speeds(brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x_low, &speed_y, &speed_x, &sprite);
-				if (io_read8(sprite + 0x12u) == 0u)
-					io_write8(brother + 0x73u, 4u);
+				OBJECT(brother)->step++;
+				compute_entity_sprite_speeds(brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x_low, &speed_y, &speed_x, &object);
+				if (OBJECT(object)->mode == 0u)
+					OBJECT(brother)->step = 4u;
 			}
 		}
 	}
@@ -236,16 +236,16 @@ void update_brother_delay_countdown(uint32_t speed_x, uint32_t brother, uint32_t
 /* Aims the rider at the screen position, forces its facing flags, and sets its movement state to 2. */
 void aim_rider_and_face_forward(uint32_t rider, uint32_t *p_angle, uint32_t *p_direction_vector)
 {
-	uint32_t d5 = 0, direction_vector = 0;
+	uint32_t aim_angle = 0, direction_vector = 0;
 
-	aim_rider_at_screen_position_wide(rider, &d5, &direction_vector);
-	io_write8(rider + 0x16u, io_read8(rider + 0x16u) | 1u);
-	io_write8(rider + 0x96u, io_read8(rider + 0x96u) | 1u);
-	io_write8(rider + 0x116u, io_read8(rider + 0x116u) | 1u);
-	io_write8(rider + 0x196u, io_read8(rider + 0x196u) | 1u);
-	io_write8(rider + 0x73u, 2u);
-	io_write8(rider + 0x39u, io_read8(rider + 0x39u) | 0x10u);
-	*p_angle = (*p_angle & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	aim_rider_at_screen_position_wide(rider, &aim_angle, &direction_vector);
+	OBJECT(rider)->animation_flags |= 1u;
+	OBJECT(rider + 0x80u)->animation_flags |= 1u;
+	OBJECT(rider + 0x100u)->animation_flags |= 1u;
+	OBJECT(rider + 0x180u)->animation_flags |= 1u;
+	OBJECT(rider)->step = 2u;
+	OBJECT(rider)->script_flags |= 0x10u;
+	*p_angle = (*p_angle & 0xFFFF0000u) | (aim_angle & 0xFFFFu);
 	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (direction_vector & 0xFFFFu);
 }
 
@@ -254,34 +254,34 @@ void aim_rider_and_face_forward(uint32_t rider, uint32_t *p_angle, uint32_t *p_d
 void aim_rider_at_screen_position_wide(uint32_t rider, uint32_t *p_combined_angle, uint32_t *p_direction_vector)
 {
 	uint32_t zero = 0;
-	uint8_t d7 = 0;
-	uint32_t a4 = 0, a6 = 0, combined_angle = 0, d6 = 0, ignored = 0;
+	uint8_t aim_angle_byte = 0;
+	uint32_t combined_angle = 0, direction_x = 0, ignored = 0, rider_slot = 0, sprite_entry = 0;
 
-	a4 = rider;
-	lookup_sprite_table(a4, &ignored, &a6, &zero);
-	compute_sprite_facing_from_offset(rider, a4, a6, &combined_angle, &d6, &ignored);
-	d7 = io_read8(rider + 0x28u);
-	if (d7 >= 0x80u)
+	rider_slot = rider;
+	lookup_sprite_table(rider_slot, &ignored, &sprite_entry, &zero);
+	compute_sprite_facing_from_offset(rider, rider_slot, sprite_entry, &combined_angle, &direction_x, &ignored);
+	aim_angle_byte = OBJECT(rider)->aim_angle;
+	if (aim_angle_byte >= 0x80u)
 	{
-		if (d7 < 0xC0u)
-			d7 = 0xC0u;
+		if (aim_angle_byte < 0xC0u)
+			aim_angle_byte = 0xC0u;
 	}
-	else if ((int8_t)d7 > 0x40)
-		d7 = 0x40u;
-	io_write8(rider + 0x28u, d7);
-	io_write8(rider + 0x26u, d7);
-	io_write8(rider + 0xA6u, d7);
-	io_write8(rider + 0x126u, d7);
-	io_write8(rider + 0x1A6u, d7);
+	else if ((int8_t)aim_angle_byte > 0x40)
+		aim_angle_byte = 0x40u;
+	OBJECT(rider)->aim_angle = aim_angle_byte;
+	OBJECT(rider)->angle = aim_angle_byte;
+	OBJECT(rider + 0x80u)->angle = aim_angle_byte;
+	OBJECT(rider + 0x100u)->angle = aim_angle_byte;
+	OBJECT(rider + 0x180u)->angle = aim_angle_byte;
 	*p_combined_angle = (*p_combined_angle & 0xFFFF0000u) | (combined_angle & 0xFFFFu);
-	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (direction_x & 0xFFFFu);
 }
 
 /* Runs the rider object's current state, dispatching to the matching handler for dismount, walking,
    jumping or stopping. */
 uint32_t run_rider_state(uint32_t return_value, uint32_t object)
 {
-	switch ((uint32_t)(int8_t)io_read8(object + 0x73u))
+	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
 		set_boss_screen_speed(object);
@@ -310,65 +310,65 @@ uint32_t run_rider_state(uint32_t return_value, uint32_t object)
    state 2 if too far left. */
 void set_boss_screen_speed(uint32_t object)
 {
-	uint8_t d1 = 0;
-	uint16_t d2 = 0;
+	uint8_t angle = 0;
+	uint16_t x_speed = 0;
 
-	if (io_read16(object + 0x50u) < 0x118u)
+	if (OBJECT(object)->x < 0x118u)
 	{
-		io_write16(object + 0x78u, 0u);
-		io_write8(object + 0x73u, 2u);
+		OBJECT(object)->x_speed = 0;
+		OBJECT(object)->step = 2u;
 		return;
 	}
-	io_write8(object + 0x13u, 7u);
-	io_write8(object + 0x16u, 0u);
-	d2 = 0x100u;
-	d1 = 0x40u;
-	if (io_read16(object + 0x50u) >= 0x100u)
+	OBJECT(object)->animation = 7u;
+	OBJECT(object)->animation_flags = 0u;
+	x_speed = 0x100u;
+	angle = 0x40u;
+	if (OBJECT(object)->x >= 0x100u)
 	{
-		d2 = (uint16_t)(0u - d2);
-		d1 = (uint8_t)(0u - d1);
+		x_speed = (uint16_t)(0u - x_speed);
+		angle = (uint8_t)(0u - angle);
 	}
-	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
-	io_write16(object + 0x78u, d2);
-	io_write8(object + 0x26u, d1);
-	io_write8(object + 0xA6u, d1);
-	io_write8(object + 0x126u, d1);
-	io_write8(object + 0x1A6u, d1);
-	r67 = d1;
-	r70 = d2;
+	OBJECT(object)->step++;
+	OBJECT(object)->x_speed = x_speed;
+	OBJECT(object)->angle = angle;
+	OBJECT(object + 0x80u)->angle = angle;
+	OBJECT(object + 0x100u)->angle = angle;
+	OBJECT(object + 0x180u)->angle = angle;
+	probe_y_0_15 = angle;
+	second_probe_x_0_15 = x_speed;
 }
 
 /* Finds a nearby rider and, if the object's x position is past the left screen edge, stops horizontal
    movement and advances its state, otherwise sets it moving left. */
 uint32_t check_rider_screen_edge(uint32_t object)
 {
-	uint32_t d0 = 0;
+	uint32_t nearby_rider_index = 0;
 
-	d0 = find_nearby_rider(object);
-	if (io_read16(object + 0x50u) < 0x118u)
+	nearby_rider_index = find_nearby_rider(object);
+	if (OBJECT(object)->x < 0x118u)
 	{
-		io_write16(object + 0x78u, 0u);
-		io_write8(object + 0x73u, 2u);
-		return d0;
+		OBJECT(object)->x_speed = 0;
+		OBJECT(object)->step = 2u;
+		return nearby_rider_index;
 	}
-	io_write16(object + 0x78u, 0xFF00u);
-	io_write8(object + 0x26u, 0xC0u);
-	io_write8(object + 0xA6u, 0xC0u);
-	io_write8(object + 0x126u, 0xC0u);
-	io_write8(object + 0x1A6u, 0xC0u);
-	r67 = (r67 & ~0xFFu) | 0xC0u;
-	return d0;
+	OBJECT(object)->x_speed = -0x100;
+	OBJECT(object)->angle = 0xC0u;
+	OBJECT(object + 0x80u)->angle = 0xC0u;
+	OBJECT(object + 0x100u)->angle = 0xC0u;
+	OBJECT(object + 0x180u)->angle = 0xC0u;
+	probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | 0xC0u;
+	return nearby_rider_index;
 }
 
 /* Advances the object's state, sets animation frame to eight, clears its velocities, and disables a
    movement flag bit. */
 void begin_dismount_transition(uint32_t object)
 {
-	io_write8(object + 0x73u, io_read8(object + 0x73u) + 1u);
-	io_write8(object + 0x13u, 8u);
-	io_write8(object + 0x16u, 0u);
+	OBJECT(object)->step++;
+	OBJECT(object)->animation = 8u;
+	OBJECT(object)->animation_flags = 0u;
 	clear_object_velocities(object);
-	io_write8(object + 0x60u, io_read8(object + 0x60u) & 0xBFu);
+	OBJECT(object)->combat &= 0xBFu;
 }
 
 /* Dispatches the left Smith brother's state, calling init_brother_left, reset_stage_flags,
@@ -423,12 +423,12 @@ uint32_t run_brother_right_state(uint32_t return_value, uint16_t state_index, ui
    to the left variant, and calling load_smith_bros_parts. */
 uint32_t init_brother_left(uint32_t object)
 {
-	io_write8(object + 0x43u, 0u);
-	io_write8(object + 0x6Cu, 0x56u);
-	io_write8(object + 0xECu, 0x56u);
-	io_write8(object + 0x16Cu, 0x56u);
-	io_write8(object + 0x1ECu, 0x56u);
-	io_write8(object + 0x13u, 0u);
+	OBJECT(object)->link &= 0xFFFFFF00u;
+	OBJECT(object)->colour_override = 0x56u;
+	OBJECT(object + 0x80u)->colour_override = 0x56u;
+	OBJECT(object + 0x100u)->colour_override = 0x56u;
+	OBJECT(object + 0x180u)->colour_override = 0x56u;
+	OBJECT(object)->animation = 0u;
 	return load_smith_bros_parts(object);
 }
 
@@ -436,12 +436,12 @@ uint32_t init_brother_left(uint32_t object)
    to the right variant, and calling load_smith_bros_parts. */
 uint32_t init_brother_right(uint32_t object)
 {
-	io_write8(object + 0x13u, 1u);
-	io_write8(object + 0x6Cu, 0x57u);
-	io_write8(object + 0xECu, 0x57u);
-	io_write8(object + 0x16Cu, 0x57u);
-	io_write8(object + 0x1ECu, 0x57u);
-	io_write8(object + 0x43u, 1u);
+	OBJECT(object)->animation = 1u;
+	OBJECT(object)->colour_override = 0x57u;
+	OBJECT(object + 0x80u)->colour_override = 0x57u;
+	OBJECT(object + 0x100u)->colour_override = 0x57u;
+	OBJECT(object + 0x180u)->colour_override = 0x57u;
+	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0x1u;
 	return load_smith_bros_parts(object);
 }
 
@@ -449,18 +449,18 @@ uint32_t init_brother_right(uint32_t object)
    initialises their movement speed and part counter. */
 uint32_t load_smith_bros_parts(uint32_t object)
 {
-	uint32_t a6 = 0, d4 = 0, ignored = 0;
+	uint32_t ignored = 0, parts_remaining = 0, parts_table_pointer = 0;
 
-	io_write32(object + 0x4Cu, 0x3D4AAu);
-	unk_104318 = 1u;
-	unk_106185 = 0u;
-	a6 = smith_bros_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &a6);
-	set_object_initial_direction(object, a6);
-	io_write8(object + 0x75u, 0u);
-	io_write16(object + 0x34u, 0x4B0u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	OBJECT(object)->animations = 0x3D4AAu;
+	boss_active = 1u;
+	boss_helper_count = 0u;
+	parts_table_pointer = smith_bros_parts_ADDRESS;
+	load_object_data_from_table(object, &parts_remaining, &ignored, &parts_table_pointer);
+	set_object_initial_direction(object, parts_table_pointer);
+	OBJECT(object)->sub_step = 0u;
+	OBJECT(object)->delay = 0x4B0u;
+	OBJECT(object)->state++;
+	return parts_remaining;
 }
 
 /* Resets stage state by clearing a table and setting flags. */
@@ -471,15 +471,15 @@ void reset_stage_flags(void)
 /* Decrements the object's hit counter and sets its state to three, resetting its animation frame. */
 void set_object_hit_state(uint32_t object)
 {
-	io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
-	if (unk_106185 != 0u)
+	OBJECT(object)->state--;
+	if (boss_helper_count != 0u)
 	{
-		unk_104317 = 1u;
-		unk_104308 = 1u;
-		unk_104007++;
+		boss_death_cleanup = 1u;
+		boss_defeated = 1u;
+		scene_step++;
 	}
-	io_write8(object + 0x2Au, 3u);
-	io_write8(object + 0x73u, 0u);
+	OBJECT(object)->action = 3u;
+	OBJECT(object)->step = 0u;
 }
 
 /* Resets the player's shot animation state by clearing the relevant animation fields. */
@@ -493,7 +493,7 @@ void dispatch_object_state_machine(uint32_t object, uint32_t *p_screen_x, uint32
 {
 	uint32_t screen_y = *p_screen_y;
 
-	switch (io_read8(object + 0x2Au))
+	switch (OBJECT(object)->action)
 	{
 	case 0:
 		handle_object_hit_state(object);
@@ -515,7 +515,7 @@ void dispatch_object_state_machine(uint32_t object, uint32_t *p_screen_x, uint32
    hit timer, and set knockback. */
 void handle_object_hit_state(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)io_read8(object + 0x73u))
+	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
 		set_player_hit_state(object);
@@ -536,13 +536,13 @@ void handle_object_hit_state(uint32_t object)
    animation bytes, and sets the invulnerability flag. */
 void set_player_hit_state(uint32_t player)
 {
-	if (unk_106185 != 0u)
+	if (boss_helper_count != 0u)
 	{
-		io_write8(player + 0x73u, io_read8(player + 0x73u) + 1u);
-		io_write8(player + 0x16u, io_read8(player + 0x16u) & ~4u);
-		io_write8(player + 0x96u, io_read8(player + 0x96u) & ~4u);
-		io_write8(player + 0x116u, io_read8(player + 0x116u) & ~4u);
-		io_write8(player + 0x2Bu, 1u);
+		OBJECT(player)->step++;
+		OBJECT(player)->animation_flags &= ~4u;
+		OBJECT(player + 0x80u)->animation_flags &= ~4u;
+		OBJECT(player + 0x100u)->animation_flags &= ~4u;
+		OBJECT(player)->mirrored = 1u;
 	}
 }
 
@@ -550,12 +550,12 @@ void set_player_hit_state(uint32_t player)
    increments the animation frame and sets the frame delay. */
 void trigger_player_hit_animation(uint32_t player)
 {
-	if ((io_read8(player + 0x16u) & 4u) != 0u)
+	if ((OBJECT(player)->animation_flags & 4u) != 0u)
 	{
-		io_write8(player + 0x13u, 7u);
-		io_write8(player + 0x16u, 0u);
-		io_write8(player + 0x73u, io_read8(player + 0x73u) + 1u);
-		io_write8(player + 0x72u, 0x10u);
+		OBJECT(player)->animation = 7u;
+		OBJECT(player)->animation_flags = 0u;
+		OBJECT(player)->step++;
+		OBJECT(player)->wait = 0x10u;
 	}
 }
 
@@ -563,14 +563,14 @@ void trigger_player_hit_animation(uint32_t player)
    hit flag. */
 void decrement_player_hit_timer(uint32_t player)
 {
-	uint8_t t1 = 0;
+	uint8_t wait = 0;
 
-	t1 = io_read8(player + 0x72u);
-	io_write8(player + 0x72u, t1 - 1u);
-	if (t1 == 1u)
+	wait = OBJECT(player)->wait;
+	OBJECT(player)->wait = wait - 1u;
+	if (wait == 1u)
 	{
-		io_write8(player + 0x73u, io_read8(player + 0x73u) + 1u);
-		unk_106185 = 0u;
+		OBJECT(player)->step++;
+		boss_helper_count = 0u;
 	}
 }
 
@@ -578,13 +578,13 @@ void decrement_player_hit_timer(uint32_t player)
    by 2, resets the frame counter and clears the hit bit. */
 void set_player_knockback(uint32_t player)
 {
-	if (unk_104318 == 0u)
+	if (boss_active == 0u)
 	{
-		io_write8(player + 0x60u, io_read8(player + 0x60u) | 0xC0u);
-		io_write8(player + 0x2Au, io_read8(player + 0x2Au) + 2u);
-		io_write8(player + 0x73u, 0u);
-		io_write8(player + 0x13u, 2u);
-		io_write8(player + 0x16u, 0u);
+		OBJECT(player)->combat |= 0xC0u;
+		OBJECT(player)->action += 2u;
+		OBJECT(player)->step = 0u;
+		OBJECT(player)->animation = 2u;
+		OBJECT(player)->animation_flags = 0u;
 	}
 }
 
@@ -592,7 +592,7 @@ void set_player_knockback(uint32_t player)
    set global action flag, and reset to idle. */
 void handle_object_fall_fire_state(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)io_read8(object + 0x73u))
+	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
 		set_player_fall_speed(object);
@@ -613,32 +613,32 @@ void handle_object_fall_fire_state(uint32_t object)
    three shadow copies. */
 void set_player_fall_speed(uint32_t player)
 {
-	io_write8(player + 0x73u, io_read8(player + 0x73u) + 1u);
-	io_write8(player + 0x26u, 0x40u);
-	io_write8(player + 0xA6u, 0x40u);
-	io_write8(player + 0x126u, 0x40u);
-	io_write8(player + 0x1A6u, 0x40u);
+	OBJECT(player)->step++;
+	OBJECT(player)->angle = 0x40u;
+	OBJECT(player + 0x80u)->angle = 0x40u;
+	OBJECT(player + 0x100u)->angle = 0x40u;
+	OBJECT(player + 0x180u)->angle = 0x40u;
 }
 
 /* When the enemy's action flag is set, sets its state byte to 8, clears the flag, and advances the frame
    counter. */
 void check_enemy_fire_and_set_state(uint32_t enemy)
 {
-	if ((io_read8(enemy + 0x16u) & 4u) != 0u)
+	if ((OBJECT(enemy)->animation_flags & 4u) != 0u)
 	{
-		io_write8(enemy + 0x13u, 8u);
-		io_write8(enemy + 0x16u, 0u);
-		io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+		OBJECT(enemy)->animation = 8u;
+		OBJECT(enemy)->animation_flags = 0u;
+		OBJECT(enemy)->step++;
 	}
 }
 
 /* When the enemy's action flag is set, sets a global action flag and advances the enemy's frame counter. */
 void set_global_action_flag(uint32_t enemy)
 {
-	if ((io_read8(enemy + 0x16u) & 4u) != 0u)
+	if ((OBJECT(enemy)->animation_flags & 4u) != 0u)
 	{
-		unk_106185 = 1u;
-		io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+		boss_helper_count = 1u;
+		OBJECT(enemy)->step++;
 	}
 }
 
@@ -646,14 +646,14 @@ void set_global_action_flag(uint32_t enemy)
    advancing the state, and zeroing the frame counter. */
 void reset_enemy_to_idle(uint32_t enemy)
 {
-	if (unk_106185 == 0u)
+	if (boss_helper_count == 0u)
 	{
-		unk_104318 = 0u;
-		io_write8(enemy + 0x60u, io_read8(enemy + 0x60u) | 0xC0u);
-		io_write8(enemy + 0x2Au, io_read8(enemy + 0x2Au) + 1u);
-		io_write8(enemy + 0x73u, 0u);
-		io_write8(enemy + 0x13u, 3u);
-		io_write8(enemy + 0x16u, 0u);
+		boss_active = 0u;
+		OBJECT(enemy)->combat |= 0xC0u;
+		OBJECT(enemy)->action++;
+		OBJECT(enemy)->step = 0u;
+		OBJECT(enemy)->animation = 3u;
+		OBJECT(enemy)->animation_flags = 0u;
 	}
 }
 
@@ -663,7 +663,7 @@ void step_brother_scroll_state(uint32_t brother, uint32_t *p_screen_x, uint32_t 
 {
 	uint32_t screen_y = *p_screen_y;
 
-	switch ((uint32_t)(int8_t)io_read8(brother + 0x73u))
+	switch ((uint32_t)(int8_t)OBJECT(brother)->step)
 	{
 	case 0:
 		set_brother_sprite_scroll(brother, p_speed_x, p_scroll_tile);

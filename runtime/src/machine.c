@@ -2,9 +2,9 @@
  *    Name:        machine.c
  *    Description: the Sunset Riders board (Konami GX064) as the 68000 program sees it: memory map, inputs,
  *                 interrupts, the video chips' memories and registers
- *    Version:     0.3.0
+ *    Version:     0.4.0
  *    Created:     22-11-2026
- *    Modified:    30-11-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -99,7 +99,8 @@ static void k053244_access(uint32_t offset)
 	uint32_t word;
 
 	if (offset == 6)
-		memcpy(ssriders_board.k053245_buffer, ssriders_board.k053245_ram, sizeof(ssriders_board.k053245_buffer));
+		for (word = 0; word < SSRIDERS_K053245_RAM_SIZE; word++)
+			ssriders_board.k053245_buffer[word] = *ssriders_k053245_word(word);
 	else if (offset == 7)
 		for (word = 0; word < SSRIDERS_K053245_RAM_SIZE; word += 8)
 			ssriders_board.k053245_buffer[word] = 0;
@@ -467,10 +468,7 @@ uint16_t ssriders_read16(uint32_t address, uint16_t mem_mask)
 	}
 	if (address >= 0x180000u && address < 0x184000u)
 	{
-		const uint32_t offset = (address - 0x180000u) >> 1;
-		if ((offset & 0x0031u) != 0)
-			return ssriders_board.sprite_ram[offset];
-		return ssriders_board.k053245_ram[((offset & 0x000Eu) >> 1) | ((offset & 0x1FC0u) >> 3)];
+		return *(uint16_t *)ssriders_sprite_ram_at(address & ~1u, 2u);
 	}
 	if (address >= 0x5A0000u && address < 0x5A0020u)
 	{
@@ -566,8 +564,7 @@ void ssriders_write16(uint32_t address, uint16_t data, uint16_t mem_mask)
 				for (i = 0; i < 128; i++)
 					if ((ssriders_read16(0x180006u + 128u * i, 0xFFFF) >> 8) == logical_pri)
 					{
-						ssriders_board.k053245_ram[8u * i] = (uint16_t)((ssriders_board.k053245_ram[8u * i] & 0xFF00u)
-							| hardware_pri);
+						*(uint8_t *)ssriders_sprite_ram_at(0x180001u + 128u * i, 1u) = (uint8_t)hardware_pri;
 						hardware_pri++;
 					}
 		}
@@ -577,23 +574,10 @@ void ssriders_write16(uint32_t address, uint16_t data, uint16_t mem_mask)
 	}
 	if (address >= 0x180000u && address < 0x184000u)
 	{
-		const uint32_t offset = (address - 0x180000u) >> 1;
 		if (HIGH_BYTE(mem_mask))
-			ssriders_board.sprite_ram[offset] = (uint16_t)(ssriders_board.sprite_ram[offset] & 0x00FFu)
-				| (uint16_t)((data >> 8) << 8);
+			*(uint8_t *)ssriders_sprite_ram_at(address & ~1u, 1u) = (uint8_t)(data >> 8);
 		if (LOW_BYTE(mem_mask))
-			ssriders_board.sprite_ram[offset] = (uint16_t)(ssriders_board.sprite_ram[offset] & 0xFF00u)
-				| (uint16_t)(data & 0x00FFu);
-		if ((offset & 0x0031u) == 0)
-		{
-			const uint32_t k053245_offset = ((offset & 0x000Eu) >> 1) | ((offset & 0x1FC0u) >> 3);
-			if (HIGH_BYTE(mem_mask))
-				ssriders_board.k053245_ram[k053245_offset] = (uint16_t)(ssriders_board.k053245_ram[k053245_offset]
-					& 0x00FFu) | (uint16_t)((data >> 8) << 8);
-			if (LOW_BYTE(mem_mask))
-				ssriders_board.k053245_ram[k053245_offset] = (uint16_t)(ssriders_board.k053245_ram[k053245_offset]
-					& 0xFF00u) | (uint16_t)(data & 0x00FFu);
-		}
+			*(uint8_t *)ssriders_sprite_ram_at(address | 1u, 1u) = (uint8_t)data;
 		return;
 	}
 	if (address >= 0x5A0000u && address < 0x5A0020u)
@@ -681,7 +665,6 @@ uint64_t ssriders_state_hash(void)
 	hash = hash_bytes(ssriders_board.palette, sizeof(ssriders_board.palette), hash);
 	hash = hash_bytes(ssriders_board.tile_ram, sizeof(ssriders_board.tile_ram), hash);
 	hash = hash_bytes(ssriders_board.sprite_ram, sizeof(ssriders_board.sprite_ram), hash);
-	hash = hash_bytes(ssriders_board.k053245_ram, sizeof(ssriders_board.k053245_ram), hash);
 	hash = hash_bytes(ssriders_board.k053244, 6, hash);
 	hash = hash_bytes(ssriders_board.k053244 + 8, sizeof(ssriders_board.k053244) - 8, hash);
 	hash = hash_bytes(ssriders_board.k053251, sizeof(ssriders_board.k053251), hash);

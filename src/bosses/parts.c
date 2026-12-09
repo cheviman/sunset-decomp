@@ -3,7 +3,7 @@
  *    Description: the bosses' parts, sprites and shots
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -15,67 +15,67 @@
    behaviour fields. */
 uint32_t spawn_boss_part(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
 	data_pointer = part_records_0275f8_ADDRESS;
-	io_write32(object + 0x4Cu, 0x38F64u);
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0x13u, 0x33u);
-	io_write16(object + 0x54u, 0xA0u);
-	io_write8(object + 0x18u, 3u);
-	io_write16(object + 0x78u, 0xFE00u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	OBJECT(object)->animations = 0x38F64u;
+	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object)->animation = 0x33u;
+	OBJECT(object)->y = 0xA0u;
+	OBJECT(object)->sprite_mirror = 3u;
+	OBJECT(object)->x_speed = -0x200;
+	OBJECT(object)->state++;
+	return parts_remaining;
 }
 
 /* Decrements the boss part's frame counter and sets its movement direction and speed when the counter
    reaches one. */
 void update_boss_part_timer(uint32_t object)
 {
-	uint8_t d1 = 0;
-	uint16_t d0 = 0;
-	uint8_t t1 = 0;
+	uint8_t counter = 0;
+	uint16_t x_speed = 0;
+	uint8_t delay_byte = 0;
 
 	advance_object_frame_counter(object);
-	t1 = io_read8(object + 0x34u);
-	io_write8(object + 0x34u, t1 - 1u);
-	if (t1 != 1u)
+	delay_byte = OBJECT(object)->delay_byte;
+	OBJECT(object)->delay_byte = delay_byte - 1u;
+	if (delay_byte != 1u)
 		return;
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	io_write16(object + 0x7Cu, 0x200u);
-	d0 = 0x200u;
-	d1 = 2u;
-	r67 = 2u;
-	if (io_read8(object + 0x33u) != 0u)
+	OBJECT(object)->state++;
+	OBJECT(object)->y_speed = 0x200;
+	x_speed = 0x200u;
+	counter = 2u;
+	probe_y_0_15 = 2u;
+	if ((uint8_t)OBJECT(object)->countdown != 0u)
 	{
-		d0 = (uint16_t)(0u - d0);
-		d1 = 0u;
-		r67 = 0u;
+		x_speed = (uint16_t)(0u - x_speed);
+		counter = 0u;
+		probe_y_0_15 = 0u;
 	}
-	io_write16(object + 0x78u, d0);
-	io_write8(object + 0x35u, d1);
-	io_write16(object + 0x40u, io_read16(object + 0x50u));
-	io_write16(object + 0x42u, io_read16(object + 0x54u));
+	OBJECT(object)->x_speed = x_speed;
+	OBJECT(object)->counter = counter;
+	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFu) | ((OBJECT(object)->x & 0xFFFFu) << 16u);
+	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF0000u) | (OBJECT(object)->y & 0xFFFFu);
 }
 
 /* Runs the boss part phase, checks for a boss part at stage five to trigger a screen effect and clear
    enemy slots, otherwise advances the frame counter. */
 void update_boss_part_phase(uint32_t boss_part, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed)
 {
-	uint32_t a1 = 0;
+	uint32_t featured_object_ref = 0;
 
 	run_boss_part_phase(boss_part, p_x_position, p_y_position, p_x_speed);
-	if (unk_106158 != 0u)
+	if (featured_object != 0u)
 	{
-		a1 = unk_106158;
-		r49 = a1;
-		if (mem_read8(a1 + 0x31u) == 5u)
+		featured_object_ref = featured_object;
+		nearby_player = featured_object_ref;
+		if (mem_read8(featured_object_ref + 0x31u) == 5u)
 		{
-			unk_1040A0 |= 0x70u;
-			io_write8(IO_1C0301, unk_1040A0);
-			unk_1040AD |= 0x10u;
-			io_write8(IO_1C0201, unk_1040AD);
+			board_output |= 0x70u;
+			io_write8(IO_1C0301, board_output);
+			eeprom_port_latch |= 0x10u;
+			io_write8(IO_1C0201, eeprom_port_latch);
 			clear_enemy_slot_table(boss_part);
 			return;
 		}
@@ -87,10 +87,10 @@ void update_boss_part_phase(uint32_t boss_part, uint32_t *p_x_position, uint32_t
    below 0x28. */
 void advance_object_frame_counter(uint32_t object)
 {
-	if (io_read8(object + 0xFu) < 0x28u)
+	if (OBJECT(object)->scale < 0x28u)
 	{
-		io_write8(object + 0xFu, io_read8(object + 0xFu) + 2u);
-		io_write8(object + 0x16u, io_read8(object + 0x16u) | 1u);
+		OBJECT(object)->scale += 2u;
+		OBJECT(object)->animation_flags |= 1u;
 	}
 }
 
@@ -98,7 +98,7 @@ void advance_object_frame_counter(uint32_t object)
    player, or move up. */
 void run_boss_part_phase(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed)
 {
-	switch ((uint16_t)((io_read8(object + 0x35u) & 3u) << 2))
+	switch ((uint16_t)((OBJECT(object)->counter & 3u) << 2))
 	{
 	case 0:
 		reset_object_on_speed_limit(object);
@@ -119,14 +119,14 @@ void run_boss_part_phase(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_
    and increments the byte at offset 0x35. */
 void reset_object_on_speed_limit(uint32_t object)
 {
-	if (io_read16(object + 0x54u) >= 0xACu)
+	if (OBJECT(object)->y >= 0xACu)
 	{
-		io_write8(object + 0x26u, 0x29u);
-		io_write16(object + 0x7Au, 0u);
-		io_write16(object + 0x78u, 0u);
-		io_write16(object + 0x7Eu, 0u);
-		io_write16(object + 0x7Cu, 0u);
-		io_write8(object + 0x35u, io_read8(object + 0x35u) + 1u);
+		OBJECT(object)->angle = 0x29u;
+		OBJECT(object)->x_acceleration = 0;
+		OBJECT(object)->x_speed = 0;
+		OBJECT(object)->y_acceleration = 0;
+		OBJECT(object)->y_speed = 0;
+		OBJECT(object)->counter++;
 	}
 }
 
@@ -134,52 +134,52 @@ void reset_object_on_speed_limit(uint32_t object)
    of its path. */
 void move_boss_part_down(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed)
 {
-	uint8_t direction = 0;
+	uint8_t angle = 0;
 	uint16_t speed = 0;
-	uint32_t d6 = 0, ignored = 0, x_position = 0, y_component = 0, y_position = 0;
+	uint32_t direction_x = 0, ignored = 0, x_position = 0, y_component = 0, y_position = 0;
 
-	io_write8(object + 0x26u, io_read8(object + 0x26u) - 4u);
-	if (io_read8(object + 0x26u) < 0x57u && io_read8(object + 0x26u) >= 0x4Eu)
-		io_write8(object + 0x26u, 0x57u);
-	direction = io_read8(object + 0x26u);
+	OBJECT(object)->angle -= 4u;
+	if (OBJECT(object)->angle < 0x57u && OBJECT(object)->angle >= 0x4Eu)
+		OBJECT(object)->angle = 0x57u;
+	angle = OBJECT(object)->angle;
 	speed = 0x1800u;
-	compute_direction_vector(direction, speed, &d6, &y_component, &ignored);
-	x_position = (uint16_t)(io_read16(object + 0x40u) - 0x20u);
-	y_position = io_read16(object + 0x42u);
-	d6 = (uint32_t)(int16_t)d6 << 8;
-	x_position = ((x_position << 16) | (x_position >> 16)) + d6;
+	compute_direction_vector(angle, speed, &direction_x, &y_component, &ignored);
+	x_position = (uint16_t)((uint16_t)(OBJECT(object)->link >> 16u) - 0x20u);
+	y_position = (uint16_t)OBJECT(object)->link;
+	direction_x = (uint32_t)(int16_t)direction_x << 8;
+	x_position = ((x_position << 16) | (x_position >> 16)) + direction_x;
 	y_position = ((y_position << 16) | (y_position >> 16)) + ((uint32_t)(int16_t)y_component << 8);
-	io_write32(object + 0x50u, x_position);
-	io_write32(object + 0x54u, y_position);
-	if (io_read8(object + 0x26u) == 0x57u)
+	OBJECT(object)->x_fixed = x_position;
+	OBJECT(object)->y_fixed = y_position;
+	if (OBJECT(object)->angle == 0x57u)
 	{
-		io_write8(object + 0x35u, io_read8(object + 0x35u) + 1u);
-		io_write16(object + 0x52u, 0u);
-		io_write16(object + 0x56u, 0u);
-		io_write16(object + 0x7Cu, 0x200u);
-		io_write16(object + 0x78u, 0x200u);
+		OBJECT(object)->counter++;
+		OBJECT(object)->x_fraction = 0u;
+		OBJECT(object)->y_fraction = 0u;
+		OBJECT(object)->y_speed = 0x200;
+		OBJECT(object)->x_speed = 0x200;
 	}
-	r76 = x_position;
-	r79 = y_position;
-	r82 = d6;
-	r84 = d6;
+	probe_tile_kind_0_15 = x_position;
+	ground_distance_0_7 = y_position;
+	fetch_x_offset_0_7 = direction_x;
+	fetch_x_offset_16_31 = direction_x;
 	*p_x_position = x_position;
 	*p_y_position = y_position;
-	*p_x_speed = d6;
+	*p_x_speed = direction_x;
 }
 
 /* When the enemy's horizontal distance to the player exceeds a threshold, it changes to a different
    state, zeroes four word fields, and advances its sub-state counter. */
 void check_enemy_reached_player(uint32_t enemy)
 {
-	if (io_read16(enemy + 0x54u) >= 0xACu)
+	if (OBJECT(enemy)->y >= 0xACu)
 	{
-		io_write8(enemy + 0x26u, 0xD7u);
-		io_write16(enemy + 0x7Au, 0u);
-		io_write16(enemy + 0x78u, 0u);
-		io_write16(enemy + 0x7Eu, 0u);
-		io_write16(enemy + 0x7Cu, 0u);
-		io_write8(enemy + 0x35u, io_read8(enemy + 0x35u) + 1u);
+		OBJECT(enemy)->angle = 0xD7u;
+		OBJECT(enemy)->x_acceleration = 0;
+		OBJECT(enemy)->x_speed = 0;
+		OBJECT(enemy)->y_acceleration = 0;
+		OBJECT(enemy)->y_speed = 0;
+		OBJECT(enemy)->counter++;
 	}
 }
 
@@ -187,38 +187,38 @@ void check_enemy_reached_player(uint32_t enemy)
    its path. */
 void move_boss_part_up(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed)
 {
-	uint8_t direction = 0;
+	uint8_t angle = 0;
 	uint16_t speed = 0;
-	uint32_t d6 = 0, ignored = 0, x_position = 0, y_component = 0, y_position = 0;
+	uint32_t direction_x = 0, ignored = 0, x_position = 0, y_component = 0, y_position = 0;
 
-	io_write8(object + 0x26u, io_read8(object + 0x26u) + 4u);
-	if (io_read8(object + 0x26u) >= 0xA9u && io_read8(object + 0x26u) < 0xB2u)
-		io_write8(object + 0x26u, 0xA9u);
-	direction = io_read8(object + 0x26u);
+	OBJECT(object)->angle += 4u;
+	if (OBJECT(object)->angle >= 0xA9u && OBJECT(object)->angle < 0xB2u)
+		OBJECT(object)->angle = 0xA9u;
+	angle = OBJECT(object)->angle;
 	speed = 0x1800u;
-	compute_direction_vector(direction, speed, &d6, &y_component, &ignored);
-	x_position = (uint16_t)(io_read16(object + 0x40u) + 0x20u);
-	y_position = io_read16(object + 0x42u);
-	d6 = (uint32_t)(int16_t)d6 << 8;
-	x_position = ((x_position << 16) | (x_position >> 16)) + d6;
+	compute_direction_vector(angle, speed, &direction_x, &y_component, &ignored);
+	x_position = (uint16_t)((uint16_t)(OBJECT(object)->link >> 16u) + 0x20u);
+	y_position = (uint16_t)OBJECT(object)->link;
+	direction_x = (uint32_t)(int16_t)direction_x << 8;
+	x_position = ((x_position << 16) | (x_position >> 16)) + direction_x;
 	y_position = ((y_position << 16) | (y_position >> 16)) + ((uint32_t)(int16_t)y_component << 8);
-	io_write32(object + 0x50u, x_position);
-	io_write32(object + 0x54u, y_position);
-	if (io_read8(object + 0x26u) == 0xA9u)
+	OBJECT(object)->x_fixed = x_position;
+	OBJECT(object)->y_fixed = y_position;
+	if (OBJECT(object)->angle == 0xA9u)
 	{
-		io_write8(object + 0x35u, 0u);
-		io_write16(object + 0x52u, 0u);
-		io_write16(object + 0x56u, 0u);
-		io_write16(object + 0x7Cu, 0x200u);
-		io_write16(object + 0x78u, 0xFE00u);
+		OBJECT(object)->counter = 0u;
+		OBJECT(object)->x_fraction = 0u;
+		OBJECT(object)->y_fraction = 0u;
+		OBJECT(object)->y_speed = 0x200;
+		OBJECT(object)->x_speed = -0x200;
 	}
-	r76 = x_position;
-	r79 = y_position;
-	r82 = d6;
-	r84 = d6;
+	probe_tile_kind_0_15 = x_position;
+	ground_distance_0_7 = y_position;
+	fetch_x_offset_0_7 = direction_x;
+	fetch_x_offset_16_31 = direction_x;
 	*p_x_position = x_position;
 	*p_y_position = y_position;
-	*p_x_speed = d6;
+	*p_x_speed = direction_x;
 }
 
 /* Handles the boss part's state, either spawning a simple boss part or advancing the spawn timer. */
@@ -239,44 +239,44 @@ uint32_t handle_boss_part_state(uint32_t return_value, uint16_t state, uint32_t 
    without position overrides. */
 uint32_t spawn_boss_part_simple(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
 	data_pointer = part_records_0275f8_ADDRESS;
-	io_write32(object + 0x4Cu, 0x38F64u);
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0x13u, 0x33u);
-	io_write8(object + 0x18u, 3u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	OBJECT(object)->animations = 0x38F64u;
+	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object)->animation = 0x33u;
+	OBJECT(object)->sprite_mirror = 3u;
+	OBJECT(object)->state++;
+	return parts_remaining;
 }
 
 /* Advances the object's spawn timer by two each frame, sets the spawn flag, and clears the enemy slot
    table when the spawn counter has expired. */
 void advance_enemy_spawn_timer(uint32_t object)
 {
-	uint32_t a1 = 0;
+	uint32_t featured_object_ref = 0;
 
-	if (unk_106158 == 0u)
+	if (featured_object == 0u)
 	{
-		if (io_read8(object + 0xFu) < 0x20u)
+		if (OBJECT(object)->scale < 0x20u)
 		{
-			io_write8(object + 0xFu, io_read8(object + 0xFu) + 2u);
-			io_write8(object + 0x16u, io_read8(object + 0x16u) | 1u);
+			OBJECT(object)->scale += 2u;
+			OBJECT(object)->animation_flags |= 1u;
 		}
 		return;
 	}
-	a1 = unk_106158;
-	r49 = a1;
-	if (mem_read8(a1 + 0x31u) == 5u)
+	featured_object_ref = featured_object;
+	nearby_player = featured_object_ref;
+	if (mem_read8(featured_object_ref + 0x31u) == 5u)
 	{
 		clear_enemy_slot_table(object);
 		return;
 	}
-	if (io_read8(object + 0xFu) < 0x20u)
+	if (OBJECT(object)->scale < 0x20u)
 	{
-		io_write8(object + 0xFu, io_read8(object + 0xFu) + 2u);
-		io_write8(object + 0x16u, io_read8(object + 0x16u) | 1u);
+		OBJECT(object)->scale += 2u;
+		OBJECT(object)->animation_flags |= 1u;
 	}
 }
 
@@ -285,120 +285,122 @@ void advance_enemy_spawn_timer(uint32_t object)
 void update_boss_projectiles(uint32_t count, uint32_t priority_flags, uint32_t sprite_index, uint32_t sprite_flags, uint32_t base_y, uint32_t final_y, uint32_t unused)
 {
 	uint32_t carry = 0;
-	uint16_t d0 = 0;
-	uint32_t a0 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint16_t x = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, object = 0;
 	uint32_t stack = 0;
-	uint8_t t1 = 0;
-	uint16_t t2 = 0;
+	uint8_t wait = 0;
+	uint16_t part_index = 0;
 
-	a0 = SPRITE_RAM + 0x2880u;
+	object = SPRITE_RAM + 0x2880u;
 	count = (count & ~0xFFFFu) | 0x1Fu;
 	do
 	{
-		if (io_read8(a0 + 2u) != 0u)
+		if (OBJECT(object)->flags != 0u)
 		{
 			stack = count;
-			if (io_read8(a0 + 0x1Au) != 5u)
+			if (OBJECT(object)->part_animation != 5u)
 			{
-				if (io_read8(a0 + 0x22u) != 0u)
+				if ((uint8_t)(OBJECT(object)->status >> 8u) != 0u)
 				{
-					update_single_projectile_position(a0, &ignored, &base_y, &ignored_2, &final_y);
-					t1 = io_read8(a0 + 0x72u);
-					priority_flags = (priority_flags & ~0xFFu) | t1;
-					if (t1 == 0u)
-						priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+					update_single_projectile_position(object, &ignored, &base_y, &ignored_2, &final_y);
+					wait = OBJECT(object)->wait;
+					priority_flags = (priority_flags & ~0xFFu) | wait;
+					if (wait == 0u)
+						priority_flags = (priority_flags & ~0xFFu) | OBJECT(object)->colour_priority;
 					priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
-					r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
-					io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
+					probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (priority_flags & 0xFFu);
+					OBJECT(object)->colour = (OBJECT(object)->colour & 0x1Fu) | priority_flags;
 				}
 				else
 				{
-					dispatch_boss_projectile(count, &priority_flags, &sprite_index, &sprite_flags, &base_y, &final_y, &a0, &unused);
-					if (io_read8(a0 + 2u) != 0u)
+					dispatch_boss_projectile(count, &priority_flags, &sprite_index, &sprite_flags, &base_y, &final_y, &object, &unused);
+					if (OBJECT(object)->flags != 0u)
 					{
-						load_next_boss_sprite_frame(a0, &sprite_index, &sprite_flags);
-						io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
-						io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-						scale_object_size(a0);
-						apply_group_speed_offset(final_y, a0);
-						final_y = update_entity_scroll_position(a0);
-						d0 = io_read16(a0 + 0x50u);
-						if (io_read16(a0 + 0x78u) == 0u || (d0 >= 0x60 && d0 <= 0x18F))
+						load_next_boss_sprite_frame(object, &sprite_index, &sprite_flags);
+						OBJECT(object)->sprite_offset_x = OBJECT(object)->base_offset_x;
+						OBJECT(object)->sprite_offset_y = OBJECT(object)->base_offset_y;
+						scale_object_size(object);
+						apply_group_speed_offset(final_y, object);
+						final_y = update_entity_scroll_position(object);
+						x = OBJECT(object)->x;
+						if ((uint16_t)OBJECT(object)->x_speed == 0u || (x >= 0x60 && x <= 0x18F))
 						{
-							if (io_read16(a0 + 0x7Cu) == 0u)
+							if ((uint16_t)OBJECT(object)->y_speed == 0u)
 							{
-								update_single_projectile_position(a0, &ignored, &base_y, &ignored_2, &final_y);
-								t1 = io_read8(a0 + 0x72u);
-								priority_flags = (priority_flags & ~0xFFu) | t1;
-								if (t1 == 0u)
-									priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+								update_single_projectile_position(object, &ignored, &base_y, &ignored_2, &final_y);
+								wait = OBJECT(object)->wait;
+								priority_flags = (priority_flags & ~0xFFu) | wait;
+								if (wait == 0u)
+									priority_flags = (priority_flags & ~0xFFu) | OBJECT(object)->colour_priority;
 								priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
-								r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
-								io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
+								probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (priority_flags & 0xFFu);
+								OBJECT(object)->colour = (OBJECT(object)->colour & 0x1Fu) | priority_flags;
 							}
-							else if ((int16_t)io_read16(a0 + 0x7Cu) < 0)
+							else if (OBJECT(object)->y_speed < 0)
 							{
-								if (io_read16(a0 + 0x54u) < 0x10u)
-									clear_object_records(a0, &ignored, &priority_flags, &carry);
+								if (OBJECT(object)->y < 0x10u)
+									clear_object_records(object, &ignored, &priority_flags, &carry);
 								else
 								{
-									update_single_projectile_position(a0, &ignored, &base_y, &ignored_2, &final_y);
-									t1 = io_read8(a0 + 0x72u);
-									priority_flags = (priority_flags & ~0xFFu) | t1;
-									if (t1 == 0u)
-										priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+									update_single_projectile_position(object, &ignored, &base_y, &ignored_2, &final_y);
+									wait = OBJECT(object)->wait;
+									priority_flags = (priority_flags & ~0xFFu) | wait;
+									if (wait == 0u)
+										priority_flags = (priority_flags & ~0xFFu) | OBJECT(object)->colour_priority;
 									priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
-									r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
-									io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
+									probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (priority_flags & 0xFFu);
+									OBJECT(object)->colour = (OBJECT(object)->colour & 0x1Fu) | priority_flags;
 								}
 							}
-							else if (io_read16(a0 + 0x54u) >= 0xF0u)
-								clear_object_records(a0, &ignored, &priority_flags, &carry);
+							else if (OBJECT(object)->y >= 0xF0u)
+								clear_object_records(object, &ignored, &priority_flags, &carry);
 							else
 							{
-								update_single_projectile_position(a0, &ignored, &base_y, &ignored_2, &final_y);
-								t1 = io_read8(a0 + 0x72u);
-								priority_flags = (priority_flags & ~0xFFu) | t1;
-								if (t1 == 0u)
-									priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+								update_single_projectile_position(object, &ignored, &base_y, &ignored_2, &final_y);
+								wait = OBJECT(object)->wait;
+								priority_flags = (priority_flags & ~0xFFu) | wait;
+								if (wait == 0u)
+									priority_flags = (priority_flags & ~0xFFu) | OBJECT(object)->colour_priority;
 								priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
-								r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
-								io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
+								probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (priority_flags & 0xFFu);
+								OBJECT(object)->colour = (OBJECT(object)->colour & 0x1Fu) | priority_flags;
 							}
 						}
 						else
-							clear_object_records(a0, &ignored, &priority_flags, &carry);
+							clear_object_records(object, &ignored, &priority_flags, &carry);
 					}
 				}
 			}
 			else
 			{
-				update_timed_boss_projectile(a0, &ignored, &base_y, &ignored_2, &final_y, &ignored_3, &carry);
+				update_timed_boss_projectile(object, &ignored, &base_y, &ignored_2, &final_y, &ignored_3, &carry);
 				if (carry)
 				{
-					io_write16(a0, 0u);
-					io_write16(a0 + 2u, 0u);
-					io_write16(a0 + 0x60u, 0u);
-					io_write16(a0 + 6u, 0u);
-					io_write8(a0 + 0x1Au, 0u);
+					OBJECT(object)->sprite_control = 0u;
+					OBJECT(object)->flags = 0u;
+					OBJECT(object)->contact_mask = 0u;
+					OBJECT(object)->rest_y = 0u;
+					OBJECT(object)->draw_order = 0u;
+					OBJECT(object)->frame_extra = 0u;
+					OBJECT(object)->part_animation = 0u;
 				}
 				else
 				{
-					t1 = io_read8(a0 + 0x72u);
-					priority_flags = (priority_flags & ~0xFFu) | t1;
-					if (t1 == 0u)
-						priority_flags = (priority_flags & ~0xFFu) | io_read8(a0 + 0x38u);
+					wait = OBJECT(object)->wait;
+					priority_flags = (priority_flags & ~0xFFu) | wait;
+					if (wait == 0u)
+						priority_flags = (priority_flags & ~0xFFu) | OBJECT(object)->colour_priority;
 					priority_flags = (priority_flags & ~0xFFu) | (uint8_t)(priority_flags << 5);
-					r67 = (r67 & ~0xFFu) | (priority_flags & 0xFFu);
-					io_write8(a0 + 0x19u, (io_read8(a0 + 0x19u) & 0x1Fu) | priority_flags);
+					probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (priority_flags & 0xFFu);
+					OBJECT(object)->colour = (OBJECT(object)->colour & 0x1Fu) | priority_flags;
 				}
 			}
 			count = stack;
 		}
-		a0 += 0x80u;
-		t2 = count - 1u;
-		count = (count & ~0xFFFFu) | t2;
-	} while (t2 != 0xFFFFu);
+		object += 0x80u;
+		part_index = count - 1u;
+		count = (count & ~0xFFFFu) | part_index;
+	} while (part_index != 0xFFFFu);
 }
 
 /* Clears a chain of object records, reads a pointer from offset 0x44 of the first record, and returns
@@ -406,36 +408,38 @@ void update_boss_projectiles(uint32_t count, uint32_t priority_flags, uint32_t s
 void clear_object_records(uint32_t object, uint32_t *p_pointer, uint32_t *p_count, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
-	uint32_t a1 = 0, a2 = 0, count = 0;
-	uint8_t t1 = 0;
-	uint16_t t2 = 0;
+	uint32_t count = 0, object_2 = 0, source = 0;
+	uint8_t remaining_parts = 0;
+	uint16_t parts_left = 0;
 
-	a2 = object;
-	count = io_read8(object + 0x21u);
+	object_2 = object;
+	count = OBJECT(object)->parts;
 	count = (uint8_t)(count - 1u);
 	do
 	{
-		io_write16(a2, 0u);
-		io_write16(a2 + 2u, 0u);
-		io_write16(a2 + 0x60u, 0u);
-		io_write16(a2 + 6u, 0u);
-		io_write8(a2 + 0x22u, 0u);
-		a1 = io_read32(object + 0x44u);
+		OBJECT(object_2)->sprite_control = 0u;
+		OBJECT(object_2)->flags = 0u;
+		OBJECT(object_2)->contact_mask = 0u;
+		OBJECT(object_2)->rest_y = 0u;
+		OBJECT(object_2)->draw_order = 0u;
+		OBJECT(object_2)->frame_extra = 0u;
+		OBJECT(object_2)->status &= 0xFFu;
+		source = OBJECT(object)->source;
 		carry = 0u;
-		*p_pointer = a1;
-		r65 = *p_pointer;
-		if (a1 != 0u)
+		*p_pointer = source;
+		probe_x_8_15 = *p_pointer;
+		if (source != 0u)
 		{
-			t1 = mem_read8(a1 + 0x16u);
-			carry = t1 == 0u;
-			mem_write8(a1 + 0x16u, t1 - 1u);
+			remaining_parts = mem_read8(source + 0x16u);
+			carry = remaining_parts == 0u;
+			mem_write8(source + 0x16u, remaining_parts - 1u);
 		}
-		t2 = count - 1u;
-		count = t2;
-		a2 += 0x80u;
-	} while (t2 != 0xFFFFu);
-	r50 = a2;
-	r67 = count & 0xFFu;
+		parts_left = count - 1u;
+		count = parts_left;
+		object_2 += 0x80u;
+	} while (parts_left != 0xFFFFu);
+	script_arguments = object_2;
+	probe_y_0_15 = count & 0xFFu;
 	*p_count = count;
 	*p_carry = carry;
 }
@@ -445,7 +449,7 @@ uint32_t check_object_bit_clear(uint32_t object)
 {
 	uint32_t zero = 0;
 
-	zero = (io_read8(object + 0x60u) & 1u) == 0u;
+	zero = (OBJECT(object)->combat & 1u) == 0u;
 	return zero;
 }
 
@@ -454,18 +458,18 @@ uint32_t check_object_bit_clear(uint32_t object)
 void load_next_boss_sprite_frame(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t sprite_data_source = 0;
-	uint8_t t1 = 0;
+	uint32_t frame = 0;
+	uint8_t frame_time = 0;
 
-	t1 = io_read8(boss + 0x17u);
-	io_write8(boss + 0x17u, t1 - 1u);
-	if (t1 != 1u)
+	frame_time = OBJECT(boss)->frame_time;
+	OBJECT(boss)->frame_time = frame_time - 1u;
+	if (frame_time != 1u)
 	{
-		io_write8(boss + 0x1Bu, 0u);
+		OBJECT(boss)->script_end = 0u;
 		return;
 	}
-	sprite_data_source = io_read32(boss + 0x1Cu);
-	load_boss_sprite_data(boss, sprite_data_source, &sprite_index, p_sprite_flags);
+	frame = OBJECT(boss)->frame;
+	load_boss_sprite_data(boss, frame, &sprite_index, p_sprite_flags);
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
@@ -474,56 +478,56 @@ void load_next_boss_sprite_frame(uint32_t boss, uint32_t *p_sprite_index, uint32
 void load_boss_sprite_data(uint32_t boss_object, uint32_t sprite_data_source, uint32_t *p_updated_sprite_index, uint32_t *p_sprite_flags)
 {
 	uint16_t updated_sprite_index = (uint16_t)*p_updated_sprite_index;
-	uint8_t d0 = 0, d1 = 0, d3 = 0;
-	uint16_t d0_2 = 0;
-	uint32_t a6 = 0, d3_2 = 0, sprite_data = 0;
+	uint8_t command_byte = 0, command_flags = 0, d0 = 0, frame_time = 0;
+	uint16_t base_offset_y = 0;
+	uint32_t command_stream_cursor = 0, sprite_data = 0, sprite_index = 0;
 
 	for (;;)
 	{
-		d0 = mem_read8(sprite_data_source);
+		command_byte = mem_read8(sprite_data_source);
 		sprite_data_source++;
-		d1 = mem_read8(sprite_data_source);
+		frame_time = mem_read8(sprite_data_source);
 		sprite_data_source++;
-		if (d0 == 0xFFu)
+		if (command_byte == 0xFFu)
 		{
-			io_write8(boss_object + 0x1Bu, 0xFFu);
-			r67 = d1;
+			OBJECT(boss_object)->script_end = 0xFFu;
+			probe_y_0_15 = frame_time;
 			return;
 		}
-		if (d0 != 0x80u)
+		if (command_byte != 0x80u)
 			break;
 		sprite_data_source = mem_read32(sprite_data_source);
 	}
-	io_write8(boss_object + 0x17u, d1);
+	OBJECT(boss_object)->frame_time = frame_time;
 	sprite_data = boss_object;
-	a6 = sprite_data_source;
-	d3 = mem_read8(a6);
-	d0 = (uint8_t)d3;
-	io_write8(boss_object, (io_read8(boss_object) & ~0xFu & (d3 >> 2) & 0x30u) | (d0 & 0xFu) | (d0 & 0x30u));
+	command_stream_cursor = sprite_data_source;
+	command_flags = mem_read8(command_stream_cursor);
+	d0 = (uint8_t)command_flags;
+	OBJECT(boss_object)->sprite_flags = (OBJECT(boss_object)->sprite_flags & ~0xFu & (command_flags >> 2) & 0x30u) | (d0 & 0xFu) | (d0 & 0x30u);
 	*p_sprite_flags = 0u;
-	a6++;
-	set_sprite_attributes(boss_object, sprite_data, &d3_2, p_sprite_flags, &a6);
-	io_write16(boss_object + 0x5Cu, (int8_t)mem_read8(a6));
-	a6++;
-	d0_2 = (uint16_t)(int8_t)mem_read8(a6);
-	io_write16(boss_object + 0x5Eu, d0_2);
-	io_write32(boss_object + 0x1Cu, a6 + 1u);
-	io_write8(boss_object + 0x1Bu, 0u);
-	r65 = d0_2;
-	r67 = d1;
-	*p_updated_sprite_index = (*p_updated_sprite_index & 0xFFFF0000u) | (d3_2 & 0xFFFFu);
+	command_stream_cursor++;
+	set_sprite_attributes(boss_object, sprite_data, &sprite_index, p_sprite_flags, &command_stream_cursor);
+	OBJECT(boss_object)->base_offset_x = (int8_t)mem_read8(command_stream_cursor);
+	command_stream_cursor++;
+	base_offset_y = (uint16_t)(int8_t)mem_read8(command_stream_cursor);
+	OBJECT(boss_object)->base_offset_y = base_offset_y;
+	OBJECT(boss_object)->frame = command_stream_cursor + 1u;
+	OBJECT(boss_object)->script_end = 0u;
+	probe_x_8_15 = base_offset_y;
+	probe_y_0_15 = frame_time;
+	*p_updated_sprite_index = (*p_updated_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
 /* Looks up a scale factor from the object's byte at offset 0xF and writes it to the object's size fields
    at offsets 0x10 and 0x14. */
 uint32_t scale_object_size(uint32_t object)
 {
-	uint32_t a6 = 0;
+	uint32_t scale_table_address = 0;
 
-	a6 = scale_table_ADDRESS;
-	io_write16(object + 0x10u, scale_table[io_read8(object + 0xFu)]);
-	io_write16(object + 0x14u, io_read16(object + 0x10u));
-	return a6;
+	scale_table_address = scale_table_ADDRESS;
+	OBJECT(object)->sprite_zoom_y = scale_table[OBJECT(object)->scale];
+	OBJECT(object)->sprite_zoom_x = OBJECT(object)->sprite_zoom_y;
+	return scale_table_address;
 }
 
 /* Reads the projectile's type byte and dispatches it to the appropriate per-type update routine through
@@ -533,264 +537,264 @@ void dispatch_boss_projectile(uint32_t count, uint32_t *p_priority_flags, uint32
 	uint32_t carry = 0;
 	uint32_t action_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	count = (count & ~0xFFu) | io_read8(*p_projectile + 0x31u);
+	count = (count & ~0xFFu) | OBJECT(*p_projectile)->state;
 	action_table = code_table_058bce_ADDRESS;
 	run_object_action_dispatch(action_table, &count, p_priority_flags, p_sprite_index, p_sprite_flags, p_base_y, &ignored, p_final_y, p_projectile, &ignored_2, p_unused, &ignored_3, &carry);
 }
 
 /* Updates the boss's sprite state and movement each frame, loading sprite data, refreshing the scroll
    line, and computing the movement vector. */
-void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_sprite_flags, uint32_t *p_updated_sprite_index, uint32_t *p_updated_speed, uint32_t *p_updated_x_velocity, uint32_t *p_updated_y_velocity, uint32_t *p_boss_object, uint32_t *p_data_pointer, uint32_t *p_tile_pattern_table, uint32_t *p_vector_table, uint32_t *p_carry)
+void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_sprite_flags, uint32_t *p_updated_sprite_index, uint32_t *p_updated_speed, uint32_t *p_updated_x_velocity, uint32_t *p_updated_y_velocity, uint32_t *p_boss_object, uint32_t *p_data_pointer, uint32_t *p_tile_pattern_table, uint32_t *p_vector_table, uint32_t *p_not_finished)
 {
 	uint32_t scroll_offset = *p_scroll_offset;
 	uint32_t boss_object = *p_boss_object;
 	uint32_t data_pointer = *p_data_pointer;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0;
-	uint8_t d2_2 = 0;
-	uint16_t d1 = 0, d2 = 0;
-	uint32_t a1 = 0, a2 = 0, d0 = 0, sprite_data_source = 0;
+	uint32_t not_finished = *p_not_finished;
+	uint32_t no_object_found = 0;
+	uint8_t direction_index = 0;
+	uint16_t box_width = 0, box_width_2 = 0, d1 = 0, vertical_offset = 0;
+	uint32_t a1 = 0, a2 = 0, boss_source_pointer = 0, box_x = 0, box_y = 0, d0 = 0, next_object_pointer = 0, source = 0, sprite_data_byte = 0, sprite_data_source = 0;
 	uint32_t stack = 0, stack_8 = 0;
-	uint8_t t1 = 0;
+	uint8_t combat_state = 0;
 
-	a1 = io_read32(boss_object + 0x44u);
-	a2 = a1;
-	r50 = a2;
-	if ((mem_read8(a1 + 0x22u) & 2u) != 0u)
+	next_object_pointer = OBJECT(boss_object)->source;
+	boss_source_pointer = next_object_pointer;
+	script_arguments = boss_source_pointer;
+	if ((mem_read8(next_object_pointer + 0x22u) & 2u) != 0u)
 	{
-		find_next_object_in_memory(p_updated_x_velocity, &a1, &zero);
-		if (zero == 0u)
+		find_next_object_in_memory(p_updated_x_velocity, &next_object_pointer, &no_object_found);
+		if (no_object_found == 0u)
 		{
-			io_write8(boss_object + 2u, io_read8(boss_object + 2u) & 0x7Fu);
-			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(a2 + 0x50u);
-			d1 = 8u;
-			if ((mem_read8(a2 + 0xBu) & 0x10u) != 0u)
-				d1 = (uint16_t)(0u - d1);
-			scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + d1);
-			d1 = 8u;
-			if (io_read16(boss_object + 4u) != 0u)
+			OBJECT(boss_object)->flags &= 0x7Fu;
+			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(boss_source_pointer + 0x50u);
+			vertical_offset = 8u;
+			if ((mem_read8(boss_source_pointer + 0xBu) & 0x10u) != 0u)
+				vertical_offset = (uint16_t)(0u - vertical_offset);
+			scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + vertical_offset);
+			box_width = 8u;
+			if (OBJECT(boss_object)->sprite_code != 0u)
 			{
-				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(a1 + 0xCu);
-				scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + io_read16(boss_object + 0x40u));
-				d1 = 8u;
-				io_write8(boss_object + 2u, io_read8(boss_object + 2u) | 0x80u);
+				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(next_object_pointer + 0xCu);
+				scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + (uint16_t)(OBJECT(boss_object)->link >> 16u));
+				box_width = 8u;
+				OBJECT(boss_object)->flags |= 0x80u;
 			}
-			io_write16(boss_object + 0x64u, d1);
-			io_write16(boss_object + 0x50u, scroll_offset);
-			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(a2 + 0x54u);
+			OBJECT(boss_object)->box_width = box_width;
+			OBJECT(boss_object)->x = scroll_offset;
+			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(boss_source_pointer + 0x54u);
 			d1 = 0x10u;
-			r67 = 0x10u;
-			d2 = 8u;
-			r70 = 8u;
-			if ((mem_read8(a2 + 0x23u) & 1u) != 0u)
+			probe_y_0_15 = 0x10u;
+			box_width_2 = 8u;
+			second_probe_x_0_15 = 8u;
+			if ((mem_read8(boss_source_pointer + 0x23u) & 1u) != 0u)
 			{
 				d1 = 0xEu;
-				r67 = 0xEu;
-				d2 = 4u;
-				r70 = 4u;
+				probe_y_0_15 = 0xEu;
+				box_width_2 = 4u;
+				second_probe_x_0_15 = 4u;
 			}
 			scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + d1);
-			r65 = scroll_offset;
-			if (io_read16(boss_object + 4u) != 0u)
+			probe_x_8_15 = scroll_offset;
+			if (OBJECT(boss_object)->sprite_code != 0u)
 			{
-				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(a1 + 8u);
-				scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + io_read16(boss_object + 0x42u));
-				r65 = scroll_offset;
-				d2 = 8u;
-				r70 = d2;
+				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(next_object_pointer + 8u);
+				scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + (uint16_t)OBJECT(boss_object)->link);
+				probe_x_8_15 = scroll_offset;
+				box_width_2 = 8u;
+				second_probe_x_0_15 = box_width_2;
 			}
-			io_write16(boss_object + 0x54u, scroll_offset);
-			io_write16(boss_object + 0x64u, d2);
+			OBJECT(boss_object)->y = scroll_offset;
+			OBJECT(boss_object)->box_width = box_width_2;
 		}
 	}
 	refresh_scroll_object_line(boss_object, p_sprite_flags, p_updated_sprite_index, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_tile_pattern_table, p_vector_table);
-	if (io_read8(boss_object + 0x60u) != 0u)
+	if (OBJECT(boss_object)->combat != 0u)
 	{
-		t1 = io_read8(boss_object + 0x1Bu);
-		carry = t1 < 0xFFu;
-		if (t1 == 0xFFu)
+		combat_state = OBJECT(boss_object)->script_end;
+		not_finished = combat_state < 0xFFu;
+		if (combat_state == 0xFFu)
 		{
-			if (io_read8(boss_object + 0x31u) == 4u)
+			if (OBJECT(boss_object)->state == 4u)
 			{
-				d0 = (((io_read8(boss_object + 0x26u) | (r65 & 0xFF00u)) >> 5) & 7u) * 0xAu;
+				d0 = (((OBJECT(boss_object)->angle | (probe_x_8_15 & 0xFF00u)) >> 5) & 7u) * 0xAu;
 				a1 = data_058f9a_ADDRESS + d0;
 				d0 = DATA8(a1);
 				stack = a1 + 1u;
 				a1 = sprite_stream_0677ca_ADDRESS;
-				if ((mem_read8(io_read32(boss_object + 0x44u) + 0x27u) & 1u) != 0u)
+				if ((mem_read8(OBJECT(boss_object)->source + 0x27u) & 1u) != 0u)
 					a1 = sprite_stream_067892_ADDRESS;
 				stack_8 = a1;
-				io_write8(boss_object, io_read8(boss_object) & 0xCFu);
-				io_write8(boss_object, io_read8(boss_object) | d0);
-				io_write8(boss_object + 0xFu, 0x10u);
+				OBJECT(boss_object)->sprite_flags &= 0xCFu;
+				OBJECT(boss_object)->sprite_flags |= d0;
+				OBJECT(boss_object)->scale = 0x10u;
 				load_boss_sprite_data(boss_object, a1, p_sprite_flags, p_updated_sprite_index);
 				a1 = stack_8;
 				data_pointer = stack;
 				d0 = DATA8(data_pointer);
-				io_write8(boss_object + 0x80u, io_read8(boss_object + 0x80u) & 0xCFu);
-				io_write8(boss_object + 0x80u, io_read8(boss_object + 0x80u) | d0);
-				a2 = io_read32(boss_object + 0x44u);
+				OBJECT(boss_object + 0x80u)->sprite_flags &= 0xCFu;
+				OBJECT(boss_object + 0x80u)->sprite_flags |= d0;
+				source = OBJECT(boss_object)->source;
 				data_pointer++;
-				if (io_read8(boss_object + 0x23u) == 0u)
+				if (OBJECT(boss_object)->move_flags == 0u)
 				{
-					mem_write16(a2 + 0xF6u, io_read16(boss_object + 0x50u));
-					mem_write16(a2 + 0xF8u, io_read16(boss_object + 0x54u));
+					mem_write16(source + 0xF6u, OBJECT(boss_object)->x);
+					mem_write16(source + 0xF8u, OBJECT(boss_object)->y);
 				}
 				else
 				{
-					io_write16(boss_object + 0x50u, mem_read16(a2 + 0xF6u));
-					io_write16(boss_object + 0x54u, mem_read16(a2 + 0xF8u));
+					OBJECT(boss_object)->x = mem_read16(source + 0xF6u);
+					OBJECT(boss_object)->y = mem_read16(source + 0xF8u);
 				}
-				if ((mem_read8(a2 + 0x27u) & 2u) != 0u)
+				if ((mem_read8(source + 0x27u) & 2u) != 0u)
 				{
-					d0 = mem_read16(a2 + 0x22u);
+					d0 = mem_read16(source + 0x22u);
 					if ((d0 & 0x10u) == 0u)
 					{
 						d0 = d0 & 9u;
 						if (d0 != 9u)
 						{
-							d0 = io_read8(boss_object + 0x26u);
+							d0 = OBJECT(boss_object)->angle;
 							d0 = d0 >> 5;
-							d2_2 = (uint8_t)d0;
-							r70 = (r70 & ~0xFFu) | d2_2;
+							direction_index = (uint8_t)d0;
+							second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | direction_index;
 							d0 = (uint16_t)(d0 << 2);
 							data_pointer = data_058fea_ADDRESS + d0;
 							d0 = DATA16(data_pointer);
 							data_pointer += 2u;
-							if ((d2_2 == 0u || d2_2 == 4u) && (mem_read8(a2 + 0xBu) & 0x10u) != 0u)
+							if ((direction_index == 0u || direction_index == 4u) && (mem_read8(source + 0xBu) & 0x10u) != 0u)
 								d0 = (uint16_t)(0u - d0);
-							io_write16(boss_object + 0x50u, io_read16(boss_object + 0x50u) + d0);
+							OBJECT(boss_object)->x += d0;
 							d0 = DATA16(data_pointer);
-							io_write16(boss_object + 0x54u, io_read16(boss_object + 0x54u) + d0);
+							OBJECT(boss_object)->y += d0;
 						}
 					}
 				}
-				io_write16(boss_object + 0xD0u, io_read16(boss_object + 0x50u));
-				io_write16(boss_object + 0xD4u, io_read16(boss_object + 0x54u));
-				if ((mem_read8(a2 + 0x27u) & 2u) != 0u)
+				OBJECT(boss_object + 0x80u)->x = OBJECT(boss_object)->x;
+				OBJECT(boss_object + 0x80u)->y = OBJECT(boss_object)->y;
+				if ((mem_read8(source + 0x27u) & 2u) != 0u)
 				{
-					d0 = mem_read16(a2 + 0x22u);
+					d0 = mem_read16(source + 0x22u);
 					if ((d0 & 0x10u) == 0u)
 					{
 						d0 = d0 & 9u;
 						if (d0 != 9u)
 						{
-							d0 = io_read8(boss_object + 0x26u);
+							d0 = OBJECT(boss_object)->angle;
 							d0 = d0 >> 5;
-							r70 = (r70 & ~0xFFu) | d0;
+							second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | d0;
 							d0 = (uint16_t)(d0 << 4);
-							d0 = (uint16_t)(d0 + ((io_read8(boss_object + 0x23u) & 3u) << 2));
+							d0 = (uint16_t)(d0 + ((OBJECT(boss_object)->move_flags & 3u) << 2));
 							data_pointer = data_05900a_ADDRESS + d0;
 						}
 					}
 				}
-				d0 = DATA16(data_pointer);
-				io_write16(boss_object + 0x50u, io_read16(boss_object + 0x50u) + d0);
-				d0 = (uint16_t)(d0 << 4);
-				io_write16(boss_object + 0x3Cu, d0);
+				box_x = DATA16(data_pointer);
+				OBJECT(boss_object)->x += box_x;
+				box_x = (uint16_t)(box_x << 4);
+				OBJECT(boss_object)->box_x = box_x;
 				data_pointer += 2u;
-				d0 = DATA16(data_pointer);
-				io_write16(boss_object + 0x54u, io_read16(boss_object + 0x54u) + d0);
-				d0 = (uint16_t)(d0 << 4);
-				io_write16(boss_object + 0x3Eu, d0);
+				box_y = DATA16(data_pointer);
+				OBJECT(boss_object)->y += box_y;
+				box_y = (uint16_t)(box_y << 4);
+				OBJECT(boss_object)->box_y = box_y;
 				data_pointer += 2u;
-				d0 = DATA16(data_pointer);
-				io_write16(boss_object + 0xD0u, io_read16(boss_object + 0xD0u) + d0);
-				d0 = (uint16_t)(d0 << 4);
-				io_write16(boss_object + 0xBCu, d0);
+				box_x = DATA16(data_pointer);
+				OBJECT(boss_object + 0x80u)->x += box_x;
+				box_x = (uint16_t)(box_x << 4);
+				OBJECT(boss_object + 0x80u)->box_x = box_x;
 				data_pointer += 2u;
 				scroll_offset = DATA16(data_pointer);
-				io_write16(boss_object + 0xD4u, io_read16(boss_object + 0xD4u) + scroll_offset);
+				OBJECT(boss_object + 0x80u)->y += scroll_offset;
 				scroll_offset = (uint16_t)(scroll_offset << 4);
-				r65 = scroll_offset;
-				io_write16(boss_object + 0xBEu, scroll_offset);
-				io_write8(boss_object + 0x30u, 1u);
-				io_write16(boss_object + 0x64u, 2u);
-				io_write16(boss_object + 0x66u, 2u);
+				probe_x_8_15 = scroll_offset;
+				OBJECT(boss_object + 0x80u)->box_y = scroll_offset;
+				OBJECT(boss_object)->timer = 1u;
+				OBJECT(boss_object)->box_width = 2u;
+				OBJECT(boss_object)->box_height = 2u;
 				data_pointer += 2u;
 				stack = a1;
-				update_boss_movement_vector(boss_object, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_vector_table, &carry);
+				update_boss_movement_vector(boss_object, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_vector_table, &not_finished);
 				sprite_data_source = stack;
-				io_write8(boss_object + 0x80u, io_read8(boss_object));
+				OBJECT(boss_object + 0x80u)->sprite_flags = OBJECT(boss_object)->sprite_flags;
 				stack = boss_object;
 				boss_object += 0x80u;
-				io_write8(boss_object + 0xFu, 0x10u);
+				OBJECT(boss_object)->scale = 0x10u;
 				load_boss_sprite_data(boss_object, sprite_data_source, p_sprite_flags, p_updated_sprite_index);
 				boss_object = stack;
-				io_write16(boss_object + 0xF8u, io_read16(boss_object + 0x78u));
-				io_write16(boss_object + 0xFCu, io_read16(boss_object + 0x7Cu));
-				io_write16(boss_object + 0xE4u, 2u);
-				io_write16(boss_object + 0xE6u, 2u);
-				io_write8(boss_object + 0xB1u, 5u);
-				io_write8(boss_object + 0xB0u, 1u);
-				io_write8(boss_object + 0x82u, io_read8(boss_object + 0x82u) | 0x80u);
-				io_write8(boss_object + 0xE0u, io_read8(boss_object + 0x60u));
-				io_write8(boss_object + 0x21u, 1u);
-				io_write8(boss_object + 0xA2u, 0u);
-				io_write8(boss_object + 0xA1u, 1u);
-				io_write16(boss_object + 0x84u, io_read16(boss_object + 4u));
-				carry = 0u;
-				io_write8(boss_object + 0x99u, io_read8(boss_object + 0x19u));
-				r50 = a2;
+				OBJECT(boss_object + 0x80u)->x_speed = OBJECT(boss_object)->x_speed;
+				OBJECT(boss_object + 0x80u)->y_speed = OBJECT(boss_object)->y_speed;
+				OBJECT(boss_object + 0x80u)->box_width = 2u;
+				OBJECT(boss_object + 0x80u)->box_height = 2u;
+				OBJECT(boss_object + 0x80u)->state = 5u;
+				OBJECT(boss_object + 0x80u)->timer = 1u;
+				OBJECT(boss_object + 0x80u)->flags |= 0x80u;
+				OBJECT(boss_object + 0x80u)->combat = OBJECT(boss_object)->combat;
+				OBJECT(boss_object)->parts = 1u;
+				OBJECT(boss_object + 0x80u)->status &= 0xFFu;
+				OBJECT(boss_object + 0x80u)->parts = 1u;
+				OBJECT(boss_object + 0x80u)->sprite_code = OBJECT(boss_object)->sprite_code;
+				not_finished = 0u;
+				OBJECT(boss_object + 0x80u)->colour = OBJECT(boss_object)->colour;
+				script_arguments = source;
 			}
 			else
 			{
 				a2 = sprite_stream_table_058eda_ADDRESS;
-				if ((mem_read8(io_read32(boss_object + 0x44u) + 0x27u) & 1u) != 0u)
+				if ((mem_read8(OBJECT(boss_object)->source + 0x27u) & 1u) != 0u)
 					a2 = sprite_stream_table_058f3a_ADDRESS;
-				d0 = (((io_read8(boss_object + 0x26u) | (r65 & 0xFF00u)) >> 4) & 0xFu) * 6u;
-				a1 = a2 + d0;
+				sprite_data_byte = (((OBJECT(boss_object)->angle | (probe_x_8_15 & 0xFF00u)) >> 4) & 0xFu) * 6u;
+				a1 = a2 + sprite_data_byte;
 				scroll_offset = DATA16(a1);
-				r65 = scroll_offset;
+				probe_x_8_15 = scroll_offset;
 				sprite_data_source = DATA32(a1 + 2u);
-				io_write8(boss_object, io_read8(boss_object) & 0xCFu);
-				io_write8(boss_object, io_read8(boss_object) | scroll_offset);
+				OBJECT(boss_object)->sprite_flags &= 0xCFu;
+				OBJECT(boss_object)->sprite_flags |= scroll_offset;
 				load_boss_sprite_data(boss_object, sprite_data_source, p_sprite_flags, p_updated_sprite_index);
-				io_write16(boss_object + 0x64u, 2u);
-				io_write16(boss_object + 0x66u, 2u);
-				r50 = a2;
-				update_boss_movement_vector(boss_object, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_vector_table, &carry);
+				OBJECT(boss_object)->box_width = 2u;
+				OBJECT(boss_object)->box_height = 2u;
+				script_arguments = a2;
+				update_boss_movement_vector(boss_object, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_vector_table, &not_finished);
 			}
 		}
 	}
 	else
 	{
-		io_write8(boss_object + 0x31u, io_read8(boss_object + 0x31u) + 1u);
+		OBJECT(boss_object)->state++;
 		sprite_data_source = sprite_stream_067752_ADDRESS;
 		load_boss_sprite_data(boss_object, sprite_data_source, p_sprite_flags, p_updated_sprite_index);
-		carry = reset_object_counters(boss_object);
+		not_finished = reset_object_counters(boss_object);
 	}
 	*p_scroll_offset = scroll_offset;
 	*p_boss_object = boss_object;
 	*p_data_pointer = data_pointer;
-	*p_carry = carry;
+	*p_not_finished = not_finished;
 }
 
 /* Computes the boss's movement vector from its direction and speed, updates its velocity fields, and
    increments the movement timer. */
-void update_boss_movement_vector(uint32_t boss_object, uint32_t *p_updated_speed, uint32_t *p_x_velocity, uint32_t *p_y_velocity, uint32_t *p_vector_table, uint32_t *p_carry)
+void update_boss_movement_vector(uint32_t boss_object, uint32_t *p_updated_speed, uint32_t *p_x_velocity, uint32_t *p_y_velocity, uint32_t *p_vector_table, uint32_t *p_timer_wrapped)
 {
-	uint32_t carry = *p_carry;
-	uint8_t direction = 0;
+	uint32_t timer_wrapped = *p_timer_wrapped;
+	uint8_t angle = 0;
 	uint16_t updated_speed = 0;
-	uint32_t d6 = 0;
-	uint8_t t1 = 0;
+	uint32_t velocity_vector = 0;
+	uint8_t state = 0;
 
-	direction = io_read8(boss_object + 0x26u);
-	updated_speed = io_read16(boss_object + 0x74u);
-	r79 = updated_speed;
-	updated_speed = (uint16_t)((updated_speed & ~0xFFu) | (r79 & 0xFFu));
-	compute_direction_vector(direction, updated_speed, &d6, p_y_velocity, p_vector_table);
-	r82 = d6;
-	r84 = d6;
-	io_write16(boss_object + 0x78u, (d6 & ~0xFFu) | (r82 & 0xFFu));
-	io_write16(boss_object + 0x7Cu, *p_y_velocity);
-	t1 = io_read8(boss_object + 0x31u);
-	carry = (uint8_t)(t1 + 1u) < t1;
-	io_write8(boss_object + 0x31u, t1 + 1u);
+	angle = OBJECT(boss_object)->angle;
+	updated_speed = OBJECT(boss_object)->action_time;
+	ground_distance_0_7 = updated_speed;
+	updated_speed = (uint16_t)((updated_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu));
+	compute_direction_vector(angle, updated_speed, &velocity_vector, p_y_velocity, p_vector_table);
+	fetch_x_offset_0_7 = velocity_vector;
+	fetch_x_offset_16_31 = velocity_vector;
+	OBJECT(boss_object)->x_speed = (velocity_vector & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	OBJECT(boss_object)->y_speed = *p_y_velocity;
+	state = OBJECT(boss_object)->state;
+	timer_wrapped = (uint8_t)(state + 1u) < state;
+	OBJECT(boss_object)->state = state + 1u;
 	*p_updated_speed = (*p_updated_speed & 0xFFFF0000u) | updated_speed;
-	*p_x_velocity = d6;
-	*p_carry = carry;
+	*p_x_velocity = velocity_vector;
+	*p_timer_wrapped = timer_wrapped;
 }
 
 /* Spawns a boss projectile, choosing the animation table by the boss's state flags and optionally
@@ -798,46 +802,45 @@ void update_boss_movement_vector(uint32_t boss_object, uint32_t *p_updated_speed
 void spawn_boss_projectile_by_state(uint32_t boss, uint32_t spawn_offset, uint32_t *p_speed_x, uint32_t *p_wave_state, uint32_t *p_speed_y, uint32_t *p_count, uint32_t *p_projectile, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint8_t direction = 0;
-	uint16_t d0 = 0;
-	uint32_t animation_table = 0, d3 = 0, speed_x = 0, sprite_data_source = 0;
+	uint16_t status_bits = 0;
+	uint32_t animation_table = 0, speed_x = 0, sprite_data_source = 0, wave_offset = 0;
 
 	sprite_data_source = sprite_stream_table_067364_ADDRESS;
-	if ((io_read8(boss + 0x23u) & 0x10u) != 0u)
+	if ((OBJECT(boss)->move_flags & 0x10u) != 0u)
 	{
 		animation_table = player_offset_table_067fc6_ADDRESS;
 		speed_x = 0u;
 		direction = 0u;
-		spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &d3, p_speed_y, p_count, p_projectile);
+		spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &wave_offset, p_speed_y, p_count, p_projectile);
 	}
 	else
 	{
 		animation_table = player_offset_table_067aa6_ADDRESS;
-		if ((io_read8(boss + 0x27u) & 2u) == 0u)
+		if ((OBJECT(boss)->target_angle & 2u) == 0u)
 		{
 			speed_x = 0u;
 			direction = 0u;
-			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &d3, p_speed_y, p_count, p_projectile);
+			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &wave_offset, p_speed_y, p_count, p_projectile);
 		}
 		else
 		{
 			animation_table = player_offset_table_067d36_ADDRESS;
 			speed_x = 0u;
 			direction = 0u;
-			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &d3, p_speed_y, p_count, p_projectile);
-			d0 = io_read16(boss + 0x22u) & 9u;
-			r65 = d0;
-			if (d0 != 9u)
+			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &wave_offset, p_speed_y, p_count, p_projectile);
+			status_bits = OBJECT(boss)->status & 9u;
+			probe_x_8_15 = status_bits;
+			if (status_bits != 9u)
 			{
 				direction = 2u;
-				spawn_boss_projectile_shot(direction, boss, spawn_offset, &speed_x, &d3, p_speed_y, p_count, p_projectile);
+				spawn_boss_projectile_shot(direction, boss, spawn_offset, &speed_x, &wave_offset, p_speed_y, p_count, p_projectile);
 			}
 		}
 	}
-	carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+	carry = 0u;
 	*p_speed_x = speed_x;
-	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_offset & 0xFFFFu);
 	*p_carry = carry;
 }
 
@@ -845,34 +848,34 @@ void spawn_boss_projectile_by_state(uint32_t boss, uint32_t spawn_offset, uint32
    state, and marks the projectile for split behaviour when the boss has not yet been hit. */
 void spawn_boss_projectile_shot(uint8_t direction, uint32_t boss, uint32_t spawn_offset, uint32_t *p_speed_x, uint32_t *p_wave_state, uint32_t *p_speed_y, uint32_t *p_count, uint32_t *p_projectile)
 {
-	uint8_t d0 = 0;
-	uint32_t animation_table = 0, d3 = 0, projectile = 0, speed_x = 0, sprite_data_source = 0;
+	uint8_t animations = 0;
+	uint32_t animation_table = 0, object = 0, speed_x = 0, sprite_data_source = 0, wave_offset = 0;
 
-	projectile = spawn_offset;
+	object = spawn_offset;
 	sprite_data_source = sprite_stream_table_067384_ADDRESS;
 	animation_table = player_offset_table_068096_ADDRESS;
-	d0 = io_read8(boss + 0xCCu);
+	animations = (uint8_t)(OBJECT(boss + 0x80u)->animations >> 24u);
 	speed_x = 0x10u;
-	if (d0 < 0x90u)
+	if (animations < 0x90u)
 		speed_x = (uint8_t)(0u - speed_x);
-	if ((d0 == 0u || d0 == 0x80u) && (io_read8(boss + 0xBu) & 0x10u) != 0u)
+	if ((animations == 0u || animations == 0x80u) && (OBJECT(boss)->health & 0x10u) != 0u)
 		speed_x = (uint8_t)(0u - speed_x);
-	if (io_read8(boss + 0x2Du) == 2u)
+	if (OBJECT(boss)->start_ride_state == 2u)
 	{
 		sprite_data_source = sprite_stream_table_067364_ADDRESS;
 		speed_x = 0u;
 	}
-	spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &d3, p_speed_y, p_count, &projectile);
-	if (io_read8(boss + 0x20u) < 2u)
+	spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &wave_offset, p_speed_y, p_count, &object);
+	if (OBJECT(boss)->kind < 2u)
 	{
-		io_write8(projectile + 2u, 1u);
-		io_write8(projectile + 0x31u, io_read8(projectile + 0x31u) + 3u);
-		io_write8(projectile + 0x30u, 2u);
-		io_write8(projectile + 0x60u, 0u);
+		OBJECT(object)->flags = 1u;
+		OBJECT(object)->state += 3u;
+		OBJECT(object)->timer = 2u;
+		OBJECT(object)->combat = 0u;
 	}
 	*p_speed_x = speed_x;
-	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (d3 & 0xFFFFu);
-	*p_projectile = projectile;
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_offset & 0xFFFFu);
+	*p_projectile = object;
 }
 
 /* Spawns a projectile from the boss, loading its sprite data and setting up the projectile's position,
@@ -881,125 +884,125 @@ void spawn_boss_projectile_child(uint8_t speed_x, uint8_t direction, uint32_t bo
 {
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint32_t projectile = *p_projectile;
-	uint8_t d2 = 0;
-	uint16_t d0 = 0, d1 = 0, d2_2 = 0, x_position = 0;
-	uint32_t a0 = 0, a1 = 0, a2 = 0, boss_object = 0, ignored = 0, object_record = 0;
+	uint8_t animations = 0, sprite_extra_flags = 0;
+	uint16_t action_time = 0, animation_frame_index = 0, sprite_x = 0, x_position = 0, y = 0;
+	uint32_t animation_entry = 0, boss_object = 0, ignored = 0, object = 0, object_2 = 0, object_record = 0;
 	uint32_t stack = 0;
 
-	if (io_read8(boss + 0x2Du) == 2u)
+	if (OBJECT(boss)->start_ride_state == 2u)
 		projectile -= 0x80u;
-	io_write8(projectile + 0x60u, 0x80u);
-	io_write8(projectile + 0x23u, direction);
-	d2 = io_read8(boss + 0xCCu);
-	io_write8(projectile + 0x26u, speed_x + d2);
-	sprite_data_source = mem_read32(sprite_data_source + ((uint8_t)((d2 >> 3) + 2u) & 0x1Cu));
+	OBJECT(projectile)->combat = 0x80u;
+	OBJECT(projectile)->move_flags = direction;
+	animations = (uint8_t)(OBJECT(boss + 0x80u)->animations >> 24u);
+	OBJECT(projectile)->angle = speed_x + animations;
+	sprite_data_source = mem_read32(sprite_data_source + ((uint8_t)((animations >> 3) + 2u) & 0x1Cu));
 	stack = boss;
 	boss_object = projectile;
 	load_boss_sprite_data(boss_object, sprite_data_source, &ignored, &sprite_flags);
-	a0 = stack;
-	io_write16(a0 + 0x58u, io_read16(a0 + 0x5Cu));
-	io_write16(a0 + 0x5Au, io_read16(a0 + 0x5Eu));
-	find_next_object_in_io(a0, p_count, &object_record);
-	r52 = object_record;
-	d0 = mem_read16(((object_record & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0xCu);
-	d1 = mem_read16(((object_record & ~0xFFFFu) | (r52 & 0xFFFFu)) + 8u);
-	d2_2 = io_read8(a0 + 0xCCu);
-	d2_2 = d2_2 >> 3;
-	d2_2 = (uint8_t)(d2_2 + 2u) >> 2;
-	io_write8(projectile + 0x25u, (uint8_t)d2_2);
-	if ((io_read8(a0 + 0x23u) & 1u) != 0u)
+	object_2 = stack;
+	OBJECT(object_2)->sprite_offset_x = OBJECT(object_2)->base_offset_x;
+	OBJECT(object_2)->sprite_offset_y = OBJECT(object_2)->base_offset_y;
+	find_next_object_in_io(object_2, p_count, &object_record);
+	tile_ram_cursor = object_record;
+	sprite_x = OBJECT(LINKED(object_record, tile_ram_cursor & 0xFFFFu))->sprite_x;
+	y = OBJECT(LINKED(object_record, tile_ram_cursor & 0xFFFFu))->sprite_y;
+	animation_frame_index = (uint8_t)(OBJECT(object_2 + 0x80u)->animations >> 24u);
+	animation_frame_index = animation_frame_index >> 3;
+	animation_frame_index = (uint8_t)(animation_frame_index + 2u) >> 2;
+	OBJECT(projectile)->direction = (uint8_t)animation_frame_index;
+	if ((OBJECT(object_2)->move_flags & 1u) != 0u)
 	{
-		d2_2 -= 2u;
-		if (d2_2 < 5u)
-			d2_2 += 8u;
+		animation_frame_index -= 2u;
+		if (animation_frame_index < 5u)
+			animation_frame_index += 8u;
 	}
-	d2_2 = (uint16_t)(d2_2 * 6u);
-	if ((io_read8(a0 + 0x23u) & 8u) != 0u)
+	animation_frame_index = (uint16_t)(animation_frame_index * 6u);
+	if ((OBJECT(object_2)->move_flags & 8u) != 0u)
 		animation_table += 0x148u;
-	a2 = mem_read32(animation_table + (int16_t)((uint32_t)(int8_t)io_read8(a0 + 0x20u) << 2));
-	x_position = mem_read16(a2 + (int16_t)d2_2);
-	sprite_flags = (sprite_flags & ~0xFFFFu) | mem_read16(a2 + 2u + (int16_t)d2_2);
-	d2 = mem_read8(a2 + 4u + (int16_t)d2_2);
-	if ((io_read8(a0 + 0xCCu) == 0u || io_read8(a0 + 0xCCu) == 0x80u) && (io_read8(a0 + 0xBu) & 0x10u) != 0u)
+	animation_entry = mem_read32(animation_table + (int16_t)((uint32_t)(int8_t)OBJECT(object_2)->kind << 2));
+	x_position = mem_read16(animation_entry + (int16_t)animation_frame_index);
+	sprite_flags = (sprite_flags & ~0xFFFFu) | mem_read16(animation_entry + 2u + (int16_t)animation_frame_index);
+	sprite_extra_flags = mem_read8(animation_entry + 4u + (int16_t)animation_frame_index);
+	if (((uint8_t)(OBJECT(object_2 + 0x80u)->animations >> 24u) == 0u || (uint8_t)(OBJECT(object_2 + 0x80u)->animations >> 24u) == 0x80u) && (OBJECT(object_2)->health & 0x10u) != 0u)
 	{
 		x_position = (uint16_t)(0u - x_position);
-		d2 ^= 0x10u;
+		sprite_extra_flags ^= 0x10u;
 	}
-	io_write16(projectile + 0x40u, x_position);
-	io_write16(projectile + 0x42u, sprite_flags);
-	d1 += sprite_flags;
-	io_write16(projectile + 0x50u, d0 + x_position);
-	io_write16(projectile + 0x52u, 0u);
-	io_write16(projectile + 0x54u, d1);
-	io_write16(projectile + 0x56u, 0u);
-	io_write8(projectile, io_read8(projectile) | d2);
-	io_write8(projectile + 0x31u, 0u);
-	io_write8(projectile + 2u, 0x81u);
-	io_write16(projectile + 0x48u, 0u);
-	io_write16(projectile + 0x4Au, 0xFFFCu);
-	io_write32(projectile + 0x44u, a0);
-	io_write8(projectile + 0xFu, 0x20u);
-	io_write16(projectile + 0x10u, 0x40u);
-	io_write16(projectile + 0x14u, 0x40u);
-	io_write16(projectile + 0x78u, 0u);
-	io_write16(projectile + 0x7Cu, 0u);
-	io_write8(projectile + 0x6Eu, 1u);
-	io_write8(projectile + 6u, 0x40u);
-	if ((io_read8(a0 + 0x23u) & 8u) == 0u)
-		io_write8(projectile + 2u, io_read8(projectile + 2u) | 0x10u);
-	d0 = 0x600u;
-	if ((io_read8(a0 + 0x27u) & 1u) != 0u)
-		d0 = 0x7C0u;
-	io_write16(projectile + 0x74u, d0);
-	io_write16(projectile + 0x64u, 8u);
-	io_write16(projectile + 0x66u, 8u);
-	io_write8(projectile + 0x38u, 1u);
-	if (io_read8(a0 + 0x2Du) == 2u)
+	OBJECT(projectile)->link = (OBJECT(projectile)->link & 0xFFFFu) | ((x_position & 0xFFFFu) << 16u);
+	OBJECT(projectile)->link = (OBJECT(projectile)->link & 0xFFFF0000u) | (sprite_flags & 0xFFFFu);
+	y += sprite_flags;
+	OBJECT(projectile)->x = sprite_x + x_position;
+	OBJECT(projectile)->x_fraction = 0u;
+	OBJECT(projectile)->y = y;
+	OBJECT(projectile)->y_fraction = 0u;
+	OBJECT(projectile)->sprite_flags |= sprite_extra_flags;
+	OBJECT(projectile)->state = 0u;
+	OBJECT(projectile)->flags = 0x81u;
+	OBJECT(projectile)->table &= 0xFFFFu;
+	OBJECT(projectile)->table = (OBJECT(projectile)->table & 0xFFFF0000u) | 0xFFFCu;
+	OBJECT(projectile)->source = object_2;
+	OBJECT(projectile)->scale = 0x20u;
+	OBJECT(projectile)->sprite_zoom_y = 0x40u;
+	OBJECT(projectile)->sprite_zoom_x = 0x40u;
+	OBJECT(projectile)->x_speed = 0;
+	OBJECT(projectile)->y_speed = 0;
+	OBJECT(projectile)->attack = 1u;
+	OBJECT(projectile)->draw_order = 0x40u;
+	if ((OBJECT(object_2)->move_flags & 8u) == 0u)
+		OBJECT(projectile)->flags |= 0x10u;
+	action_time = 0x600u;
+	if ((OBJECT(object_2)->target_angle & 1u) != 0u)
+		action_time = 0x7C0u;
+	OBJECT(projectile)->action_time = action_time;
+	OBJECT(projectile)->box_width = 8u;
+	OBJECT(projectile)->box_height = 8u;
+	OBJECT(projectile)->colour_priority = 1u;
+	if (OBJECT(object_2)->start_ride_state == 2u)
 	{
-		io_write8(projectile + 0x20u, 2u);
-		io_write8(projectile + 0x21u, 2u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) + 2u);
-		io_write8(projectile + 0x31u, io_read8(projectile + 0x31u) + 4u);
-		a1 = projectile + 0x80u;
-		io_write8(a1 + 0x23u, io_read8(projectile + 0x23u));
-		io_write8(a1 + 0x23u, io_read8(a1 + 0x23u) + 1u);
-		io_write8(a1 + 0x31u, 0u);
-		io_write8(a1 + 2u, io_read8(projectile + 2u));
-		io_write8(a1 + 2u, io_read8(a1 + 2u) & 0x7Fu);
-		io_write8(a1 + 0xFu, 0x20u);
-		io_write16(a1 + 0x10u, 0x40u);
-		io_write16(a1 + 0x14u, 0x40u);
-		io_write16(a1 + 0x78u, 0u);
-		io_write16(a1 + 0x7Cu, 0u);
-		io_write8(a1 + 0x6Eu, 1u);
-		io_write8(a1 + 6u, 0x40u);
-		io_write16(a1 + 0x64u, 8u);
-		io_write16(a1 + 0x66u, 8u);
-		io_write8(a1 + 0x38u, 1u);
-		io_write8(a1 + 0x22u, 1u);
-		io_write8(a1 + 0x20u, 2u);
-		io_write8(a1 + 0x21u, 0u);
-		io_write16(a1 + 0x58u, 0u);
-		io_write16(a1 + 0x5Au, 0u);
-		io_write8(a1 + 0x26u, io_read8(projectile + 0x26u));
-		io_write32(a1 + 0x44u, a0);
-		r50 = a2;
-		r65 = d0;
-		r67 = d1 & 0xFFu;
-		r70 = d2;
-		r74 = x_position;
-		r76 = sprite_flags;
+		OBJECT(projectile)->kind = 2u;
+		OBJECT(projectile)->parts = 2u;
+		OBJECT(object_2)->animation_flags += 2u;
+		OBJECT(projectile)->state += 4u;
+		object = projectile + 0x80u;
+		OBJECT(object)->move_flags = OBJECT(projectile)->move_flags;
+		OBJECT(object)->move_flags++;
+		OBJECT(object)->state = 0u;
+		OBJECT(object)->flags = OBJECT(projectile)->flags;
+		OBJECT(object)->flags &= 0x7Fu;
+		OBJECT(object)->scale = 0x20u;
+		OBJECT(object)->sprite_zoom_y = 0x40u;
+		OBJECT(object)->sprite_zoom_x = 0x40u;
+		OBJECT(object)->x_speed = 0;
+		OBJECT(object)->y_speed = 0;
+		OBJECT(object)->attack = 1u;
+		OBJECT(object)->draw_order = 0x40u;
+		OBJECT(object)->box_width = 8u;
+		OBJECT(object)->box_height = 8u;
+		OBJECT(object)->colour_priority = 1u;
+		OBJECT(object)->status = (OBJECT(object)->status & 0xFFu) | 0x100u;
+		OBJECT(object)->kind = 2u;
+		OBJECT(object)->parts = 0u;
+		OBJECT(object)->sprite_offset_x = 0;
+		OBJECT(object)->sprite_offset_y = 0;
+		OBJECT(object)->angle = OBJECT(projectile)->angle;
+		OBJECT(object)->source = object_2;
+		script_arguments = animation_entry;
+		probe_x_8_15 = action_time;
+		probe_y_0_15 = y & 0xFFu;
+		second_probe_x_0_15 = sprite_extra_flags;
+		probe_tile_number_8_15 = x_position;
+		probe_tile_kind_0_15 = sprite_flags;
 	}
 	else
 	{
-		io_write8(projectile + 0x21u, 1u);
-		io_write8(a0 + 0x16u, io_read8(a0 + 0x16u) + 1u);
-		r50 = a2;
-		r65 = d0;
-		r67 = d1 & 0xFFu;
-		r70 = d2;
-		r74 = x_position;
-		r76 = sprite_flags;
+		OBJECT(projectile)->parts = 1u;
+		OBJECT(object_2)->animation_flags++;
+		script_arguments = animation_entry;
+		probe_x_8_15 = action_time;
+		probe_y_0_15 = y & 0xFFu;
+		second_probe_x_0_15 = sprite_extra_flags;
+		probe_tile_number_8_15 = x_position;
+		probe_tile_kind_0_15 = sprite_flags;
 	}
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | x_position;
 	*p_sprite_flags = sprite_flags;
@@ -1010,65 +1013,64 @@ void spawn_boss_projectile_child(uint8_t speed_x, uint8_t direction, uint32_t bo
    non-zero, then clears the animation counter if the object is scrolling. */
 void refresh_scroll_object_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table)
 {
-	io_write8(scroll_object + 0x37u, io_read8(scroll_object + 0x37u) | 0x80u);
-	if (io_read16(scroll_object + 4u) != 0u)
+	OBJECT(scroll_object)->terrain_flags |= 0x80u;
+	if (OBJECT(scroll_object)->sprite_code != 0u)
 	{
 		fetch_scroll_line_with_speed(scroll_object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, p_tile_position, p_tile_data_table, p_tile_pattern_table);
-		if ((io_read8(scroll_object + 0x37u) & 0x30u) != 0u)
-			io_write8(scroll_object + 0x60u, 0u);
+		if ((OBJECT(scroll_object)->terrain_flags & 0x30u) != 0u)
+			OBJECT(scroll_object)->combat = 0u;
 	}
 }
 
 /* Searches through a chain of object records in memory, advancing by 0x80 bytes each step, to find the
    next object whose byte at offset 0x74 is nonzero or until a count limit is reached. */
-void find_next_object_in_memory(uint32_t *p_count, uint32_t *p_object_record, uint32_t *p_zero)
+void find_next_object_in_memory(uint32_t *p_count, uint32_t *p_object_record, uint32_t *p_no_object_found)
 {
 	uint32_t count = *p_count;
 	uint32_t object_record = *p_object_record;
-	uint32_t zero = *p_zero;
-	uint32_t negative = 0, overflow = 0, carry = 0, extend = 0;
-	uint8_t t1 = 0, t2 = 0;
-	uint16_t t3 = 0;
+	uint32_t no_object_found = *p_no_object_found;
+	uint8_t entry_type = 0, slot_active = 0;
+	uint16_t slots_remaining = 0;
 
 	count = (count & ~0xFFFFu) | mem_read16(object_record + 0x22u);
 	count = count & ~0xFFF6u;
-	r82 = count;
+	fetch_x_offset_0_7 = count;
 	if ((uint16_t)count == 1u)
 	{
-		t1 = mem_read8(object_record + 0x20u);
-		zero = (uint8_t)(t1 - 1u) == 0u;
-		if (t1 == 1u)
+		entry_type = mem_read8(object_record + 0x20u);
+		no_object_found = (uint8_t)(entry_type - 1u) == 0u;
+		if (entry_type == 1u)
 		{
-			zero = ((((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFBu) >> 2) & 1u;
+			no_object_found = 0u;
 			object_record += 0x80u;
 		}
 	}
 	else
 	{
 		count = 5u;
-		r82 = 5u;
-		r84 = 5u;
+		fetch_x_offset_0_7 = 5u;
+		fetch_x_offset_16_31 = 5u;
 		for (;;)
 		{
-			t2 = mem_read8(object_record + 0x74u);
-			zero = t2 == 0u;
-			if (t2 != 0u)
+			slot_active = mem_read8(object_record + 0x74u);
+			no_object_found = slot_active == 0u;
+			if (slot_active != 0u)
 				break;
-			t3 = count - 1u;
-			count = t3;
-			r82 = count;
+			slots_remaining = count - 1u;
+			count = slots_remaining;
+			fetch_x_offset_0_7 = count;
 			object_record += 0x80u;
-			if (t3 == 0xFFFFu)
+			if (slots_remaining == 0xFFFFu)
 			{
-				zero = 1u;
-				r82 = 0u;
+				no_object_found = 1u;
+				fetch_x_offset_0_7 = 0u;
 				break;
 			}
 		}
 	}
 	*p_count = count;
 	*p_object_record = object_record;
-	*p_zero = zero;
+	*p_no_object_found = no_object_found;
 }
 
 /* Same search as find_next_object_in_memory but reads object fields through the I/O bus, advancing by
@@ -1076,53 +1078,53 @@ void find_next_object_in_memory(uint32_t *p_count, uint32_t *p_object_record, ui
 void find_next_object_in_io(uint32_t object, uint32_t *p_count, uint32_t *p_object_record)
 {
 	uint32_t count = *p_count;
-	uint32_t object_record = 0;
-	uint16_t t1 = 0;
+	uint32_t object_2 = 0;
+	uint16_t scan_count = 0;
 
-	object_record = object;
-	count = (count & ~0xFFFFu) | io_read16(object + 0x22u);
+	object_2 = object;
+	count = (count & ~0xFFFFu) | OBJECT(object)->status;
 	count = count & ~0xFFF6u;
-	r82 = count;
+	fetch_x_offset_0_7 = count;
 	if ((uint16_t)count == 1u)
 	{
-		if (io_read8(object + 0x20u) == 1u)
-			object_record += 0x80u;
+		if (OBJECT(object)->kind == 1u)
+			object_2 += 0x80u;
 	}
 	else
 	{
 		count = 5u;
-		r82 = 5u;
-		r84 = 5u;
-		while (io_read8(object_record + 0x74u) == 0u)
+		fetch_x_offset_0_7 = 5u;
+		fetch_x_offset_16_31 = 5u;
+		while (OBJECT(object_2)->action_time_byte == 0u)
 		{
-			t1 = count - 1u;
-			count = t1;
-			r82 = count;
-			object_record += 0x80u;
-			if (t1 == 0xFFFFu)
+			scan_count = count - 1u;
+			count = scan_count;
+			fetch_x_offset_0_7 = count;
+			object_2 += 0x80u;
+			if (scan_count == 0xFFFFu)
 			{
-				object_record = object;
+				object_2 = object;
 				break;
 			}
 		}
 	}
 	*p_count = count;
-	*p_object_record = object_record;
+	*p_object_record = object_2;
 }
 
 /* Reads the object's byte at offset 0x16 (plus one more if a flag bit is set at offset 0x27) and returns
    whether it is less than the value at offset 0x1B, negated. */
 uint32_t check_object_below_threshold(uint32_t object)
 {
-	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
-	uint8_t d1 = 0;
+	uint32_t not_below_threshold = 0;
+	uint8_t frame_byte_count = 0;
 
-	d1 = io_read8(object + 0x16u);
-	if ((io_read8(object + 0x27u) & 2u) != 0u)
-		d1++;
-	carry = d1 < io_read8(object + 0x1Bu);
-	carry = (((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) ^ 1u) & 1u;
-	return carry;
+	frame_byte_count = OBJECT(object)->animation_flags;
+	if ((OBJECT(object)->target_angle & 2u) != 0u)
+		frame_byte_count++;
+	not_below_threshold = frame_byte_count < OBJECT(object)->script_end;
+	not_below_threshold = not_below_threshold == 0u;
+	return not_below_threshold;
 }
 
 /* Checks for sprite collisions by scanning rows of the object's sprite data, comparing against another
@@ -1130,91 +1132,84 @@ uint32_t check_object_below_threshold(uint32_t object)
 void check_sprite_row_collisions(uint32_t object, uint32_t *p_scan_pointer, uint32_t *p_row_pointer, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint16_t count = 0;
-	uint8_t t2 = 0, t3 = 0;
-	uint16_t t1 = 0, t4 = 0;
+	uint8_t scan_count = 0, scan_count_minus_one = 0;
+	uint16_t row_count = 0, row_count_minus_one = 0;
 
-	*p_row_pointer = io_read32(object + 0x1Cu);
+	*p_row_pointer = OBJECT(object)->frame;
 	count = 7u;
-	if (io_read8(object + 0x2Du) != 1u)
+	if (OBJECT(object)->start_ride_state != 1u)
 		count = 6u;
 	for (;;)
 	{
-		carry = 0u;
 		if (mem_read8(*p_row_pointer + 2u) != 0u)
 		{
 			*p_row_pointer += 0x80u;
-			t1 = count - 1u;
-			count = t1;
-			if (t1 != 0xFFFFu)
+			row_count = count - 1u;
+			count = row_count;
+			if (row_count != 0xFFFFu)
 				continue;
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+			carry = 1u;
 			break;
 		}
-		if (io_read8(object + 0x2Du) != 1u)
+		if (OBJECT(object)->start_ride_state != 1u)
 		{
 			*p_row_pointer += 0x80u;
-			carry = 0u;
 			if (mem_read8(*p_row_pointer + 2u) != 0u)
 			{
-				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+				carry = 1u;
 				break;
 			}
 		}
-		if ((io_read8(object + 0x27u) & 2u) == 0u)
+		if ((OBJECT(object)->target_angle & 2u) == 0u)
 		{
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+			carry = 0u;
 			break;
 		}
 		*p_scan_pointer = *p_row_pointer + 0x80u;
-		t2 = count - 1u;
-		carry = (uint8_t)count == 0u;
-		count = (uint16_t)((count & ~0xFFu) | t2);
-		if ((int8_t)t2 < 0)
+		scan_count = count - 1u;
+		count = (uint16_t)((count & ~0xFFu) | scan_count);
+		if ((int8_t)scan_count < 0)
 		{
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+			carry = 1u;
 			*p_carry = carry;
 			return;
 		}
-		if (io_read8(object + 0x2Du) != 1u)
+		if (OBJECT(object)->start_ride_state != 1u)
 		{
-			t3 = count - 1u;
-			carry = (uint8_t)count == 0u;
-			count = (uint16_t)((count & ~0xFFu) | t3);
-			if ((int8_t)t3 < 0)
+			scan_count_minus_one = count - 1u;
+			count = (uint16_t)((count & ~0xFFu) | scan_count_minus_one);
+			if ((int8_t)scan_count_minus_one < 0)
 			{
-				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+				carry = 1u;
 				*p_carry = carry;
 				return;
 			}
 		}
 		for (;;)
 		{
-			carry = 0u;
 			if (mem_read8(*p_scan_pointer + 2u) == 0u)
 			{
-				if (io_read8(object + 0x2Du) == 1u)
+				if (OBJECT(object)->start_ride_state == 1u)
 				{
-					carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+					carry = 0u;
 					break;
 				}
 				*p_scan_pointer += 0x80u;
-				carry = 0u;
 				if (mem_read8(*p_scan_pointer + 2u) == 0u)
 				{
-					carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+					carry = 0u;
 					break;
 				}
-				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+				carry = 1u;
 				break;
 			}
 			*p_scan_pointer += 0x80u;
-			t4 = count - 1u;
-			count = t4;
-			if (t4 == 0xFFFFu)
+			row_count_minus_one = count - 1u;
+			count = row_count_minus_one;
+			if (row_count_minus_one == 0xFFFFu)
 			{
-				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+				carry = 1u;
 				break;
 			}
 		}
@@ -1227,32 +1222,32 @@ void check_sprite_row_collisions(uint32_t object, uint32_t *p_scan_pointer, uint
    called. */
 void unreached_05965c(uint32_t object)
 {
-	uint8_t d7 = 0;
+	uint8_t row_count = 0;
 	uint16_t count = 0;
-	uint32_t a6 = 0;
-	uint8_t t1 = 0;
-	uint16_t t2 = 0;
+	uint32_t sprite_data_cursor = 0;
+	uint8_t row_count_minus_one = 0;
+	uint16_t scan_count = 0;
 
 	if ((mem_read8(object + 0x27u) & 1u) == 0u || mem_read8(object + 0xFDu) != 0u)
 		return;
-	a6 = mem_read32(object + 0x1Cu);
+	sprite_data_cursor = mem_read32(object + 0x1Cu);
 	count = 7u;
-	d7 = 3u;
+	row_count = 3u;
 	if ((mem_read8(object + 0x27u) & 2u) != 0u)
-		d7 += 3u;
+		row_count += 3u;
 	do
 	{
-		if (mem_read8(a6 + 2u) == 0u)
+		if (mem_read8(sprite_data_cursor + 2u) == 0u)
 		{
-			a6 += 0x80u;
-			t1 = d7;
-			d7 = (uint8_t)(t1 - 1u);
-			if (t1 == 1u)
+			sprite_data_cursor += 0x80u;
+			row_count_minus_one = row_count;
+			row_count = (uint8_t)(row_count_minus_one - 1u);
+			if (row_count_minus_one == 1u)
 				return;
 		}
-		t2 = count - 1u;
-		count = t2;
-	} while (t2 != 0xFFFFu);
+		scan_count = count - 1u;
+		count = scan_count;
+	} while (scan_count != 0xFFFFu);
 }
 
 /* Fetches the scroll layer line when the object has not transitioned and is moving left, then triggers a
@@ -1261,19 +1256,19 @@ void handle_scroll_layer_transition(uint32_t scroll_object, uint32_t *p_scroll_f
 {
 	uint32_t scroll_flags = *p_scroll_flags;
 	uint32_t tile_position = *p_tile_position;
-	uint16_t d0 = 0;
+	uint16_t y_offset_delta = 0;
 	uint32_t sprite_data_source = 0;
 
-	if (io_read8(scroll_object + 0x31u) == 0u && (int16_t)io_read16(scroll_object + 0x7Cu) < 0)
+	if (OBJECT(scroll_object)->state == 0u && OBJECT(scroll_object)->y_speed < 0)
 	{
 		fetch_scroll_layer_line(scroll_object, &scroll_flags, p_map_base, p_tile_index, p_tile_line, &tile_position, p_tile_data_table, p_tile_pattern_table);
 		scroll_flags = scroll_flags & ~0xF8u;
-		if ((uint8_t)scroll_flags == 3u || (io_read8(scroll_object + 0x37u) & 0x40u) != 0u)
+		if ((uint8_t)scroll_flags == 3u || (OBJECT(scroll_object)->terrain_flags & 0x40u) != 0u)
 		{
-			d0 = io_read16(scroll_object + 0x76u);
-			r65 = d0;
-			io_write16(scroll_object + 0x54u, io_read16(scroll_object + 0x54u) + d0);
-			io_write8(scroll_object + 0x31u, io_read8(scroll_object + 0x31u) + 1u);
+			y_offset_delta = OBJECT(scroll_object)->speed;
+			probe_x_8_15 = y_offset_delta;
+			OBJECT(scroll_object)->y += y_offset_delta;
+			OBJECT(scroll_object)->state++;
 			clear_object_velocities(scroll_object);
 			sprite_data_source = sprite_stream_0675ae_ADDRESS;
 			load_boss_sprite_data(scroll_object, sprite_data_source, &scroll_flags, p_map_base);
@@ -1290,20 +1285,20 @@ void handle_scroll_layer_transition(uint32_t scroll_object, uint32_t *p_scroll_f
 void advance_boss_sprite_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint16_t d0 = 0;
+	uint16_t start_health = 0;
 	uint32_t sprite_data_source = 0;
 
-	if ((int16_t)io_read16(boss + 0x78u) >= 0)
-		io_write16(boss + 0x7Au, 0u);
-	if (io_read8(boss + 0x31u) != 0u)
+	if (OBJECT(boss)->x_speed >= 0)
+		OBJECT(boss)->x_acceleration = 0;
+	if (OBJECT(boss)->state != 0u)
 		return;
-	d0 = io_read16(boss + 0x62u);
-	r65 = d0;
-	if (d0 < io_read16(boss + 0x54u))
+	start_health = OBJECT(boss)->start_health;
+	probe_x_8_15 = start_health;
+	if (start_health < OBJECT(boss)->y)
 		return;
-	io_write16(boss + 0x54u, d0);
-	io_write8(boss + 0x31u, io_read8(boss + 0x31u) + 1u);
-	io_write16(boss + 0x7Cu, 0u);
+	OBJECT(boss)->y = start_health;
+	OBJECT(boss)->state++;
+	OBJECT(boss)->y_speed = 0;
 	sprite_data_source = sprite_stream_0677a8_ADDRESS;
 	load_boss_sprite_data(boss, sprite_data_source, &sprite_index, p_sprite_flags);
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
@@ -1314,24 +1309,19 @@ void advance_boss_sprite_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t
 void update_wave_object_state(uint32_t wave_object, uint32_t *p_screen_x, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint8_t t1 = 0;
 
-	carry = 0u;
-	if (io_read8(wave_object + 2u) == 0u)
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+	if (OBJECT(wave_object)->flags == 0u)
+		carry = 1u;
 	else
 	{
 		handle_scroll_layer_transition(wave_object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, p_tile_position, p_tile_data_table, p_tile_pattern_table);
 		load_next_boss_sprite_frame(wave_object, p_scroll_flags, p_map_base);
-		t1 = io_read8(wave_object + 0x1Bu);
-		carry = t1 < 0xFFu;
-		if (t1 == 0xFFu)
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		if (OBJECT(wave_object)->script_end == 0xFFu)
+			carry = 1u;
 		else
 		{
-			io_write16(wave_object + 0x58u, io_read16(wave_object + 0x5Cu));
-			io_write16(wave_object + 0x5Au, io_read16(wave_object + 0x5Eu));
+			OBJECT(wave_object)->sprite_offset_x = OBJECT(wave_object)->base_offset_x;
+			OBJECT(wave_object)->sprite_offset_y = OBJECT(wave_object)->base_offset_y;
 			update_boss_projectile_screen_pos(wave_object, p_screen_x, p_tile_index, p_tile_line, p_tile_position, &carry);
 		}
 	}
@@ -1340,37 +1330,32 @@ void update_wave_object_state(uint32_t wave_object, uint32_t *p_screen_x, uint32
 
 /* Advances the boss sprite phase and loads the next frame, copies the sprite position, and updates the
    projectile's screen position, flagging removal when the sprite data is exhausted. */
-void update_boss_sprite_projectile(uint32_t projectile, uint32_t *p_scroll_x, uint32_t *p_wave_state, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry)
+void update_boss_sprite_projectile(uint32_t projectile, uint32_t *p_scroll_x, uint32_t *p_wave_state, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_projectile_gone)
 {
 	uint32_t wave_state = *p_wave_state;
 	uint32_t base_y = *p_base_y;
 	uint32_t base_x = *p_base_x;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint8_t t1 = 0;
+	uint32_t projectile_gone = *p_projectile_gone;
 
-	carry = 0u;
-	if (io_read8(projectile + 2u) == 0u)
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+	if (OBJECT(projectile)->flags == 0u)
+		projectile_gone = 1u;
 	else
 	{
 		advance_boss_sprite_phase(projectile, &wave_state, p_sprite_flags);
 		load_next_boss_sprite_frame(projectile, &wave_state, p_sprite_flags);
-		t1 = io_read8(projectile + 0x1Bu);
-		carry = t1 < 0xFFu;
-		if (t1 == 0xFFu)
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		if (OBJECT(projectile)->script_end == 0xFFu)
+			projectile_gone = 1u;
 		else
 		{
-			io_write16(projectile + 0x58u, io_read16(projectile + 0x5Cu));
-			io_write16(projectile + 0x5Au, io_read16(projectile + 0x5Eu));
-			update_boss_projectile_screen_pos(projectile, p_scroll_x, &base_y, &base_x, p_final_y, &carry);
+			OBJECT(projectile)->sprite_offset_x = OBJECT(projectile)->base_offset_x;
+			OBJECT(projectile)->sprite_offset_y = OBJECT(projectile)->base_offset_y;
+			update_boss_projectile_screen_pos(projectile, p_scroll_x, &base_y, &base_x, p_final_y, &projectile_gone);
 		}
 	}
 	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
 	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
-	*p_carry = carry;
+	*p_projectile_gone = projectile_gone;
 }
 
 /* Counts down the projectile's fuse and, when it is still active, computes the sprite position, copies
@@ -1380,28 +1365,25 @@ void update_timed_boss_projectile(uint32_t projectile, uint32_t *p_scroll_x, uin
 	uint32_t base_y = *p_base_y;
 	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 	uint32_t dest = 0, source = 0;
-	uint16_t t1 = 0;
+	uint16_t scroll_offset = 0;
 
-	carry = 0u;
-	if (io_read8(projectile + 2u) == 0u)
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+	if (OBJECT(projectile)->flags == 0u)
+		carry = 1u;
 	else
 	{
-		t1 = io_read16(projectile + 0x30u);
-		carry = t1 == 0u;
-		io_write16(projectile + 0x30u, t1 - 1u);
-		if (t1 == 1u)
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		scroll_offset = OBJECT(projectile)->scroll_offset;
+		OBJECT(projectile)->scroll_offset = scroll_offset - 1u;
+		if (scroll_offset == 1u)
+			carry = 1u;
 		else
 		{
-			source = io_read32(projectile + 0x44u);
-			r50 = projectile;
-			dest = r50;
+			source = OBJECT(projectile)->source;
+			script_arguments = projectile;
+			dest = script_arguments;
 			*p_sprite_position = compute_sprite_position(source, dest);
-			io_write16(projectile + 0x58u, io_read16(projectile + 0x5Cu));
-			io_write16(projectile + 0x5Au, io_read16(projectile + 0x5Eu));
+			OBJECT(projectile)->sprite_offset_x = OBJECT(projectile)->base_offset_x;
+			OBJECT(projectile)->sprite_offset_y = OBJECT(projectile)->base_offset_y;
 			update_boss_projectile_screen_pos(projectile, p_scroll_x, &base_y, &base_x, p_final_y, &carry);
 		}
 	}
@@ -1418,23 +1400,18 @@ void update_boss_sprite_child(uint32_t projectile, uint32_t *p_scroll_x, uint32_
 	uint32_t base_y = *p_base_y;
 	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint8_t t1 = 0;
 
-	carry = 0u;
-	if (io_read8(projectile + 2u) == 0u)
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+	if (OBJECT(projectile)->flags == 0u)
+		carry = 1u;
 	else
 	{
 		load_next_boss_sprite_frame(projectile, &wave_state, p_sprite_flags);
-		t1 = io_read8(projectile + 0x1Bu);
-		carry = t1 < 0xFFu;
-		if (t1 == 0xFFu)
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		if (OBJECT(projectile)->script_end == 0xFFu)
+			carry = 1u;
 		else
 		{
-			io_write16(projectile + 0x58u, io_read16(projectile + 0x5Cu));
-			io_write16(projectile + 0x5Au, io_read16(projectile + 0x5Eu));
+			OBJECT(projectile)->sprite_offset_x = OBJECT(projectile)->base_offset_x;
+			OBJECT(projectile)->sprite_offset_y = OBJECT(projectile)->base_offset_y;
 			update_boss_projectile_screen_pos(projectile, p_scroll_x, &base_y, &base_x, p_final_y, &carry);
 		}
 	}
@@ -1446,34 +1423,32 @@ void update_boss_sprite_child(uint32_t projectile, uint32_t *p_scroll_x, uint32_
 
 /* Updates a boss projectile's position from its sprite data when the boss is active, or clears the carry
    flag when inactive. */
-void update_boss_projectile_position(uint32_t boss, uint32_t *p_projectile_count, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_projectile, uint32_t *p_carry)
+void update_boss_projectile_position(uint32_t boss, uint32_t *p_projectile_count, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_projectile, uint32_t *p_boss_inactive)
 {
 	uint32_t base_y = *p_base_y;
 	uint32_t base_x = *p_base_x;
 	uint32_t final_y = *p_final_y;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint32_t a1 = 0;
+	uint32_t boss_inactive = *p_boss_inactive;
+	uint32_t source = 0;
 
-	carry = 0u;
-	if (io_read8(boss + 2u) == 0u)
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+	if (OBJECT(boss)->flags == 0u)
+		boss_inactive = 1u;
 	else
 	{
 		spawn_boss_projectile_on_frame_change(boss, p_tile_value, p_sprite_flags, &base_x, &final_y, p_projectile);
 		load_next_boss_sprite_frame(boss, p_tile_value, p_sprite_flags);
-		a1 = io_read32(boss + 0x44u);
-		io_write16(boss + 0x50u, mem_read16(a1 + 0x50u) - io_read16(boss + 0x40u));
-		io_write16(boss + 0x54u, mem_read16(a1 + 0x54u) - io_read16(boss + 0x42u));
-		io_write16(boss + 0x58u, io_read16(boss + 0x5Cu));
-		io_write16(boss + 0x5Au, io_read16(boss + 0x5Eu));
+		source = OBJECT(boss)->source;
+		OBJECT(boss)->x = mem_read16(source + 0x50u) - (uint16_t)(OBJECT(boss)->link >> 16u);
+		OBJECT(boss)->y = mem_read16(source + 0x54u) - (uint16_t)OBJECT(boss)->link;
+		OBJECT(boss)->sprite_offset_x = OBJECT(boss)->base_offset_x;
+		OBJECT(boss)->sprite_offset_y = OBJECT(boss)->base_offset_y;
 		update_single_projectile_position(boss, p_projectile_count, &base_y, &base_x, &final_y);
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+		boss_inactive = 0u;
 	}
 	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
 	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
 	*p_final_y = (*p_final_y & 0xFFFF0000u) | (final_y & 0xFFFFu);
-	*p_carry = carry;
+	*p_boss_inactive = boss_inactive;
 }
 
 /* Checks whether the boss's frame has changed and, if so, spawns a projectile of type A or B depending
@@ -1482,20 +1457,20 @@ void spawn_boss_projectile_on_frame_change(uint32_t boss, uint32_t *p_tile_value
 {
 	uint32_t screen_y = *p_screen_y;
 	uint32_t offset = *p_offset;
-	uint8_t d1 = 0;
-	uint32_t a1 = 0, ignored = 0;
+	uint8_t frame_low_nibble = 0;
+	uint32_t ignored = 0, object = 0, source = 0, source_2 = 0;
 
-	a1 = io_read32(boss + 0x44u);
-	d1 = mem_read8(a1 + 0x37u) & 0xFu;
-	r67 = (r67 & ~0xFFu) | d1;
-	if (d1 != (mem_read16(a1 + 0xEAu) & 0xFu))
+	source = OBJECT(boss)->source;
+	frame_low_nibble = mem_read8(source + 0x37u) & 0xFu;
+	probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | frame_low_nibble;
+	if (frame_low_nibble != (mem_read16(source + 0xEAu) & 0xFu))
 	{
-		a1 = boss;
-		boss = io_read32(boss + 0x44u);
-		if (io_read8(a1 + 0x1Au) == 6u)
-			spawn_boss_projectile_type_a(boss, p_tile_value, p_sprite_flags, &ignored, &screen_y, &offset, p_projectile);
+		object = boss;
+		source_2 = OBJECT(boss)->source;
+		if (OBJECT(object)->part_animation == 6u)
+			spawn_boss_projectile_type_a(source_2, p_tile_value, p_sprite_flags, &ignored, &screen_y, &offset, p_projectile);
 		else
-			spawn_boss_projectile_type_b(boss, p_tile_value, p_sprite_flags, &ignored, &screen_y, &offset, p_projectile);
+			spawn_boss_projectile_type_b(source_2, p_tile_value, p_sprite_flags, &ignored, &screen_y, &offset, p_projectile);
 	}
 	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
@@ -1509,17 +1484,15 @@ void update_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_spr
 	uint32_t base_y = *p_base_y;
 	uint32_t base_x = *p_base_x;
 	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
 
-	carry = 0u;
-	if (io_read8(boss + 2u) == 0u)
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+	if (OBJECT(boss)->flags == 0u)
+		carry = 1u;
 	else
 	{
 		update_boss_spawn_state(boss, &sprite_index, p_sprite_flags, p_scale_value);
 		load_next_boss_sprite_frame(boss, &sprite_index, p_sprite_flags);
-		io_write16(boss + 0x58u, io_read16(boss + 0x5Cu));
-		io_write16(boss + 0x5Au, io_read16(boss + 0x5Eu));
+		OBJECT(boss)->sprite_offset_x = OBJECT(boss)->base_offset_x;
+		OBJECT(boss)->sprite_offset_y = OBJECT(boss)->base_offset_y;
 		update_boss_projectile_screen_pos(boss, p_screen_x, &base_y, &base_x, p_final_y, &carry);
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
@@ -1534,44 +1507,45 @@ void update_boss_spawn_state(uint32_t boss, uint32_t *p_sprite_index, uint32_t *
 {
 	uint32_t sprite_index = *p_sprite_index;
 	uint32_t sprite_data_source = 0;
-	uint8_t t1 = 0, t3 = 0;
-	uint32_t t2 = 0;
+	uint8_t delay_byte = 0, delay_byte_2 = 0;
+	uint32_t boss_vertical_offset = 0;
 
-	if (io_read8(boss + 0x35u) != 0u)
+	if (OBJECT(boss)->counter != 0u)
 	{
-		if (io_read8(boss + 0x35u) == 1u)
+		if (OBJECT(boss)->counter == 1u)
 		{
 			sprite_data_source = sprite_stream_0678ec_ADDRESS;
 			load_boss_sprite_data(boss, sprite_data_source, &sprite_index, p_sprite_flags);
-			io_write8(boss + 0xFu, 8u);
+			OBJECT(boss)->scale = 8u;
 			*p_scale_value = scale_object_size(boss);
-			io_write8(boss + 0x34u, 0x20u);
-			io_write8(boss + 6u, 0x40u);
-			io_write8(boss + 0x35u, io_read8(boss + 0x35u) + 1u);
+			OBJECT(boss)->delay_byte = 0x20u;
+			OBJECT(boss)->draw_order = 0x40u;
+			OBJECT(boss)->counter++;
 		}
-		else if (io_read8(boss + 0x35u) == 3u)
+		else if (OBJECT(boss)->counter == 3u)
 		{
-			t1 = io_read8(boss + 0x34u);
-			io_write8(boss + 0x34u, t1 - 1u);
-			if (t1 == 1u)
+			delay_byte = OBJECT(boss)->delay_byte;
+			OBJECT(boss)->delay_byte = delay_byte - 1u;
+			if (delay_byte == 1u)
 			{
-				io_write8(boss + 0x1Au, 0u);
-				io_write16(boss + 2u, 0u);
+				OBJECT(boss)->part_animation = 0u;
+				OBJECT(boss)->flags = 0u;
+				OBJECT(boss)->contact_mask = 0u;
 			}
 		}
 		else
 		{
-			t2 = io_read32(boss + 0x54u) + pose_008000_ADDRESS;
-			io_write16(boss + 0x56u, t2);
-			io_write16(boss + 0x54u, t2 >> 16);
-			io_write8(boss + 0xFu, io_read8(boss + 0xFu) + 1u);
+			boss_vertical_offset = OBJECT(boss)->y_fixed + pose_008000_ADDRESS;
+			OBJECT(boss)->y_fraction = boss_vertical_offset;
+			OBJECT(boss)->y = boss_vertical_offset >> 16;
+			OBJECT(boss)->scale++;
 			*p_scale_value = scale_object_size(boss);
-			t3 = io_read8(boss + 0x34u);
-			io_write8(boss + 0x34u, t3 - 1u);
-			if (t3 == 1u)
+			delay_byte_2 = OBJECT(boss)->delay_byte;
+			OBJECT(boss)->delay_byte = delay_byte_2 - 1u;
+			if (delay_byte_2 == 1u)
 			{
-				io_write8(boss + 0x34u, 0x10u);
-				io_write8(boss + 0x35u, io_read8(boss + 0x35u) + 1u);
+				OBJECT(boss)->delay_byte = 0x10u;
+				OBJECT(boss)->counter++;
 			}
 		}
 	}
@@ -1580,147 +1554,138 @@ void update_boss_spawn_state(uint32_t boss, uint32_t *p_sprite_index, uint32_t *
 
 /* Loads the next boss sprite frame, scales the projectile position by velocity ratios from the boss, and
    updates its screen position. */
-void update_scaled_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry)
+void update_scaled_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_done)
 {
 	uint32_t screen_x = *p_screen_x;
 	uint32_t sprite_index = *p_sprite_index;
 	uint32_t base_y = *p_base_y;
 	uint32_t base_x = *p_base_x;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint16_t d1 = 0;
-	uint32_t d0 = 0;
-	uint8_t t1 = 0;
+	uint32_t done = *p_done;
+	uint16_t sprite_zoom_x = 0, sprite_zoom_y = 0;
+	uint32_t sprite_offset_x = 0;
 
-	carry = 0u;
-	if (io_read8(boss + 2u) == 0u)
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+	if (OBJECT(boss)->flags == 0u)
+		done = 1u;
 	else
 	{
 		load_next_boss_sprite_frame(boss, &sprite_index, p_sprite_flags);
-		t1 = io_read8(boss + 0x1Bu);
-		carry = t1 < 0xFFu;
-		if (t1 == 0xFFu)
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		if (OBJECT(boss)->script_end == 0xFFu)
+			done = 1u;
 		else
 		{
-			d0 = (int16_t)(int16_t)io_read16(boss + 0x5Cu) * 0x40u;
-			d1 = io_read16(boss + 0x14u);
-			d0 = d1 == 0u ? d0 : m68k_divs(d0, d1);
-			if (d1 == 0u)
+			sprite_offset_x = (int16_t)OBJECT(boss)->base_offset_x * 0x40u;
+			sprite_zoom_x = OBJECT(boss)->sprite_zoom_x;
+			sprite_offset_x = sprite_zoom_x == 0u ? sprite_offset_x : m68k_divs(sprite_offset_x, sprite_zoom_x);
+			if (sprite_zoom_x == 0u)
 				halt_forever();
-			io_write16(boss + 0x58u, d0);
-			screen_x = (int16_t)(int16_t)io_read16(boss + 0x5Eu) * 0x40u;
-			d1 = io_read16(boss + 0x10u);
-			screen_x = d1 == 0u ? screen_x : m68k_divs(screen_x, d1);
-			if (d1 == 0u)
+			OBJECT(boss)->sprite_offset_x = sprite_offset_x;
+			screen_x = (int16_t)OBJECT(boss)->base_offset_y * 0x40u;
+			sprite_zoom_y = OBJECT(boss)->sprite_zoom_y;
+			screen_x = sprite_zoom_y == 0u ? screen_x : m68k_divs(screen_x, sprite_zoom_y);
+			if (sprite_zoom_y == 0u)
 				halt_forever();
-			io_write16(boss + 0x5Au, screen_x);
-			r67 = (r67 & ~0xFFu) | (d1 & 0xFFu);
-			update_boss_projectile_screen_pos(boss, &screen_x, &base_y, &base_x, p_final_y, &carry);
+			OBJECT(boss)->sprite_offset_y = screen_x;
+			probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | (sprite_zoom_y & 0xFFu);
+			update_boss_projectile_screen_pos(boss, &screen_x, &base_y, &base_x, p_final_y, &done);
 		}
 	}
 	*p_screen_x = screen_x;
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
 	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
-	*p_carry = carry;
+	*p_done = done;
 }
 
 /* Updates a boss projectile's screen position by adding its scroll velocity, then checks whether it has
    left the visible area and sets the carry flag to signal removal. */
-void update_boss_projectile_screen_pos(uint32_t projectile, uint32_t *p_x_position, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_carry)
+void update_boss_projectile_screen_pos(uint32_t projectile, uint32_t *p_x_position, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_off_screen)
 {
 	uint32_t x_position = *p_x_position;
 	uint32_t base_y = *p_base_y;
 	uint32_t base_x = *p_base_x;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
+	uint32_t off_screen = *p_off_screen;
 	uint32_t final_y = 0;
 
 	apply_group_speed_offset(final_y, projectile);
 	*p_final_y = update_entity_scroll_position(projectile);
-	if (io_read8(projectile + 0x1Au) == 5u)
+	if (OBJECT(projectile)->part_animation == 5u)
 	{
 		update_single_projectile_position(projectile, &x_position, &base_y, &base_x, p_final_y);
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+		off_screen = 0u;
 	}
 	else
 	{
-		x_position = (x_position & ~0xFFFFu) | io_read16(projectile + 0x50u);
+		x_position = (x_position & ~0xFFFFu) | OBJECT(projectile)->x;
 		x_position = (x_position & ~0xFFFFu) | (uint16_t)(x_position - 0x60u);
-		carry = (uint16_t)x_position < 0x130u;
 		if ((uint16_t)x_position >= 0x130u)
 		{
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-			r65 = x_position;
+			off_screen = 1u;
+			probe_x_8_15 = x_position;
 		}
 		else
 		{
-			x_position = (x_position & ~0xFFFFu) | io_read16(projectile + 0x54u);
+			x_position = (x_position & ~0xFFFFu) | OBJECT(projectile)->y;
 			x_position = (x_position & ~0xFFFFu) | (uint16_t)(x_position - 0x10u);
-			carry = (uint16_t)x_position < 0xE0u;
 			if ((uint16_t)x_position >= 0xE0u)
 			{
-				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
-				r65 = x_position;
+				off_screen = 1u;
+				probe_x_8_15 = x_position;
 			}
 			else
 			{
 				update_single_projectile_position(projectile, &x_position, &base_y, &base_x, p_final_y);
-				carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+				off_screen = 0u;
 			}
 		}
 	}
 	*p_x_position = x_position;
 	*p_base_y = (*p_base_y & 0xFFFF0000u) | (base_y & 0xFFFFu);
 	*p_base_x = (*p_base_x & 0xFFFF0000u) | (base_x & 0xFFFFu);
-	*p_carry = carry;
+	*p_off_screen = off_screen;
 }
 
 /* Spawns a boss horse sprite from its stream, positions it relative to the group object, and sets its
    animation and size. */
-void spawn_boss_horse(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object, uint32_t *p_carry)
+void spawn_boss_horse(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object, uint32_t *p_no_free_slot)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, sprite_data_source = 0;
+	uint32_t no_free_slot = *p_no_free_slot;
+	uint16_t start_health = 0, x = 0, y = 0;
+	uint32_t boss_object = 0, ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(group, &ignored, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(group, &ignored, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
+		clear_word_array(object);
 		stack = group;
 		sprite_data_source = sprite_stream_067796_ADDRESS;
-		boss_object = a6;
+		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
-		a0 = stack;
-		d0 = io_read16(a0 + 0x50u);
-		d1 = io_read16(a0 + 0x54u);
-		d2 = (uint16_t)(d1 - 0x1Cu);
-		io_write16(a6 + 0x62u, d2);
-		io_write16(a6 + 0x50u, d0 - 8u);
-		io_write16(a6 + 0x54u, d1 + 0xEu);
-		io_write8(a6 + 2u, 0x91u);
-		io_write16(a6 + 0x10u, 0x40u);
-		io_write16(a6 + 0x14u, 0x40u);
-		io_write8(a6 + 0x1Au, 7u);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, 8u);
-		io_write16(a6 + 0x78u, 0xFF00u);
-		io_write16(a6 + 0x7Au, 0x10u);
-		io_write16(a6 + 0x7Cu, 0xFA00u);
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
-		r70 = d2 & 0xFFu;
+		object_2 = stack;
+		x = OBJECT(object_2)->x;
+		y = OBJECT(object_2)->y;
+		start_health = (uint16_t)(y - 0x1Cu);
+		OBJECT(object)->start_health = start_health;
+		OBJECT(object)->x = x - 8u;
+		OBJECT(object)->y = y + 0xEu;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->sprite_zoom_y = 0x40u;
+		OBJECT(object)->sprite_zoom_x = 0x40u;
+		OBJECT(object)->part_animation = 7u;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = 8u;
+		OBJECT(object)->x_speed = -0x100;
+		OBJECT(object)->x_acceleration = 0x10;
+		OBJECT(object)->y_speed = -0x600;
+		no_free_slot = 0u;
+		second_probe_x_0_15 = start_health & 0xFFu;
 	}
 	else
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+		no_free_slot = 1u;
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
-	*p_spawned_object = a6;
-	*p_carry = carry;
+	*p_spawned_object = object;
+	*p_no_free_slot = no_free_slot;
 }
 
 /* Spawns a boss rider sprite from its stream, positions it relative to the group object, and sets its
@@ -1728,32 +1693,32 @@ void spawn_boss_horse(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_spri
 void spawn_boss_rider(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = 0;
-	uint16_t d1 = 0;
-	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, sprite_data_source = 0;
+	uint32_t no_free_slot = 0;
+	uint16_t y = 0;
+	uint32_t boss_object = 0, ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(group, &ignored, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(group, &ignored, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
+		clear_word_array(object);
 		stack = group;
 		sprite_data_source = sprite_stream_0678ce_ADDRESS;
-		boss_object = a6;
+		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
-		a0 = stack;
-		d1 = io_read16(a0 + 0x54u);
-		io_write16(a6 + 0x50u, io_read16(a0 + 0x50u));
-		io_write16(a6 + 0x54u, d1 - 0x16u);
-		io_write8(a6 + 2u, 0x91u);
-		io_write16(a6 + 0x10u, 0x40u);
-		io_write16(a6 + 0x14u, 0x40u);
-		io_write8(a6 + 0x1Au, 9u);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0 + 6u));
+		object_2 = stack;
+		y = OBJECT(object_2)->y;
+		OBJECT(object)->x = OBJECT(object_2)->x;
+		OBJECT(object)->y = y - 0x16u;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->sprite_zoom_y = 0x40u;
+		OBJECT(object)->sprite_zoom_x = 0x40u;
+		OBJECT(object)->part_animation = 9u;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = OBJECT(object_2)->draw_order;
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
-	*p_spawned_object = a6;
+	*p_spawned_object = object;
 }
 
 /* Spawns a second boss rider sprite variant from its stream, positions it relative to the group object,
@@ -1761,32 +1726,32 @@ void spawn_boss_rider(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_spri
 void spawn_boss_rider_variant(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = 0;
-	uint16_t d1 = 0;
-	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, sprite_data_source = 0;
+	uint32_t no_free_slot = 0;
+	uint16_t y = 0;
+	uint32_t boss_object = 0, ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(group, &ignored, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(group, &ignored, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
+		clear_word_array(object);
 		stack = group;
 		sprite_data_source = sprite_stream_0678d8_ADDRESS;
-		boss_object = a6;
+		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
-		a0 = stack;
-		d1 = io_read16(a0 + 0x54u);
-		io_write16(a6 + 0x50u, io_read16(a0 + 0x50u));
-		io_write16(a6 + 0x54u, d1 - 0x16u);
-		io_write8(a6 + 2u, 0x91u);
-		io_write16(a6 + 0x10u, 0x40u);
-		io_write16(a6 + 0x14u, 0x40u);
-		io_write8(a6 + 0x1Au, 9u);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0 + 6u));
+		object_2 = stack;
+		y = OBJECT(object_2)->y;
+		OBJECT(object)->x = OBJECT(object_2)->x;
+		OBJECT(object)->y = y - 0x16u;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->sprite_zoom_y = 0x40u;
+		OBJECT(object)->sprite_zoom_x = 0x40u;
+		OBJECT(object)->part_animation = 9u;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = OBJECT(object_2)->draw_order;
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
-	*p_spawned_object = a6;
+	*p_spawned_object = object;
 }
 
 /* Spawns a third boss rider sprite variant from its stream, positions it relative to the group object,
@@ -1794,32 +1759,32 @@ void spawn_boss_rider_variant(uint32_t group, uint32_t *p_sprite_index, uint32_t
 void spawn_boss_rider_third(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = 0;
-	uint16_t d1 = 0;
-	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, sprite_data_source = 0;
+	uint32_t no_free_slot = 0;
+	uint16_t y = 0;
+	uint32_t boss_object = 0, ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(group, &ignored, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(group, &ignored, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
+		clear_word_array(object);
 		stack = group;
 		sprite_data_source = sprite_stream_0678e2_ADDRESS;
-		boss_object = a6;
+		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
-		a0 = stack;
-		d1 = io_read16(a0 + 0x54u);
-		io_write16(a6 + 0x50u, io_read16(a0 + 0x50u));
-		io_write16(a6 + 0x54u, d1 - 0x16u);
-		io_write8(a6 + 2u, 0x91u);
-		io_write16(a6 + 0x10u, 0x40u);
-		io_write16(a6 + 0x14u, 0x40u);
-		io_write8(a6 + 0x1Au, 0xAu);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0 + 6u));
+		object_2 = stack;
+		y = OBJECT(object_2)->y;
+		OBJECT(object)->x = OBJECT(object_2)->x;
+		OBJECT(object)->y = y - 0x16u;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->sprite_zoom_y = 0x40u;
+		OBJECT(object)->sprite_zoom_x = 0x40u;
+		OBJECT(object)->part_animation = 0xAu;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = OBJECT(object_2)->draw_order;
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
-	*p_spawned_object = a6;
+	*p_spawned_object = object;
 }
 
 /* Checks the state byte of a group slot; if state 9, clears the slot's flag and counter, if state 10,
@@ -1827,31 +1792,32 @@ void spawn_boss_rider_third(uint32_t group, uint32_t *p_sprite_index, uint32_t *
 void clear_or_flag_group_slot(uint32_t group)
 {
 	uint16_t count = 0;
-	uint32_t a1 = 0;
-	uint16_t t1 = 0;
+	uint32_t object = 0;
+	uint16_t slot_count_remaining = 0;
 
 	count = 2u;
 	for (;;)
 	{
-		a1 = group + 0x280u;
-		if (io_read8(a1 + 0x1Au) == 9u)
+		object = group + 0x280u;
+		if (OBJECT(object)->part_animation == 9u)
 		{
-			if (io_read8(a1 + 2u) == 0u)
+			if (OBJECT(object)->flags == 0u)
 				return;
-			io_write8(a1 + 0x1Au, 0u);
-			io_write16(a1 + 2u, 0u);
+			OBJECT(object)->part_animation = 0u;
+			OBJECT(object)->flags = 0u;
+			OBJECT(object)->contact_mask = 0u;
 			return;
 		}
-		if (io_read8(a1 + 0x1Au) == 0xAu)
+		if (OBJECT(object)->part_animation == 0xAu)
 			break;
-		t1 = count - 1u;
-		count = t1;
-		if (t1 == 0xFFFFu)
+		slot_count_remaining = count - 1u;
+		count = slot_count_remaining;
+		if (slot_count_remaining == 0xFFFFu)
 			return;
 	}
-	if (io_read8(a1 + 2u) == 0u)
+	if (OBJECT(object)->flags == 0u)
 		return;
-	io_write8(a1 + 0x35u, 1u);
+	OBJECT(object)->counter = 1u;
 }
 
 /* Checks a group slot's state byte; if state 5, clears the slot and exits, otherwise carries the sub-5
@@ -1859,33 +1825,34 @@ void clear_or_flag_group_slot(uint32_t group)
 void check_group_slot_state(uint32_t group, uint32_t *p_count, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
-	uint32_t a1 = 0, count = 0;
-	uint8_t t1 = 0;
-	uint16_t t2 = 0;
+	uint32_t count = 0, object = 0;
+	uint8_t part_animation = 0;
+	uint16_t slot_count_remaining = 0;
 
 	count = 2u;
 	for (;;)
 	{
-		a1 = group + 0x280u;
-		t1 = io_read8(a1 + 0x1Au);
-		carry = t1 < 5u;
-		if (t1 == 5u)
+		object = group + 0x280u;
+		part_animation = OBJECT(object)->part_animation;
+		carry = part_animation < 5u;
+		if (part_animation == 5u)
 		{
 			carry = 0u;
-			if (io_read8(a1 + 2u) != 0u)
+			if (OBJECT(object)->flags != 0u)
 			{
-				io_write8(a1 + 0x1Au, 0u);
+				OBJECT(object)->part_animation = 0u;
 				carry = 0u;
-				io_write16(a1 + 2u, 0u);
+				OBJECT(object)->flags = 0u;
+				OBJECT(object)->contact_mask = 0u;
 			}
-			r65 = count;
+			probe_x_8_15 = count;
 			break;
 		}
-		t2 = count - 1u;
-		count = t2;
-		if (t2 == 0xFFFFu)
+		slot_count_remaining = count - 1u;
+		count = slot_count_remaining;
+		if (slot_count_remaining == 0xFFFFu)
 		{
-			r65 = count;
+			probe_x_8_15 = count;
 			break;
 		}
 	}
@@ -1899,9 +1866,9 @@ void spawn_boss_attack_variant(uint32_t boss_object, uint32_t *p_sprite_index, u
 {
 	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
-	uint32_t a6 = 0;
+	uint32_t a6 = 0, slot_pointer = 0;
 
-	if ((io_read8(boss_object + 0x23u) & 8u) != 0u)
+	if ((OBJECT(boss_object)->move_flags & 8u) != 0u)
 	{
 		find_active_slot_in_projectile_group(boss_object, p_slot_count, &a6, &carry);
 		if (carry == 0u)
@@ -1909,9 +1876,9 @@ void spawn_boss_attack_variant(uint32_t boss_object, uint32_t *p_sprite_index, u
 	}
 	else
 	{
-		find_active_slot_in_group(boss_object, p_slot_count, &a6, &carry);
+		find_active_slot_in_group(boss_object, p_slot_count, &slot_pointer, &carry);
 		if (carry == 0u)
-			spawn_boss_variant_sprite(boss_object, a6, &sprite_index, p_sprite_flags);
+			spawn_boss_variant_sprite(boss_object, slot_pointer, &sprite_index, p_sprite_flags);
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
@@ -1921,28 +1888,28 @@ void spawn_boss_attack_variant(uint32_t boss_object, uint32_t *p_sprite_index, u
 void spawn_boss_variant_sprite(uint32_t source_object, uint32_t target_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t a0 = 0, boss_object = 0, dest = 0, source = 0, sprite_data_source = 0;
+	uint32_t boss_object = 0, dest = 0, source = 0, source_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
 	clear_word_array(target_object);
 	stack = source_object;
-	sprite_data_source = sprite_stream_table_0673a4[(io_read8(source_object + 0xFFu) & 3u) * 4u + (io_read8(source_object + 0x20u) & 3u)];
+	sprite_data_source = sprite_stream_table_0673a4[((uint8_t)OBJECT(source_object + 0x80u)->y_acceleration & 3u) * 4u + (OBJECT(source_object)->kind & 3u)];
 	boss_object = target_object;
 	load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
-	a0 = stack;
-	source = a0;
-	r50 = target_object;
-	dest = r50;
+	source_2 = stack;
+	source = source_2;
+	script_arguments = target_object;
+	dest = script_arguments;
 	compute_sprite_position(source, dest);
-	io_write8(target_object + 2u, 0x91u);
-	io_write8(target_object + 0xFu, 0x20u);
-	io_write16(target_object + 0x10u, 0x40u);
-	io_write16(target_object + 0x14u, 0x40u);
-	io_write8(target_object + 0x1Au, 5u);
-	io_write8(target_object + 0x21u, 1u);
-	io_write8(target_object + 6u, 0x40u);
-	io_write16(target_object + 0x30u, 0x78u);
-	io_write32(target_object + 0x44u, a0);
-	io_write8(target_object + 3u, io_read8(target_object + 3u) & 0x7Fu);
+	OBJECT(target_object)->flags = 0x91u;
+	OBJECT(target_object)->scale = 0x20u;
+	OBJECT(target_object)->sprite_zoom_y = 0x40u;
+	OBJECT(target_object)->sprite_zoom_x = 0x40u;
+	OBJECT(target_object)->part_animation = 5u;
+	OBJECT(target_object)->parts = 1u;
+	OBJECT(target_object)->draw_order = 0x40u;
+	OBJECT(target_object)->scroll_offset = 0x78u;
+	OBJECT(target_object)->source = source_2;
+	OBJECT(target_object)->contact_mask &= 0x7Fu;
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }

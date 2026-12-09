@@ -2,9 +2,9 @@
  *    Name:        machine.h
  *    Description: the Sunset Riders board (Konami GX064) as the 68000 program sees it: memory map, inputs,
  *                 interrupts, the video chips' memories and registers
- *    Version:     0.3.0
+ *    Version:     0.4.0
  *    Created:     22-11-2026
- *    Modified:    30-11-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -66,8 +66,9 @@ extern "C" {
 #define SSRIDERS_STACKS_END           0x104E00u
 #define SSRIDERS_PALETTE_SIZE     0x1000        /* 140000-140FFF: 2048 colors, xBGR 555 */
 #define SSRIDERS_TILE_RAM_SIZE    0x6000        /* the K052109's */
-#define SSRIDERS_SPRITE_RAM_SIZE  0x2000        /* 180000-183FFF: 8192 words */
-#define SSRIDERS_K053245_RAM_SIZE 0x400         /* the K053245's own copy: 1024 words */
+#define SSRIDERS_SPRITE_RAM        0x180000u
+#define SSRIDERS_SPRITE_RAM_SIZE  0x4000        /* 180000-183FFF, in bytes */
+#define SSRIDERS_K053245_RAM_SIZE 0x400         /* the words the K053245 sees of it: 1024 */
 #define SSRIDERS_PROTECTION_RAM_SIZE 0x80       /* 1C0500-1C057F */
 
 /* The sound board: a Z80 at 8 MHz, a YM2151 and a K053260 on 3.579545 MHz */
@@ -132,11 +133,15 @@ typedef struct
 	uint8_t rmrd;                  /* RMRD (1C0300 bit 3): the tile RAM's window reads the tile ROM */
 	uint8_t k052109_irq_control;   /* the last byte written to the K052109's offset 1D00: its bit 2 raises IRQ4 */
 
-	/* K053245 / K053244: the sprite list, the chip's own RAM, the buffer it draws and its registers. Reading or
-	   writing register 6 copies the RAM into the buffer, register 7 clears the buffer's sprites (their first
-	   word); registers C-F read the sprite ROM at the address of registers 8-B */
-	uint16_t sprite_ram[SSRIDERS_SPRITE_RAM_SIZE];
-	uint16_t k053245_ram[SSRIDERS_K053245_RAM_SIZE];
+	/* K053245 / K053244: the sprite RAM, the buffer the chip draws and its registers. The sprite RAM is kept the
+	   other way round, as the work RAM (ssriders_sprite_ram_at): the game keeps its objects there, 0x80 bytes
+	   each, and the chip sees 8 words of each, the even words of its first 0x20 bytes (MAME's tmnt2.cpp
+	   k053245_scattered_word_r/w: ssriders_k053245_word). Reading or writing register 6 copies those words into
+	   the buffer, register 7 clears the buffer's sprites (their first word); registers C-F read the sprite ROM at
+	   the address of registers 8-B. MAME keeps the chip's words twice, in the 68000's sprite RAM and in the
+	   chip's own: the 68000 reads the chip's, and only the 053990's priority (1C0802) is written to the chip's
+	   alone, so one RAM holds what the 68000 and the chip see */
+	uint8_t sprite_ram[SSRIDERS_SPRITE_RAM_SIZE];
 	uint16_t k053245_buffer[SSRIDERS_K053245_RAM_SIZE];
 	uint8_t k053244[16];           /* 5A0000-5A001F */
 	uint8_t sprite_bank;           /* 1C0200 bit 5, as the sprite ROM's bank (0 or 4) */
@@ -201,6 +206,20 @@ static inline void *ssriders_work_ram_at(uint32_t address, uint32_t size)
 		((address - SSRIDERS_WORK_RAM) & (SSRIDERS_WORK_RAM_SIZE - 1u))];
 }
 
+/* The host's place of the 'size' bytes of sprite RAM from 'address', as ssriders_work_ram_at */
+static inline void *ssriders_sprite_ram_at(uint32_t address, uint32_t size)
+{
+	return &ssriders_board.sprite_ram[SSRIDERS_SPRITE_RAM_SIZE - size -
+		((address - SSRIDERS_SPRITE_RAM) & (SSRIDERS_SPRITE_RAM_SIZE - 1u))];
+}
+
+/* The K053245's word 'word' (0-3FF): word word & 7 of sprite word >> 3, the 68000's word at +4 (word & 7) of the
+   sprite's 0x80 bytes */
+static inline uint16_t *ssriders_k053245_word(uint32_t word)
+{
+	return (uint16_t *)ssriders_sprite_ram_at(SSRIDERS_SPRITE_RAM + 0x80u * (word >> 3) + 4u * (word & 7u), 2u);
+}
+
 /* The work RAM's byte at 'address' */
 static inline uint8_t *ssriders_work_ram_byte(uint32_t address)
 {
@@ -220,7 +239,7 @@ int ssriders_irq_level(void);
 void ssriders_vblank_start(void);
 
 /* A hash of the state the program keeps: work RAM (leaving out SSRIDERS_SAVED_REGISTERS and SSRIDERS_STACKS),
-   palette, the K052109's RAM, sprite_ram, k053245_ram, the K053244's registers but 6 and 7 (what is written there
+   palette, the K052109's RAM, sprite_ram, the K053244's registers but 6 and 7 (what is written there
    does nothing: any access copies or clears the buffer, and the program writes whatever D0 has, 001F4A
    "move.b D0, $5a000c.l" the interrupted code's), the K053251's, protection_ram and the EEPROM's cells (not
    k053245_buffer, which only the picture shows: the frame's hash takes it) */

@@ -224,6 +224,25 @@ As of 30-11-2026:
       `chips.c`, `music.c` and `pcm.c` (sound_symbols.txt's `file` lines). Each file's header says what it holds.
       The sound program's functions all have a name and a comment (sound_symbols.txt's `func` and `comment` lines,
       63 of them new): no `sound_XXXX` is left
+- [x] The memory, the objects and the locals by name (09-12-2026). symbols.txt names the work RAM's variables (523
+      `var` lines), what the registers carry from one routine to the next (12 `register` lines: `probe_x`,
+      `nearby_player`, `script_arguments`...), the flags functions hand back (49 `flag` lines), the places the
+      control variables lead to (23 `label` lines, a kind of line of their own: a place inside a function, no
+      function of its own) and the 3,127 locals the C named after a register or a number (`local` lines, by the
+      instruction that writes them: `decompile.py --variables` lists them). The 128 objects (blocks of 0x80 bytes in
+      the sprite RAM, 180000-183FFF) are `struct object`, with 106 fields: the board's memory, so the runtime keeps
+      the sprite RAM the other way round as the work RAM (`ssriders_sprite_ram_at`), one copy, with the K053245's 8
+      words of each block a view of it (`ssriders_k053245_word`); the C reads `OBJECT(player)->step` where it read
+      `io_read8(player + 0x73u)`, and 2,733 parameters and 41 locals hold an object. The noise
+      (`tools/noise_baseline.txt`): 2,739 of 4,102 functions clean (66.8 %), 3,162 faithful (77.1 %), 93.9 % of the
+      lines faithful; reads and writes of the board through the bus 20,634 -> 1,186, names taken from a register
+      2,847 -> 741, values named by a number 2,074 -> 372, `unk_` variables 4,706 -> 243, uses of the carried
+      registers' globals named after the register 7,032 -> 0, locals that hold a flag 1,697 -> 1,275. Up: 8 reads of
+      the program's data through an address (the objects' `animations` pointers, typed now, were 8 computed
+      accesses) and 269 casts (most `(int8_t)OBJECT(x)->step`: the game widens the step's sign to index its table
+      of jumps). 375 of the locals' names end in a number, most of them the cursors of the fill routines the original
+      unrolled (`allocate_level_objects`, 65 in a row). The 22 scenarios are the same as the reference in state,
+      picture and sound in every frame, and the window's `join.txt` too
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
@@ -359,9 +378,12 @@ shows them, 228 show only as a fill, and 1,326 are blank. A code no scenario sho
 one sheet, to it; between two sheets, cut at its most aligned code).
 
 The decompiler, after the static analysis and with the data's assets in `assets/data` (`py tools/data_assets.py`):
-`python tools/decompile.py` writes `src/` (an hour or more: the core's analysis is not cached; the free-threaded
-`py` build is slower), `cmake --build build/msvc --config Release --target ssriders_game` builds it, and `py
-tools/noise_report.py` counts what is left in it, then lists the calls `tools/register_calls.py` gives the core.
+`python3.14t -u tools/decompile.py --threads 16` writes `src/` (about half an hour on a free-threaded Python 3.14,
+the build without the GIL: the passes over what each function reads and the writing of the functions run in
+threads, `tools/core/decompiler/threads.py`, and give the same C as one thread; a Python with the GIL runs them one
+at a time, three hours or more; the log says how long each stage took), `cmake --build build/msvc --config Release
+--target ssriders_game` builds it, and `py tools/noise_report.py` counts what is left in it, then lists the calls
+`tools/register_calls.py` gives the core.
 
 ## Playing
 

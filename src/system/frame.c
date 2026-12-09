@@ -3,7 +3,7 @@
  *    Description: the VBLANK interrupt and the frame's work: the inputs, the game's states and the frame's jobs
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -76,19 +76,19 @@ void halt_forever(void)
 void unreached_001ed8(uint8_t pattern_byte)
 {
 	uint16_t count = 0;
-	uint32_t a0 = 0;
-	uint16_t t1 = 0;
+	uint32_t tile_write_addr = 0;
+	uint16_t rows_left = 0;
 
-	a0 = TILE_RAM + 0x11Au;
+	tile_write_addr = TILE_RAM + 0x11Au;
 	count = 0x1Bu;
 	do
 	{
-		io_write8(a0, 0u);
-		io_write8(a0 + 1u, pattern_byte);
-		a0 += 0x80u;
-		t1 = count - 1u;
-		count = t1;
-	} while (t1 != 0xFFFFu);
+		io_write8(tile_write_addr, 0u);
+		io_write8(tile_write_addr + 1u, pattern_byte);
+		tile_write_addr += 0x80u;
+		rows_left = count - 1u;
+		count = rows_left;
+	} while (rows_left != 0xFFFFu);
 }
 
 /* Runs one main game frame: clears a tile flag, processes wave triggers, halts and restores the CPU,
@@ -96,94 +96,94 @@ void unreached_001ed8(uint8_t pattern_byte)
 void run_main_frame_loop(void)
 {
 	uint8_t command = 0, sixth_input_value = 0;
-	uint32_t d0 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0, d6 = 0;
-	uint32_t saved_r50 = 0, saved_r49 = 0, stack = 0, stack_28 = 0, stack_2C = 0, stack_30 = 0, stack_34 = 0, stack_38 = 0, stack_3C = 0;
-	uint8_t t1 = 0;
+	uint32_t input_state_a = 0, input_state_b = 0, input_state_c = 0, input_state_d = 0, saved_sound_command = 0, sprite_control_word = 0;
+	uint32_t saved_script_arguments = 0, saved_nearby_player = 0, stack = 0, stack_28 = 0, stack_2C = 0, stack_30 = 0, stack_34 = 0, stack_38 = 0, stack_3C = 0;
+	uint8_t watchdog_status = 0;
 
-	stack_3C = (r64 & 0xFFu) | (r65 & 0xFF00u) | (r66 & ~0xFFFFu);
-	stack_38 = (r67 & 0xFFFFu) | (r69 & ~0xFFFFu);
-	stack_34 = (r70 & 0xFFFFu) | (r72 & ~0xFFFFu);
-	stack_30 = (r73 & 0xFFu) | (r74 & 0xFF00u) | (r75 & ~0xFFFFu);
-	stack_2C = (r76 & 0xFFFFu) | (r78 & ~0xFFFFu);
-	stack_28 = (r79 & 0xFFu) | (r80 & ~0xFFu);
-	stack = (r82 & 0xFFu) | (r83 & 0xFF00u) | (r84 & ~0xFFFFu);
-	saved_r49 = r49;
-	saved_r50 = r50;
-	unk_1040A1 &= ~4u;
-	io_write8(TILES_603A00, unk_1040A1);
-	t1 = io_read8(IO_1C0401);
+	stack_3C = (probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u) | (probe_x_16_31 & ~0xFFFFu);
+	stack_38 = (probe_y_0_15 & 0xFFFFu) | (probe_y_16_31 & ~0xFFFFu);
+	stack_34 = (second_probe_x_0_15 & 0xFFFFu) | (second_probe_x_16_31 & ~0xFFFFu);
+	stack_30 = (probe_tile_number_0_7 & 0xFFu) | (probe_tile_number_8_15 & 0xFF00u) | (probe_tile_number_16_31 & ~0xFFFFu);
+	stack_2C = (probe_tile_kind_0_15 & 0xFFFFu) | (probe_tile_kind_16_31 & ~0xFFFFu);
+	stack_28 = (ground_distance_0_7 & 0xFFu) | (ground_distance_8_31 & ~0xFFu);
+	stack = (fetch_x_offset_0_7 & 0xFFu) | (fetch_x_offset_8_15 & 0xFF00u) | (fetch_x_offset_16_31 & ~0xFFFFu);
+	saved_nearby_player = nearby_player;
+	saved_script_arguments = script_arguments;
+	tile_chip_control &= ~4u;
+	io_write8(TILES_603A00, tile_chip_control);
+	watchdog_status = io_read8(IO_1C0401);
 	shift_input_history();
 	process_wave_triggers();
 	halt_cpu();
-	d0 = stack_3C;
-	r67 = stack_38;
-	r70 = stack_34;
-	r74 = stack_30;
-	r76 = stack_2C;
-	r79 = stack_28;
-	d6 = stack;
-	r82 = d6;
-	r84 = d6;
-	r49 = saved_r49;
-	r50 = saved_r50;
-	unk_1040A1 |= 4u;
-	io_write8(TILES_603A00, unk_1040A1);
-	if (unk_10473E != 0u)
+	sprite_control_word = stack_3C;
+	probe_y_0_15 = stack_38;
+	second_probe_x_0_15 = stack_34;
+	probe_tile_number_8_15 = stack_30;
+	probe_tile_kind_0_15 = stack_2C;
+	ground_distance_0_7 = stack_28;
+	saved_sound_command = stack;
+	fetch_x_offset_0_7 = saved_sound_command;
+	fetch_x_offset_16_31 = saved_sound_command;
+	nearby_player = saved_nearby_player;
+	script_arguments = saved_script_arguments;
+	tile_chip_control |= 4u;
+	io_write8(TILES_603A00, tile_chip_control);
+	if (vblank_busy != 0u)
 	{
 		return_from_exception();
 		return;
 	}
-	unk_10473E = 0xFFu;
-	io_write8(SPRITE_CONTROL_5A000C, d0);
+	vblank_busy = 0xFFu;
+	io_write8(SPRITE_CONTROL_5A000C, sprite_control_word);
 	write_status(STATUS_MASK(0u));
-	r64 = d0;
-	r65 = d0;
+	probe_x_0_7 = sprite_control_word;
+	probe_x_8_15 = sprite_control_word;
 	take_interrupts();
-	unk_104176++;
-	command = (uint8_t)(r82 & 0xFFu);
+	vblank_count++;
+	command = (uint8_t)(fetch_x_offset_0_7 & 0xFFu);
 	dequeue_sound_byte(command);
-	d1 = r67 & 0xFFFFu;
-	d2 = r70 & 0xFF00u;
-	d3 = r74 & 0xFF00u;
-	d4 = r76 & 0xFFFFu;
-	sixth_input_value = (uint8_t)(r79 & 0xFFu);
-	read_and_shift_inputs(sixth_input_value, &d0, &d1, &d2, &d3, &d4);
-	r65 = d0;
-	r67 = d1;
-	r70 = d2 & 0xFF00u;
-	r76 = (r76 & ~0xFFu) | (d4 & 0xFFu);
+	input_state_a = probe_y_0_15 & 0xFFFFu;
+	input_state_b = second_probe_x_0_15 & 0xFF00u;
+	input_state_c = probe_tile_number_8_15 & 0xFF00u;
+	input_state_d = probe_tile_kind_0_15 & 0xFFFFu;
+	sixth_input_value = (uint8_t)(ground_distance_0_7 & 0xFFu);
+	read_and_shift_inputs(sixth_input_value, &sprite_control_word, &input_state_a, &input_state_b, &input_state_c, &input_state_d);
+	probe_x_8_15 = sprite_control_word;
+	probe_y_0_15 = input_state_a;
+	second_probe_x_0_15 = input_state_b & 0xFF00u;
+	probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | (input_state_d & 0xFFu);
 	update_video_layers();
-	unk_104162 = 0u;
+	vblank_cleared_hold = 0u;
 	do
 	{
 	} while ((io_read8(IO_1C0103) & 4u) != 0u);
-	switch ((uint32_t)(int8_t)unk_104001)
+	switch ((uint32_t)(int8_t)game_mode)
 	{
 	case 0:
 		dispatch_wave_state();
 		break;
 	case 1:
-		dispatch_score_screen_state(d0, d1, d2, d3, d4);
+		dispatch_score_screen_state(sprite_control_word, input_state_a, input_state_b, input_state_c, input_state_d);
 		break;
 	case 2:
-		dispatch_stage_setup_state(d0, d1, d2, d3, d4);
+		dispatch_stage_setup_state(sprite_control_word, input_state_a, input_state_b, input_state_c, input_state_d);
 		break;
 	case 3:
 		dispatch_wave_state_by_phase();
 		break;
 	}
-	unk_10404C = 0u;
-	unk_10473E = 0u;
+	credits_this_frame = 0u;
+	vblank_busy = 0u;
 }
 
 /* Shifts the saved input port readings down a history chain, pushing the current inverted input port
    byte as the newest entry. */
 void shift_input_history(void)
 {
-	unk_104043 = unk_104042;
-	unk_104042 = unk_104041;
-	unk_104041 = unk_104040;
-	unk_104040 = ~io_read8(IO_1C0101);
+	coin_inputs_oldest = coin_inputs_before;
+	coin_inputs_before = coin_inputs_last;
+	coin_inputs_last = coin_inputs;
+	coin_inputs = ~io_read8(IO_1C0101);
 }
 
 /* Reads the input ports (joysticks, buttons, dip switches), saves them into shift-history chains, and
@@ -195,49 +195,49 @@ void read_and_shift_inputs(uint8_t sixth_input_value, uint32_t *p_first_input_va
 	uint16_t third_input_value = (uint16_t)*p_third_input_value;
 	uint16_t fourth_input_value = (uint16_t)*p_fourth_input_value;
 	uint16_t fifth_input_value = (uint16_t)*p_fifth_input_value;
-	uint8_t d1 = 0, d2 = 0;
-	uint32_t d0 = 0, d1_2 = 0, d2_2 = 0, d3 = 0, d4 = 0;
+	uint8_t player1_controls = 0, player2_controls = 0;
+	uint32_t fifth_input_sign_extended = 0, first_input_sign_extended = 0, fourth_input_sign_extended = 0, second_input_sign_extended = 0, third_input_sign_extended = 0;
 	uint16_t stack = 0, stack_4 = 0, stack_6 = 0, stack_8 = 0, stack_A = 0, stack_C = 0;
 
-	unk_104057 = unk_104056;
-	unk_104056 = unk_104055;
-	unk_104055 = unk_104054;
-	unk_104073 = unk_104072;
-	unk_104072 = unk_104071;
-	unk_104071 = unk_104070;
-	unk_104064 = unk_104060;
-	unk_104060 = (((uint32_t)unk_10405C << 24u) | ((uint32_t)unk_10405D << 16u) | ((uint32_t)unk_10405E << 8u) | unk_10405F);
-	unk_10405C = unk_104058;
-	unk_10405D = unk_104059;
-	unk_10405E = unk_10405A;
-	unk_10405F = unk_10405B;
+	system_inputs_oldest = system_inputs_before;
+	system_inputs_before = system_inputs_last;
+	system_inputs_last = system_inputs;
+	board_inputs_oldest = board_inputs_before;
+	board_inputs_before = board_inputs_last;
+	board_inputs_last = board_inputs;
+	controls_three_frames_ago = controls_two_frames_ago;
+	controls_two_frames_ago = (((uint32_t)p1_controls_last << 24u) | ((uint32_t)p2_controls_last << 16u) | ((uint32_t)p3_controls_last << 8u) | p4_controls_last);
+	p1_controls_last = p1_controls;
+	p2_controls_last = p2_controls;
+	p3_controls_last = p3_controls;
+	p4_controls_last = p4_controls;
 	stack_C = first_input_value;
 	stack_A = second_input_value;
 	stack_8 = third_input_value;
 	stack_6 = fourth_input_value;
 	stack_4 = fifth_input_value;
 	stack = sixth_input_value;
-	unk_104054 = ~io_read8(IO_1C0101);
-	d1 = (uint8_t)~io_read8(IO_1C0001);
-	unk_104058 = d1;
-	d2 = (uint8_t)~io_read8(IO_1C0003);
-	unk_104059 = d2;
-	unk_104194 += d1 + d2;
-	unk_10405A = ~io_read8(IO_1C0005);
-	unk_10405B = ~io_read8(IO_1C0007);
-	unk_104070 = ~io_read8(IO_1C0103);
-	d0 = (int16_t)stack_C;
-	d1_2 = (int16_t)stack_A;
-	d2_2 = (int16_t)stack_8;
-	d3 = (int16_t)stack_6;
-	d4 = (int16_t)stack_4;
-	r76 = d4;
-	r79 = (int16_t)stack;
-	*p_first_input_value = d0;
-	*p_second_input_value = d1_2;
-	*p_third_input_value = d2_2;
-	*p_fourth_input_value = d3;
-	*p_fifth_input_value = d4;
+	system_inputs = ~io_read8(IO_1C0101);
+	player1_controls = (uint8_t)~io_read8(IO_1C0001);
+	p1_controls = player1_controls;
+	player2_controls = (uint8_t)~io_read8(IO_1C0003);
+	p2_controls = player2_controls;
+	random_input_mix += player1_controls + player2_controls;
+	p3_controls = ~io_read8(IO_1C0005);
+	p4_controls = ~io_read8(IO_1C0007);
+	board_inputs = ~io_read8(IO_1C0103);
+	first_input_sign_extended = (int16_t)stack_C;
+	second_input_sign_extended = (int16_t)stack_A;
+	third_input_sign_extended = (int16_t)stack_8;
+	fourth_input_sign_extended = (int16_t)stack_6;
+	fifth_input_sign_extended = (int16_t)stack_4;
+	probe_tile_kind_0_15 = fifth_input_sign_extended;
+	ground_distance_0_7 = (int16_t)stack;
+	*p_first_input_value = first_input_sign_extended;
+	*p_second_input_value = second_input_sign_extended;
+	*p_third_input_value = third_input_sign_extended;
+	*p_fourth_input_value = fourth_input_sign_extended;
+	*p_fifth_input_value = fifth_input_sign_extended;
 }
 
 /* Writes scroll and layer registers for both K052109 planes, uploading sprite pattern data when the
@@ -246,54 +246,54 @@ void update_video_layers(void)
 {
 	uint32_t dest_sprite_ram = 0, first_source_table = 0, second_source_table = 0, third_source_table = 0;
 
-	if ((unk_106118 & 4u) == 0u)
+	if ((layer_a_scroll_flags & 4u) == 0u)
 	{
-		io_write8(TILES_603402, unk_1040C8);
-		io_write8(TILES_603400, unk_1040C9);
+		io_write8(TILES_603402, layer_a_scroll_x_high);
+		io_write8(TILES_603400, layer_a_scroll_x_low);
 	}
 	else
 	{
 		dest_sprite_ram = TILES_603400;
-		third_source_table = unk_1040C8_ADDRESS;
-		first_source_table = unk_106132_ADDRESS;
-		second_source_table = unk_10616C_ADDRESS;
+		third_source_table = layer_a_scroll_x_high_ADDRESS;
+		first_source_table = a_band_one_scroll_ADDRESS;
+		second_source_table = a_band_two_scroll_ADDRESS;
 		upload_sprite_pattern_data(dest_sprite_ram, third_source_table, first_source_table, second_source_table);
-		unk_10613A = unk_106136;
-		unk_106174 = unk_106170;
-		unk_106136 = unk_106132;
-		unk_106170 = unk_10616C;
+		a_band_one_delayed_more = a_band_one_delayed;
+		a_band_two_delayed_more = a_band_two_delayed;
+		a_band_one_delayed = a_band_one_scroll;
+		a_band_two_delayed = a_band_two_scroll;
 	}
-	unk_104080 = unk_1040E0;
-	unk_1040E0 = AT32(unk_1040C8, -3);
-	io_write8(TILES_603018, (uint8_t)(unk_1040CC >> 16u));
-	unk_104084 = unk_1040E4;
-	unk_1040E4 = unk_1040CC;
-	if ((unk_106119 & 4u) == 0u)
+	layer_a_x_older = layer_a_last_x;
+	layer_a_last_x = AT32(layer_a_scroll_x_high, -3);
+	io_write8(TILES_603018, (uint8_t)(layer_a_scroll_y >> 16u));
+	layer_a_y_older = layer_a_last_y;
+	layer_a_last_y = layer_a_scroll_y;
+	if ((layer_b_scroll_flags & 4u) == 0u)
 	{
-		io_write8(TILES_603403, (uint8_t)(unk_1040D0 >> 24u));
-		io_write8(TILES_603401, (uint8_t)(unk_1040D0 >> 16u));
+		io_write8(TILES_603403, (uint8_t)(layer_b_scroll_x >> 24u));
+		io_write8(TILES_603401, (uint8_t)(layer_b_scroll_x >> 16u));
 	}
 	else
 	{
 		dest_sprite_ram = TILES_603401;
-		third_source_table = unk_1040D0_ADDRESS;
-		first_source_table = unk_10613E_ADDRESS;
-		second_source_table = unk_106178_ADDRESS;
+		third_source_table = layer_b_scroll_x_ADDRESS;
+		first_source_table = b_band_one_scroll_ADDRESS;
+		second_source_table = b_band_two_scroll_ADDRESS;
 		upload_sprite_pattern_data(dest_sprite_ram, third_source_table, first_source_table, second_source_table);
-		unk_106146 = unk_106142;
-		unk_106180 = unk_10617C;
-		unk_106142 = unk_10613E;
-		unk_10617C = unk_106178;
+		b_band_one_delayed_more = b_band_one_delayed;
+		b_band_two_delayed_more = b_band_two_delayed;
+		b_band_one_delayed = b_band_one_scroll;
+		b_band_two_delayed = b_band_two_scroll;
 	}
-	unk_104088 = unk_1040E8;
-	unk_1040E8 = unk_1040D0;
-	io_write8(TILES_603019, (uint8_t)(unk_1040D4 >> 16u));
-	unk_10408C = unk_1040EC;
-	unk_1040EC = unk_1040D4;
-	unk_104090 = unk_1040F0;
-	unk_1040F0 = unk_1040D8;
-	unk_104094 = unk_1040F4;
-	unk_1040F4 = unk_1040DC;
+	layer_b_x_older = layer_b_last_x;
+	layer_b_last_x = layer_b_scroll_x;
+	io_write8(TILES_603019, (uint8_t)(layer_b_scroll_y >> 16u));
+	layer_b_y_older = layer_b_last_y;
+	layer_b_last_y = layer_b_scroll_y;
+	third_layer_x_older = third_layer_last_x;
+	third_layer_last_x = third_scroll_x;
+	third_layer_y_older = third_layer_last_y;
+	third_layer_last_y = third_scroll_y;
 }
 
 /* Writes sprite pattern data from three source tables into the K053245 sprite RAM in a repeating
@@ -301,46 +301,46 @@ void update_video_layers(void)
 void upload_sprite_pattern_data(uint32_t dest_sprite_ram, uint32_t third_source_table, uint32_t first_source_table, uint32_t second_source_table)
 {
 	uint16_t count = 0, count_2 = 0;
-	uint8_t t1 = 0, t3 = 0;
-	uint16_t t2 = 0, t4 = 0, t5 = 0;
+	uint8_t first_rows_remaining = 0, second_rows_remaining = 0;
+	uint16_t first_slot_remaining = 0, second_slot_remaining = 0, third_slot_remaining = 0;
 
 	count = 0x1Fu;
-	r84 = 0u;
-	count_2 = unk_106121;
+	fetch_x_offset_16_31 = 0u;
+	count_2 = parallax_rows_one;
 	do
 	{
 		io_write8(dest_sprite_ram + 2u, mem_read8(first_source_table));
 		io_write8(dest_sprite_ram, mem_read8(first_source_table + 1u));
-		t1 = count - 1u;
-		count = t1;
+		first_rows_remaining = count - 1u;
+		count = first_rows_remaining;
 		dest_sprite_ram += 0x20u;
-		if ((int8_t)t1 < 0)
+		if ((int8_t)first_rows_remaining < 0)
 			return;
-		t2 = count_2 - 1u;
-		count_2 = t2;
-	} while (t2 != 0xFFFFu);
-	r84 = 0u;
-	count_2 = unk_106163;
+		first_slot_remaining = count_2 - 1u;
+		count_2 = first_slot_remaining;
+	} while (first_slot_remaining != 0xFFFFu);
+	fetch_x_offset_16_31 = 0u;
+	count_2 = parallax_rows_two;
 	do
 	{
 		io_write8(dest_sprite_ram + 2u, mem_read8(second_source_table));
 		io_write8(dest_sprite_ram, mem_read8(second_source_table + 1u));
-		t3 = count - 1u;
-		count = t3;
+		second_rows_remaining = count - 1u;
+		count = second_rows_remaining;
 		dest_sprite_ram += 0x20u;
-		if ((int8_t)t3 < 0)
+		if ((int8_t)second_rows_remaining < 0)
 			return;
-		t4 = count_2 - 1u;
-		count_2 = t4;
-	} while (t4 != 0xFFFFu);
+		second_slot_remaining = count_2 - 1u;
+		count_2 = second_slot_remaining;
+	} while (second_slot_remaining != 0xFFFFu);
 	do
 	{
 		io_write8(dest_sprite_ram + 2u, mem_read8(third_source_table));
 		io_write8(dest_sprite_ram, mem_read8(third_source_table + 1u));
-		t5 = count - 1u;
-		count = t5;
+		third_slot_remaining = count - 1u;
+		count = third_slot_remaining;
 		dest_sprite_ram += 0x20u;
-	} while (t5 != 0xFFFFu);
+	} while (third_slot_remaining != 0xFFFFu);
 }
 
 /* Accumulates sprite and tile-layer scroll offsets over sub-frames, writing tile data to the K053245
@@ -348,89 +348,89 @@ void upload_sprite_pattern_data(uint32_t dest_sprite_ram, uint32_t third_source_
 void accumulate_scroll_offsets(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low, uint32_t *p_tile_write_high)
 {
 	uint8_t scroll_y = 0;
-	uint32_t a0 = 0, d0 = 0, d1 = 0, d2 = 0, d3 = 0;
+	uint32_t d0 = 0, d1 = 0, d2 = 0, tile_rom_address = 0, tile_scroll_accumulator = 0, tile_scroll_accumulator_hi = 0, tile_scroll_number = 0, tile_scroll_y = 0;
 
-	d0 = 0u;
-	d2 = 0u;
+	tile_scroll_accumulator = 0u;
+	tile_scroll_accumulator_hi = 0u;
 	scroll_y = 0u;
-	r67 = 0u;
-	r74 = 0u;
-	accumulate_sprite_offsets(scroll_y, &d0, &d2, p_tile_write_low, p_tile_write_high);
-	r64 = d0;
-	r65 = d0;
-	r70 = (r70 & ~0xFF00u) | (d2 & 0xFF00u);
-	unk_105E00 = (r64 & 0xFFu) | (r65 & 0xFF00u);
-	unk_105E02 = (d2 & ~0xFF00u) | (r70 & 0xFF00u);
-	a0 = unk_105E04_ADDRESS;
+	probe_y_0_15 = 0u;
+	probe_tile_number_8_15 = 0u;
+	accumulate_sprite_offsets(scroll_y, &tile_scroll_accumulator, &tile_scroll_accumulator_hi, p_tile_write_low, p_tile_write_high);
+	probe_x_0_7 = tile_scroll_accumulator;
+	probe_x_8_15 = tile_scroll_accumulator;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFF00u) | (tile_scroll_accumulator_hi & 0xFF00u);
+	sprite_rom_sum_a = (probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u);
+	sprite_rom_sum_b = (tile_scroll_accumulator_hi & ~0xFF00u) | (second_probe_x_0_15 & 0xFF00u);
+	tile_rom_address = tile_rom_sum_a_ADDRESS;
 	set_interrupt_mask_six();
-	unk_1040A1 &= ~4u;
-	io_write8(TILES_603A00, unk_1040A1);
+	tile_chip_control &= ~4u;
+	io_write8(TILES_603A00, tile_chip_control);
 	d0 = 0u;
 	d2 = 0u;
-	r67 = 0u;
-	d3 = 0u;
-	r74 = 0u;
-	if (unk_105E09 == 0u)
+	probe_y_0_15 = 0u;
+	tile_scroll_number = 0u;
+	probe_tile_number_8_15 = 0u;
+	if (rom_check_abort == 0u)
 	{
-		unk_1040A4 = 0x3210u;
+		tile_rom_banks = 0x3210u;
 		io_write8(TILES_603E00, 0x10u);
 		io_write8(TILES_603B00, 0x32u);
-		d1 = 0u;
-		d3 = 0u;
-		accumulate_tile_layer_sums(&d0, &d1, &d2, &d3);
-		r67 = d1;
-		r74 = d3;
-		if (unk_105E09 == 0u)
+		tile_scroll_y = 0u;
+		tile_scroll_number = 0u;
+		accumulate_tile_layer_sums(&d0, &tile_scroll_y, &d2, &tile_scroll_number);
+		probe_y_0_15 = tile_scroll_y;
+		probe_tile_number_8_15 = tile_scroll_number;
+		if (rom_check_abort == 0u)
 		{
-			unk_1040A4 = 0x7654u;
+			tile_rom_banks = 0x7654u;
 			io_write8(TILES_603E00, 0x54u);
 			io_write8(TILES_603B00, 0x76u);
-			d1 = r67 & 0xFFFFu;
-			d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-			accumulate_tile_layer_sums(&d0, &d1, &d2, &d3);
-			r67 = d1;
-			r74 = d3;
-			if (unk_105E09 == 0u)
+			d1 = probe_y_0_15 & 0xFFFFu;
+			tile_scroll_number = (tile_scroll_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+			accumulate_tile_layer_sums(&d0, &d1, &d2, &tile_scroll_number);
+			probe_y_0_15 = d1;
+			probe_tile_number_8_15 = tile_scroll_number;
+			if (rom_check_abort == 0u)
 			{
-				unk_1040A4 = 0xBA98u;
+				tile_rom_banks = 0xBA98u;
 				io_write8(TILES_603E00, 0x98u);
 				io_write8(TILES_603B00, 0xBAu);
-				d1 = r67 & 0xFFFFu;
-				d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-				accumulate_tile_layer_sums(&d0, &d1, &d2, &d3);
-				r67 = d1;
-				r74 = d3;
-				if (unk_105E09 == 0u)
+				d1 = probe_y_0_15 & 0xFFFFu;
+				tile_scroll_number = (tile_scroll_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+				accumulate_tile_layer_sums(&d0, &d1, &d2, &tile_scroll_number);
+				probe_y_0_15 = d1;
+				probe_tile_number_8_15 = tile_scroll_number;
+				if (rom_check_abort == 0u)
 				{
-					unk_1040A4 = 0xFEDCu;
+					tile_rom_banks = 0xFEDCu;
 					io_write8(TILES_603E00, 0xDCu);
 					io_write8(TILES_603B00, 0xFEu);
-					d1 = r67 & 0xFFFFu;
-					d3 = (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-					accumulate_tile_layer_sums(&d0, &d1, &d2, &d3);
-					r67 = d1;
-					r74 = d3;
+					d1 = probe_y_0_15 & 0xFFFFu;
+					tile_scroll_number = (tile_scroll_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+					accumulate_tile_layer_sums(&d0, &d1, &d2, &tile_scroll_number);
+					probe_y_0_15 = d1;
+					probe_tile_number_8_15 = tile_scroll_number;
 				}
 			}
 		}
 	}
-	d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + r67);
-	d2 = (uint16_t)(d2 + ((d3 & ~0xFF00u) | (r74 & 0xFF00u)));
-	unk_105E04 = d0;
-	unk_105E06 = d2;
-	unk_1040A4 = 0u;
+	d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + probe_y_0_15);
+	d2 = (uint16_t)(d2 + ((tile_scroll_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)));
+	tile_rom_sum_a = d0;
+	tile_rom_sum_b = d2;
+	tile_rom_banks = 0u;
 	io_write8(TILES_603E00, 0u);
 	io_write8(TILES_603B00, 0u);
-	unk_105E08 = 0u;
-	r64 = d0;
-	r65 = d0;
-	r70 = (r70 & ~0xFF00u) | (d2 & 0xFF00u);
+	rom_check_running = 0u;
+	probe_x_0_7 = d0;
+	probe_x_8_15 = d0;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFF00u) | (d2 & 0xFF00u);
 	set_interrupt_mask_zero();
-	unk_1040A1 |= 4u;
-	io_write8(TILES_603A00, unk_1040A1);
-	r64 = d0;
-	r65 = d0;
-	r70 = d2;
+	tile_chip_control |= 4u;
+	io_write8(TILES_603A00, tile_chip_control);
+	probe_x_0_7 = d0;
+	probe_x_8_15 = d0;
+	second_probe_x_0_15 = d2;
 	*p_scroll_x_result = d0;
 }
 
@@ -440,59 +440,59 @@ void accumulate_sprite_offsets(uint16_t scroll_y, uint32_t *p_scroll_x, uint32_t
 {
 	uint16_t scroll_x = (uint16_t)*p_scroll_x;
 	uint16_t scroll_y_accum = (uint16_t)*p_scroll_y_accum;
-	uint16_t d1 = 0, d7 = 0;
-	uint32_t a1 = 0, a2 = 0, a3 = 0, a4 = 0, d4 = 0;
-	uint8_t t1 = 0, t2 = 0, t3 = 0, t4 = 0;
-	uint32_t t5 = 0;
+	uint16_t d7 = 0, port_byte = 0, y_low_sum = 0;
+	uint32_t scroll_x_port = 0, scroll_y_port = 0, sweep_countdown = 0, tile_y_port = 0, y_low_port = 0;
+	uint8_t scroll_x_byte = 0, y_low_byte = 0, scroll_y_byte = 0, tile_y_byte = 0;
+	uint32_t countdown_before_decrement = 0;
 
-	d4 = 0x7FFFFu;
+	sweep_countdown = 0x7FFFFu;
 	*p_tile_write_low = 0x5A0010u;
 	*p_tile_write_high = 0x5A0014u;
-	a1 = 0x5A001Cu;
-	a2 = 0x5A001Du;
-	a3 = 0x5A0018u;
-	a4 = 0x5A0019u;
-	d7 = 0u;
-	unk_1040AC |= 0x10u;
-	io_write8(SPRITE_CONTROL_5A0009, unk_1040AC);
+	scroll_x_port = 0x5A001Cu;
+	y_low_port = 0x5A001Du;
+	scroll_y_port = 0x5A0018u;
+	tile_y_port = 0x5A0019u;
+	port_byte = 0u;
+	sprite_control_latch |= 0x10u;
+	io_write8(SPRITE_CONTROL_5A0009, sprite_control_latch);
 	do
 	{
-		io_write16(*p_tile_write_low, d4);
-		d4 = (d4 << 16) | (d4 >> 16);
-		io_write16(*p_tile_write_high, d4);
-		d4 = (d4 << 16) | (d4 >> 16);
-		t1 = io_read8(a1);
-		d7 = t1;
-		(void)t1;
+		io_write16(*p_tile_write_low, sweep_countdown);
+		sweep_countdown = (sweep_countdown << 16) | (sweep_countdown >> 16);
+		io_write16(*p_tile_write_high, sweep_countdown);
+		sweep_countdown = (sweep_countdown << 16) | (sweep_countdown >> 16);
+		scroll_x_byte = io_read8(scroll_x_port);
+		d7 = scroll_x_byte;
+		(void)scroll_x_byte;
 		scroll_x += d7;
-		t2 = io_read8(a2);
-		d7 = t2;
-		(void)t2;
-		d1 = (uint16_t)(r67 + d7);
-		r67 = d1;
-		t3 = io_read8(a3);
-		d7 = t3;
-		(void)t3;
+		y_low_byte = io_read8(y_low_port);
+		d7 = y_low_byte;
+		(void)y_low_byte;
+		y_low_sum = (uint16_t)(probe_y_0_15 + d7);
+		probe_y_0_15 = y_low_sum;
+		scroll_y_byte = io_read8(scroll_y_port);
+		d7 = scroll_y_byte;
+		(void)scroll_y_byte;
 		scroll_y_accum += d7;
-		t4 = io_read8(a4);
-		d7 = t4;
-		(void)t4;
-		scroll_y = (uint16_t)(((scroll_y & ~0xFF00u) | (r74 & 0xFF00u)) + d7);
-		r74 = scroll_y;
-		if (unk_105E09 != 0u)
+		tile_y_byte = io_read8(tile_y_port);
+		d7 = tile_y_byte;
+		(void)tile_y_byte;
+		scroll_y = (uint16_t)(((scroll_y & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) + d7);
+		probe_tile_number_8_15 = scroll_y;
+		if (rom_check_abort != 0u)
 			break;
-		t5 = d4;
-		d4 = t5 - 1u;
-	} while (t5 != 0u);
-	unk_1040AC &= 0xEFu;
-	io_write8(SPRITE_CONTROL_5A0009, unk_1040AC);
-	scroll_x += d1;
+		countdown_before_decrement = sweep_countdown;
+		sweep_countdown = countdown_before_decrement - 1u;
+	} while (countdown_before_decrement != 0u);
+	sprite_control_latch &= 0xEFu;
+	io_write8(SPRITE_CONTROL_5A0009, sprite_control_latch);
+	scroll_x += y_low_sum;
 	scroll_y_accum += scroll_y;
-	r49 = a1;
-	r50 = a2;
-	r51 = a3;
-	r52 = a4;
-	r76 = d4;
+	nearby_player = scroll_x_port;
+	script_arguments = y_low_port;
+	stage_script_place = scroll_y_port;
+	tile_ram_cursor = tile_y_port;
+	probe_tile_kind_0_15 = sweep_countdown;
 	*p_scroll_x = (*p_scroll_x & 0xFFFF0000u) | scroll_x;
 	*p_scroll_y_accum = (*p_scroll_y_accum & 0xFFFF0000u) | scroll_y_accum;
 }
@@ -501,52 +501,52 @@ void accumulate_sprite_offsets(uint16_t scroll_y, uint32_t *p_scroll_x, uint32_t
    the coin interrupt between frames. */
 void accumulate_tile_layer_sums(uint32_t *p_sum_blue, uint32_t *p_sum_green, uint32_t *p_sum_red, uint32_t *p_sum_alpha)
 {
-	uint8_t d4 = 0;
-	uint16_t count = 0, d7 = 0;
-	uint32_t a4 = 0, d4_2 = 0;
-	uint8_t t2 = 0;
-	uint16_t t1 = 0;
+	uint8_t current_layer = 0;
+	uint16_t colour_sample = 0, count = 0, d7 = 0;
+	uint32_t shifted_input_byte = 0, tile_ram_address = 0;
+	uint8_t tile_status = 0;
+	uint16_t pixel_count = 0;
 
-	d4 = 0u;
-	r76 = 0u;
-	d7 = 0u;
+	current_layer = 0u;
+	probe_tile_kind_0_15 = 0u;
+	colour_sample = 0u;
 	do
 	{
-		io_write8(TILES_603C00, d4);
+		io_write8(TILES_603C00, current_layer);
 		count = 0x7FFu;
-		a4 = TILE_RAM;
-		unk_1040A0 |= 8u;
-		io_write8(IO_1C0301, unk_1040A0);
+		tile_ram_address = TILE_RAM;
+		board_output |= 8u;
+		io_write8(IO_1C0301, board_output);
 		do
 		{
-			d7 = io_read8(a4);
+			d7 = io_read8(tile_ram_address);
 			*p_sum_alpha = (uint16_t)(*p_sum_alpha + d7);
-			a4 += 2u;
-			d7 = io_read8(a4);
+			tile_ram_address += 2u;
+			d7 = io_read8(tile_ram_address);
 			*p_sum_red = (uint16_t)(*p_sum_red + d7);
-			a4 += 2u;
-			d7 = io_read8(a4);
+			tile_ram_address += 2u;
+			d7 = io_read8(tile_ram_address);
 			*p_sum_green = (uint16_t)(*p_sum_green + d7);
-			a4 += 2u;
-			d7 = io_read8(a4);
+			tile_ram_address += 2u;
+			d7 = io_read8(tile_ram_address);
 			*p_sum_blue = (uint16_t)(*p_sum_blue + d7);
-			t1 = count - 1u;
-			count = t1;
-			a4 += 2u;
-		} while (t1 != 0xFFFFu);
-		t2 = io_read8(IO_1C0401);
-		d4_2 = r76 & 0xFFFFu;
-		read_and_shift_inputs((uint8_t)count, p_sum_blue, p_sum_green, p_sum_red, p_sum_alpha, &d4_2);
-		r76 = (r76 & ~0xFFu) | (d4_2 & 0xFFu);
+			pixel_count = count - 1u;
+			count = pixel_count;
+			tile_ram_address += 2u;
+		} while (pixel_count != 0xFFFFu);
+		tile_status = io_read8(IO_1C0401);
+		shifted_input_byte = probe_tile_kind_0_15 & 0xFFFFu;
+		read_and_shift_inputs((uint8_t)count, p_sum_blue, p_sum_green, p_sum_red, p_sum_alpha, &shifted_input_byte);
+		probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | (shifted_input_byte & 0xFFu);
 		check_coin_interrupt();
-		if (unk_105E09 != 0u)
+		if (rom_check_abort != 0u)
 			break;
-		unk_1040A0 &= ~8u;
-		io_write8(IO_1C0301, unk_1040A0);
-		d4 = (uint8_t)(r76 + 1u);
-		r76 = (r76 & ~0xFFu) | d4;
-	} while (d4 < 0x20u);
-	unk_1040A0 &= ~8u;
-	io_write8(IO_1C0301, unk_1040A0);
-	r52 = a4;
+		board_output &= ~8u;
+		io_write8(IO_1C0301, board_output);
+		current_layer = (uint8_t)(probe_tile_kind_0_15 + 1u);
+		probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | current_layer;
+	} while (current_layer < 0x20u);
+	board_output &= ~8u;
+	io_write8(IO_1C0301, board_output);
+	tile_ram_cursor = tile_ram_address;
 }

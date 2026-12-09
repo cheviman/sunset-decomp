@@ -3,7 +3,7 @@
  *    Description: a stage's events as it scrolls: the commands that bring in objects and change its state
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -15,7 +15,7 @@
    update_player_countdown, then resets the wave on start. */
 void dispatch_wave_state(void)
 {
-	switch ((uint32_t)(int8_t)(uint8_t)unk_104002)
+	switch ((uint32_t)(int8_t)(uint8_t)mode_step)
 	{
 	case 0:
 		start_wave_playback();
@@ -37,18 +37,18 @@ void start_wave_playback(void)
 	uint8_t value = 0;
 	uint16_t value_2 = 0;
 
-	unk_1040A4 = 0u;
+	tile_rom_banks = 0u;
 	io_write8(TILES_603E00, 0u);
 	io_write8(TILES_603B00, 0u);
 	set_scroll_direction();
-	unk_10418C = 0u;
+	game_on = 0u;
 	value = 0xFAu;
-	if (unk_104394 != 0u)
+	if (power_on_sound_setting != 0u)
 		value = 0xFBu;
 	enqueue_sound_byte(value);
-	unk_104164 = 1u;
-	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
-	unk_104136++;
+	power_on_shown = 1u;
+	mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
+	jobs_pending++;
 	value_2 = 1u;
 	advance_wave_buffer(value_2);
 }
@@ -56,31 +56,31 @@ void start_wave_playback(void)
 /* Advances the wave step counter when the wave playback counter is zero, and sets the ready flag. */
 void advance_wave_step_when_idle(void)
 {
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
 		set_flag_one();
-		unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
+		mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
 	}
 }
 
 /* Sets a single-byte work-RAM flag to one, marking a state or condition for later use. */
 void set_flag_one(void)
 {
-	unk_104004 = 1u;
+	mode_timer = 1u;
 }
 
 /* Decrements the player countdown; when it reaches one, or the game is not waiting, or a scroll
    condition holds, it advances the frame counter and clears the low byte of the state word. */
 void update_player_countdown(void)
 {
-	uint8_t t1 = 0;
+	uint8_t frames_remaining = 0;
 
-	t1 = unk_104004;
-	unk_104004 = t1 - 1u;
-	if (t1 == 1u || unk_10404C != 0u || (((unk_104058 | unk_104059 | unk_10405A | unk_10405B) & 0x30u) != 0u && unk_104380 != 0u))
+	frames_remaining = mode_timer;
+	mode_timer = frames_remaining - 1u;
+	if (frames_remaining == 1u || credits_this_frame != 0u || (((p1_controls | p2_controls | p3_controls | p4_controls) & 0x30u) != 0u && free_play != 0u))
 	{
-		unk_104001++;
-		unk_104002 &= 0xFF00u;
+		game_mode++;
+		mode_step &= 0xFF00u;
 		return;
 	}
 }
@@ -89,27 +89,27 @@ void update_player_countdown(void)
    order for the background and sprite layers. */
 void set_scroll_direction(void)
 {
-	uint8_t d6 = 0, d7 = 0;
+	uint8_t sprite_mode_bits = 0, tile_flip_bits = 0;
 
-	d7 = unk_1040A7 & ~1u;
-	d6 = unk_1040AC & ~3u;
+	tile_flip_bits = tile_flip_latch & ~1u;
+	sprite_mode_bits = sprite_control_latch & ~3u;
 	io_write8(0x5A0000u, 3u);
 	io_write8(SPRITE_CONTROL_5A0001, 0xA3u);
 	io_write8(SPRITE_CONTROL_5A0004, 2u);
 	io_write8(SPRITE_CONTROL_5A0005, 0xF9u);
-	if (unk_10439E != 0u)
+	if (flip_screen != 0u)
 	{
-		d7 ^= 1u;
-		d6 ^= 3u;
+		tile_flip_bits ^= 1u;
+		sprite_mode_bits ^= 3u;
 		io_write8(0x5A0000u, 0u);
 		io_write8(SPRITE_CONTROL_5A0001, 0x5Du);
 		io_write8(SPRITE_CONTROL_5A0004, 3u);
 		io_write8(SPRITE_CONTROL_5A0005, 0xF9u);
 	}
-	unk_1040A7 = d7;
-	io_write8(TILES_603D00, d7);
-	unk_1040AC = d6;
-	io_write8(SPRITE_CONTROL_5A0009, d6);
+	tile_flip_latch = tile_flip_bits;
+	io_write8(TILES_603D00, tile_flip_bits);
+	sprite_control_latch = sprite_mode_bits;
+	io_write8(SPRITE_CONTROL_5A0009, sprite_mode_bits);
 }
 
 /* Dispatches the score-screen state machine, processes player wave input, and advances to the next
@@ -118,7 +118,7 @@ void dispatch_score_screen_state(uint32_t input_byte, uint32_t input_word, uint3
 {
 	uint8_t sound_byte = 0;
 
-	switch ((uint32_t)(int8_t)(uint8_t)unk_104002)
+	switch ((uint32_t)(int8_t)(uint8_t)mode_step)
 	{
 	case 0:
 		reset_score_display();
@@ -152,15 +152,15 @@ void dispatch_score_screen_state(uint32_t input_byte, uint32_t input_word, uint3
 		break;
 	}
 	process_wave_player_input();
-	if (unk_1041E0 != 0u)
+	if (start_pressed != 0u)
 	{
 		sound_byte = 0u;
 		queue_or_play_sound(sound_byte, 0u);
-		unk_104002 &= 0xFF00u;
-		unk_104005 = 0u;
-		unk_104007 = 0u;
-		unk_104009 = 0u;
-		unk_104001++;
+		mode_step &= 0xFF00u;
+		game_scene = 0u;
+		scene_step = 0u;
+		scene_substep = 0u;
+		game_mode++;
 	}
 	reset_wave_on_start();
 }
@@ -168,12 +168,12 @@ void dispatch_score_screen_state(uint32_t input_byte, uint32_t input_word, uint3
 /* Dispatches the wave state, clearing score and sound when the score flag is set. */
 void run_wave_state(void)
 {
-	if (unk_10404C != 0u)
+	if (credits_this_frame != 0u)
 	{
 		clear_score_and_sound();
 		return;
 	}
-	switch ((uint32_t)(int8_t)unk_104005)
+	switch ((uint32_t)(int8_t)game_scene)
 	{
 	case 0:
 		advance_display_sequence();
@@ -194,10 +194,10 @@ void advance_display_sequence(void)
 	uint16_t value = 0;
 
 	clear_all_display_ram();
-	unk_104136++;
+	jobs_pending++;
 	value = 7u;
 	advance_wave_buffer(value);
-	unk_104005++;
+	game_scene++;
 }
 
 /* Reinitialises the scroll state and advances the wave step counter when the wave playback counter is
@@ -206,11 +206,11 @@ void restart_scroll_when_wave_idle(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
 		init_scroll_state(&ignored, &ignored_2);
 		set_flag_one();
-		unk_104005++;
+		game_scene++;
 	}
 }
 
@@ -218,17 +218,17 @@ void restart_scroll_when_wave_idle(void)
    zeroes all four player position fields. */
 void reset_player_countdown(void)
 {
-	uint8_t t1 = 0;
+	uint8_t countdown_frames = 0;
 
-	t1 = unk_104004;
-	unk_104004 = t1 - 1u;
-	if (t1 == 1u)
+	countdown_frames = mode_timer;
+	mode_timer = countdown_frames - 1u;
+	if (countdown_frames == 1u)
 	{
-		unk_104002 &= 0xFF00u;
-		unk_104005 = 0u;
-		unk_104007 = 0u;
-		unk_104009 = 0u;
-		unk_10400B = 0u;
+		mode_step &= 0xFF00u;
+		game_scene = 0u;
+		scene_step = 0u;
+		scene_substep = 0u;
+		scene_subsubstep = 0u;
 	}
 }
 
@@ -237,36 +237,36 @@ void reset_player_countdown(void)
 void init_scroll_state(uint32_t *p_scroll_index, uint32_t *p_map_index)
 {
 	io_write8(TILES_603900, 0u);
-	AT32(unk_1040C8, -3) = 0x60000u;
-	unk_1040D8 = 0x60000u;
-	unk_1040CC = 0u;
-	unk_1040DC = 0u;
-	unk_1040D0 = 0x60000u;
-	unk_1040D4 = 0u;
-	unk_1040E0 = 0x60000u;
-	unk_1040F0 = 0x60000u;
-	unk_1040E4 = 0u;
-	unk_1040F4 = 0u;
-	unk_1040E8 = 0x60000u;
-	unk_1040EC = 0u;
-	unk_104080 = 0x60000u;
-	unk_104090 = 0x60000u;
-	unk_104084 = 0u;
-	unk_104094 = 0u;
-	unk_104088 = 0x60000u;
-	unk_10408C = 0u;
-	unk_1040F8 = 0u;
-	unk_1040FC = 0u;
-	unk_104100 = 0u;
-	unk_104104 = 0u;
-	unk_104108 = 0u;
-	unk_10410C = 0u;
-	unk_104110 = 0u;
-	unk_104112 = 0u;
-	unk_104114 = 0u;
-	unk_104116 = 0u;
-	unk_104118 = 0u;
-	unk_10411A = 0u;
+	AT32(layer_a_scroll_x_high, -3) = 0x60000u;
+	third_scroll_x = 0x60000u;
+	layer_a_scroll_y = 0u;
+	third_scroll_y = 0u;
+	layer_b_scroll_x = 0x60000u;
+	layer_b_scroll_y = 0u;
+	layer_a_last_x = 0x60000u;
+	third_layer_last_x = 0x60000u;
+	layer_a_last_y = 0u;
+	third_layer_last_y = 0u;
+	layer_b_last_x = 0x60000u;
+	layer_b_last_y = 0u;
+	layer_a_x_older = 0x60000u;
+	third_layer_x_older = 0x60000u;
+	layer_a_y_older = 0u;
+	third_layer_y_older = 0u;
+	layer_b_x_older = 0x60000u;
+	layer_b_y_older = 0u;
+	layer_a_speed_x = 0;
+	layer_a_speed_y = 0;
+	layer_b_speed_x = 0;
+	layer_b_speed_y = 0u;
+	third_layer_speed_x = 0u;
+	third_layer_speed_y = 0u;
+	layer_a_moved_x = 0;
+	layer_a_moved_y = 0u;
+	layer_b_moved_x = 0u;
+	layer_b_moved_y = 0u;
+	third_layer_moved_x = 0u;
+	third_layer_moved_y = 0u;
 	io_write8(TILES_603400, 6u);
 	*p_scroll_index = 0u;
 	io_write8(TILES_603402, 0u);
@@ -274,7 +274,7 @@ void init_scroll_state(uint32_t *p_scroll_index, uint32_t *p_map_index)
 	io_write8(TILES_603401, 6u);
 	*p_map_index = 0u;
 	io_write8(TILES_603403, 0u);
-	r74 = 0u;
+	probe_tile_number_8_15 = 0u;
 	io_write8(TILES_603019, 0u);
 }
 
@@ -284,32 +284,32 @@ void restart_wave_sequence(void)
 {
 	uint8_t sound_byte = 0;
 
-	unk_104195++;
-	if (unk_104195 >= 2u)
-		unk_104195 = 0u;
+	demo_number++;
+	if (demo_number >= 2u)
+		demo_number = 0u;
 	sound_byte = 0u;
 	queue_or_play_sound(sound_byte, 0u);
-	unk_104171 = 0u;
-	unk_104170 = 0u;
-	unk_104172 = 0u;
-	unk_104173 = 0u;
-	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
-	unk_104005 = 0u;
-	unk_104007 = 0u;
-	unk_104009 = 0u;
-	unk_10400B = 0u;
+	gameplay_started = 0u;
+	players_playing = 0u;
+	players_entering = 0u;
+	players_spawning = 0u;
+	mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
+	game_scene = 0u;
+	scene_step = 0u;
+	scene_substep = 0u;
+	scene_subsubstep = 0u;
 }
 
 /* Advances the score display sub-counter and clears the score and sound when the score is being reset,
    otherwise checks the sub-counter and ticks the low score byte. */
 void tick_score_display_subcounter(void)
 {
-	if (unk_10404C != 0u)
+	if (credits_this_frame != 0u)
 	{
 		clear_score_and_sound();
 		return;
 	}
-	switch ((uint32_t)(int8_t)unk_104005)
+	switch ((uint32_t)(int8_t)game_scene)
 	{
 	case 0:
 		break;
@@ -320,22 +320,22 @@ void tick_score_display_subcounter(void)
 /* Advances the low byte of the main score counter and resets the score display sub-counters to zero. */
 void advance_score_counter_low(void)
 {
-	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
-	unk_104005 = 0u;
-	unk_104007 = 0u;
-	unk_104009 = 0u;
+	mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
+	game_scene = 0u;
+	scene_step = 0u;
+	scene_substep = 0u;
 }
 
 /* Runs the score-entry state machine, dispatching one of seven states each frame or clearing the display
    when the reset flag is active. */
 void run_score_state_machine(void)
 {
-	if (unk_10404C != 0u)
+	if (credits_this_frame != 0u)
 	{
 		clear_score_and_sound();
 		return;
 	}
-	switch ((uint32_t)(int8_t)unk_104005)
+	switch ((uint32_t)(int8_t)game_scene)
 	{
 	case 0:
 		advance_wave_frame();
@@ -368,10 +368,10 @@ void advance_wave_frame(void)
 	uint16_t value = 0;
 
 	clear_all_display_ram();
-	unk_104136++;
+	jobs_pending++;
 	value = 7u;
 	advance_wave_buffer(value);
-	unk_104005++;
+	game_scene++;
 }
 
 /* Increments the score display sub-counter and reinitialises the scroll state when the scroll reset flag
@@ -380,9 +380,9 @@ void init_scroll_on_score_reset(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
-		unk_104005++;
+		game_scene++;
 		set_scroll_direction();
 		init_scroll_state(&ignored, &ignored_2);
 	}
@@ -391,20 +391,20 @@ void init_scroll_on_score_reset(void)
 /* Increments the low byte of the player timer counter. */
 void advance_player_timer(void)
 {
-	unk_104005++;
+	game_scene++;
 }
 
 /* Increments the low byte of the player timer counter. */
 void increment_timer_counter(void)
 {
-	unk_104005++;
+	game_scene++;
 }
 
 /* Increments the player timer counter only when the active flag is zero. */
 void advance_timer_when_active(void)
 {
-	if (unk_104136 == 0u)
-		unk_104005++;
+	if (jobs_pending == 0u)
+		game_scene++;
 }
 
 /* Dispatches the high-score phase: initialises the display or draws the next high-score entry depending
@@ -412,7 +412,7 @@ void advance_timer_when_active(void)
 void run_high_score_phase(void)
 {
 	skip_score_screen_step();
-	switch ((uint32_t)(int8_t)unk_104009)
+	switch ((uint32_t)(int8_t)scene_substep)
 	{
 	case 0:
 		handle_wave_init_state();
@@ -426,23 +426,23 @@ void run_high_score_phase(void)
 /* Increments the high byte of the timer counter and clears four short timer bytes. */
 void reset_short_timer_counters(void)
 {
-	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
-	unk_104005 = 0u;
-	unk_104007 = 0u;
-	unk_104009 = 0u;
-	unk_10400B = 0u;
+	mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
+	game_scene = 0u;
+	scene_step = 0u;
+	scene_substep = 0u;
+	scene_subsubstep = 0u;
 }
 
 /* Runs the wave progress phase: clears the score and sound when the flag is set, otherwise resets
    progress, advances the timer, or runs the stage setup step. */
 void run_wave_progress_phase(void)
 {
-	if (unk_10404C != 0u)
+	if (credits_this_frame != 0u)
 	{
 		clear_score_and_sound();
 		return;
 	}
-	switch ((uint32_t)(int8_t)unk_104005)
+	switch ((uint32_t)(int8_t)game_scene)
 	{
 	case 0:
 		reset_wave_progress();
@@ -462,41 +462,41 @@ void reset_wave_progress(void)
 {
 	uint16_t value = 0;
 
-	if (unk_104160 != 0u)
+	if (region_variant != 0u)
 	{
 		reset_long_timer_counters();
 		return;
 	}
-	unk_104136++;
+	jobs_pending++;
 	value = 7u;
 	advance_wave_buffer(value);
 	clear_all_display_ram();
 	clear_sprite_ram_pattern();
-	unk_104005++;
-	unk_104006 = 0u;
-	unk_104007 = 0u;
-	unk_104008 = 0u;
-	unk_104009 = 0u;
-	unk_10400A = 0u;
-	unk_10400B = 0u;
-	unk_10400C = 0u;
-	unk_10400D = 0u;
-	unk_10400E = 0u;
-	unk_10400F = 0u;
+	game_scene++;
+	scene_timer = 0u;
+	scene_step = 0u;
+	step_timer = 0u;
+	scene_substep = 0u;
+	substep_timer = 0u;
+	scene_subsubstep = 0u;
+	subsubstep_timer = 0u;
+	scene_minor_step = 0u;
+	minor_step_timer = 0u;
+	scene_last_step = 0u;
 }
 
 /* Increments the player timer counter only when the active flag is zero. */
 void advance_timer_if_inactive(void)
 {
-	if (unk_104136 == 0u)
-		unk_104005++;
+	if (jobs_pending == 0u)
+		game_scene++;
 }
 
 /* Runs the current stage setup step, then resets the long timer counters when the timer flag is clear. */
 void run_stage_setup_with_timers(void)
 {
 	run_stage_setup_step();
-	if (unk_106157 != 0u)
+	if (boss_encounter_state != 0u)
 		return;
 	reset_long_timer_counters();
 }
@@ -504,34 +504,34 @@ void run_stage_setup_with_timers(void)
 /* Increments the high byte of the timer counter and clears twelve timer bytes. */
 void reset_long_timer_counters(void)
 {
-	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
-	unk_104004 = 0u;
-	unk_104005 = 0u;
-	unk_104006 = 0u;
-	unk_104007 = 0u;
-	unk_104008 = 0u;
-	unk_104009 = 0u;
-	unk_10400A = 0u;
-	unk_10400B = 0u;
-	unk_10400C = 0u;
-	unk_10400D = 0u;
-	unk_10400E = 0u;
-	unk_10400F = 0u;
+	mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
+	mode_timer = 0u;
+	game_scene = 0u;
+	scene_timer = 0u;
+	scene_step = 0u;
+	step_timer = 0u;
+	scene_substep = 0u;
+	substep_timer = 0u;
+	scene_subsubstep = 0u;
+	subsubstep_timer = 0u;
+	scene_minor_step = 0u;
+	minor_step_timer = 0u;
+	scene_last_step = 0u;
 }
 
 /* Resets stage object counters and sets up wave spawn table pointers and shift values from the current
    stage index. */
 void init_wave_spawn_pointers(void)
 {
-	uint16_t d7 = 0;
+	uint16_t d7 = 0, table_offset = 0;
 
 	reset_stage_object_counters();
-	d7 = (uint16_t)((uint32_t)(int8_t)unk_104300 << 3);
-	unk_105A00 = TABLE32(spawn_lists, (uint32_t)(int16_t)d7);
-	unk_105A04 = TABLE32(spawn_lists, 0x4u + (uint32_t)(int16_t)d7);
-	d7 = (uint16_t)((uint32_t)(int8_t)unk_104300 << 1);
-	unk_105A08 = TABLE8(spawn_list_shifts, (uint32_t)(int16_t)d7);
-	unk_105A09 = TABLE8(spawn_list_shifts, 0x1u + (uint32_t)(int16_t)d7);
+	table_offset = (uint16_t)((uint32_t)(int8_t)stage_number << 3);
+	spawn_list_front = TABLE32(spawn_lists, (uint32_t)(int16_t)table_offset);
+	spawn_list_back = TABLE32(spawn_lists, 0x4u + (uint32_t)(int16_t)table_offset);
+	d7 = (uint16_t)((uint32_t)(int8_t)stage_number << 1);
+	spawn_shift_front = TABLE8(spawn_list_shifts, (uint32_t)(int16_t)d7);
+	spawn_shift_back = TABLE8(spawn_list_shifts, 0x1u + (uint32_t)(int16_t)d7);
 }
 
 /* Allocates wave entries for the stage, placing a foreground wave and optionally a background wave into
@@ -544,40 +544,40 @@ void allocate_initial_wave_entries(uint32_t *p_object_type, uint32_t *p_shift_am
 	uint32_t wave_data = *p_wave_data;
 	uint32_t entry_table = *p_entry_table;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d4 = 0, entry_table_2 = 0;
+	uint32_t entry_table_2 = 0, slot_count = 0;
 
 	wave_data = (wave_data & ~0xFFFFu) | 0x75Cu;
-	unk_105A0A = wave_data;
-	unk_1058FC = 0x100Bu;
+	protection_argument = wave_data;
+	protection_command = 0x100Bu;
 	wave_data = (wave_data & ~0xFFFFu) | io_read16(PROTECTION_1C0800);
 	if (io_read16(PROTECTION_1C0800) == 0x64u)
 	{
 		entry_table_2 = 0x105A10u;
-		d4 = 0xFu;
-		r76 = 0xFu;
-		entry_table = unk_105A00;
-		available_space = AT32(unk_106032, -2);
+		slot_count = 0xFu;
+		probe_tile_kind_0_15 = 0xFu;
+		entry_table = spawn_list_front;
+		available_space = AT32(layer_a_progress, -2);
 		carry = available_space + 0x100000u < available_space;
 		extend = carry;
 		available_space += 0x100000u;
-		r79 = available_space;
-		shift_amount = unk_105A08;
+		ground_distance_0_7 = available_space;
+		shift_amount = spawn_shift_front;
 		object_type = 0u;
-		r70 = 0u;
-		allocate_wave_entry((uint8_t)object_type, shift_amount, available_space, extend, &d4, p_wave_flags, &wave_data, &entry_table_2, &entry_table);
-		unk_105A00 = entry_table;
-		if ((int16_t)((d4 & ~0xFF00u) | (r76 & 0xFF00u)) >= 0)
+		second_probe_x_0_15 = 0u;
+		allocate_wave_entry((uint8_t)object_type, shift_amount, available_space, extend, &slot_count, p_wave_flags, &wave_data, &entry_table_2, &entry_table);
+		spawn_list_front = entry_table;
+		if ((int16_t)((slot_count & ~0xFF00u) | (probe_tile_kind_0_15 & 0xFF00u)) >= 0)
 		{
-			entry_table = unk_105A04;
-			available_space = unk_106036;
+			entry_table = spawn_list_back;
+			available_space = layer_b_progress;
 			carry = available_space + 0x100000u < available_space;
 			extend = carry;
 			available_space += 0x100000u;
-			r79 = available_space;
-			shift_amount = unk_105A09;
+			ground_distance_0_7 = available_space;
+			shift_amount = spawn_shift_back;
 			object_type = 0x40u;
-			allocate_wave_entry((uint8_t)object_type, shift_amount, available_space, extend, &d4, p_wave_flags, &wave_data, &entry_table_2, &entry_table);
-			unk_105A04 = entry_table;
+			allocate_wave_entry((uint8_t)object_type, shift_amount, available_space, extend, &slot_count, p_wave_flags, &wave_data, &entry_table_2, &entry_table);
+			spawn_list_back = entry_table;
 		}
 	}
 	*p_object_type = object_type;
@@ -596,33 +596,33 @@ void allocate_wave_entry(uint8_t object_type, uint8_t shift_amount, uint32_t ava
 	uint32_t wave_data = *p_wave_data;
 	uint32_t carry = 0;
 	uint32_t remaining_value = 0, wave_flags = 0;
-	uint16_t t2 = 0, t3 = 0;
-	uint32_t t1 = 0;
+	uint16_t slot_count = 0, next_slot_count = 0;
+	uint32_t scroll_difference = 0;
 
 	for (;;)
 	{
 		wave_flags = mem_read16(wave_data) & 0xFFC0u;
 		wave_flags = m68k_shift(M68K_LSR, wave_flags, shift_amount & 0x3Fu, extend, 16);
 		wave_flags = (wave_flags << 16) | (wave_flags >> 16);
-		t1 = available_space & ~0xFFFFu;
-		carry = t1 < wave_flags;
+		scroll_difference = available_space & ~0xFFFFu;
+		carry = scroll_difference < wave_flags;
 		extend = carry;
-		remaining_value = t1 - wave_flags;
-		if (t1 < wave_flags)
+		remaining_value = scroll_difference - wave_flags;
+		if (scroll_difference < wave_flags)
 			break;
 		wave_flags |= mem_read8(wave_data + 3u);
-		if (((wave_flags & 1u) == 0u || unk_1041A1 >= 2u) && ((wave_flags & 2u) == 0u || unk_1041A1 >= 3u) && ((wave_flags & 4u) == 0u || unk_1041A1 >= 4u) && ((wave_flags & 8u) == 0u || unk_10430B != 0u))
+		if (((wave_flags & 1u) == 0u || player_count >= 2u) && ((wave_flags & 2u) == 0u || player_count >= 3u) && ((wave_flags & 4u) == 0u || player_count >= 4u) && ((wave_flags & 8u) == 0u || second_loop != 0u))
 		{
 			while (mem_read8(entry_table) != 0u)
 			{
 				entry_table += 0x20u;
-				t2 = ((count & ~0xFF00u) | (r76 & 0xFF00u)) - 1u;
-				count = t2;
-				r76 = count;
-				if (t2 != 0xFFFFu)
+				slot_count = ((count & ~0xFF00u) | (probe_tile_kind_0_15 & 0xFF00u)) - 1u;
+				count = slot_count;
+				probe_tile_kind_0_15 = count;
+				if (slot_count != 0xFFFFu)
 					continue;
-				r82 = remaining_value;
-				r84 = remaining_value;
+				fetch_x_offset_0_7 = remaining_value;
+				fetch_x_offset_16_31 = remaining_value;
 				*p_count = (*p_count & 0xFFFF0000u) | count;
 				*p_remaining_value = remaining_value;
 				*p_wave_flags = wave_flags;
@@ -653,18 +653,18 @@ void allocate_wave_entry(uint8_t object_type, uint8_t shift_amount, uint32_t ava
 			mem_write8(entry_table + 2u, 0u);
 			mem_write8(entry_table + 3u, 0u);
 			entry_table += 0x20u;
-			t3 = ((count & ~0xFF00u) | (r76 & 0xFF00u)) - 1u;
-			count = t3;
-			r76 = count;
+			next_slot_count = ((count & ~0xFF00u) | (probe_tile_kind_0_15 & 0xFF00u)) - 1u;
+			count = next_slot_count;
+			probe_tile_kind_0_15 = count;
 			wave_data += 2u;
-			if (t3 != 0xFFFFu)
+			if (next_slot_count != 0xFFFFu)
 				continue;
 			break;
 		}
 		wave_data += 4u;
 	}
-	r82 = remaining_value;
-	r84 = remaining_value;
+	fetch_x_offset_0_7 = remaining_value;
+	fetch_x_offset_16_31 = remaining_value;
 	*p_count = (*p_count & 0xFFFF0000u) | count;
 	*p_remaining_value = remaining_value;
 	*p_wave_flags = wave_flags;
@@ -679,579 +679,579 @@ void run_wave_entity_step_loop(uint32_t *p_spawn_flags, uint32_t *p_level_data_p
 	uint32_t spawn_flags = *p_spawn_flags;
 	uint32_t count = *p_count;
 	uint32_t return_value = *p_return_value;
-	uint32_t a0 = 0, d0 = 0, d6 = 0, d7 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, next_state_index = 0, object = 0, state_dispatch_index = 0, wave_step_timer = 0;
 	uint32_t jump_target = 0;
 
-	process_timed_spawns(p_level_data_ptr, p_level_flags, &count, p_speed_y, &d6, p_spawn_table_ptr);
-	allocate_initial_wave_entries(p_level_flags, &count, p_speed_y, &d6, p_group_speed_offset, p_spawn_table_ptr);
-	process_wave_spawn_slots(&spawn_flags, p_level_data_ptr, p_level_flags, &count, p_speed_y, &d6, p_group_speed_offset, p_spawn_table_ptr);
-	a0 = SPRITE_RAM;
+	process_timed_spawns(p_level_data_ptr, p_level_flags, &count, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
+	allocate_initial_wave_entries(p_level_flags, &count, p_speed_y, &wave_step_timer, p_group_speed_offset, p_spawn_table_ptr);
+	process_wave_spawn_slots(&spawn_flags, p_level_data_ptr, p_level_flags, &count, p_speed_y, &wave_step_timer, p_group_speed_offset, p_spawn_table_ptr);
+	object = SPRITE_RAM;
 	do
 	{
-		if (io_read8(a0 + 2u) == 0u)
-			a0 += 0x80u;
+		if (OBJECT(object)->flags == 0u)
+			object += 0x80u;
 		else
 		{
-			apply_group_speed_offset(*p_group_speed_offset, a0);
-			update_wave_entity(a0, &spawn_flags, p_level_data_ptr, p_level_flags, &d6);
-			d7 = (uint16_t)((uint32_t)(int8_t)io_read8(a0 + 0x31u) << 2);
-			r49 = a0 + 0x80u;
-			jump_target = TABLE32(data_014f98, (uint32_t)(int16_t)((uint32_t)(int8_t)io_read8(a0 + 0x20u) << 2));
+			apply_group_speed_offset(*p_group_speed_offset, object);
+			update_wave_entity(object, &spawn_flags, p_level_data_ptr, p_level_flags, &wave_step_timer);
+			state_dispatch_index = (uint16_t)((uint32_t)(int8_t)OBJECT(object)->state << 2);
+			nearby_player = object + 0x80u;
+			jump_target = TABLE32(data_014f98, (uint32_t)(int16_t)((uint32_t)(int8_t)OBJECT(object)->kind << 2));
 			switch (jump_target)
 			{
 			case run_object_state_handler_ADDRESS:
-				return_value = run_object_state_handler(return_value, (uint16_t)d7, a0);
+				return_value = run_object_state_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_state_table_ADDRESS:
-				return_value = dispatch_state_table(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_state_table(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_state_variant_ADDRESS:
-				return_value = dispatch_state_variant(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_state_variant(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_state_alt_ADDRESS:
-				return_value = dispatch_state_alt(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_state_alt(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_wave_phase_ADDRESS:
-				dispatch_wave_phase((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_wave_phase((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_wave_action_state_ADDRESS:
-				dispatch_wave_action_state((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_wave_action_state((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_boss_phase_ADDRESS:
-				return_value = dispatch_boss_phase(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_boss_phase(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case enemy_step_dispatch_ADDRESS:
-				enemy_step_dispatch(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				enemy_step_dispatch(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dark_horse_step_dispatch_ADDRESS:
-				dark_horse_step_dispatch(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dark_horse_step_dispatch(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_load_type_14_ADDRESS:
-				return_value = dispatch_load_type_14(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_load_type_14(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_load_type_15_ADDRESS:
-				return_value = dispatch_load_type_15(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_load_type_15(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case load_boss_and_check_bounds_ADDRESS:
-				return_value = load_boss_and_check_bounds(return_value, (uint16_t)d7, a0);
+				return_value = load_boss_and_check_bounds(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_object_and_check_bounds_ADDRESS:
-				return_value = spawn_object_and_check_bounds(return_value, (uint16_t)d7, a0);
+				return_value = spawn_object_and_check_bounds(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_load_type_16_ADDRESS:
-				return_value = dispatch_load_type_16(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_load_type_16(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case handle_state_a_ADDRESS:
-				return_value = handle_state_a(return_value, (uint16_t)d7, a0);
+				return_value = handle_state_a(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case handle_state_b_ADDRESS:
-				return_value = handle_state_b(return_value, (uint16_t)d7, a0);
+				return_value = handle_state_b(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case set_object_by_variant_ADDRESS:
-				set_object_by_variant((uint16_t)d7, a0);
+				set_object_by_variant((uint16_t)state_dispatch_index, object);
 				break;
 			case dark_horse_state_dispatch_ADDRESS:
-				return_value = dark_horse_state_dispatch(return_value, (uint16_t)d7, a0);
+				return_value = dark_horse_state_dispatch(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case step_object_phase_ADDRESS:
-				return_value = step_object_phase(return_value, (uint16_t)d7, a0);
+				return_value = step_object_phase(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case run_boss_state_handler_ADDRESS:
-				return_value = run_boss_state_handler(return_value, (uint16_t)d7, a0);
+				return_value = run_boss_state_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case type_45_physics_update_ADDRESS:
-				return_value = type_45_physics_update(return_value, (uint16_t)d7, a0);
+				return_value = type_45_physics_update(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case type_46_physics_update_ADDRESS:
-				return_value = type_46_physics_update(return_value, (uint16_t)d7, a0);
+				return_value = type_46_physics_update(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case configure_group_spawn_part_ADDRESS:
-				configure_group_spawn_part((uint16_t)d7, a0, &return_value, p_speed_y, &d6);
+				configure_group_spawn_part((uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			case spawn_handler_dispatch_ADDRESS:
-				return_value = spawn_handler_dispatch(return_value, (uint16_t)d7, a0);
+				return_value = spawn_handler_dispatch(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_group_part_action_ADDRESS:
-				return_value = dispatch_group_part_action(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_group_part_action(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_boss_state_ADDRESS:
-				return_value = dispatch_boss_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_boss_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_group_part_four_states_ADDRESS:
-				dispatch_group_part_four_states(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_four_states(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_five_states_ADDRESS:
-				dispatch_group_part_five_states(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_five_states(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case update_group_part_sprite_collision_ADDRESS:
-				update_group_part_sprite_collision(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				update_group_part_sprite_collision(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_c_states_ADDRESS:
-				dispatch_group_part_c_states(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_c_states(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_d_states_ADDRESS:
-				dispatch_group_part_d_states(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_d_states(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_e_states_ADDRESS:
-				dispatch_group_part_e_states(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_e_states(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_type_f_state_ADDRESS:
-				dispatch_group_part_type_f_state(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_type_f_state(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_type_e_state_ADDRESS:
-				dispatch_group_part_type_e_state(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_type_e_state(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_directional_state_ADDRESS:
-				dispatch_group_part_directional_state(count, d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_directional_state(count, state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_type_b_state_ADDRESS:
-				dispatch_group_part_type_b_state(count, a0, &return_value, p_speed_y, &d6, &d7, p_spawn_table_ptr);
+				dispatch_group_part_type_b_state(count, object, &return_value, p_speed_y, &wave_step_timer, &state_dispatch_index, p_spawn_table_ptr);
 				break;
 			case dispatch_enemy_type_0x0e_state_ADDRESS:
-				dispatch_enemy_type_0x0e_state((uint16_t)d7, a0, &return_value, p_speed_y, &d6);
+				dispatch_enemy_type_0x0e_state((uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			case dispatch_enemy_type_0x0f_state_ADDRESS:
-				dispatch_enemy_type_0x0f_state((uint16_t)d7, a0, &return_value, p_speed_y, &d6);
+				dispatch_enemy_type_0x0f_state((uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			case dispatch_group_part_state_table_ADDRESS:
-				dispatch_group_part_state_table((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_state_table((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_walk_ADDRESS:
-				dispatch_group_part_walk((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_walk((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_large_step_ADDRESS:
-				dispatch_group_part_large_step((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_large_step((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_init_ADDRESS:
-				dispatch_group_part_init((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_init((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_medium_step_ADDRESS:
-				dispatch_group_part_medium_step((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_medium_step((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_group_part_init_from_table_ADDRESS:
-				dispatch_group_part_init_from_table((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_group_part_init_from_table((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_object_spawn_states_ADDRESS:
-				dispatch_object_spawn_states((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_object_spawn_states((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_load_from_part_records_ADDRESS:
-				return_value = dispatch_load_from_part_records(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_load_from_part_records(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_load_first_variant_ADDRESS:
-				return_value = dispatch_load_first_variant(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_load_first_variant(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_load_next_variant_ADDRESS:
-				return_value = dispatch_load_next_variant(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_load_next_variant(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_load_variant_two_ADDRESS:
-				return_value = dispatch_load_variant_two(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_load_variant_two(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_33_state_ADDRESS:
-				return_value = dispatch_type_33_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_33_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_scroll_enemy_states_ADDRESS:
-				dispatch_scroll_enemy_states((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_scroll_enemy_states((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_hit_enemy_states_ADDRESS:
-				dispatch_hit_enemy_states((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_hit_enemy_states((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_stumble_enemy_states_ADDRESS:
-				dispatch_stumble_enemy_states((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_stumble_enemy_states((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_rider_state_table_ADDRESS:
-				dispatch_rider_state_table((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_rider_state_table((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_enemy_group_action_ADDRESS:
-				dispatch_enemy_group_action(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_enemy_group_action(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_explosion_state_ADDRESS:
-				return_value = dispatch_explosion_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_explosion_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_blood_effect_state_ADDRESS:
-				dispatch_blood_effect_state(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_blood_effect_state(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_dust_effect_state_ADDRESS:
-				dispatch_dust_effect_state(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_dust_effect_state(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_debris_effect_state_ADDRESS:
-				dispatch_debris_effect_state((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_debris_effect_state((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_type_minus_62_state_ADDRESS:
-				return_value = dispatch_type_minus_62_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_minus_62_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_minus_46_state_ADDRESS:
-				return_value = dispatch_type_minus_46_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_minus_46_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_minus_67_state_ADDRESS:
-				return_value = dispatch_type_minus_67_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_minus_67_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_minus_73_state_ADDRESS:
-				return_value = dispatch_type_minus_73_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_minus_73_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_80_state_ADDRESS:
-				dispatch_type_80_state((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_type_80_state((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_type_80_state_handler_ADDRESS:
-				run_type_80_state_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_type_80_state_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_type_80_flagged_state_handler_ADDRESS:
-				run_type_80_flagged_state_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_type_80_flagged_state_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_wave_state_handler_ADDRESS:
-				dispatch_wave_state_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_wave_state_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_type_82_handler_ADDRESS:
-				dispatch_type_82_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_type_82_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_enemy_44_handler_ADDRESS:
-				dispatch_enemy_44_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_enemy_44_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_flagged_enemy_handler_ADDRESS:
-				dispatch_flagged_enemy_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_flagged_enemy_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case spawn_or_update_type_46_ADDRESS:
-				return_value = spawn_or_update_type_46(return_value, (uint16_t)d7, a0);
+				return_value = spawn_or_update_type_46(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_or_update_type_47_ADDRESS:
-				return_value = spawn_or_update_type_47(return_value, (uint16_t)d7, a0);
+				return_value = spawn_or_update_type_47(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_or_update_type_48_ADDRESS:
-				return_value = spawn_or_update_type_48(return_value, (uint16_t)d7, a0);
+				return_value = spawn_or_update_type_48(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_or_update_type_minus_89_ADDRESS:
-				return_value = spawn_or_update_type_minus_89(return_value, (uint16_t)d7, a0);
+				return_value = spawn_or_update_type_minus_89(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_or_update_type_minus_90_ADDRESS:
-				return_value = spawn_or_update_type_minus_90(return_value, (uint16_t)d7, a0);
+				return_value = spawn_or_update_type_minus_90(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case scenery_step_handler_ADDRESS:
-				scenery_step_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				scenery_step_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case stage_step_handler_ADDRESS:
-				stage_step_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				stage_step_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case part_scenery_step_handler_ADDRESS:
-				return_value = part_scenery_step_handler(return_value, (uint16_t)d7, a0);
+				return_value = part_scenery_step_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case type_minus_97_step_handler_ADDRESS:
-				return_value = type_minus_97_step_handler(return_value, (uint16_t)d7, a0);
+				return_value = type_minus_97_step_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case scenery_state_handler_one_ADDRESS:
-				return_value = scenery_state_handler_one(return_value, (uint16_t)d7, a0);
+				return_value = scenery_state_handler_one(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case handle_scenery_spawn_state_ADDRESS:
-				return_value = handle_scenery_spawn_state(return_value, (uint16_t)d7, a0);
+				return_value = handle_scenery_spawn_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case scenery_state_handler_three_ADDRESS:
-				return_value = scenery_state_handler_three(return_value, (uint16_t)d7, a0);
+				return_value = scenery_state_handler_three(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_scenery_state_ADDRESS:
-				return_value = dispatch_scenery_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_scenery_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case run_scenery_b28_state_handler_ADDRESS:
-				run_scenery_b28_state_handler(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_scenery_b28_state_handler(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_scenery_94_state_handler_ADDRESS:
-				run_scenery_94_state_handler(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_scenery_94_state_handler(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_type_minus_94_state_handler_ADDRESS:
-				run_type_minus_94_state_handler(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_type_minus_94_state_handler(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_scenery_type_1_state_ADDRESS:
-				dispatch_scenery_type_1_state(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_scenery_type_1_state(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_scenery_type_2_state_ADDRESS:
-				dispatch_scenery_type_2_state(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_scenery_type_2_state(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_scenery_type_3_states_ADDRESS:
-				run_scenery_type_3_states(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_scenery_type_3_states(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_scenery_type_4_states_ADDRESS:
-				run_scenery_type_4_states(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_scenery_type_4_states(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_scenery_type_5_states_ADDRESS:
-				run_scenery_type_5_states(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_scenery_type_5_states(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_scenery_type_6_states_ADDRESS:
-				run_scenery_type_6_states(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_scenery_type_6_states(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_generic_object_states_ADDRESS:
-				run_generic_object_states(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_generic_object_states(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_scenery_state_table_ADDRESS:
-				dispatch_scenery_state_table(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_scenery_state_table(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_rider_scenery_states_ADDRESS:
-				run_rider_scenery_states(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_rider_scenery_states(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_scenery_state_handler_ADDRESS:
-				dispatch_scenery_state_handler(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_scenery_state_handler(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_scenery_left_step_ADDRESS:
-				dispatch_scenery_left_step((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_scenery_left_step((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_scenery_up_step_ADDRESS:
-				dispatch_scenery_up_step((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_scenery_up_step((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_entity_event_ADDRESS:
-				return_value = dispatch_entity_event(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_entity_event(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_spawn_type_four_ADDRESS:
-				return_value = dispatch_spawn_type_four(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_spawn_type_four(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_spawn_type_one_ADDRESS:
-				return_value = dispatch_spawn_type_one(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_spawn_type_one(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_spawn_type_two_ADDRESS:
-				return_value = dispatch_spawn_type_two(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_spawn_type_two(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_train_car_state_ADDRESS:
-				dispatch_train_car_state((uint16_t)d7, a0, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_train_car_state((uint16_t)state_dispatch_index, object, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_wave_entity_action_ADDRESS:
-				return_value = dispatch_wave_entity_action(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_wave_entity_action(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case run_state_handler_ADDRESS:
-				run_state_handler(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				run_state_handler(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_effect_step_ADDRESS:
-				return_value = dispatch_effect_step(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_effect_step(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_72_handler_ADDRESS:
-				dispatch_type_72_handler((uint16_t)d7, a0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_type_72_handler((uint16_t)state_dispatch_index, object, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_boss_wave_handler_ADDRESS:
-				dispatch_boss_wave_handler((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_boss_wave_handler((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_boss_type_handler_ADDRESS:
-				return_value = dispatch_boss_type_handler(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_boss_type_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_object_spawn_command_ADDRESS:
-				return_value = dispatch_object_spawn_command(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_object_spawn_command(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_train_stage_handler_ADDRESS:
-				dispatch_train_stage_handler((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_train_stage_handler((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case run_train_part_state_ADDRESS:
-				run_train_part_state((uint16_t)d7, a0, &return_value, p_speed_y, &d6);
+				run_train_part_state((uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			case run_train_car_state_ADDRESS:
-				run_train_car_state((uint16_t)d7, a0, &return_value, p_speed_y, &d6);
+				run_train_car_state((uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			case spawn_train_dispatch_object_ADDRESS:
-				return_value = spawn_train_dispatch_object(return_value, (uint16_t)d7, a0);
+				return_value = spawn_train_dispatch_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_explosion_dispatch_object_ADDRESS:
-				return_value = spawn_explosion_dispatch_object(return_value, (uint16_t)d7, a0);
+				return_value = spawn_explosion_dispatch_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_dust_dispatch_object_ADDRESS:
-				return_value = spawn_dust_dispatch_object(return_value, (uint16_t)d7, a0);
+				return_value = spawn_dust_dispatch_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_smoke_dispatch_object_ADDRESS:
-				return_value = spawn_smoke_dispatch_object(return_value, (uint16_t)d7, a0);
+				return_value = spawn_smoke_dispatch_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_spark_dispatch_object_ADDRESS:
-				return_value = spawn_spark_dispatch_object(return_value, (uint16_t)d7, a0);
+				return_value = spawn_spark_dispatch_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case boss_part_spawn_or_init_ADDRESS:
-				return_value = boss_part_spawn_or_init(return_value, (uint16_t)d7, a0);
+				return_value = boss_part_spawn_or_init(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case boss_part_smoke_or_init_ADDRESS:
-				return_value = boss_part_smoke_or_init(return_value, (uint16_t)d7, a0);
+				return_value = boss_part_smoke_or_init(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case boss_part_origin_or_init_ADDRESS:
-				return_value = boss_part_origin_or_init(return_value, (uint16_t)d7, a0);
+				return_value = boss_part_origin_or_init(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case run_boss_part_up_state_ADDRESS:
-				run_boss_part_up_state((uint16_t)d7, a0, &return_value, p_speed_y, &d6);
+				run_boss_part_up_state((uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			case run_boss_part_down_state_ADDRESS:
-				run_boss_part_down_state((uint16_t)d7, a0, &return_value, p_speed_y, &d6);
+				run_boss_part_down_state((uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			case handle_boss_part_state_ADDRESS:
-				return_value = handle_boss_part_state(return_value, (uint16_t)d7, a0);
+				return_value = handle_boss_part_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_hawkeye_hank_state_ADDRESS:
-				return_value = dispatch_hawkeye_hank_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_hawkeye_hank_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_minus_22_ADDRESS:
-				return_value = dispatch_type_minus_22(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_minus_22(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case run_brother_left_state_ADDRESS:
-				return_value = run_brother_left_state(return_value, (uint16_t)d7, a0);
+				return_value = run_brother_left_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case run_brother_right_state_ADDRESS:
-				return_value = run_brother_right_state(return_value, (uint16_t)d7, a0);
+				return_value = run_brother_right_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case handle_boss_phase_ADDRESS:
-				return_value = handle_boss_phase(return_value, (uint16_t)d7, a0);
+				return_value = handle_boss_phase(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_brother_state_handler_ADDRESS:
-				dispatch_brother_state_handler(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_brother_state_handler(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_scenery_state_b_ADDRESS:
-				dispatch_scenery_state_b(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_scenery_state_b(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_part_state_ADDRESS:
-				return_value = dispatch_part_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_part_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_variant_a_state_ADDRESS:
-				return_value = dispatch_variant_a_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_variant_a_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_variant_b_state_ADDRESS:
-				return_value = dispatch_variant_b_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_variant_b_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_player_slide_state_ADDRESS:
-				dispatch_player_slide_state((uint8_t)spawn_flags, count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_player_slide_state((uint8_t)spawn_flags, count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_rider_jump_table_ADDRESS:
-				dispatch_rider_jump_table((uint8_t)spawn_flags, count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_rider_jump_table((uint8_t)spawn_flags, count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_step_handler_ADDRESS:
-				return_value = dispatch_step_handler(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_step_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_richard_rose_state_ADDRESS:
-				return_value = dispatch_richard_rose_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_richard_rose_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_minus_77_state_ADDRESS:
-				return_value = dispatch_type_minus_77_state(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_minus_77_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_platform_snap_state_ADDRESS:
-				dispatch_platform_snap_state(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_platform_snap_state(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_state_handler_ADDRESS:
-				return_value = dispatch_state_handler(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_state_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_35_state_a_ADDRESS:
-				return_value = dispatch_type_35_state_a(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_35_state_a(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_35_state_b_ADDRESS:
-				return_value = dispatch_type_35_state_b(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_35_state_b(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_35_state_c_ADDRESS:
-				return_value = dispatch_type_35_state_c(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_35_state_c(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_9_handler_ADDRESS:
-				return_value = dispatch_type_9_handler(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_9_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_boss_action_ADDRESS:
-				return_value = dispatch_boss_action(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_boss_action(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_31_handler_ADDRESS:
-				return_value = dispatch_type_31_handler(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_31_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case init_spawned_object_ADDRESS:
-				return_value = init_spawned_object(return_value, (uint16_t)d7, a0);
+				return_value = init_spawned_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case spawn_or_update_object_ADDRESS:
-				spawn_or_update_object((uint16_t)d7, a0, &return_value, &d6);
+				spawn_or_update_object((uint16_t)state_dispatch_index, object, &return_value, &wave_step_timer);
 				break;
 			case spawn_or_update_type_38_ADDRESS:
-				spawn_or_update_type_38((uint16_t)d7, a0, &return_value, &d6);
+				spawn_or_update_type_38((uint16_t)state_dispatch_index, object, &return_value, &wave_step_timer);
 				break;
 			case setup_or_update_type_38_ADDRESS:
-				setup_or_update_type_38((uint16_t)d7, a0, &return_value, &d6);
+				setup_or_update_type_38((uint16_t)state_dispatch_index, object, &return_value, &wave_step_timer);
 				break;
 			case dispatch_type_43_action_ADDRESS:
-				dispatch_type_43_action((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6);
+				dispatch_type_43_action((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			case dispatch_type_4_handler_ADDRESS:
-				dispatch_type_4_handler((uint16_t)d7, a0, &return_value, &d6);
+				dispatch_type_4_handler((uint16_t)state_dispatch_index, object, &return_value, &wave_step_timer);
 				break;
 			case dispatch_type_17_handler_ADDRESS:
-				dispatch_type_17_handler((uint16_t)d7, a0, &return_value, &d6);
+				dispatch_type_17_handler((uint16_t)state_dispatch_index, object, &return_value, &wave_step_timer);
 				break;
 			case dispatch_type_18_handler_ADDRESS:
-				return_value = dispatch_type_18_handler(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_18_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_19_handler_ADDRESS:
-				return_value = dispatch_type_19_handler(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_19_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_20_handler_ADDRESS:
-				return_value = dispatch_type_20_handler(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_20_handler(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_21_variant_a_ADDRESS:
-				dispatch_type_21_variant_a((uint16_t)d7, a0, &return_value, &d6);
+				dispatch_type_21_variant_a((uint16_t)state_dispatch_index, object, &return_value, &wave_step_timer);
 				break;
 			case dispatch_type_21_variant_b_ADDRESS:
-				dispatch_type_21_variant_b((uint16_t)d7, a0, &return_value, &d6);
+				dispatch_type_21_variant_b((uint16_t)state_dispatch_index, object, &return_value, &wave_step_timer);
 				break;
 			case update_type_22_object_ADDRESS:
-				return_value = update_type_22_object(return_value, (uint16_t)d7, a0);
+				return_value = update_type_22_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case update_type_23_object_ADDRESS:
-				return_value = update_type_23_object(return_value, (uint16_t)d7, a0);
+				return_value = update_type_23_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case update_type_24_object_ADDRESS:
-				return_value = update_type_24_object(return_value, (uint16_t)d7, a0);
+				return_value = update_type_24_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case process_enemy_wave_step_ADDRESS:
-				process_enemy_wave_step((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				process_enemy_wave_step((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case update_type_26_object_ADDRESS:
-				return_value = update_type_26_object(return_value, (uint16_t)d7, a0);
+				return_value = update_type_26_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_30_state_ADDRESS:
-				dispatch_type_30_state(spawn_flags, (uint16_t)d7, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, &a0, p_spawn_table_ptr);
+				dispatch_type_30_state(spawn_flags, (uint16_t)state_dispatch_index, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, &object, p_spawn_table_ptr);
 				break;
 			case process_type_39_step_ADDRESS:
-				process_type_39_step((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				process_type_39_step((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_type_40_script_step_ADDRESS:
-				dispatch_type_40_script_step(count, (uint16_t)d7, a0, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_type_40_script_step(count, (uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case init_or_update_type_41_ADDRESS:
-				return_value = init_or_update_type_41(return_value, (uint16_t)d7, a0);
+				return_value = init_or_update_type_41(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_41_command_ADDRESS:
-				return_value = dispatch_type_41_command(return_value, (uint16_t)d7, a0);
+				return_value = dispatch_type_41_command(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case init_or_update_type_50_ADDRESS:
-				return_value = init_or_update_type_50(return_value, (uint16_t)d7, a0);
+				return_value = init_or_update_type_50(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case handle_type_51_state_ADDRESS:
-				return_value = handle_type_51_state(return_value, (uint16_t)d7, a0);
+				return_value = handle_type_51_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case handle_type_51_alt_state_ADDRESS:
-				return_value = handle_type_51_alt_state(return_value, (uint16_t)d7, a0);
+				return_value = handle_type_51_alt_state(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case run_group_spawn_or_idle_ADDRESS:
-				return_value = run_group_spawn_or_idle(return_value, (uint16_t)d7, a0);
+				return_value = run_group_spawn_or_idle(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case dispatch_type_41_script_step_ADDRESS:
-				dispatch_type_41_script_step((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_type_41_script_step((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case update_simple_part_group_ADDRESS:
-				return_value = update_simple_part_group(return_value, (uint16_t)d7, a0);
+				return_value = update_simple_part_group(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case run_group_script_step_ADDRESS:
-				return_value = run_group_script_step(return_value, (uint16_t)d7, a0);
+				return_value = run_group_script_step(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case update_animated_part_group_ADDRESS:
-				return_value = update_animated_part_group(return_value, (uint16_t)d7, a0);
+				return_value = update_animated_part_group(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case process_group_object_step_ADDRESS:
-				process_group_object_step((uint16_t)d7, a0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				process_group_object_step((uint16_t)state_dispatch_index, object, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case dispatch_state_handler_a_ADDRESS:
-				dispatch_state_handler_a((uint16_t)d7, a0, p_level_flags, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
+				dispatch_state_handler_a((uint16_t)state_dispatch_index, object, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
 				break;
 			case update_four_segment_object_ADDRESS:
-				return_value = update_four_segment_object(return_value, (uint16_t)d7, a0);
+				return_value = update_four_segment_object(return_value, (uint16_t)state_dispatch_index, object);
 				break;
 			case update_seven_segment_group_ADDRESS:
-				update_seven_segment_group((uint16_t)d7, a0, &return_value, p_speed_y, &d6);
+				update_seven_segment_group((uint16_t)state_dispatch_index, object, &return_value, p_speed_y, &wave_step_timer);
 				break;
 			}
-			update_wave_spawner_objects(a0, &d0, &count, &return_value, p_speed_y, &d6, p_spawn_table_ptr);
-			dispatch_object_step(&d0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, &a0, p_spawn_table_ptr);
-			apply_object_frame(&d0, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &d6, &a0, &ignored, &ignored_2, p_spawn_table_ptr, &ignored_3);
-			*p_group_speed_offset = update_entity_scroll_position(a0);
-			if ((io_read8(a0 + 2u) & 2u) == 0u)
-				check_entity_group_bounds(a0);
-			update_group_members(&spawn_flags, &d6, p_group_speed_offset, &a0);
+			update_wave_spawner_objects(object, &next_state_index, &count, &return_value, p_speed_y, &wave_step_timer, p_spawn_table_ptr);
+			dispatch_object_step(&next_state_index, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, &object, p_spawn_table_ptr);
+			apply_object_frame(&next_state_index, p_level_data_ptr, p_level_flags, &count, &return_value, p_speed_y, &wave_step_timer, &object, &ignored, &ignored_2, p_spawn_table_ptr, &ignored_3);
+			*p_group_speed_offset = update_entity_scroll_position(object);
+			if ((OBJECT(object)->flags & 2u) == 0u)
+				check_entity_group_bounds(object);
+			update_group_members(&spawn_flags, &wave_step_timer, p_group_speed_offset, &object);
 		}
-	} while (a0 < SPRITE_RAM + 0x1C80u);
+	} while (object < SPRITE_RAM + 0x1C80u);
 	*p_spawn_flags = spawn_flags;
 	*p_count = count;
 	*p_return_value = return_value;
@@ -1267,79 +1267,79 @@ void process_wave_spawn_slots(uint32_t *p_count, uint32_t *p_object_index, uint3
 	uint32_t scroll_offset = *p_scroll_offset;
 	uint32_t position_offset = *p_position_offset;
 	uint32_t data_pointer = *p_data_pointer;
-	bool L_012A88 = false, L_012A92 = false, L_012ACC = false;
-	uint8_t d4 = 0;
+	bool new_wave_loaded = false, slot_needs_reprocess = false, timer_expired = false;
+	uint8_t slot_flags = 0;
 	uint16_t count = 0;
-	uint32_t a3 = 0, d7 = 0;
-	uint8_t t1 = 0, t2 = 0, t3 = 0;
-	uint16_t t4 = 0, t5 = 0, t6 = 0, t7 = 0;
+	uint32_t enemy_group_index = 0, slot_pointer = 0;
+	uint8_t spawn_countdown = 0, command_byte = 0, remaining_spawns = 0;
+	uint16_t group_offset = 0, combined_position = 0, group_index = 0, slot_index = 0;
 
-	a3 = 0x105A10u;
+	slot_pointer = 0x105A10u;
 	count = 0xFu;
 	do
 	{
-		d4 = mem_read8(a3);
-		spawn_flags = (spawn_flags & ~0xFFu) | mem_read8(a3 + 1u);
-		r70 = (r70 & ~0xFFu) | (spawn_flags & 0xFFu);
-		if ((d4 & 1u) != 0u)
+		slot_flags = mem_read8(slot_pointer);
+		spawn_flags = (spawn_flags & ~0xFFu) | mem_read8(slot_pointer + 1u);
+		second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (spawn_flags & 0xFFu);
+		if ((slot_flags & 1u) != 0u)
 		{
 			do
 			{
-				if (L_012ACC || (d4 & 2u) == 0u)
+				if (new_wave_loaded || (slot_flags & 2u) == 0u)
 				{
-					if (L_012ACC || (spawn_flags & 8u) == 0u || unk_104317 == 0u)
+					if (new_wave_loaded || (spawn_flags & 8u) == 0u || boss_death_cleanup == 0u)
 					{
-						if (!L_012ACC)
+						if (!new_wave_loaded)
 						{
-							scroll_offset = (scroll_offset & ~0xFFFFu) | unk_104112;
-							r82 = scroll_offset;
-							if ((d4 & 0x20u) != 0u)
+							scroll_offset = (scroll_offset & ~0xFFFFu) | layer_a_moved_y;
+							fetch_x_offset_0_7 = scroll_offset;
+							if ((slot_flags & 0x20u) != 0u)
 							{
-								scroll_offset = (scroll_offset & ~0xFFFFu) | unk_104116;
-								r82 = scroll_offset;
+								scroll_offset = (scroll_offset & ~0xFFFFu) | layer_b_moved_y;
+								fetch_x_offset_0_7 = scroll_offset;
 							}
-							if ((d4 & 0x80u) == 0u)
-								mem_write16(a3 + 8u, mem_read16(a3 + 8u) + scroll_offset);
-							position_offset = LINKED(position_offset, unk_104110);
-							if ((d4 & 0x20u) != 0u)
-								position_offset = LINKED(position_offset, unk_104114);
-							if ((d4 & 0x40u) == 0u)
+							if ((slot_flags & 0x80u) == 0u)
+								mem_write16(slot_pointer + 8u, mem_read16(slot_pointer + 8u) + scroll_offset);
+							position_offset = LINKED(position_offset, (uint16_t)layer_a_moved_x);
+							if ((slot_flags & 0x20u) != 0u)
+								position_offset = LINKED(position_offset, layer_b_moved_x);
+							if ((slot_flags & 0x40u) == 0u)
 							{
 								position_offset = LINKED(position_offset, (uint16_t)(0u - position_offset));
-								mem_write16(a3 + 4u, mem_read16(a3 + 4u) + position_offset);
+								mem_write16(slot_pointer + 4u, mem_read16(slot_pointer + 4u) + position_offset);
 							}
 						}
 						do
 						{
-							if (L_012A88 || L_012ACC || (d4 & 4u) != 0u)
+							if (slot_needs_reprocess || new_wave_loaded || (slot_flags & 4u) != 0u)
 							{
-								if (L_012A88 || L_012ACC || (spawn_flags & 0x20u) == 0u || unk_104318 == 0u)
+								if (slot_needs_reprocess || new_wave_loaded || (spawn_flags & 0x20u) == 0u || boss_active == 0u)
 								{
 									do
 									{
-										if (L_012A88 || L_012A88 || L_012ACC || (spawn_flags & 0x10u) == 0u)
+										if (slot_needs_reprocess || new_wave_loaded || (spawn_flags & 0x10u) == 0u)
 										{
-											if (L_012A88 || L_012A88 || !L_012ACC)
+											if (slot_needs_reprocess || !new_wave_loaded)
 											{
-												L_012A88 = false;
-												t1 = mem_read8(a3 + 3u);
-												mem_write8(a3 + 3u, t1 - 1u);
+												slot_needs_reprocess = false;
+												spawn_countdown = mem_read8(slot_pointer + 3u);
+												mem_write8(slot_pointer + 3u, spawn_countdown - 1u);
 											}
-											if (L_012ACC || t1 == 1u)
+											if (new_wave_loaded || spawn_countdown == 1u)
 											{
 												do
 												{
-													if (L_012A92 || !L_012ACC)
+													if (timer_expired || !new_wave_loaded)
 													{
-														if (!L_012A92)
-															data_pointer = mem_read32(a3 + 0xCu);
-														L_012A92 = false;
-														d4 = mem_read8(data_pointer);
+														if (!timer_expired)
+															data_pointer = mem_read32(slot_pointer + 0xCu);
+														timer_expired = false;
+														slot_flags = mem_read8(data_pointer);
 														data_pointer++;
-														t2 = mem_read8(data_pointer);
-														r67 = (r67 & ~0xFFu) | t2;
+														command_byte = mem_read8(data_pointer);
+														probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | command_byte;
 														data_pointer++;
-														if (t2 == 0u)
+														if (command_byte == 0u)
 														{
 															position_offset = IN_PAGE(position_offset, mem_read8(data_pointer));
 															position_offset = LINKED(position_offset, (uint16_t)(int8_t)position_offset);
@@ -1375,128 +1375,128 @@ void process_wave_spawn_slots(uint32_t *p_count, uint32_t *p_object_index, uint3
 															spawn_flags = (spawn_flags & ~0xFFu) | mem_read8(data_pointer);
 															data_pointer++;
 															spawn_flags = (spawn_flags & ~0xFFFFu) | (uint16_t)(spawn_flags << 8) | mem_read8(data_pointer);
-															r70 = (uint16_t)((int16_t)spawn_flags >> 6);
-															unk_105841 = mem_read8(a3 + 1u);
-															unk_105844 = mem_read32(a3 + 4u);
-															unk_105848 = mem_read32(a3 + 8u);
-															allocate_level_objects(d4, p_object_index, &spawn_flags, &object_type, &wave_flags, &scroll_offset, &position_offset, &data_pointer);
+															second_probe_x_0_15 = (uint16_t)((int16_t)spawn_flags >> 6);
+															object_block_flags = mem_read8(slot_pointer + 1u);
+															object_block_x = mem_read32(slot_pointer + 4u);
+															object_block_y = mem_read32(slot_pointer + 8u);
+															allocate_level_objects(slot_flags, p_object_index, &spawn_flags, &object_type, &wave_flags, &scroll_offset, &position_offset, &data_pointer);
 														}
-														t3 = mem_read8(a3 + 2u);
-														mem_write8(a3 + 2u, t3 - 1u);
+														remaining_spawns = mem_read8(slot_pointer + 2u);
+														mem_write8(slot_pointer + 2u, remaining_spawns - 1u);
 													}
-													if (!L_012ACC && t3 == 1u)
-														mem_write16(a3, 0u);
+													if (!new_wave_loaded && remaining_spawns == 1u)
+														mem_write16(slot_pointer, 0u);
 													else
 													{
-														if (!L_012ACC)
+														if (!new_wave_loaded)
 														{
-															mem_write8(a3 + 3u, mem_read8(data_pointer));
+															mem_write8(slot_pointer + 3u, mem_read8(data_pointer));
 															data_pointer++;
-															mem_write32(a3 + 0xCu, data_pointer);
+															mem_write32(slot_pointer + 0xCu, data_pointer);
 														}
-														L_012ACC = false;
-														L_012A92 = mem_read8(a3 + 3u) == 0u;
+														new_wave_loaded = false;
+														timer_expired = mem_read8(slot_pointer + 3u) == 0u;
 													}
-												} while (L_012A92);
+												} while (timer_expired);
 											}
 										}
 										else
 										{
-											data_pointer = mem_read32(a3 + 0xCu);
+											data_pointer = mem_read32(slot_pointer + 0xCu);
 											position_offset = IN_PAGE(position_offset, mem_read8(data_pointer));
 											position_offset = (position_offset & ~0xFFu) | ((uint8_t)position_offset >> 4);
-											t4 = position_offset & 7u;
-											position_offset = LINKED(position_offset, t4);
-											L_012A88 = t4 == 0u || unk_105CA0((uint16_t)position_offset) == 0u;
+											group_offset = position_offset & 7u;
+											position_offset = LINKED(position_offset, group_offset);
+											slot_needs_reprocess = group_offset == 0u || enemy_group_counts((uint16_t)position_offset) == 0u;
 										}
-									} while (L_012A88);
+									} while (slot_needs_reprocess);
 								}
 							}
 							else
 							{
-								t5 = position_offset | scroll_offset;
-								position_offset = LINKED(position_offset, t5);
-								L_012A88 = t5 != 0u;
+								combined_position = position_offset | scroll_offset;
+								position_offset = LINKED(position_offset, combined_position);
+								slot_needs_reprocess = combined_position != 0u;
 							}
-						} while (L_012A88);
+						} while (slot_needs_reprocess);
 					}
 					else
-						mem_write16(a3, 0u);
+						mem_write16(slot_pointer, 0u);
 				}
 				else
 				{
-					position_offset = mem_read16(a3 + 0x16u);
+					position_offset = mem_read16(slot_pointer + 0x16u);
 					position_offset = (uint16_t)(position_offset << 2);
 					data_pointer = DATA32(0x15FECu + (int16_t)position_offset);
 					wave_flags = (wave_flags & ~0xFFu) | mem_read8(data_pointer);
-					r79 = wave_flags;
+					ground_distance_0_7 = wave_flags;
 					data_pointer++;
 					object_type = (object_type & ~0xFFu) | mem_read8(data_pointer);
 					data_pointer++;
-					if ((mem_read16(a3 + 0x12u) == 0u || (wave_flags & 0x10u) != 0u) && ((object_type & 8u) == 0u || unk_104317 == 0u))
+					if ((mem_read16(slot_pointer + 0x12u) == 0u || (wave_flags & 0x10u) != 0u) && ((object_type & 8u) == 0u || boss_death_cleanup == 0u))
 					{
 						position_offset = IN_PAGE(position_offset, (uint8_t)object_type);
-						t6 = position_offset & 7u;
-						position_offset = t6;
-						if (t6 == 0u || unk_105CA0(position_offset) == 0u)
+						group_index = position_offset & 7u;
+						position_offset = group_index;
+						if (group_index == 0u || enemy_group_counts(position_offset) == 0u)
 						{
 							if ((wave_flags & 8u) != 0u)
 							{
-								d4 |= 8u;
-								mem_write16(a3 + 4u, mem_read16(a3 + 4u) - 0x160u);
+								slot_flags |= 8u;
+								mem_write16(slot_pointer + 4u, mem_read16(slot_pointer + 4u) - 0x160u);
 							}
 							if ((wave_flags & 0x80u) != 0u)
-								d4 |= 0x80u;
+								slot_flags |= 0x80u;
 							if ((wave_flags & 0x40u) != 0u)
-								d4 |= 0x40u;
+								slot_flags |= 0x40u;
 							if ((wave_flags & 0x20u) != 0u)
-								d4 |= 0x20u;
+								slot_flags |= 0x20u;
 							if ((wave_flags & 4u) != 0u)
-								d4 |= 4u;
-							d7 = (uint8_t)object_type;
-							d7 = d7 & 7u;
-							spawn_flags = spawn_flags | d7;
-							r70 = (r70 & ~0xFFu) | (spawn_flags & 0xFFu);
+								slot_flags |= 4u;
+							enemy_group_index = (uint8_t)object_type;
+							enemy_group_index = enemy_group_index & 7u;
+							spawn_flags = spawn_flags | enemy_group_index;
+							second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (spawn_flags & 0xFFu);
 							if ((object_type & 0x20u) != 0u)
 							{
 								spawn_flags |= 0x20u;
-								r70 = (r70 & ~0xFFu) | (spawn_flags & 0xFFu);
+								second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (spawn_flags & 0xFFu);
 							}
 							if ((object_type & 0x10u) != 0u)
 							{
 								spawn_flags |= 0x10u;
-								r70 = (r70 & ~0xFFu) | (spawn_flags & 0xFFu);
+								second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (spawn_flags & 0xFFu);
 							}
 							if ((object_type & 8u) != 0u)
 							{
 								spawn_flags |= 8u;
-								r70 = (r70 & ~0xFFu) | (spawn_flags & 0xFFu);
+								second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (spawn_flags & 0xFFu);
 							}
-							d4 &= ~2u;
-							mem_write8(a3, d4);
-							mem_write8(a3 + 1u, spawn_flags);
+							slot_flags &= ~2u;
+							mem_write8(slot_pointer, slot_flags);
+							mem_write8(slot_pointer + 1u, spawn_flags);
 							position_offset = mem_read16(data_pointer);
-							mem_write8(a3 + 2u, position_offset);
+							mem_write8(slot_pointer + 2u, position_offset);
 							data_pointer += 2u;
-							mem_write8(a3 + 3u, mem_read8(data_pointer));
+							mem_write8(slot_pointer + 3u, mem_read8(data_pointer));
 							data_pointer++;
-							mem_write32(a3 + 0xCu, data_pointer);
-							L_012ACC = true;
+							mem_write32(slot_pointer + 0xCu, data_pointer);
+							new_wave_loaded = true;
 						}
-						if (!L_012ACC)
-							mem_write16(a3, 0u);
+						if (!new_wave_loaded)
+							mem_write16(slot_pointer, 0u);
 					}
 					else
-						mem_write16(a3, 0u);
+						mem_write16(slot_pointer, 0u);
 				}
-			} while (L_012ACC);
+			} while (new_wave_loaded);
 		}
-		t7 = count - 1u;
-		count = t7;
-		a3 += 0x20u;
-	} while (t7 != 0xFFFFu);
-	r65 = count;
-	r76 = d4;
+		slot_index = count - 1u;
+		count = slot_index;
+		slot_pointer += 0x20u;
+	} while (slot_index != 0xFFFFu);
+	probe_x_8_15 = count;
+	probe_tile_kind_0_15 = slot_flags;
 	*p_count = (*p_count & 0xFFFF0000u) | count;
 	*p_spawn_flags = spawn_flags;
 	*p_object_type = (*p_object_type & 0xFFFF0000u) | (object_type & 0xFFFFu);
@@ -1521,19 +1521,19 @@ void clear_unused_flag(void)
 /* Sets the wave spawning flag to enable wave spawning. */
 void enable_wave_spawning(void)
 {
-	unk_104318 = 1u;
+	boss_active = 1u;
 }
 
 /* Clears the wave spawning flag to stop wave spawning. */
 void disable_wave_spawning(void)
 {
-	unk_104318 = 0u;
+	boss_active = 0u;
 }
 
 /* Sets a wave-related state flag to one. */
 void set_wave_state_flag(void)
 {
-	unk_10432B = 1u;
+	timed_spawns_halted = 1u;
 }
 
 /* Sets the saloon scene flag and state, then queues the sound command for the saloon scene. */
@@ -1559,13 +1559,13 @@ void allocate_level_objects(uint8_t level_flags, uint32_t *p_object_index, uint3
 	uint32_t unused_data = *p_unused_data;
 	uint32_t level_data = *p_level_data;
 	uint32_t level_data_ptr = *p_level_data_ptr;
-	uint8_t d7 = 0;
-	uint16_t d7_2 = 0;
-	uint32_t a2 = 0, a4 = 0, a6 = 0, d7_3 = 0;
+	uint8_t d7 = 0, object_life_counter = 0;
+	uint16_t d7_2 = 0, enemy_group_index = 0;
+	uint32_t a2 = 0, a4 = 0, a6 = 0, d7_3 = 0, object_slot_offset = 0, object_x_offset = 0, scratch_address = 0, slot_address = 0;
 	uint32_t stack = 0;
-	uint8_t t1 = 0, t36 = 0;
-	uint16_t t35 = 0, t70 = 0;
-	uint32_t t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0, t11 = 0, t12 = 0, t13 = 0, t14 = 0, t15 = 0, t16 = 0, t17 = 0, t18 = 0, t19 = 0, t20 = 0, t21 = 0, t22 = 0, t23 = 0, t24 = 0, t25 = 0, t26 = 0, t27 = 0, t28 = 0, t29 = 0, t30 = 0, t31 = 0, t32 = 0, t33 = 0, t34 = 0, t37 = 0, t38 = 0, t39 = 0, t40 = 0, t41 = 0, t42 = 0, t43 = 0, t44 = 0, t45 = 0, t46 = 0, t47 = 0, t48 = 0, t49 = 0, t50 = 0, t51 = 0, t52 = 0, t53 = 0, t54 = 0, t55 = 0, t56 = 0, t57 = 0, t58 = 0, t59 = 0, t60 = 0, t61 = 0, t62 = 0, t63 = 0, t64 = 0, t65 = 0, t66 = 0, t67 = 0, t68 = 0, t69 = 0;
+	uint8_t life_before_decrement = 0, life_before_wave_decrement = 0;
+	uint16_t remaining_group_count = 0, remaining_object_count = 0;
+	uint32_t slot_clear_cursor = 0, slot_clear_cursor_3 = 0, slot_clear_cursor_4 = 0, slot_clear_cursor_5 = 0, slot_clear_cursor_6 = 0, slot_clear_cursor_7 = 0, slot_clear_cursor_8 = 0, slot_clear_cursor_9 = 0, slot_clear_cursor_10 = 0, slot_clear_cursor_11 = 0, slot_clear_cursor_12 = 0, slot_clear_cursor_13 = 0, slot_clear_cursor_14 = 0, slot_clear_cursor_15 = 0, slot_clear_cursor_16 = 0, slot_clear_cursor_17 = 0, slot_clear_cursor_18 = 0, slot_clear_cursor_19 = 0, slot_clear_cursor_20 = 0, slot_clear_cursor_21 = 0, slot_clear_cursor_22 = 0, slot_clear_cursor_23 = 0, slot_clear_cursor_24 = 0, slot_clear_cursor_25 = 0, slot_clear_cursor_26 = 0, slot_clear_cursor_27 = 0, slot_clear_cursor_28 = 0, slot_clear_cursor_29 = 0, slot_clear_cursor_30 = 0, slot_clear_cursor_31 = 0, slot_clear_cursor_32 = 0, slot_clear_cursor_33 = 0, group_count_address = 0, slot_clear_cursor_37 = 0, slot_clear_cursor_38 = 0, slot_clear_cursor_39 = 0, slot_clear_cursor_40 = 0, slot_clear_cursor_41 = 0, slot_clear_cursor_42 = 0, slot_clear_cursor_43 = 0, slot_clear_cursor_44 = 0, slot_clear_cursor_45 = 0, slot_clear_cursor_46 = 0, slot_clear_cursor_47 = 0, slot_clear_cursor_48 = 0, slot_clear_cursor_49 = 0, slot_clear_cursor_50 = 0, slot_clear_cursor_51 = 0, slot_clear_cursor_52 = 0, slot_clear_cursor_53 = 0, slot_clear_cursor_54 = 0, slot_clear_cursor_55 = 0, slot_clear_cursor_56 = 0, slot_clear_cursor_57 = 0, slot_clear_cursor_58 = 0, slot_clear_cursor_59 = 0, slot_clear_cursor_60 = 0, slot_clear_cursor_61 = 0, slot_clear_cursor_62 = 0, slot_clear_cursor_63 = 0, slot_clear_cursor_64 = 0, slot_clear_cursor_65 = 0, slot_clear_cursor_66 = 0, slot_clear_cursor_67 = 0, slot_clear_cursor_68 = 0, slot_clear_cursor_69 = 0;
 
 	if ((level_flags & 0x80u) != 0u)
 	{
@@ -1574,19 +1574,19 @@ void allocate_level_objects(uint8_t level_flags, uint32_t *p_object_index, uint3
 		level_data = LINKED(level_data, (uint16_t)(level_data << 3));
 		a4 = rom_013FB8[(uint16_t)level_data / 4u] - 0x80u;
 		stack = object_slots[(uint16_t)level_data / 4u] - 0x80u;
-		if (unk_104308 != 0u)
+		if (boss_defeated != 0u)
 		{
 			level_data_ptr += 2u;
 			*p_level_data = level_data;
 			*p_level_data_ptr = level_data_ptr;
 			return;
 		}
-		object_index = (uint16_t)(int8_t)r67;
+		object_index = (uint16_t)(int8_t)probe_y_0_15;
 		a6 = 0x15128u + (int16_t)object_index;
-		object_index = (object_index << 16) | (object_index >> 16) | (uint16_t)r70;
-		r67 = object_index;
+		object_index = (object_index << 16) | (object_index >> 16) | (uint16_t)second_probe_x_0_15;
+		probe_y_0_15 = object_index;
 		object_type = DATA8(a6);
-		r70 = object_type;
+		second_probe_x_0_15 = object_type;
 		d7 = (uint8_t)object_type;
 		for (;;)
 		{
@@ -1594,9 +1594,9 @@ void allocate_level_objects(uint8_t level_flags, uint32_t *p_object_index, uint3
 				d7 = (uint8_t)object_type;
 			else
 			{
-				t1 = d7;
-				d7 = (uint8_t)(t1 - 1u);
-				if (t1 == 1u)
+				life_before_decrement = d7;
+				d7 = (uint8_t)(life_before_decrement - 1u);
+				if (life_before_decrement == 1u)
 					break;
 			}
 			a4 -= 0x80u;
@@ -1634,139 +1634,139 @@ void allocate_level_objects(uint8_t level_flags, uint32_t *p_object_index, uint3
 		do
 		{
 			level_data = a2;
-			t2 = a4 + 0x80u - 4u;
-			mem_write16(t2 + 2u, a2);
-			mem_write16(t2, a2 >> 16);
-			t3 = t2 - 4u;
-			mem_write16(t3 + 2u, level_data);
-			mem_write16(t3, level_data >> 16);
-			t4 = t3 - 4u;
-			mem_write16(t4 + 2u, unused_data);
-			mem_write16(t4, unused_data >> 16);
-			t5 = t4 - 4u;
-			mem_write16(t5 + 2u, unused_value);
-			mem_write16(t5, unused_value >> 16);
-			t6 = t5 - 4u;
-			mem_write16(t6 + 2u, a2);
-			mem_write16(t6, a2 >> 16);
-			t7 = t6 - 4u;
-			mem_write16(t7 + 2u, level_data);
-			mem_write16(t7, level_data >> 16);
-			t8 = t7 - 4u;
-			mem_write16(t8 + 2u, unused_data);
-			mem_write16(t8, unused_data >> 16);
-			t9 = t8 - 4u;
-			mem_write16(t9 + 2u, unused_value);
-			mem_write16(t9, unused_value >> 16);
-			t10 = t9 - 4u;
-			mem_write16(t10 + 2u, a2);
-			mem_write16(t10, a2 >> 16);
-			t11 = t10 - 4u;
-			mem_write16(t11 + 2u, level_data);
-			mem_write16(t11, level_data >> 16);
-			t12 = t11 - 4u;
-			mem_write16(t12 + 2u, unused_data);
-			mem_write16(t12, unused_data >> 16);
-			t13 = t12 - 4u;
-			mem_write16(t13 + 2u, unused_value);
-			mem_write16(t13, unused_value >> 16);
-			t14 = t13 - 4u;
-			mem_write16(t14 + 2u, a2);
-			mem_write16(t14, a2 >> 16);
-			t15 = t14 - 4u;
-			mem_write16(t15 + 2u, level_data);
-			mem_write16(t15, level_data >> 16);
-			t16 = t15 - 4u;
-			mem_write16(t16 + 2u, unused_data);
-			mem_write16(t16, unused_data >> 16);
-			t17 = t16 - 4u;
-			mem_write16(t17 + 2u, unused_value);
-			mem_write16(t17, unused_value >> 16);
-			t18 = t17 - 4u;
-			mem_write16(t18 + 2u, a2);
-			mem_write16(t18, a2 >> 16);
-			t19 = t18 - 4u;
-			mem_write16(t19 + 2u, level_data);
-			mem_write16(t19, level_data >> 16);
-			t20 = t19 - 4u;
-			mem_write16(t20 + 2u, unused_data);
-			mem_write16(t20, unused_data >> 16);
-			t21 = t20 - 4u;
-			mem_write16(t21 + 2u, unused_value);
-			mem_write16(t21, unused_value >> 16);
-			t22 = t21 - 4u;
-			mem_write16(t22 + 2u, a2);
-			mem_write16(t22, a2 >> 16);
-			t23 = t22 - 4u;
-			mem_write16(t23 + 2u, level_data);
-			mem_write16(t23, level_data >> 16);
-			t24 = t23 - 4u;
-			mem_write16(t24 + 2u, unused_data);
-			mem_write16(t24, unused_data >> 16);
-			t25 = t24 - 4u;
-			mem_write16(t25 + 2u, unused_value);
-			mem_write16(t25, unused_value >> 16);
-			t26 = t25 - 4u;
-			mem_write16(t26 + 2u, a2);
-			mem_write16(t26, a2 >> 16);
-			t27 = t26 - 4u;
-			mem_write16(t27 + 2u, level_data);
-			mem_write16(t27, level_data >> 16);
-			t28 = t27 - 4u;
-			mem_write16(t28 + 2u, unused_data);
-			mem_write16(t28, unused_data >> 16);
-			t29 = t28 - 4u;
-			mem_write16(t29 + 2u, unused_value);
-			mem_write16(t29, unused_value >> 16);
-			t30 = t29 - 4u;
-			mem_write16(t30 + 2u, a2);
-			mem_write16(t30, a2 >> 16);
-			t31 = t30 - 4u;
-			mem_write16(t31 + 2u, level_data);
-			mem_write16(t31, level_data >> 16);
-			t32 = t31 - 4u;
-			mem_write16(t32 + 2u, unused_data);
-			mem_write16(t32, unused_data >> 16);
-			t33 = t32 - 4u;
-			mem_write16(t33 + 2u, unused_value);
-			mem_write16(t33, unused_value >> 16);
+			slot_clear_cursor = a4 + 0x80u - 4u;
+			mem_write16(slot_clear_cursor + 2u, a2);
+			mem_write16(slot_clear_cursor, a2 >> 16);
+			slot_clear_cursor_3 = slot_clear_cursor - 4u;
+			mem_write16(slot_clear_cursor_3 + 2u, level_data);
+			mem_write16(slot_clear_cursor_3, level_data >> 16);
+			slot_clear_cursor_4 = slot_clear_cursor_3 - 4u;
+			mem_write16(slot_clear_cursor_4 + 2u, unused_data);
+			mem_write16(slot_clear_cursor_4, unused_data >> 16);
+			slot_clear_cursor_5 = slot_clear_cursor_4 - 4u;
+			mem_write16(slot_clear_cursor_5 + 2u, unused_value);
+			mem_write16(slot_clear_cursor_5, unused_value >> 16);
+			slot_clear_cursor_6 = slot_clear_cursor_5 - 4u;
+			mem_write16(slot_clear_cursor_6 + 2u, a2);
+			mem_write16(slot_clear_cursor_6, a2 >> 16);
+			slot_clear_cursor_7 = slot_clear_cursor_6 - 4u;
+			mem_write16(slot_clear_cursor_7 + 2u, level_data);
+			mem_write16(slot_clear_cursor_7, level_data >> 16);
+			slot_clear_cursor_8 = slot_clear_cursor_7 - 4u;
+			mem_write16(slot_clear_cursor_8 + 2u, unused_data);
+			mem_write16(slot_clear_cursor_8, unused_data >> 16);
+			slot_clear_cursor_9 = slot_clear_cursor_8 - 4u;
+			mem_write16(slot_clear_cursor_9 + 2u, unused_value);
+			mem_write16(slot_clear_cursor_9, unused_value >> 16);
+			slot_clear_cursor_10 = slot_clear_cursor_9 - 4u;
+			mem_write16(slot_clear_cursor_10 + 2u, a2);
+			mem_write16(slot_clear_cursor_10, a2 >> 16);
+			slot_clear_cursor_11 = slot_clear_cursor_10 - 4u;
+			mem_write16(slot_clear_cursor_11 + 2u, level_data);
+			mem_write16(slot_clear_cursor_11, level_data >> 16);
+			slot_clear_cursor_12 = slot_clear_cursor_11 - 4u;
+			mem_write16(slot_clear_cursor_12 + 2u, unused_data);
+			mem_write16(slot_clear_cursor_12, unused_data >> 16);
+			slot_clear_cursor_13 = slot_clear_cursor_12 - 4u;
+			mem_write16(slot_clear_cursor_13 + 2u, unused_value);
+			mem_write16(slot_clear_cursor_13, unused_value >> 16);
+			slot_clear_cursor_14 = slot_clear_cursor_13 - 4u;
+			mem_write16(slot_clear_cursor_14 + 2u, a2);
+			mem_write16(slot_clear_cursor_14, a2 >> 16);
+			slot_clear_cursor_15 = slot_clear_cursor_14 - 4u;
+			mem_write16(slot_clear_cursor_15 + 2u, level_data);
+			mem_write16(slot_clear_cursor_15, level_data >> 16);
+			slot_clear_cursor_16 = slot_clear_cursor_15 - 4u;
+			mem_write16(slot_clear_cursor_16 + 2u, unused_data);
+			mem_write16(slot_clear_cursor_16, unused_data >> 16);
+			slot_clear_cursor_17 = slot_clear_cursor_16 - 4u;
+			mem_write16(slot_clear_cursor_17 + 2u, unused_value);
+			mem_write16(slot_clear_cursor_17, unused_value >> 16);
+			slot_clear_cursor_18 = slot_clear_cursor_17 - 4u;
+			mem_write16(slot_clear_cursor_18 + 2u, a2);
+			mem_write16(slot_clear_cursor_18, a2 >> 16);
+			slot_clear_cursor_19 = slot_clear_cursor_18 - 4u;
+			mem_write16(slot_clear_cursor_19 + 2u, level_data);
+			mem_write16(slot_clear_cursor_19, level_data >> 16);
+			slot_clear_cursor_20 = slot_clear_cursor_19 - 4u;
+			mem_write16(slot_clear_cursor_20 + 2u, unused_data);
+			mem_write16(slot_clear_cursor_20, unused_data >> 16);
+			slot_clear_cursor_21 = slot_clear_cursor_20 - 4u;
+			mem_write16(slot_clear_cursor_21 + 2u, unused_value);
+			mem_write16(slot_clear_cursor_21, unused_value >> 16);
+			slot_clear_cursor_22 = slot_clear_cursor_21 - 4u;
+			mem_write16(slot_clear_cursor_22 + 2u, a2);
+			mem_write16(slot_clear_cursor_22, a2 >> 16);
+			slot_clear_cursor_23 = slot_clear_cursor_22 - 4u;
+			mem_write16(slot_clear_cursor_23 + 2u, level_data);
+			mem_write16(slot_clear_cursor_23, level_data >> 16);
+			slot_clear_cursor_24 = slot_clear_cursor_23 - 4u;
+			mem_write16(slot_clear_cursor_24 + 2u, unused_data);
+			mem_write16(slot_clear_cursor_24, unused_data >> 16);
+			slot_clear_cursor_25 = slot_clear_cursor_24 - 4u;
+			mem_write16(slot_clear_cursor_25 + 2u, unused_value);
+			mem_write16(slot_clear_cursor_25, unused_value >> 16);
+			slot_clear_cursor_26 = slot_clear_cursor_25 - 4u;
+			mem_write16(slot_clear_cursor_26 + 2u, a2);
+			mem_write16(slot_clear_cursor_26, a2 >> 16);
+			slot_clear_cursor_27 = slot_clear_cursor_26 - 4u;
+			mem_write16(slot_clear_cursor_27 + 2u, level_data);
+			mem_write16(slot_clear_cursor_27, level_data >> 16);
+			slot_clear_cursor_28 = slot_clear_cursor_27 - 4u;
+			mem_write16(slot_clear_cursor_28 + 2u, unused_data);
+			mem_write16(slot_clear_cursor_28, unused_data >> 16);
+			slot_clear_cursor_29 = slot_clear_cursor_28 - 4u;
+			mem_write16(slot_clear_cursor_29 + 2u, unused_value);
+			mem_write16(slot_clear_cursor_29, unused_value >> 16);
+			slot_clear_cursor_30 = slot_clear_cursor_29 - 4u;
+			mem_write16(slot_clear_cursor_30 + 2u, a2);
+			mem_write16(slot_clear_cursor_30, a2 >> 16);
+			slot_clear_cursor_31 = slot_clear_cursor_30 - 4u;
+			mem_write16(slot_clear_cursor_31 + 2u, level_data);
+			mem_write16(slot_clear_cursor_31, level_data >> 16);
+			slot_clear_cursor_32 = slot_clear_cursor_31 - 4u;
+			mem_write16(slot_clear_cursor_32 + 2u, unused_data);
+			mem_write16(slot_clear_cursor_32, unused_data >> 16);
+			slot_clear_cursor_33 = slot_clear_cursor_32 - 4u;
+			mem_write16(slot_clear_cursor_33 + 2u, unused_value);
+			mem_write16(slot_clear_cursor_33, unused_value >> 16);
 			mem_write8(a4 + 2u, 1u);
 			mem_write16(a4 + 0x22u, object_index);
 			object_index = (object_index << 16) | (object_index >> 16);
 			mem_write8(a4 + 0x20u, object_index);
 			object_index = (object_index << 16) | (object_index >> 16);
-			r67 = object_index;
+			probe_y_0_15 = object_index;
 			mem_write8(a4 + 0x21u, object_type);
 			if ((uint8_t)count == object_type)
 			{
-				a6 = unk_105CA0_ADDRESS;
+				a6 = enemy_group_counts_ADDRESS;
 				d7_2 = level_flags & 0x70u;
 				d7_2 = d7_2 >> 4;
 				mem_write8(a4 + 0x2Cu, (uint8_t)d7_2);
-				if (unk_105CA0(d7_2) != 0xFFu)
+				if (enemy_group_counts(d7_2) != 0xFFu)
 				{
-					t34 = a6 + d7_2;
-					mem_write8(t34, mem_read8(t34) + 1u);
+					group_count_address = a6 + d7_2;
+					mem_write8(group_count_address, mem_read8(group_count_address) + 1u);
 				}
-				mem_write8(a4 + 3u, unk_105841 & 0x40u);
+				mem_write8(a4 + 3u, object_block_flags & 0x40u);
 				d7_3 = (uint16_t)((uint32_t)mem_read8(level_data_ptr) << 8);
 				level_data_ptr++;
 				d7_3 = (uint16_t)((uint32_t)(int8_t)((d7_3 | mem_read8(level_data_ptr)) >> 6) << 1) & 0xFFFCu;
-				mem_write32(a4 + 0x50u, ((d7_3 << 16) | (d7_3 >> 16)) + unk_105844);
+				mem_write32(a4 + 0x50u, ((d7_3 << 16) | (d7_3 >> 16)) + object_block_x);
 				level_data = (uint16_t)((uint32_t)(int8_t)((uint32_t)mem_read8(level_data_ptr) << 1) << 1);
-				level_data = ((level_data << 16) | (level_data >> 16)) + unk_105848;
+				level_data = ((level_data << 16) | (level_data >> 16)) + object_block_y;
 				mem_write32(a4 + 0x54u, level_data);
 				level_data_ptr++;
 			}
-			t35 = count;
-			count = (uint16_t)(t35 - 1u);
+			remaining_group_count = count;
+			count = (uint16_t)(remaining_group_count - 1u);
 			a4 += 0x80u;
-		} while (t35 != 1u);
-		r50 = a2;
-		r74 = count;
-		r79 = unused_value;
-		r82 = unused_data;
-		r84 = unused_data;
+		} while (remaining_group_count != 1u);
+		script_arguments = a2;
+		probe_tile_number_8_15 = count;
+		ground_distance_0_7 = unused_value;
+		fetch_x_offset_0_7 = unused_data;
+		fetch_x_offset_16_31 = unused_data;
 		*p_object_index = object_index;
 		*p_object_type = object_type;
 		*p_count = (*p_count & 0xFFFF0000u) | count;
@@ -1779,35 +1779,35 @@ void allocate_level_objects(uint8_t level_flags, uint32_t *p_object_index, uint3
 	level_data = IN_PAGE(level_data, level_flags);
 	level_data = LINKED(level_data, level_data & 0xFu);
 	level_data = LINKED(level_data, (uint16_t)(level_data << 3));
-	a4 = object_slots[(uint16_t)level_data / 4u];
+	slot_address = object_slots[(uint16_t)level_data / 4u];
 	stack = rom_013FB8[(uint16_t)level_data / 4u];
-	if (unk_104308 != 0u)
+	if (boss_defeated != 0u)
 	{
 		level_data_ptr += 2u;
 		*p_level_data = level_data;
 		*p_level_data_ptr = level_data_ptr;
 		return;
 	}
-	object_index = (uint16_t)(int8_t)r67;
-	a6 = 0x15128u + (int16_t)object_index;
-	object_index = (object_index << 16) | (object_index >> 16) | (uint16_t)r70;
-	r67 = object_index;
-	object_type = DATA8(a6);
-	r70 = object_type;
-	d7 = (uint8_t)object_type;
+	object_index = (uint16_t)(int8_t)probe_y_0_15;
+	scratch_address = 0x15128u + (int16_t)object_index;
+	object_index = (object_index << 16) | (object_index >> 16) | (uint16_t)second_probe_x_0_15;
+	probe_y_0_15 = object_index;
+	object_type = DATA8(scratch_address);
+	second_probe_x_0_15 = object_type;
+	object_life_counter = (uint8_t)object_type;
 	for (;;)
 	{
-		if ((mem_read8(a4 + 2u) & 1u) != 0u)
-			d7 = (uint8_t)object_type;
+		if ((mem_read8(slot_address + 2u) & 1u) != 0u)
+			object_life_counter = (uint8_t)object_type;
 		else
 		{
-			t36 = d7;
-			d7 = (uint8_t)(t36 - 1u);
-			if (t36 == 1u)
+			life_before_wave_decrement = object_life_counter;
+			object_life_counter = (uint8_t)(life_before_wave_decrement - 1u);
+			if (life_before_wave_decrement == 1u)
 				break;
 		}
-		a4 += 0x80u;
-		if (a4 < stack)
+		slot_address += 0x80u;
+		if (slot_address < stack)
 			continue;
 		level_data = (object_index << 16) | (object_index >> 16);
 		if ((uint16_t)level_data != 0x1Du && (uint16_t)level_data != 0x2Cu && (uint16_t)level_data != 0xFFBFu && (uint16_t)level_data != 0xFFB5u)
@@ -1819,8 +1819,8 @@ void allocate_level_objects(uint8_t level_flags, uint32_t *p_object_index, uint3
 			*p_level_data_ptr = level_data_ptr;
 			return;
 		}
-		a4 = object_slots[(level_flags & 0xFu) * 2u];
-		a6 = a4;
+		slot_address = object_slots[(level_flags & 0xFu) * 2u];
+		a6 = slot_address;
 		do
 		{
 			mem_write16(a6 + 2u, 0u);
@@ -1831,149 +1831,149 @@ void allocate_level_objects(uint8_t level_flags, uint32_t *p_object_index, uint3
 			mem_write16(a6 + 0x60u, 0u);
 			a6 += 0x80u;
 		} while (a6 < stack);
-		d7 = (uint8_t)object_type;
+		object_life_counter = (uint8_t)object_type;
 		continue;
 	}
 	count = (uint16_t)(object_type - 1u);
 	unused_data = 0u;
 	unused_value = 0u;
-	a2 = 0u;
+	object_slot_offset = 0u;
 	do
 	{
-		level_data = a2;
-		t37 = a4 + 0x80u - 4u;
-		mem_write16(t37 + 2u, a2);
-		mem_write16(t37, a2 >> 16);
-		t38 = t37 - 4u;
-		mem_write16(t38 + 2u, level_data);
-		mem_write16(t38, level_data >> 16);
-		t39 = t38 - 4u;
-		mem_write16(t39 + 2u, unused_data);
-		mem_write16(t39, unused_data >> 16);
-		t40 = t39 - 4u;
-		mem_write16(t40 + 2u, unused_value);
-		mem_write16(t40, unused_value >> 16);
-		t41 = t40 - 4u;
-		mem_write16(t41 + 2u, a2);
-		mem_write16(t41, a2 >> 16);
-		t42 = t41 - 4u;
-		mem_write16(t42 + 2u, level_data);
-		mem_write16(t42, level_data >> 16);
-		t43 = t42 - 4u;
-		mem_write16(t43 + 2u, unused_data);
-		mem_write16(t43, unused_data >> 16);
-		t44 = t43 - 4u;
-		mem_write16(t44 + 2u, unused_value);
-		mem_write16(t44, unused_value >> 16);
-		t45 = t44 - 4u;
-		mem_write16(t45 + 2u, a2);
-		mem_write16(t45, a2 >> 16);
-		t46 = t45 - 4u;
-		mem_write16(t46 + 2u, level_data);
-		mem_write16(t46, level_data >> 16);
-		t47 = t46 - 4u;
-		mem_write16(t47 + 2u, unused_data);
-		mem_write16(t47, unused_data >> 16);
-		t48 = t47 - 4u;
-		mem_write16(t48 + 2u, unused_value);
-		mem_write16(t48, unused_value >> 16);
-		t49 = t48 - 4u;
-		mem_write16(t49 + 2u, a2);
-		mem_write16(t49, a2 >> 16);
-		t50 = t49 - 4u;
-		mem_write16(t50 + 2u, level_data);
-		mem_write16(t50, level_data >> 16);
-		t51 = t50 - 4u;
-		mem_write16(t51 + 2u, unused_data);
-		mem_write16(t51, unused_data >> 16);
-		t52 = t51 - 4u;
-		mem_write16(t52 + 2u, unused_value);
-		mem_write16(t52, unused_value >> 16);
-		t53 = t52 - 4u;
-		mem_write16(t53 + 2u, a2);
-		mem_write16(t53, a2 >> 16);
-		t54 = t53 - 4u;
-		mem_write16(t54 + 2u, level_data);
-		mem_write16(t54, level_data >> 16);
-		t55 = t54 - 4u;
-		mem_write16(t55 + 2u, unused_data);
-		mem_write16(t55, unused_data >> 16);
-		t56 = t55 - 4u;
-		mem_write16(t56 + 2u, unused_value);
-		mem_write16(t56, unused_value >> 16);
-		t57 = t56 - 4u;
-		mem_write16(t57 + 2u, a2);
-		mem_write16(t57, a2 >> 16);
-		t58 = t57 - 4u;
-		mem_write16(t58 + 2u, level_data);
-		mem_write16(t58, level_data >> 16);
-		t59 = t58 - 4u;
-		mem_write16(t59 + 2u, unused_data);
-		mem_write16(t59, unused_data >> 16);
-		t60 = t59 - 4u;
-		mem_write16(t60 + 2u, unused_value);
-		mem_write16(t60, unused_value >> 16);
-		t61 = t60 - 4u;
-		mem_write16(t61 + 2u, a2);
-		mem_write16(t61, a2 >> 16);
-		t62 = t61 - 4u;
-		mem_write16(t62 + 2u, level_data);
-		mem_write16(t62, level_data >> 16);
-		t63 = t62 - 4u;
-		mem_write16(t63 + 2u, unused_data);
-		mem_write16(t63, unused_data >> 16);
-		t64 = t63 - 4u;
-		mem_write16(t64 + 2u, unused_value);
-		mem_write16(t64, unused_value >> 16);
-		t65 = t64 - 4u;
-		mem_write16(t65 + 2u, a2);
-		mem_write16(t65, a2 >> 16);
-		t66 = t65 - 4u;
-		mem_write16(t66 + 2u, level_data);
-		mem_write16(t66, level_data >> 16);
-		t67 = t66 - 4u;
-		mem_write16(t67 + 2u, unused_data);
-		mem_write16(t67, unused_data >> 16);
-		t68 = t67 - 4u;
-		mem_write16(t68 + 2u, unused_value);
-		mem_write16(t68, unused_value >> 16);
-		mem_write8(a4 + 2u, 1u);
-		mem_write16(a4 + 0x22u, object_index);
+		level_data = object_slot_offset;
+		slot_clear_cursor_37 = slot_address + 0x80u - 4u;
+		mem_write16(slot_clear_cursor_37 + 2u, object_slot_offset);
+		mem_write16(slot_clear_cursor_37, object_slot_offset >> 16);
+		slot_clear_cursor_38 = slot_clear_cursor_37 - 4u;
+		mem_write16(slot_clear_cursor_38 + 2u, level_data);
+		mem_write16(slot_clear_cursor_38, level_data >> 16);
+		slot_clear_cursor_39 = slot_clear_cursor_38 - 4u;
+		mem_write16(slot_clear_cursor_39 + 2u, unused_data);
+		mem_write16(slot_clear_cursor_39, unused_data >> 16);
+		slot_clear_cursor_40 = slot_clear_cursor_39 - 4u;
+		mem_write16(slot_clear_cursor_40 + 2u, unused_value);
+		mem_write16(slot_clear_cursor_40, unused_value >> 16);
+		slot_clear_cursor_41 = slot_clear_cursor_40 - 4u;
+		mem_write16(slot_clear_cursor_41 + 2u, object_slot_offset);
+		mem_write16(slot_clear_cursor_41, object_slot_offset >> 16);
+		slot_clear_cursor_42 = slot_clear_cursor_41 - 4u;
+		mem_write16(slot_clear_cursor_42 + 2u, level_data);
+		mem_write16(slot_clear_cursor_42, level_data >> 16);
+		slot_clear_cursor_43 = slot_clear_cursor_42 - 4u;
+		mem_write16(slot_clear_cursor_43 + 2u, unused_data);
+		mem_write16(slot_clear_cursor_43, unused_data >> 16);
+		slot_clear_cursor_44 = slot_clear_cursor_43 - 4u;
+		mem_write16(slot_clear_cursor_44 + 2u, unused_value);
+		mem_write16(slot_clear_cursor_44, unused_value >> 16);
+		slot_clear_cursor_45 = slot_clear_cursor_44 - 4u;
+		mem_write16(slot_clear_cursor_45 + 2u, object_slot_offset);
+		mem_write16(slot_clear_cursor_45, object_slot_offset >> 16);
+		slot_clear_cursor_46 = slot_clear_cursor_45 - 4u;
+		mem_write16(slot_clear_cursor_46 + 2u, level_data);
+		mem_write16(slot_clear_cursor_46, level_data >> 16);
+		slot_clear_cursor_47 = slot_clear_cursor_46 - 4u;
+		mem_write16(slot_clear_cursor_47 + 2u, unused_data);
+		mem_write16(slot_clear_cursor_47, unused_data >> 16);
+		slot_clear_cursor_48 = slot_clear_cursor_47 - 4u;
+		mem_write16(slot_clear_cursor_48 + 2u, unused_value);
+		mem_write16(slot_clear_cursor_48, unused_value >> 16);
+		slot_clear_cursor_49 = slot_clear_cursor_48 - 4u;
+		mem_write16(slot_clear_cursor_49 + 2u, object_slot_offset);
+		mem_write16(slot_clear_cursor_49, object_slot_offset >> 16);
+		slot_clear_cursor_50 = slot_clear_cursor_49 - 4u;
+		mem_write16(slot_clear_cursor_50 + 2u, level_data);
+		mem_write16(slot_clear_cursor_50, level_data >> 16);
+		slot_clear_cursor_51 = slot_clear_cursor_50 - 4u;
+		mem_write16(slot_clear_cursor_51 + 2u, unused_data);
+		mem_write16(slot_clear_cursor_51, unused_data >> 16);
+		slot_clear_cursor_52 = slot_clear_cursor_51 - 4u;
+		mem_write16(slot_clear_cursor_52 + 2u, unused_value);
+		mem_write16(slot_clear_cursor_52, unused_value >> 16);
+		slot_clear_cursor_53 = slot_clear_cursor_52 - 4u;
+		mem_write16(slot_clear_cursor_53 + 2u, object_slot_offset);
+		mem_write16(slot_clear_cursor_53, object_slot_offset >> 16);
+		slot_clear_cursor_54 = slot_clear_cursor_53 - 4u;
+		mem_write16(slot_clear_cursor_54 + 2u, level_data);
+		mem_write16(slot_clear_cursor_54, level_data >> 16);
+		slot_clear_cursor_55 = slot_clear_cursor_54 - 4u;
+		mem_write16(slot_clear_cursor_55 + 2u, unused_data);
+		mem_write16(slot_clear_cursor_55, unused_data >> 16);
+		slot_clear_cursor_56 = slot_clear_cursor_55 - 4u;
+		mem_write16(slot_clear_cursor_56 + 2u, unused_value);
+		mem_write16(slot_clear_cursor_56, unused_value >> 16);
+		slot_clear_cursor_57 = slot_clear_cursor_56 - 4u;
+		mem_write16(slot_clear_cursor_57 + 2u, object_slot_offset);
+		mem_write16(slot_clear_cursor_57, object_slot_offset >> 16);
+		slot_clear_cursor_58 = slot_clear_cursor_57 - 4u;
+		mem_write16(slot_clear_cursor_58 + 2u, level_data);
+		mem_write16(slot_clear_cursor_58, level_data >> 16);
+		slot_clear_cursor_59 = slot_clear_cursor_58 - 4u;
+		mem_write16(slot_clear_cursor_59 + 2u, unused_data);
+		mem_write16(slot_clear_cursor_59, unused_data >> 16);
+		slot_clear_cursor_60 = slot_clear_cursor_59 - 4u;
+		mem_write16(slot_clear_cursor_60 + 2u, unused_value);
+		mem_write16(slot_clear_cursor_60, unused_value >> 16);
+		slot_clear_cursor_61 = slot_clear_cursor_60 - 4u;
+		mem_write16(slot_clear_cursor_61 + 2u, object_slot_offset);
+		mem_write16(slot_clear_cursor_61, object_slot_offset >> 16);
+		slot_clear_cursor_62 = slot_clear_cursor_61 - 4u;
+		mem_write16(slot_clear_cursor_62 + 2u, level_data);
+		mem_write16(slot_clear_cursor_62, level_data >> 16);
+		slot_clear_cursor_63 = slot_clear_cursor_62 - 4u;
+		mem_write16(slot_clear_cursor_63 + 2u, unused_data);
+		mem_write16(slot_clear_cursor_63, unused_data >> 16);
+		slot_clear_cursor_64 = slot_clear_cursor_63 - 4u;
+		mem_write16(slot_clear_cursor_64 + 2u, unused_value);
+		mem_write16(slot_clear_cursor_64, unused_value >> 16);
+		slot_clear_cursor_65 = slot_clear_cursor_64 - 4u;
+		mem_write16(slot_clear_cursor_65 + 2u, object_slot_offset);
+		mem_write16(slot_clear_cursor_65, object_slot_offset >> 16);
+		slot_clear_cursor_66 = slot_clear_cursor_65 - 4u;
+		mem_write16(slot_clear_cursor_66 + 2u, level_data);
+		mem_write16(slot_clear_cursor_66, level_data >> 16);
+		slot_clear_cursor_67 = slot_clear_cursor_66 - 4u;
+		mem_write16(slot_clear_cursor_67 + 2u, unused_data);
+		mem_write16(slot_clear_cursor_67, unused_data >> 16);
+		slot_clear_cursor_68 = slot_clear_cursor_67 - 4u;
+		mem_write16(slot_clear_cursor_68 + 2u, unused_value);
+		mem_write16(slot_clear_cursor_68, unused_value >> 16);
+		mem_write8(slot_address + 2u, 1u);
+		mem_write16(slot_address + 0x22u, object_index);
 		object_index = (object_index << 16) | (object_index >> 16);
-		mem_write8(a4 + 0x20u, object_index);
+		mem_write8(slot_address + 0x20u, object_index);
 		object_index = (object_index << 16) | (object_index >> 16);
-		r67 = object_index;
-		mem_write8(a4 + 0x21u, object_type);
+		probe_y_0_15 = object_index;
+		mem_write8(slot_address + 0x21u, object_type);
 		if ((uint8_t)count == 0u)
 		{
-			a6 = unk_105CA0_ADDRESS;
-			d7_2 = level_flags & 0x70u;
-			d7_2 = d7_2 >> 4;
-			mem_write8(a4 + 0x2Cu, (uint8_t)d7_2);
-			if (unk_105CA0(d7_2) != 0xFFu)
+			a6 = enemy_group_counts_ADDRESS;
+			enemy_group_index = level_flags & 0x70u;
+			enemy_group_index = enemy_group_index >> 4;
+			mem_write8(slot_address + 0x2Cu, (uint8_t)enemy_group_index);
+			if (enemy_group_counts(enemy_group_index) != 0xFFu)
 			{
-				t69 = a6 + d7_2;
-				mem_write8(t69, mem_read8(t69) + 1u);
+				slot_clear_cursor_69 = a6 + enemy_group_index;
+				mem_write8(slot_clear_cursor_69, mem_read8(slot_clear_cursor_69) + 1u);
 			}
-			mem_write8(a4 + 3u, unk_105841 & 0x40u);
-			d7_3 = (uint16_t)((uint32_t)mem_read8(level_data_ptr) << 8);
+			mem_write8(slot_address + 3u, object_block_flags & 0x40u);
+			object_x_offset = (uint16_t)((uint32_t)mem_read8(level_data_ptr) << 8);
 			level_data_ptr++;
-			d7_3 = (uint16_t)((uint32_t)(int8_t)((d7_3 | mem_read8(level_data_ptr)) >> 6) << 1) & 0xFFFCu;
-			mem_write32(a4 + 0x50u, ((d7_3 << 16) | (d7_3 >> 16)) + unk_105844);
+			object_x_offset = (uint16_t)((uint32_t)(int8_t)((object_x_offset | mem_read8(level_data_ptr)) >> 6) << 1) & 0xFFFCu;
+			mem_write32(slot_address + 0x50u, ((object_x_offset << 16) | (object_x_offset >> 16)) + object_block_x);
 			level_data = (uint16_t)((uint32_t)(int8_t)((uint32_t)mem_read8(level_data_ptr) << 1) << 1);
-			level_data = ((level_data << 16) | (level_data >> 16)) + unk_105848;
-			mem_write32(a4 + 0x54u, level_data);
+			level_data = ((level_data << 16) | (level_data >> 16)) + object_block_y;
+			mem_write32(slot_address + 0x54u, level_data);
 			level_data_ptr++;
 		}
-		t70 = count - 1u;
-		count = t70;
-		a4 -= 0x80u;
-	} while (t70 != 0xFFFFu);
-	r50 = a2;
-	r74 = count;
-	r79 = unused_value;
-	r82 = unused_data;
-	r84 = unused_data;
+		remaining_object_count = count - 1u;
+		count = remaining_object_count;
+		slot_address -= 0x80u;
+	} while (remaining_object_count != 0xFFFFu);
+	script_arguments = object_slot_offset;
+	probe_tile_number_8_15 = count;
+	ground_distance_0_7 = unused_value;
+	fetch_x_offset_0_7 = unused_data;
+	fetch_x_offset_16_31 = unused_data;
 	*p_object_index = object_index;
 	*p_object_type = object_type;
 	*p_count = (*p_count & 0xFFFF0000u) | count;
@@ -1993,23 +1993,23 @@ void read_level_object_block_header(uint32_t *p_object_index, uint32_t *p_level_
 	uint8_t level_flags_2 = 0;
 	uint32_t ignored = 0;
 
-	unk_105844 = (unk_105844 & 0xFFFFu) | ((mem_read16(level_data_ptr) & 0xFFFFu) << 16u);
-	unk_105844 &= 0xFFFF0000u;
+	object_block_x = (object_block_x & 0xFFFFu) | ((mem_read16(level_data_ptr) & 0xFFFFu) << 16u);
+	object_block_x &= 0xFFFF0000u;
 	level_data_ptr += 2u;
-	unk_105848 = (unk_105848 & 0xFFFFu) | ((mem_read16(level_data_ptr) & 0xFFFFu) << 16u);
-	unk_105848 &= 0xFFFF0000u;
+	object_block_y = (object_block_y & 0xFFFFu) | ((mem_read16(level_data_ptr) & 0xFFFFu) << 16u);
+	object_block_y &= 0xFFFF0000u;
 	level_data_ptr += 2u;
-	unk_105841 = mem_read8(level_data_ptr);
+	object_block_flags = mem_read8(level_data_ptr);
 	level_data_ptr++;
 	level_flags_2 = mem_read8(level_data_ptr);
 	level_data_ptr++;
-	r67 = (r67 & ~0xFFu) | mem_read8(level_data_ptr);
+	probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | mem_read8(level_data_ptr);
 	level_data_ptr++;
 	level_flags = (level_flags & ~0xFFu) | mem_read8(level_data_ptr);
 	level_data_ptr++;
 	level_flags = (level_flags & ~0xFFFFu) | (uint16_t)(level_flags << 8) | mem_read8(level_data_ptr);
 	level_flags = (level_flags & ~0xFFFFu) | (uint16_t)((int16_t)level_flags >> 6);
-	r70 = (level_flags & ~0xFFu) | (level_flags & 0xFFu);
+	second_probe_x_0_15 = (level_flags & ~0xFFu) | (level_flags & 0xFFu);
 	allocate_level_objects(level_flags_2, p_object_index, &level_flags, &count, p_unused_data, p_unused_value, &ignored, &level_data_ptr);
 	*p_level_flags = level_flags;
 	*p_count = (*p_count & 0xFFFF0000u) | (count & 0xFFFFu);
@@ -2019,8 +2019,8 @@ void read_level_object_block_header(uint32_t *p_object_index, uint32_t *p_level_
 /* Resets a stage object counter to zero and copies a stage value into the adjacent counter. */
 void reset_stage_object_counters(void)
 {
-	unk_104314 = 0u;
-	unk_104326 = unk_106032;
+	spawn_clock = 0u;
+	spawn_camera_x = layer_a_progress;
 }
 
 /* Increments the spawn timer and triggers timed enemy waves by reading level object block headers at
@@ -2031,27 +2031,27 @@ void process_timed_spawns(uint32_t *p_level_data_ptr, uint32_t *p_level_flags, u
 	uint32_t spawn_timer = *p_spawn_timer;
 	uint32_t spawn_flags = *p_spawn_flags;
 	uint32_t spawn_table_ptr = *p_spawn_table_ptr;
-	uint16_t d7 = 0;
+	uint16_t camera_x_position = 0;
 
-	d7 = unk_106032;
-	spawn_flags = (spawn_flags & ~0xFFFFu) | unk_104326;
-	r82 = spawn_flags;
-	spawn_timer = (spawn_timer & ~0xFFFFu) | unk_104314;
-	r79 = spawn_timer;
-	unk_104326 = d7;
-	unk_104314 = 0u;
-	if (d7 == (uint16_t)spawn_flags && area_bytes_012fbc[unk_104300] != 0u && unk_104007 == 0u && unk_104318 == 0u)
+	camera_x_position = layer_a_progress;
+	spawn_flags = (spawn_flags & ~0xFFFFu) | spawn_camera_x;
+	fetch_x_offset_0_7 = spawn_flags;
+	spawn_timer = (spawn_timer & ~0xFFFFu) | spawn_clock;
+	ground_distance_0_7 = spawn_timer;
+	spawn_camera_x = camera_x_position;
+	spawn_clock = 0u;
+	if (camera_x_position == (uint16_t)spawn_flags && area_bytes_012fbc[stage_number] != 0u && scene_step == 0u && boss_active == 0u)
 	{
 		spawn_timer = (spawn_timer & ~0xFFFFu) | (uint16_t)(spawn_timer + 1u);
-		r79 = spawn_timer;
-		unk_104314 = spawn_timer;
-		if (unk_10432B != 0u || unk_1060AD != 0u)
+		ground_distance_0_7 = spawn_timer;
+		spawn_clock = spawn_timer;
+		if (timed_spawns_halted != 0u || camera_stopped != 0u)
 		{
 			if ((uint16_t)spawn_timer >= 0x3840u)
 			{
 				spawn_table_ptr = timed_spawn_016214_ADDRESS;
 				read_level_object_block_header(p_level_data_ptr, p_level_flags, &count, &spawn_timer, &spawn_flags, &spawn_table_ptr);
-				unk_104314 = 0u;
+				spawn_clock = 0u;
 			}
 		}
 		else if ((uint16_t)spawn_timer == 0x384u)
@@ -2073,7 +2073,7 @@ void process_timed_spawns(uint32_t *p_level_data_ptr, uint32_t *p_level_flags, u
 		{
 			spawn_table_ptr = timed_spawn_01620a_ADDRESS;
 			read_level_object_block_header(p_level_data_ptr, p_level_flags, &count, &spawn_timer, &spawn_flags, &spawn_table_ptr);
-			unk_104314 = 0u;
+			spawn_clock = 0u;
 		}
 	}
 	*p_count = (*p_count & 0xFFFF0000u) | (count & 0xFFFFu);
@@ -2094,22 +2094,22 @@ void dispatch_object_step(uint32_t *p_speed_x, uint32_t *p_return_value, uint32_
 {
 	uint32_t wave_data = *p_wave_data;
 	uint32_t object = *p_object;
-	uint32_t a2 = 0, a6 = 0, d7 = 0;
+	uint32_t command_entry_pointer = 0, command_offset = 0, state_table_pointer = 0;
 	uint32_t jump_target = 0;
 
-	io_write8(object + 0x1Bu, io_read8(object + 0x1Bu) & 0xFu);
+	OBJECT(object)->script_end &= 0xFu;
 	do
 	{
-		unk_105804 = 0u;
-		if (io_read16(object + 2u) == 0u || io_read16(object + 0x22u) == 0u)
+		object_script_continue = 0u;
+		if ((OBJECT(object)->flags | OBJECT(object)->contact_mask) == 0u || OBJECT(object)->status == 0u)
 			break;
-		a6 = DATA32(0x1B826u + (int16_t)((uint32_t)io_read16(object + 0x22u) << 2));
-		d7 = mem_read16(a6 + 4u + (int16_t)((uint32_t)(int8_t)io_read8(object + 0x71u) << 1));
-		if ((int16_t)d7 < 0)
+		state_table_pointer = DATA32(0x1B826u + (int16_t)((uint32_t)OBJECT(object)->status << 2));
+		command_offset = mem_read16(state_table_pointer + 4u + (int16_t)((uint32_t)(int8_t)OBJECT(object)->script_position << 1));
+		if ((int16_t)command_offset < 0)
 			break;
-		a2 = mem_read32(a6) + (int16_t)d7;
-		r50 = a2 + 4u;
-		jump_target = mem_read32(a2);
+		command_entry_pointer = mem_read32(state_table_pointer) + (int16_t)command_offset;
+		script_arguments = command_entry_pointer + 4u;
+		jump_target = mem_read32(command_entry_pointer);
 		switch (jump_target)
 		{
 		case run_rider_direction_handler_ADDRESS:
@@ -2215,7 +2215,7 @@ void dispatch_object_step(uint32_t *p_speed_x, uint32_t *p_return_value, uint32_
 			check_scroll_range(object, p_speeds, &wave_data);
 			break;
 		case spawn_random_projectile_ADDRESS:
-			wave_data = spawn_random_projectile(wave_data, d7, object);
+			wave_data = spawn_random_projectile(wave_data, command_offset, object);
 			break;
 		case tick_wave_facing_ADDRESS:
 			tick_wave_facing(object, p_speed_y, p_speed_z, p_speeds, &wave_data);
@@ -2260,7 +2260,7 @@ void dispatch_object_step(uint32_t *p_speed_x, uint32_t *p_return_value, uint32_
 			wave_data = setup_enemy_group(object);
 			break;
 		case spawn_group_from_data_ADDRESS:
-			spawn_group_from_data(d7, object, p_speed_y, &wave_data);
+			spawn_group_from_data(command_offset, object, p_speed_y, &wave_data);
 			break;
 		case check_group_x_bounds_ADDRESS:
 			wave_data = check_group_x_bounds(wave_data, object);
@@ -2317,7 +2317,7 @@ void dispatch_object_step(uint32_t *p_speed_x, uint32_t *p_return_value, uint32_
 			dispatch_rider_state_collision(object, p_speed_x, p_speed_y, p_speed_z, p_speeds, &wave_data, p_tile_pointer);
 			break;
 		}
-	} while ((unk_105804 & 1u) != 0u);
+	} while ((object_script_continue & 1u) != 0u);
 	*p_wave_data = wave_data;
 	*p_object = object;
 }
@@ -2327,27 +2327,27 @@ void dispatch_object_step(uint32_t *p_speed_x, uint32_t *p_return_value, uint32_
 void apply_object_frame(uint32_t *p_flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_extra_five, uint32_t *p_object, uint32_t *p_data, uint32_t *p_frame_object, uint32_t *p_extra_six, uint32_t *p_extra_seven)
 {
 	uint32_t object = *p_object;
-	uint32_t d7 = 0, left_caller = 0;
-	uint16_t t2 = 0;
-	uint32_t t1 = 0;
+	uint32_t animation_data_pointer = 0, left_caller = 0;
+	uint16_t frame_index = 0;
+	uint32_t animations = 0;
 
 	memory_sp = memory_sp - 4u;
-	if (io_read8(object + 2u) == 0u)
+	if (OBJECT(object)->flags == 0u)
 		memory_sp = memory_sp + 4u;
 	else
 	{
-		t1 = io_read32(object + 0x4Cu);
-		d7 = t1;
-		if (t1 == 0u)
+		animations = OBJECT(object)->animations;
+		animation_data_pointer = animations;
+		if (animations == 0u)
 			memory_sp = memory_sp + 4u;
 		else
 		{
-			*p_data = mem_read32(d7 + (uint16_t)((uint32_t)io_read8(object + 0x13u) << 2));
-			r51 = *p_data;
-			*p_flags = (*p_flags & ~0xFFu) | io_read8(object + 0x16u);
-			io_write8(object + 0x1Bu, io_read8(object + 0x1Bu) & ~0xFu);
-			*p_value = io_read8(object + 0x21u);
-			r67 = (uint16_t)(*p_value - 1u);
+			*p_data = DATA32(animation_data_pointer + (uint16_t)((uint32_t)OBJECT(object)->animation << 2));
+			stage_script_place = *p_data;
+			*p_flags = (*p_flags & ~0xFFu) | OBJECT(object)->animation_flags;
+			OBJECT(object)->script_end &= ~0xFu;
+			*p_value = OBJECT(object)->parts;
+			probe_y_0_15 = (uint16_t)(*p_value - 1u);
 			*p_frame_object = object;
 			for (;;)
 			{
@@ -2355,10 +2355,10 @@ void apply_object_frame(uint32_t *p_flags, uint32_t *p_value, uint32_t *p_extra,
 				run_stage_script(p_flags, p_value, p_extra, p_extra_two, p_extra_three, p_extra_four, p_extra_five, &object, p_data, p_frame_object, p_extra_six, p_extra_seven, &left_caller);
 				if (left_caller != 0u)
 					break;
-				t2 = r67 - 1u;
-				r67 = t2;
+				frame_index = probe_y_0_15 - 1u;
+				probe_y_0_15 = frame_index;
 				*p_frame_object += 0x80u;
-				if (t2 == 0xFFFFu)
+				if (frame_index == 0xFFFFu)
 				{
 					memory_sp = memory_sp + 4u;
 					break;
@@ -2383,30 +2383,30 @@ void run_stage_script(uint32_t *p_saved_d0, uint32_t *p_saved_d1, uint32_t *p_sa
 	uint32_t layer = *p_layer;
 	uint32_t saved_a6 = *p_saved_a6;
 	uint32_t left_caller = *p_left_caller;
-	uint8_t t3 = 0;
-	uint32_t t1 = 0, t2 = 0, jump_target = 0;
+	uint8_t frame_time = 0;
+	uint32_t frame_word_address = 0, frame_data_pointer = 0, jump_target = 0;
 
 	memory_sp = memory_sp - 4u;
 	if ((saved_d0 & 8u) == 0u)
 	{
-		io_write8(object + 0x16u, io_read8(object + 0x16u) | 8u);
-		t1 = (saved_a3 & ~0xFFFFu) | (r51 & 0xFFFFu);
-		saved_a3 = ((saved_a3 & ~0xFFFFu) | (r51 & 0xFFFFu)) + 2u;
-		r51 = saved_a3;
-		if ((int16_t)mem_read16(t1) >= 0)
+		OBJECT(object)->animation_flags |= 8u;
+		frame_word_address = (saved_a3 & ~0xFFFFu) | (stage_script_place & 0xFFFFu);
+		saved_a3 = ((saved_a3 & ~0xFFFFu) | (stage_script_place & 0xFFFFu)) + 2u;
+		stage_script_place = saved_a3;
+		if ((int16_t)mem_read16(frame_word_address) >= 0)
 		{
-			io_write8(layer + 0x16u, 8u);
+			OBJECT(layer)->animation_flags = 8u;
 			saved_a3 -= 2u;
-			t2 = saved_a3;
+			frame_data_pointer = saved_a3;
 			saved_a3 += 4u;
-			r51 = saved_a3;
-			io_write32(layer + 0x1Cu, mem_read32(t2) & 0xFFFFFFu);
-			io_write8(layer + 0x17u, 1u);
+			stage_script_place = saved_a3;
+			OBJECT(layer)->frame = mem_read32(frame_data_pointer) & 0xFFFFFFu;
+			OBJECT(layer)->frame_time = 1u;
 		}
 	}
-	if ((io_read8(layer + 0x16u) & 4u) != 0u || io_read8(layer + 0x17u) == 0u)
+	if ((OBJECT(layer)->animation_flags & 4u) != 0u || OBJECT(layer)->frame_time == 0u)
 	{
-		if ((io_read8(layer + 0x16u) & 3u) == 0u)
+		if ((OBJECT(layer)->animation_flags & 3u) == 0u)
 			memory_sp = memory_sp + 4u;
 		else
 		{
@@ -2416,11 +2416,11 @@ void run_stage_script(uint32_t *p_saved_d0, uint32_t *p_saved_d1, uint32_t *p_sa
 	}
 	else
 	{
-		t3 = io_read8(layer + 0x17u);
-		io_write8(layer + 0x17u, t3 - 1u);
-		if (t3 != 1u)
+		frame_time = OBJECT(layer)->frame_time;
+		OBJECT(layer)->frame_time = frame_time - 1u;
+		if (frame_time != 1u)
 		{
-			if ((io_read8(layer + 0x16u) & 3u) == 0u)
+			if ((OBJECT(layer)->animation_flags & 3u) == 0u)
 				memory_sp = memory_sp + 4u;
 			else
 			{
@@ -2430,13 +2430,13 @@ void run_stage_script(uint32_t *p_saved_d0, uint32_t *p_saved_d1, uint32_t *p_sa
 		}
 		else
 		{
-			saved_a6 = io_read32(layer + 0x1Cu);
+			saved_a6 = OBJECT(layer)->frame;
 			for (;;)
 			{
 				saved_d3 = (saved_d3 & ~0xFFu) | mem_read8(saved_a6);
 				saved_a6++;
 				saved_d2 = (saved_d2 & ~0xFFu) | mem_read8(saved_a6);
-				r70 = (r70 & ~0xFFu) | (saved_d2 & 0xFFu);
+				second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (saved_d2 & 0xFFu);
 				saved_a6++;
 				if ((uint8_t)saved_d3 != 0u)
 				{
@@ -2493,15 +2493,15 @@ void run_stage_script(uint32_t *p_saved_d0, uint32_t *p_saved_d1, uint32_t *p_sa
 				if ((saved_d2 & 0x20u) != 0u)
 				{
 					saved_a6 += 4u;
-					mem_write32(memory_sp - 0x2Cu, (saved_d0 & ~0xFF00u) | (r65 & 0xFF00u));
-					mem_write32(memory_sp - 0x28u, (saved_d1 & ~0xFFFFu) | (r67 & 0xFFFFu));
-					mem_write32(memory_sp - 0x24u, (saved_d2 & ~0xFF00u) | (r70 & 0xFF00u));
-					mem_write32(memory_sp - 0x20u, (saved_d3 & ~0xFF00u) | (r74 & 0xFF00u));
-					mem_write32(memory_sp - 0x1Cu, (saved_d4 & ~0xFFFFu) | (r76 & 0xFFFFu));
+					mem_write32(memory_sp - 0x2Cu, (saved_d0 & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+					mem_write32(memory_sp - 0x28u, (saved_d1 & ~0xFFFFu) | (probe_y_0_15 & 0xFFFFu));
+					mem_write32(memory_sp - 0x24u, (saved_d2 & ~0xFF00u) | (second_probe_x_0_15 & 0xFF00u));
+					mem_write32(memory_sp - 0x20u, (saved_d3 & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u));
+					mem_write32(memory_sp - 0x1Cu, (saved_d4 & ~0xFFFFu) | (probe_tile_kind_0_15 & 0xFFFFu));
 					mem_write32(memory_sp - 0x18u, object);
-					mem_write32(memory_sp - 0x14u, r49);
-					mem_write32(memory_sp - 0x10u, r50);
-					mem_write32(memory_sp - 0xCu, (saved_a3 & ~0xFFFFu) | (r51 & 0xFFFFu));
+					mem_write32(memory_sp - 0x14u, nearby_player);
+					mem_write32(memory_sp - 0x10u, script_arguments);
+					mem_write32(memory_sp - 0xCu, (saved_a3 & ~0xFFFFu) | (stage_script_place & 0xFFFFu));
 					mem_write32(memory_sp - 8u, layer);
 					mem_write32(memory_sp - 4u, *p_stream_pointer);
 					left_caller = 0u;
@@ -2639,20 +2639,20 @@ void run_stage_script(uint32_t *p_saved_d0, uint32_t *p_saved_d1, uint32_t *p_sa
 						break;
 					}
 					saved_d0 = mem_read32(memory_sp);
-					r65 = saved_d0;
+					probe_x_8_15 = saved_d0;
 					saved_d1 = mem_read32(memory_sp + 4u);
-					r67 = saved_d1;
+					probe_y_0_15 = saved_d1;
 					saved_d2 = mem_read32(memory_sp + 8u);
-					r70 = saved_d2;
+					second_probe_x_0_15 = saved_d2;
 					saved_d3 = mem_read32(memory_sp + 0xCu);
-					r74 = saved_d3;
+					probe_tile_number_8_15 = saved_d3;
 					saved_d4 = mem_read32(memory_sp + 0x10u);
-					r76 = saved_d4;
+					probe_tile_kind_0_15 = saved_d4;
 					object = mem_read32(memory_sp + 0x14u);
-					r49 = mem_read32(memory_sp + 0x18u);
-					r50 = mem_read32(memory_sp + 0x1Cu);
+					nearby_player = mem_read32(memory_sp + 0x18u);
+					script_arguments = mem_read32(memory_sp + 0x1Cu);
 					saved_a3 = mem_read32(memory_sp + 0x20u);
-					r51 = saved_a3;
+					stage_script_place = saved_a3;
 					layer = mem_read32(memory_sp + 0x24u);
 					*p_stream_pointer = mem_read32(memory_sp + 0x28u);
 					memory_sp = memory_sp + 0x2Cu;
@@ -2664,7 +2664,7 @@ void run_stage_script(uint32_t *p_saved_d0, uint32_t *p_saved_d1, uint32_t *p_sa
 					saved_d3 = mem_read8(saved_a6);
 					saved_a6++;
 					saved_d2 = (saved_d2 & ~0xFFu) | mem_read8(saved_a6);
-					r70 = (r70 & ~0xFFu) | (saved_d2 & 0xFFu);
+					second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (saved_d2 & 0xFFu);
 					saved_a6++;
 					mem_write8(layer + 0x1Au, saved_d2);
 					mem_write8(layer + 0x17u, saved_d3);
@@ -2695,193 +2695,193 @@ void parse_stage_object_frame(uint32_t level_data, uint32_t object, uint32_t *p_
 {
 	uint32_t flags = *p_flags;
 	uint32_t carry = 0, extend = 0;
-	uint8_t d7 = 0;
-	uint16_t d0 = 0, d1 = 0, d2 = 0, d4 = 0, d7_2 = 0, extra_offset = 0;
-	uint32_t a6 = 0, frame_offset = 0, last_block = 0, next_data = 0;
-	uint8_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t6 = 0;
-	uint32_t t5 = 0, t7 = 0;
+	uint8_t angle_byte = 0, d7 = 0, directions = 0, sprite_flags = 0;
+	uint16_t box_height = 0, box_offset_x = 0, box_width = 0, d7_2 = 0, direction_offset = 0, direction_stride = 0, directions_2 = 0, double_stride = 0, extra_offset = 0, flags_field_offset = 0, sprite_offset_x = 0, sprite_offset_y = 0;
+	uint32_t a6 = 0, direction = 0, last_block = 0, next_data = 0, table_pointer = 0;
+	uint8_t directions_raw = 0, directions_3 = 0, table_low_byte = 0, colour_override = 0, colour_override_2 = 0;
+	uint32_t flags_field_address = 0, flags_field_address_2 = 0;
 
-	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~1u);
-	next_data = mem_read32(mem_read32(io_read32(level_data + 0x4Cu) - 4u + (int16_t)(0u - ((io_read8(object + 0x16u) & 0x10u) >> 2))) + (uint16_t)((uint32_t)io_read8(object + 0x1Au) << 2));
-	t1 = mem_read8(next_data);
-	d7 = t1;
+	OBJECT(object)->animation_flags &= ~1u;
+	next_data = mem_read32(DATA32(OBJECT(level_data)->animations - 4u + (int16_t)(0u - ((OBJECT(object)->animation_flags & 0x10u) >> 2))) + (uint16_t)((uint32_t)OBJECT(object)->part_animation << 2));
+	directions_raw = mem_read8(next_data);
+	directions = directions_raw;
 	next_data++;
-	if ((int8_t)t1 < 0)
-		d7 = (uint8_t)(0u - d7);
-	io_write8(object + 0x24u, d7);
-	io_write8(object + 0x2Eu, mem_read8(next_data));
-	t2 = io_read8(object + 0x24u);
-	d7 = t2;
+	if ((int8_t)directions_raw < 0)
+		directions = (uint8_t)(0u - directions);
+	OBJECT(object)->directions = directions;
+	OBJECT(object)->angle_offset = mem_read8(next_data);
+	directions_3 = OBJECT(object)->directions;
+	angle_byte = directions_3;
 	next_data++;
-	if (t2 != 0u)
+	if (directions_3 != 0u)
 	{
-		a6 = direction_steps_ADDRESS + (uint16_t)((uint32_t)d7 << 1);
-		d7 = io_read8(object + 0x26u);
-		if (io_read8(level_data + 0x2Bu) != 0u)
+		table_pointer = direction_steps_ADDRESS + (uint16_t)((uint32_t)angle_byte << 1);
+		d7 = OBJECT(object)->angle;
+		if (OBJECT(level_data)->mirrored != 0u)
 			d7 = (uint8_t)(0u - d7);
-		d7 -= io_read8(object + 0x2Eu);
-		t3 = DATA8(a6);
-		carry = (uint8_t)(d7 + t3) < d7;
+		d7 -= OBJECT(object)->angle_offset;
+		table_low_byte = DATA8(table_pointer);
+		carry = (uint8_t)(d7 + table_low_byte) < d7;
 		extend = carry;
-		flags = (flags & ~0xFFu) | DATA8(a6 + 1u);
-		io_write8(object + 0x25u, m68k_shift(M68K_LSR, (uint8_t)(d7 + t3), flags & 0x3Fu, extend, 8));
+		flags = (flags & ~0xFFu) | DATA8(table_pointer + 1u);
+		OBJECT(object)->direction = m68k_shift(M68K_LSR, (uint8_t)(d7 + table_low_byte), flags & 0x3Fu, extend, 8);
 	}
-	frame_offset = io_read8(object + 0x25u);
-	d4 = (uint16_t)(frame_offset << 1);
-	extra_offset = (uint16_t)((uint32_t)d4 << 1);
+	direction = OBJECT(object)->direction;
+	direction_offset = (uint16_t)(direction << 1);
+	extra_offset = (uint16_t)((uint32_t)direction_offset << 1);
 	if ((int8_t)mem_read8(next_data - 2u) < 0)
 	{
-		d0 = io_read8(object + 0x24u);
-		d1 = (uint16_t)((uint32_t)d0 << 1);
-		d2 = (uint16_t)((uint32_t)d1 << 1);
-		d7 = mem_read8(next_data + frame_offset);
-		if (io_read8(level_data + 0x2Bu) != 0u)
-			d7 ^= 0x10u;
-		io_write8(object, d7);
-		next_data += d0;
+		directions_2 = OBJECT(object)->directions;
+		direction_stride = (uint16_t)((uint32_t)directions_2 << 1);
+		double_stride = (uint16_t)((uint32_t)direction_stride << 1);
+		sprite_flags = mem_read8(next_data + direction);
+		if (OBJECT(level_data)->mirrored != 0u)
+			sprite_flags ^= 0x10u;
+		OBJECT(object)->sprite_flags = sprite_flags;
+		next_data += directions_2;
 		a6 = next_data;
 		d7_2 = 0x19u;
-		flags = (flags & ~0xFFu) | io_read8(object + 0x61u);
-		if ((flags & 0x10u) == 0u && (io_read8(object + 3u) & 0x80u) == 0u && (io_read8(object + 0x2Fu) != 0u || io_read8(level_data + 0x2Fu) != 0u))
+		flags = (flags & ~0xFFu) | OBJECT(object)->combat_detail;
+		if ((flags & 0x10u) == 0u && (OBJECT(object)->contact_mask & 0x80u) == 0u && (OBJECT(object)->colour_hold != 0u || OBJECT(level_data)->colour_hold != 0u))
 			d7_2 = 0xEu;
-		if ((io_read8(object + 0x16u) & 0x20u) != 0u)
-			flags = (flags & ~0xFFu) | mem_read8(a6 + frame_offset);
+		if ((OBJECT(object)->animation_flags & 0x20u) != 0u)
+			flags = (flags & ~0xFFu) | mem_read8(a6 + direction);
 		else
 		{
-			t4 = io_read8(object + 0x6Cu);
-			flags = (flags & ~0xFFu) | t4;
-			if (t4 == 0u)
-				flags = (flags & ~0xFFu) | mem_read8(a6 + frame_offset);
+			colour_override = OBJECT(object)->colour_override;
+			flags = (flags & ~0xFFu) | colour_override;
+			if (colour_override == 0u)
+				flags = (flags & ~0xFFu) | mem_read8(a6 + direction);
 		}
-		if ((io_read8(level_data + 2u) & 4u) != 0u)
+		if ((OBJECT(level_data)->flags & 4u) != 0u)
 		{
-			t5 = object + d7_2;
-			io_write8(t5, io_read8(t5) & 0x60u);
+			flags_field_address = object + d7_2;
+			mem_write8(flags_field_address, mem_read8(flags_field_address) & 0x60u);
 			flags = flags & ~0x60u;
-			flags = flags | io_read8(object + d7_2);
+			flags = flags | mem_read8(object + d7_2);
 		}
-		io_write8(object + d7_2, flags);
-		next_data += d0;
-		io_write16(object + 4u, mem_read16(next_data + d4));
-		next_data += d1;
+		mem_write8(object + d7_2, flags);
+		next_data += directions_2;
+		OBJECT(object)->sprite_code = mem_read16(next_data + direction_offset);
+		next_data += direction_stride;
 		a6 = next_data;
-		if ((io_read8(object + 0x16u) & 0x40u) == 0u)
-			io_write8(object + 0xFu, mem_read8(a6 + frame_offset));
-		next_data += d0;
-		io_write8(object + 7u, mem_read8(next_data + frame_offset));
-		next_data += d0;
+		if ((OBJECT(object)->animation_flags & 0x40u) == 0u)
+			OBJECT(object)->scale = mem_read8(a6 + direction);
+		next_data += directions_2;
+		OBJECT(object)->frame_extra = mem_read8(next_data + direction);
+		next_data += directions_2;
 		a6 = next_data;
-		if ((io_read8(object + 0x16u) & 0x80u) == 0u)
+		if ((OBJECT(object)->animation_flags & 0x80u) == 0u)
 		{
-			d7_2 = (uint16_t)(int8_t)mem_read8(a6 + d4);
-			if (io_read8(level_data + 0x2Bu) != 0u)
-				d7_2 = (uint16_t)(0u - d7_2);
-			io_write16(object + 0x58u, d7_2);
-			d7_2 = (uint16_t)(int8_t)mem_read8(a6 + 1u + d4);
-			io_write16(object + 0x5Au, d7_2);
-			if (io_read8(object + 0xFu) != 0x20u)
+			sprite_offset_x = (uint16_t)(int8_t)mem_read8(a6 + direction_offset);
+			if (OBJECT(level_data)->mirrored != 0u)
+				sprite_offset_x = (uint16_t)(0u - sprite_offset_x);
+			OBJECT(object)->sprite_offset_x = sprite_offset_x;
+			sprite_offset_y = (uint16_t)(int8_t)mem_read8(a6 + 1u + direction_offset);
+			OBJECT(object)->sprite_offset_y = sprite_offset_y;
+			if (OBJECT(object)->scale != 0x20u)
 			{
-				r84 = 0u;
-				flags = io_read8(object + 0xFu);
-				io_write16(object + 0x5Au, ((int16_t)d7_2 * flags) >> 5);
-				io_write16(object + 0x58u, ((int16_t)io_read16(object + 0x58u) * flags) >> 5);
+				fetch_x_offset_16_31 = 0u;
+				flags = OBJECT(object)->scale;
+				OBJECT(object)->sprite_offset_y = ((int16_t)sprite_offset_y * flags) >> 5;
+				OBJECT(object)->sprite_offset_x = (OBJECT(object)->sprite_offset_x * flags) >> 5;
 			}
 		}
-		next_data += d1;
-		if ((io_read8(object) & 0x40u) != 0u)
-			io_write16(object + 0x10u, scale_table[io_read8(object + 0xFu)]);
+		next_data += direction_stride;
+		if ((OBJECT(object)->sprite_flags & 0x40u) != 0u)
+			OBJECT(object)->sprite_zoom_y = scale_table[OBJECT(object)->scale];
 		last_block = next_data;
-		d7_2 = mem_read8(last_block + extra_offset);
-		io_write16(object + 0x64u, d7_2);
-		d7_2 = mem_read8(last_block + 1u + extra_offset);
-		io_write16(object + 0x66u, d7_2);
-		d7_2 = (uint16_t)(int8_t)mem_read8(last_block + 2u + extra_offset);
-		if (io_read8(level_data + 0x2Bu) != 0u)
-			d7_2 = (uint16_t)(0u - d7_2);
-		io_write16(object + 0x68u, d7_2);
-		io_write16(object + 0x6Au, (int8_t)mem_read8(last_block + 3u + extra_offset));
-		next_data += d2;
-		r70 = d2;
-		r74 = frame_offset;
-		r76 = d4;
-		r79 = extra_offset;
-		r82 = flags;
+		box_width = mem_read8(last_block + extra_offset);
+		OBJECT(object)->box_width = box_width;
+		box_height = mem_read8(last_block + 1u + extra_offset);
+		OBJECT(object)->box_height = box_height;
+		box_offset_x = (uint16_t)(int8_t)mem_read8(last_block + 2u + extra_offset);
+		if (OBJECT(level_data)->mirrored != 0u)
+			box_offset_x = (uint16_t)(0u - box_offset_x);
+		OBJECT(object)->box_offset_x = box_offset_x;
+		OBJECT(object)->box_offset_y = (int8_t)mem_read8(last_block + 3u + extra_offset);
+		next_data += double_stride;
+		second_probe_x_0_15 = double_stride;
+		probe_tile_number_8_15 = direction;
+		probe_tile_kind_0_15 = direction_offset;
+		ground_distance_0_7 = extra_offset;
+		fetch_x_offset_0_7 = flags;
 	}
 	else
 	{
-		d7 = mem_read8(mem_read32(next_data) + frame_offset);
+		sprite_flags = mem_read8(mem_read32(next_data) + direction);
 		next_data += 4u;
-		if (io_read8(level_data + 0x2Bu) != 0u)
-			d7 ^= 0x10u;
-		io_write8(object, d7);
+		if (OBJECT(level_data)->mirrored != 0u)
+			sprite_flags ^= 0x10u;
+		OBJECT(object)->sprite_flags = sprite_flags;
 		a6 = mem_read32(next_data);
-		d7_2 = 0x19u;
-		flags = (flags & ~0xFFu) | io_read8(object + 0x61u);
+		flags_field_offset = 0x19u;
+		flags = (flags & ~0xFFu) | OBJECT(object)->combat_detail;
 		next_data += 4u;
-		if ((flags & 0x10u) == 0u && (io_read8(object + 3u) & 0x80u) == 0u && (io_read8(object + 0x2Fu) != 0u || io_read8(level_data + 0x2Fu) != 0u))
-			d7_2 = 0xEu;
-		if ((io_read8(object + 0x16u) & 0x20u) != 0u)
-			flags = (flags & ~0xFFu) | mem_read8(a6 + frame_offset);
+		if ((flags & 0x10u) == 0u && (OBJECT(object)->contact_mask & 0x80u) == 0u && (OBJECT(object)->colour_hold != 0u || OBJECT(level_data)->colour_hold != 0u))
+			flags_field_offset = 0xEu;
+		if ((OBJECT(object)->animation_flags & 0x20u) != 0u)
+			flags = (flags & ~0xFFu) | mem_read8(a6 + direction);
 		else
 		{
-			t6 = io_read8(object + 0x6Cu);
-			flags = (flags & ~0xFFu) | t6;
-			if (t6 == 0u)
-				flags = (flags & ~0xFFu) | mem_read8(a6 + frame_offset);
+			colour_override_2 = OBJECT(object)->colour_override;
+			flags = (flags & ~0xFFu) | colour_override_2;
+			if (colour_override_2 == 0u)
+				flags = (flags & ~0xFFu) | mem_read8(a6 + direction);
 		}
-		if ((io_read8(level_data + 2u) & 4u) != 0u)
+		if ((OBJECT(level_data)->flags & 4u) != 0u)
 		{
-			t7 = object + d7_2;
-			io_write8(t7, io_read8(t7) & 0x60u);
+			flags_field_address_2 = object + flags_field_offset;
+			mem_write8(flags_field_address_2, mem_read8(flags_field_address_2) & 0x60u);
 			flags = flags & ~0x60u;
-			flags = flags | io_read8(object + d7_2);
+			flags = flags | mem_read8(object + flags_field_offset);
 		}
-		io_write8(object + d7_2, flags);
-		io_write16(object + 4u, mem_read16(mem_read32(next_data) + d4));
+		mem_write8(object + flags_field_offset, flags);
+		OBJECT(object)->sprite_code = mem_read16(mem_read32(next_data) + direction_offset);
 		next_data += 4u;
 		a6 = mem_read32(next_data);
 		next_data += 4u;
-		if ((io_read8(object + 0x16u) & 0x40u) == 0u)
-			io_write8(object + 0xFu, mem_read8(a6 + frame_offset));
+		if ((OBJECT(object)->animation_flags & 0x40u) == 0u)
+			OBJECT(object)->scale = mem_read8(a6 + direction);
 		a6 = mem_read32(next_data);
 		next_data += 4u;
-		if ((io_read8(object + 0x16u) & 0x80u) == 0u)
+		if ((OBJECT(object)->animation_flags & 0x80u) == 0u)
 		{
-			d7_2 = (uint16_t)(int8_t)mem_read8(a6 + d4);
-			if (io_read8(level_data + 0x2Bu) != 0u)
-				d7_2 = (uint16_t)(0u - d7_2);
-			io_write16(object + 0x58u, d7_2);
-			d7_2 = (uint16_t)(int8_t)mem_read8(a6 + 1u + d4);
-			io_write16(object + 0x5Au, d7_2);
-			if (io_read8(object + 0xFu) != 0x20u)
+			sprite_offset_x = (uint16_t)(int8_t)mem_read8(a6 + direction_offset);
+			if (OBJECT(level_data)->mirrored != 0u)
+				sprite_offset_x = (uint16_t)(0u - sprite_offset_x);
+			OBJECT(object)->sprite_offset_x = sprite_offset_x;
+			sprite_offset_y = (uint16_t)(int8_t)mem_read8(a6 + 1u + direction_offset);
+			OBJECT(object)->sprite_offset_y = sprite_offset_y;
+			if (OBJECT(object)->scale != 0x20u)
 			{
-				r84 = 0u;
-				flags = io_read8(object + 0xFu);
-				io_write16(object + 0x5Au, ((int16_t)d7_2 * flags) >> 5);
-				io_write16(object + 0x58u, ((int16_t)io_read16(object + 0x58u) * flags) >> 5);
+				fetch_x_offset_16_31 = 0u;
+				flags = OBJECT(object)->scale;
+				OBJECT(object)->sprite_offset_y = ((int16_t)sprite_offset_y * flags) >> 5;
+				OBJECT(object)->sprite_offset_x = (OBJECT(object)->sprite_offset_x * flags) >> 5;
 			}
 		}
-		if ((io_read8(object) & 0x40u) != 0u)
-			io_write16(object + 0x10u, scale_table[io_read8(object + 0xFu)]);
-		io_write8(object + 7u, mem_read8(mem_read32(next_data) + frame_offset));
+		if ((OBJECT(object)->sprite_flags & 0x40u) != 0u)
+			OBJECT(object)->sprite_zoom_y = scale_table[OBJECT(object)->scale];
+		OBJECT(object)->frame_extra = mem_read8(mem_read32(next_data) + direction);
 		next_data += 4u;
 		last_block = mem_read32(next_data);
-		d7_2 = mem_read8(last_block + extra_offset);
-		io_write16(object + 0x64u, d7_2);
-		d7_2 = mem_read8(last_block + 1u + extra_offset);
-		io_write16(object + 0x66u, d7_2);
-		d7_2 = (uint16_t)(int8_t)mem_read8(last_block + 2u + extra_offset);
+		box_width = mem_read8(last_block + extra_offset);
+		OBJECT(object)->box_width = box_width;
+		box_height = mem_read8(last_block + 1u + extra_offset);
+		OBJECT(object)->box_height = box_height;
+		box_offset_x = (uint16_t)(int8_t)mem_read8(last_block + 2u + extra_offset);
 		next_data += 4u;
-		if (io_read8(level_data + 0x2Bu) != 0u)
-			d7_2 = (uint16_t)(0u - d7_2);
-		io_write16(object + 0x68u, d7_2);
-		io_write16(object + 0x6Au, (int8_t)mem_read8(last_block + 3u + extra_offset));
-		r74 = frame_offset;
-		r76 = d4;
-		r79 = extra_offset;
-		r82 = flags;
+		if (OBJECT(level_data)->mirrored != 0u)
+			box_offset_x = (uint16_t)(0u - box_offset_x);
+		OBJECT(object)->box_offset_x = box_offset_x;
+		OBJECT(object)->box_offset_y = (int8_t)mem_read8(last_block + 3u + extra_offset);
+		probe_tile_number_8_15 = direction;
+		probe_tile_kind_0_15 = direction_offset;
+		ground_distance_0_7 = extra_offset;
+		fetch_x_offset_0_7 = flags;
 	}
-	*p_frame_offset = frame_offset;
+	*p_frame_offset = direction;
 	*p_extra_offset = (*p_extra_offset & 0xFFFF0000u) | extra_offset;
 	*p_flags = flags;
 	*p_next_data = next_data;
@@ -2892,18 +2892,18 @@ void parse_stage_object_frame(uint32_t level_data, uint32_t object, uint32_t *p_
 void unreached_0135d0(uint8_t direction, uint32_t object)
 {
 	uint16_t count = 0;
-	uint32_t a6 = 0;
-	uint16_t t1 = 0;
+	uint32_t member_pointer = 0;
+	uint16_t members_remaining = 0;
 
 	count = (uint16_t)(mem_read8(object + 0x21u) - 1u);
-	a6 = object;
+	member_pointer = object;
 	do
 	{
-		mem_write8(a6 + 0x25u, direction);
-		t1 = count - 1u;
-		count = t1;
-		a6 += 0x80u;
-	} while (t1 != 0xFFFFu);
+		mem_write8(member_pointer + 0x25u, direction);
+		members_remaining = count - 1u;
+		count = members_remaining;
+		member_pointer += 0x80u;
+	} while (members_remaining != 0xFFFFu);
 }
 
 /* Unused: Reads a direction step table entry and updates the bullet direction of one group member if it
@@ -2911,25 +2911,25 @@ void unreached_0135d0(uint8_t direction, uint32_t object)
 void unreached_0135e8(uint32_t object)
 {
 	uint32_t carry = 0, extend = 0;
-	uint8_t d7 = 0;
-	uint32_t a4 = 0, a6 = 0;
-	uint8_t t1 = 0, t2 = 0;
+	uint8_t angle_difference = 0, d7 = 0;
+	uint32_t member_base = 0, table_entry_pointer = 0;
+	uint8_t direction_raw = 0, table_shift_byte = 0;
 
-	a4 = object;
-	t1 = mem_read8(a4 + 0x24u);
-	d7 = t1;
-	if (t1 != 0u)
+	member_base = object;
+	direction_raw = mem_read8(member_base + 0x24u);
+	angle_difference = direction_raw;
+	if (direction_raw != 0u)
 	{
-		a6 = direction_steps_ADDRESS + (uint16_t)((uint32_t)d7 << 1);
-		d7 = (uint8_t)(mem_read8(a4 + 0x26u) - mem_read8(a4 + 0x2Eu));
-		t2 = DATA8(a6);
-		carry = (uint8_t)(d7 + t2) < d7;
+		table_entry_pointer = direction_steps_ADDRESS + (uint16_t)((uint32_t)angle_difference << 1);
+		d7 = (uint8_t)(mem_read8(member_base + 0x26u) - mem_read8(member_base + 0x2Eu));
+		table_shift_byte = DATA8(table_entry_pointer);
+		carry = (uint8_t)(d7 + table_shift_byte) < d7;
 		extend = carry;
-		d7 = m68k_shift(M68K_LSR, (uint8_t)(d7 + t2), DATA8(a6 + 1u) & 0x3Fu, extend, 8);
-		if (d7 != mem_read8(a4 + 0x25u))
+		d7 = m68k_shift(M68K_LSR, (uint8_t)(d7 + table_shift_byte), DATA8(table_entry_pointer + 1u) & 0x3Fu, extend, 8);
+		if (d7 != mem_read8(member_base + 0x25u))
 		{
-			mem_write8(a4 + 0x16u, mem_read8(a4 + 0x16u) | 1u);
-			mem_write8(a4 + 0x25u, d7);
+			mem_write8(member_base + 0x16u, mem_read8(member_base + 0x16u) | 1u);
+			mem_write8(member_base + 0x25u, d7);
 		}
 	}
 }
@@ -2938,46 +2938,47 @@ void unreached_0135e8(uint32_t object)
 void unreached_01361e(uint32_t object)
 {
 	uint16_t count = 0;
-	uint32_t a6 = 0;
-	uint16_t t1 = 0;
+	uint32_t member_pointer = 0;
+	uint16_t members_remaining = 0;
 
 	count = (uint16_t)(mem_read8(object + 0x21u) - 1u);
-	a6 = object;
+	member_pointer = object;
 	do
 	{
-		mem_write8(a6 + 0x16u, mem_read8(a6 + 0x16u) | 1u);
-		t1 = count - 1u;
-		count = t1;
-		a6 += 0x80u;
-	} while (t1 != 0xFFFFu);
+		mem_write8(member_pointer + 0x16u, mem_read8(member_pointer + 0x16u) | 1u);
+		members_remaining = count - 1u;
+		count = members_remaining;
+		member_pointer += 0x80u;
+	} while (members_remaining != 0xFFFFu);
 }
 
 /* Clears bit 2 in the flags of every member of the group starting at the object. */
 void clear_group_bullet_active(uint32_t object)
 {
 	uint16_t count = 0;
-	uint32_t a6 = 0;
-	uint16_t t1 = 0;
+	uint32_t object_2 = 0;
+	uint16_t slots_remaining = 0;
 
-	a6 = object;
-	count = (uint16_t)(io_read8(object + 0x21u) - 1u);
+	object_2 = object;
+	count = (uint16_t)(OBJECT(object)->parts - 1u);
 	do
 	{
-		io_write8(a6 + 0x16u, io_read8(a6 + 0x16u) & ~4u);
-		t1 = count - 1u;
-		count = t1;
-		a6 += 0x80u;
-	} while (t1 != 0xFFFFu);
+		OBJECT(object_2)->animation_flags &= ~4u;
+		slots_remaining = count - 1u;
+		count = slots_remaining;
+		object_2 += 0x80u;
+	} while (slots_remaining != 0xFFFFu);
 }
 
 /* Resets a stream object by clearing its fields at offsets 0, 2, 6, 7 and 0x60 to zero. */
 void stream_handler_013652(uint32_t object)
 {
-	io_write16(object + 2u, 0u);
-	io_write16(object + 0x60u, 0u);
-	io_write16(object, 0u);
-	io_write8(object + 7u, 0u);
-	io_write8(object + 6u, 0u);
+	OBJECT(object)->flags = 0u;
+	OBJECT(object)->contact_mask = 0u;
+	OBJECT(object)->rest_y = 0u;
+	OBJECT(object)->sprite_control = 0u;
+	OBJECT(object)->frame_extra = 0u;
+	OBJECT(object)->draw_order = 0u;
 }
 
 /* Reads two scale-table indices from the data stream and writes them as word values into the object. */
@@ -2986,9 +2987,9 @@ void stream_handler_013668(uint32_t object, uint32_t *p_scale_table_pointer, uin
 	uint32_t data_pointer = *p_data_pointer;
 
 	*p_scale_table_pointer = scale_table_ADDRESS;
-	io_write16(object + 0x14u, scale_table[mem_read8(data_pointer)]);
+	OBJECT(object)->sprite_zoom_x = scale_table[mem_read8(data_pointer)];
 	data_pointer++;
-	io_write16(object + 0x10u, scale_table[mem_read8(data_pointer)]);
+	OBJECT(object)->sprite_zoom_y = scale_table[mem_read8(data_pointer)];
 	data_pointer++;
 	*p_data_pointer = data_pointer;
 }
@@ -2996,7 +2997,7 @@ void stream_handler_013668(uint32_t object, uint32_t *p_scale_table_pointer, uin
 /* ORs a 16-bit mask from the data stream into the object's flag byte and advances the stream pointer. */
 uint32_t stream_handler_013688(uint32_t object, uint32_t flag_data)
 {
-	io_write8(object + 0x16u, io_read8(object + 0x16u) | mem_read16(flag_data));
+	OBJECT(object)->animation_flags |= mem_read16(flag_data);
 	flag_data += 2u;
 	return flag_data;
 }
@@ -3005,7 +3006,7 @@ uint32_t stream_handler_013688(uint32_t object, uint32_t flag_data)
    stream pointer. */
 uint32_t stream_handler_013690(uint32_t object, uint32_t flag_data)
 {
-	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~mem_read16(flag_data));
+	OBJECT(object)->animation_flags &= ~mem_read16(flag_data);
 	flag_data += 2u;
 	return flag_data;
 }
@@ -3013,64 +3014,64 @@ uint32_t stream_handler_013690(uint32_t object, uint32_t flag_data)
 /* Sets bits 6 and 7 of the object's byte at offset 0x60 by ORing with 0xC0. */
 void stream_handler_01369a(uint32_t object)
 {
-	io_write8(object + 0x60u, io_read8(object + 0x60u) | 0xC0u);
+	OBJECT(object)->combat |= 0xC0u;
 }
 
 /* Clears bits 6 and 7 of the object's byte at offset 0x60 by ANDing with 0x3F. */
 void stream_handler_0136a2(uint32_t object)
 {
-	io_write8(object + 0x60u, io_read8(object + 0x60u) & 0x3Fu);
+	OBJECT(object)->combat &= 0x3Fu;
 }
 
 /* Sets bit 7 of the object's byte at offset 0x60 by ORing with 0x80. */
 void stream_handler_0136aa(uint32_t object)
 {
-	io_write8(object + 0x60u, io_read8(object + 0x60u) | 0x80u);
+	OBJECT(object)->combat |= 0x80u;
 }
 
 /* Clears bit 7 of the object's byte at offset 0x60 by ANDing with 0x7F. */
 void stream_handler_0136b2(uint32_t object)
 {
-	io_write8(object + 0x60u, io_read8(object + 0x60u) & 0x7Fu);
+	OBJECT(object)->combat &= 0x7Fu;
 }
 
 /* Sets bit 6 of the object's byte at offset 0x60. */
 void stream_handler_0136ba(uint32_t object)
 {
-	io_write8(object + 0x60u, io_read8(object + 0x60u) | 0x40u);
+	OBJECT(object)->combat |= 0x40u;
 }
 
 /* Sets bit 6 of the object's byte at offset 2. */
 void stream_handler_0136c2(uint32_t object)
 {
-	io_write8(object + 2u, io_read8(object + 2u) | 0x40u);
+	OBJECT(object)->flags |= 0x40u;
 }
 
 /* Clears bit 6 of the object's byte at offset 2. */
 void stream_handler_0136ca(uint32_t object)
 {
-	io_write8(object + 2u, io_read8(object + 2u) & 0xBFu);
+	OBJECT(object)->flags &= 0xBFu;
 }
 
 /* Sets bit 7 of the object's byte at offset 0x16. */
 void stream_handler_0136d2(uint32_t object)
 {
-	io_write8(object + 0x16u, io_read8(object + 0x16u) | 0x80u);
+	OBJECT(object)->animation_flags |= 0x80u;
 }
 
 /* Sets bit 6 of the object's byte at offset 0x16. */
 void stream_handler_0136da(uint32_t object)
 {
-	io_write8(object + 0x16u, io_read8(object + 0x16u) | 0x40u);
+	OBJECT(object)->animation_flags |= 0x40u;
 }
 
 /* Adds signed bytes from the data at the pointer to the object's 16-bit fields at offsets 0x50 and 0x54,
    then returns the pointer advanced by two. */
 uint32_t stream_handler_0136e2(uint32_t object, uint32_t data_pointer)
 {
-	io_write16(object + 0x50u, io_read16(object + 0x50u) + (int8_t)mem_read8(data_pointer));
+	OBJECT(object)->x += (int8_t)mem_read8(data_pointer);
 	data_pointer++;
-	io_write16(object + 0x54u, io_read16(object + 0x54u) + (int8_t)mem_read8(data_pointer));
+	OBJECT(object)->y += (int8_t)mem_read8(data_pointer);
 	data_pointer++;
 	return data_pointer;
 }
@@ -3079,9 +3080,9 @@ uint32_t stream_handler_0136e2(uint32_t object, uint32_t data_pointer)
    scroll positions. */
 uint32_t stream_handler_0136f4(uint32_t layer, uint32_t stream)
 {
-	io_write16(layer + 0xCu, io_read16(layer + 0xCu) + (int8_t)mem_read8(stream));
+	OBJECT(layer)->sprite_x += (int8_t)mem_read8(stream);
 	stream++;
-	io_write16(layer + 8u, io_read16(layer + 8u) + (int8_t)mem_read8(stream));
+	OBJECT(layer)->sprite_y += (int8_t)mem_read8(stream);
 	stream++;
 	return stream;
 }
@@ -3121,7 +3122,7 @@ void stream_handler_013714(uint32_t *p_sprite_write_position, uint32_t *p_data_p
 /* Reads a word from the stream and stores it as the layer's scroll speed at offset 0x18. */
 uint32_t stream_handler_01372a(uint32_t layer, uint32_t stream)
 {
-	io_write8(layer + 0x18u, (uint8_t)mem_read16(stream));
+	OBJECT(layer)->sprite_mirror = (uint8_t)mem_read16(stream);
 	stream += 2u;
 	return stream;
 }
@@ -3129,7 +3130,7 @@ uint32_t stream_handler_01372a(uint32_t layer, uint32_t stream)
 /* Reads a word from the stream and stores it as the layer's scroll position at offset 6. */
 uint32_t stream_handler_013732(uint32_t layer, uint32_t stream)
 {
-	io_write8(layer + 6u, (uint8_t)mem_read16(stream));
+	OBJECT(layer)->draw_order = (uint8_t)mem_read16(stream);
 	stream += 2u;
 	return stream;
 }
@@ -3137,13 +3138,13 @@ uint32_t stream_handler_013732(uint32_t layer, uint32_t stream)
 /* Sets bit 7 of the layer's control byte at offset 3, raising its display priority. */
 void stream_handler_01373a(uint32_t layer)
 {
-	io_write8(layer + 3u, io_read8(layer + 3u) | 0x80u);
+	OBJECT(layer)->contact_mask |= 0x80u;
 }
 
 /* Clears bit 7 of the layer's control byte at offset 3, lowering its display priority. */
 void stream_handler_013742(uint32_t layer)
 {
-	io_write8(layer + 3u, io_read8(layer + 3u) & 0x7Fu);
+	OBJECT(layer)->contact_mask &= 0x7Fu;
 }
 
 /* Reads a word from the stream, indexes into a colour table, and writes the result as colour values at
@@ -3155,21 +3156,21 @@ void stream_handler_01374a(uint32_t layer, uint32_t *p_result, uint32_t *p_table
 	*p_table = data_013792_ADDRESS;
 	result = (uint16_t)((uint32_t)mem_read16(*p_stream) << 2);
 	*p_stream += 2u;
-	if (io_read8(layer + 0x13u) == 0xBu)
+	if (OBJECT(layer)->animation == 0xBu)
 	{
-		io_write16(layer + 0x5Cu, TABLE16(data_013792, (uint32_t)(int16_t)result));
-		io_write16(layer + 0x15Cu, TABLE16(data_013792, (uint32_t)(int16_t)result));
-		io_write16(layer + 0x1DCu, TABLE16(data_013792, (uint32_t)(int16_t)result));
-		io_write16(layer + 0x25Cu, TABLE16(data_013792, (uint32_t)(int16_t)result));
-		r82 = result;
+		OBJECT(layer)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)result);
+		OBJECT(layer + 0x100u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)result);
+		OBJECT(layer + 0x180u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)result);
+		OBJECT(layer + 0x200u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)result);
+		fetch_x_offset_0_7 = result;
 	}
 	else
 	{
-		io_write16(layer + 0x5Cu, TABLE16(data_013792, (uint32_t)(int16_t)result));
-		io_write16(layer + 0x15Cu, TABLE16(data_013792, (uint32_t)(int16_t)result));
-		io_write16(layer + 0x1DCu, TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)result));
-		io_write16(layer + 0x25Cu, TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)result));
-		r82 = result;
+		OBJECT(layer)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)result);
+		OBJECT(layer + 0x100u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)result);
+		OBJECT(layer + 0x180u)->base_offset_x = TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)result);
+		OBJECT(layer + 0x200u)->base_offset_x = TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)result);
+		fetch_x_offset_0_7 = result;
 	}
 	*p_result = (*p_result & 0xFFFF0000u) | result;
 }
@@ -3183,23 +3184,23 @@ void stream_handler_0137c4(uint32_t object, uint32_t *p_scroll_index, uint32_t *
 	*p_table_address = data_013792_ADDRESS;
 	scroll_index = (uint16_t)((uint32_t)mem_read16(*p_data_stream) << 2);
 	*p_data_stream += 2u;
-	if (io_read8(object + 0x13u) == 0xAu)
+	if (OBJECT(object)->animation == 0xAu)
 	{
-		io_write16(object + 0x5Cu, TABLE16(data_013792, (uint32_t)(int16_t)scroll_index));
-		io_write16(object + 0x35Cu, TABLE16(data_013792, (uint32_t)(int16_t)scroll_index));
-		io_write16(object + 0x3DCu, TABLE16(data_013792, (uint32_t)(int16_t)scroll_index));
-		io_write16(object + 0x45Cu, TABLE16(data_013792, (uint32_t)(int16_t)scroll_index));
-		io_write16(object + 0x4DCu, TABLE16(data_013792, (uint32_t)(int16_t)scroll_index));
-		r82 = scroll_index;
+		OBJECT(object)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)scroll_index);
+		OBJECT(object + 0x300u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)scroll_index);
+		OBJECT(object + 0x380u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)scroll_index);
+		OBJECT(object + 0x400u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)scroll_index);
+		OBJECT(object + 0x480u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)scroll_index);
+		fetch_x_offset_0_7 = scroll_index;
 	}
 	else
 	{
-		io_write16(object + 0x5Cu, TABLE16(data_013792, (uint32_t)(int16_t)scroll_index));
-		io_write16(object + 0x35Cu, TABLE16(data_013792, (uint32_t)(int16_t)scroll_index));
-		io_write16(object + 0x3DCu, TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)scroll_index));
-		io_write16(object + 0x45Cu, TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)scroll_index));
-		io_write16(object + 0x4DCu, TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)scroll_index));
-		r82 = scroll_index;
+		OBJECT(object)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)scroll_index);
+		OBJECT(object + 0x300u)->base_offset_x = TABLE16(data_013792, (uint32_t)(int16_t)scroll_index);
+		OBJECT(object + 0x380u)->base_offset_x = TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)scroll_index);
+		OBJECT(object + 0x400u)->base_offset_x = TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)scroll_index);
+		OBJECT(object + 0x480u)->base_offset_x = TABLE16(data_013792, 0x2u + (uint32_t)(int16_t)scroll_index);
+		fetch_x_offset_0_7 = scroll_index;
 	}
 	*p_scroll_index = (*p_scroll_index & 0xFFFF0000u) | scroll_index;
 }
@@ -3207,11 +3208,11 @@ void stream_handler_0137c4(uint32_t object, uint32_t *p_scroll_index, uint32_t *
 /* Clears all five scroll offset fields of the object to zero. */
 void stream_handler_013818(uint32_t object)
 {
-	io_write16(object + 0x5Cu, 0u);
-	io_write16(object + 0x35Cu, 0u);
-	io_write16(object + 0x3DCu, 0u);
-	io_write16(object + 0x45Cu, 0u);
-	io_write16(object + 0x4DCu, 0u);
+	OBJECT(object)->base_offset_x = 0;
+	OBJECT(object + 0x300u)->base_offset_x = 0;
+	OBJECT(object + 0x380u)->base_offset_x = 0;
+	OBJECT(object + 0x400u)->base_offset_x = 0;
+	OBJECT(object + 0x480u)->base_offset_x = 0;
 }
 
 /* Restores the saved CPU context and level data pointer from the stack, then calls
@@ -3219,41 +3220,39 @@ void stream_handler_013818(uint32_t object)
 void stream_handler_01382e(uint32_t *p_saved_program_counter, uint32_t *p_saved_status_register, uint32_t *p_saved_data, uint32_t *p_frame_offset, uint32_t *p_saved_return_address, uint32_t *p_extra_offset, uint32_t *p_object_flags, uint32_t *p_object, uint32_t *p_saved_link, uint32_t *p_saved_object, uint32_t *p_frame_data_ptr, uint32_t *p_frame_data, uint32_t *p_left_caller)
 {
 	uint32_t object = *p_object;
-	uint32_t frame_data = *p_frame_data;
-	uint8_t d3 = 0;
-	uint32_t a6 = 0, extra_offset = 0, saved_data = 0, saved_object = 0;
+	uint8_t object_byte = 0;
+	uint32_t extra_offset = 0, frame_data_pointer = 0, saved_data = 0, saved_object = 0;
 
-	a6 = mem_read32(frame_data) + (int16_t)((io_read8(object + 0x9Au) - 8u) << 1);
+	frame_data_pointer = mem_read32(*p_frame_data) + (int16_t)((OBJECT(object + 0x80u)->part_animation - 8u) << 1);
 	*p_saved_program_counter = mem_read32(memory_sp);
-	r65 = *p_saved_program_counter;
+	probe_x_8_15 = *p_saved_program_counter;
 	*p_saved_status_register = mem_read32(memory_sp + 4u);
-	r67 = *p_saved_status_register;
+	probe_y_0_15 = *p_saved_status_register;
 	saved_data = mem_read32(memory_sp + 8u);
-	r70 = saved_data;
+	second_probe_x_0_15 = saved_data;
 	*p_saved_return_address = mem_read32(memory_sp + 0x10u);
 	object = mem_read32(memory_sp + 0x14u);
-	r49 = mem_read32(memory_sp + 0x18u);
-	r50 = mem_read32(memory_sp + 0x1Cu);
+	nearby_player = mem_read32(memory_sp + 0x18u);
+	script_arguments = mem_read32(memory_sp + 0x1Cu);
 	*p_saved_link = mem_read32(memory_sp + 0x20u);
-	r51 = *p_saved_link;
+	stage_script_place = *p_saved_link;
 	saved_object = mem_read32(memory_sp + 0x24u);
-	a6++;
-	saved_data = (saved_data & ~0xFFu) | mem_read8(a6);
-	r70 = (r70 & ~0xFFu) | (saved_data & 0xFFu);
-	d3 = mem_read8(object + 0x97u);
+	frame_data_pointer++;
+	saved_data = (saved_data & ~0xFFu) | mem_read8(frame_data_pointer);
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (saved_data & 0xFFu);
+	object_byte = mem_read8(object + 0x97u);
 	memory_sp = memory_sp + 0x2Cu;
-	a6++;
+	frame_data_pointer++;
 	mem_write8(saved_object + 0x1Au, saved_data);
-	mem_write8(saved_object + 0x17u, d3);
-	mem_write32(saved_object + 0x1Cu, a6);
-	parse_stage_object_frame(object, saved_object, p_frame_offset, &extra_offset, p_object_flags, p_frame_data_ptr, &a6);
+	mem_write8(saved_object + 0x17u, object_byte);
+	mem_write32(saved_object + 0x1Cu, frame_data_pointer);
+	parse_stage_object_frame(object, saved_object, p_frame_offset, &extra_offset, p_object_flags, p_frame_data_ptr, p_frame_data);
 	*p_left_caller = 1u;
 	memory_sp = memory_sp + 4u;
 	*p_saved_data = saved_data;
 	*p_extra_offset = (*p_extra_offset & 0xFFFF0000u) | (extra_offset & 0xFFFFu);
 	*p_object = object;
 	*p_saved_object = saved_object;
-	*p_frame_data = a6;
 }
 
 /* Unused: Sets the object's byte at offset 0x36 to zero. */
@@ -3268,7 +3267,7 @@ void dispatch_wave_state_command(void)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = code_table_0179e8[unk_104005];
+	jump_target = code_table_0179e8[game_scene];
 	switch (jump_target)
 	{
 	case clear_display_for_stage_ADDRESS:
@@ -3317,19 +3316,19 @@ void dispatch_wave_state_command(void)
    new stage or scene. */
 void clear_display_for_stage(void)
 {
-	uint8_t d6 = 0, sound_byte = 0;
-	uint32_t d7 = 0, ignored = 0, ignored_2 = 0;
+	uint8_t saved_sound_state = 0, sound_byte = 0;
+	uint32_t cleared_byte_count = 0, ignored = 0, ignored_2 = 0;
 
-	if (unk_104136 != 0u)
+	if (jobs_pending != 0u)
 		return;
-	unk_104005++;
-	d6 = unk_104391;
-	unk_104391 = 0xFFu;
+	game_scene++;
+	saved_sound_state = demo_sounds;
+	demo_sounds = 0xFFu;
 	sound_byte = 0xF9u;
 	send_sound_command_byte(sound_byte);
-	unk_104391 = d6;
-	d7 = clear_all_display_ram();
-	clear_scroll_layer_tiles((uint16_t)d7);
+	demo_sounds = saved_sound_state;
+	cleared_byte_count = clear_all_display_ram();
+	clear_scroll_layer_tiles((uint16_t)cleared_byte_count);
 	init_scroll_state(&ignored, &ignored_2);
 }
 
@@ -3339,9 +3338,9 @@ void clear_sprites_and_queue_sound(void)
 {
 	uint16_t value = 0;
 
-	unk_104005++;
+	game_scene++;
 	fill_sprite_ram_zeros();
-	unk_104136++;
+	jobs_pending++;
 	value = 7u;
 	advance_wave_buffer(value);
 }
@@ -3350,7 +3349,7 @@ void clear_sprites_and_queue_sound(void)
    flag is clear. */
 void apply_video_layer_settings(void)
 {
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
 		io_write8(PRIORITY_5C0709, 0x34u);
 		io_write8(PRIORITY_5C0707, 0x2Cu);
@@ -3358,7 +3357,7 @@ void apply_video_layer_settings(void)
 		io_write8(TILES_603E00, 0x32u);
 		io_write8(PRIORITY_5C0713, 4u);
 		io_write8(PRIORITY_5C0715, 0x25u);
-		unk_104005++;
+		game_scene++;
 	}
 }
 
@@ -3369,12 +3368,12 @@ void reset_sound_command_state(void)
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	read_dip_switch_settings(&ignored, &ignored_2);
-	unk_104002 = (unk_104002 & 0xFF00u) | ((uint8_t)unk_104002 + 1u & 0xFFu);
-	unk_1061A3 = 1u;
-	unk_104004 = 0u;
-	unk_104005 = 0u;
-	unk_104006 = 0u;
-	unk_104007 = 0u;
+	mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
+	test_menu_cursor = 1u;
+	mode_timer = 0u;
+	game_scene = 0u;
+	scene_timer = 0u;
+	scene_step = 0u;
 	skip_wave_command();
 }
 
@@ -3388,22 +3387,22 @@ void skip_wave_command(void)
 void unreached_017ab0(void)
 {
 	uint16_t count = 0;
-	uint32_t a1 = 0, a2 = 0;
-	uint16_t t2 = 0;
-	uint32_t t1 = 0;
+	uint32_t dest_cursor = 0, source_cursor = 0;
+	uint16_t entries_remaining = 0;
+	uint32_t source_entry = 0;
 
-	a1 = unk_104380_ADDRESS;
-	a2 = data_019a52_ADDRESS;
+	source_cursor = free_play_ADDRESS;
+	dest_cursor = data_019a52_ADDRESS;
 	count = 0x1Fu;
 	do
 	{
-		t1 = a1;
-		a1 += 4u;
-		mem_write32(t1, DATA32(a2));
-		t2 = count - 1u;
-		count = t2;
-		a2 += 4u;
-	} while (t2 != 0xFFFFu);
+		source_entry = source_cursor;
+		source_cursor += 4u;
+		mem_write32(source_entry, DATA32(dest_cursor));
+		entries_remaining = count - 1u;
+		count = entries_remaining;
+		dest_cursor += 4u;
+	} while (entries_remaining != 0xFFFFu);
 }
 
 /* Computes a masked value, then looks up the current wave state index in the command table and
@@ -3413,7 +3412,7 @@ void dispatch_wave_state_with_mask(void)
 	uint32_t jump_target = 0;
 
 	compute_masked_value();
-	jump_target = code_table_017aea[unk_104005];
+	jump_target = code_table_017aea[game_scene];
 	switch (jump_target)
 	{
 	case clear_display_for_stage_ADDRESS:
@@ -3462,17 +3461,17 @@ void dispatch_wave_state_with_mask(void)
    storing the outcome. */
 void compute_masked_value(void)
 {
-	uint8_t d0 = 0;
+	uint8_t current_input = 0;
 
-	d0 = unk_104058;
-	unk_1061A4 = (unk_10405C ^ d0) & d0;
+	current_input = p1_controls;
+	test_pressed_inputs = (p1_controls_last ^ current_input) & current_input;
 }
 
 /* Dispatches the wave state machine: sets up the stage wave and palette, dispatches a sound command
    tick, or advances the wave sequence depending on the current state. */
 void tick_wave_state(void)
 {
-	switch (unk_104007)
+	switch (scene_step)
 	{
 	case 1:
 		setup_stage_wave_and_palette();
@@ -3491,14 +3490,14 @@ void tick_wave_state(void)
 void setup_stage_wave_and_palette(void)
 {
 	uint8_t value_2 = 0;
-	uint16_t d7 = 0, value = 0;
+	uint16_t final_wave_address = 0, value = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, record = 0;
 
-	if (unk_104136 != 0u)
+	if (jobs_pending != 0u)
 		return;
-	unk_104004 = 0u;
-	unk_104006 = 0u;
-	unk_104007++;
+	mode_timer = 0u;
+	scene_timer = 0u;
+	scene_step++;
 	record = palette_record_00e19a_ADDRESS;
 	copy_palette_from_record(record, &ignored, &ignored_2, &ignored_3);
 	value = 0x1927u;
@@ -3520,30 +3519,30 @@ void setup_stage_wave_and_palette(void)
 	value = 0x1936u;
 	advance_wave_buffer(value);
 	value_2 = 0xFAu;
-	if (unk_104394 != 0u)
+	if (power_on_sound_setting != 0u)
 		value_2 = 0xFBu;
 	enqueue_sound_byte(value_2);
 	value_2 = 0xF9u;
 	enqueue_sound_byte(value_2);
-	d7 = unk_1061A3;
-	d7 = (uint16_t)(((uint8_t)((uint32_t)d7 << 1) + 0x27u) | 0x1900u);
-	advance_wave_buffer(d7);
+	final_wave_address = test_menu_cursor;
+	final_wave_address = (uint16_t)(((uint8_t)((uint32_t)final_wave_address << 1) + 0x27u) | 0x1900u);
+	advance_wave_buffer(final_wave_address);
 }
 
 /* Dispatches a sound command based on the lower bits of a state variable: sends a countdown command,
    advances a wave sequence, or stores a value depending on the mode. */
 void dispatch_sound_command_tick(void)
 {
-	uint8_t d0 = 0;
+	uint8_t command_bits = 0;
 
-	d0 = unk_1061A4 & 0x1Cu;
-	if ((d0 & 0x10u) != 0u)
+	command_bits = test_pressed_inputs & 0x1Cu;
+	if ((command_bits & 0x10u) != 0u)
 	{
-		unk_104005 = unk_1061A3;
-		unk_104007 = 0u;
+		game_scene = test_menu_cursor;
+		scene_step = 0u;
 		return;
 	}
-	switch (d0 & 0xCu)
+	switch (command_bits & 0xCu)
 	{
 	case 0:
 	case 12:
@@ -3563,17 +3562,17 @@ void dispatch_sound_command_tick(void)
 void send_countdown_sound_command(void)
 {
 	uint8_t command_value = 0;
-	uint8_t t1 = 0;
+	uint8_t timer_countdown = 0;
 
-	command_value = unk_1061A3;
-	t1 = unk_1061A3;
-	unk_1061A3 = t1 - 1u;
-	if (t1 != 1u)
+	command_value = test_menu_cursor;
+	timer_countdown = test_menu_cursor;
+	test_menu_cursor = timer_countdown - 1u;
+	if (timer_countdown != 1u)
 	{
 		send_sound_command_pair(command_value);
 		return;
 	}
-	unk_1061A3 = 8u;
+	test_menu_cursor = 8u;
 	send_sound_command_pair(command_value);
 }
 
@@ -3583,14 +3582,14 @@ void advance_wave_command_sequence(void)
 {
 	uint8_t command_value = 0;
 
-	command_value = unk_1061A3;
-	unk_1061A3++;
-	if (unk_1061A3 != 9u)
+	command_value = test_menu_cursor;
+	test_menu_cursor++;
+	if (test_menu_cursor != 9u)
 	{
 		send_sound_command_pair(command_value);
 		return;
 	}
-	unk_1061A3 = 1u;
+	test_menu_cursor = 1u;
 	send_sound_command_pair(command_value);
 }
 
@@ -3601,7 +3600,7 @@ void send_sound_command_pair(uint16_t command_value)
 	command_value = (uint16_t)command_value;
 	command_value = (uint16_t)(((uint8_t)((uint32_t)command_value << 1) + 0x26u) | 0x1900u);
 	advance_wave_buffer(command_value);
-	command_value = (uint16_t)((command_value & ~0xFFu) | unk_1061A3);
+	command_value = (uint16_t)((command_value & ~0xFFu) | test_menu_cursor);
 	command_value = (uint16_t)((((command_value & ~0xFFu) | (uint8_t)((uint32_t)command_value << 1)) + 0x27u) | 0x1900u);
 	advance_wave_buffer(command_value);
 }
@@ -3612,12 +3611,12 @@ void run_wave_command(void)
 {
 	uint32_t jump_target = 0;
 
-	if (unk_104136 != 0u)
+	if (jobs_pending != 0u)
 	{
 		skip_wave_command();
 		return;
 	}
-	jump_target = code_table_017c8c[unk_104007];
+	jump_target = code_table_017c8c[scene_step];
 	switch (jump_target)
 	{
 	case advance_wave_counter_and_buffer_ADDRESS:
@@ -3694,17 +3693,17 @@ void advance_wave_counter_and_buffer(void)
 {
 	uint16_t value = 0;
 
-	unk_104136++;
+	jobs_pending++;
 	value = 7u;
 	advance_wave_buffer(value);
-	unk_104007++;
+	scene_step++;
 }
 
 /* Increments a frame or tick counter and clears a related state flag. */
 void bump_wave_tick_counter(void)
 {
-	unk_104007++;
-	unk_106202 = 0u;
+	scene_step++;
+	settings_changed = 0u;
 }
 
 /* Copies a block of 31 longwords from a source table to a destination buffer, advancing a running
@@ -3712,23 +3711,23 @@ void bump_wave_tick_counter(void)
 void copy_font_table(void)
 {
 	uint16_t count = 0;
-	uint32_t a0 = 0, a1 = 0;
-	uint16_t t2 = 0;
-	uint32_t t1 = 0;
+	uint32_t dest_cursor = 0, source_cursor = 0;
+	uint16_t entries_remaining = 0;
+	uint32_t source_entry = 0;
 
-	unk_104007++;
-	a0 = unk_104380_ADDRESS;
-	a1 = unk_106400_ADDRESS;
+	scene_step++;
+	source_cursor = free_play_ADDRESS;
+	dest_cursor = sound_wave_block_ADDRESS;
 	count = 0x1Fu;
 	do
 	{
-		t1 = a1;
-		a1 += 4u;
-		mem_write32(t1, mem_read32(a0));
-		t2 = count - 1u;
-		count = t2;
-		a0 += 4u;
-	} while (t2 != 0xFFFFu);
+		source_entry = dest_cursor;
+		dest_cursor += 4u;
+		mem_write32(source_entry, mem_read32(source_cursor));
+		entries_remaining = count - 1u;
+		count = entries_remaining;
+		source_cursor += 4u;
+	} while (entries_remaining != 0xFFFFu);
 }
 
 /* Starts the wave loop by writing a base value into the wave buffer, resetting the wave index, and
@@ -3738,11 +3737,11 @@ void start_wave_loop(void)
 	uint8_t wave_index = 0;
 	uint16_t value = 0;
 
-	unk_104007++;
-	unk_1061A5 = 0u;
+	scene_step++;
+	test_item_cursor = 0u;
 	value = 0x1940u;
 	advance_wave_buffer(value);
-	wave_index = unk_1061A5;
+	wave_index = test_item_cursor;
 	advance_wave_from_index(wave_index);
 }
 
@@ -3752,48 +3751,48 @@ void tick_wave_timer_and_load(uint32_t wave, uint32_t *p_table_base, uint32_t *p
 {
 	uint8_t tile_offset = 0;
 	uint32_t source_pointer = 0;
-	uint8_t t1 = 0;
+	uint8_t countdown_byte = 0;
 
-	t1 = io_read8(wave + 0x32u);
-	io_write8(wave + 0x32u, t1 - 1u);
-	if (t1 != 1u)
+	countdown_byte = OBJECT(wave)->countdown_byte;
+	OBJECT(wave)->countdown_byte = countdown_byte - 1u;
+	if (countdown_byte != 1u)
 		return;
-	source_pointer = mem_read32(mem_read32(r50) + (uint16_t)((uint32_t)io_read8(wave + 0x43u) << 2));
+	source_pointer = mem_read32(mem_read32(script_arguments) + (uint16_t)((uint32_t)(uint8_t)OBJECT(wave)->link << 2));
 	*p_palette = palettes_00fff0_ADDRESS;
 	tile_offset = 0x20u;
-	r79 = 0u;
-	r50 += 4u;
+	ground_distance_0_7 = 0u;
+	script_arguments += 4u;
 	load_wave_map_block(tile_offset, wave, p_table_base, p_column_count, p_row_count, p_copy_flags, p_tile_index, p_palette, p_source_data, &source_pointer);
-	io_write8(wave + 0x71u, io_read8(wave + 0x71u) + 1u);
+	OBJECT(wave)->script_position++;
 }
 
 /* Reads the next wave command from the entity's command stream at the current index, parses it, and
    increments the command index for the next call. */
 void advance_wave_command(uint32_t wave_entity, uint32_t *p_command_result, uint32_t *p_table_base, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_source_data)
 {
-	uint32_t command_data = 0, d0 = 0;
+	uint32_t command_data = 0, command_word = 0;
 
-	d0 = io_read8(wave_entity + 0x35u);
-	d0 = (uint16_t)(d0 << 2);
-	command_data = mem_read32(mem_read32(r50) + d0);
-	r50 += 4u;
-	parse_wave_command(wave_entity, command_data, &d0, p_table_base, p_column_count, p_row_count, p_copy_flags, p_tile_index, p_source_data);
-	io_write8(wave_entity + 0x71u, io_read8(wave_entity + 0x71u) + 1u);
-	*p_command_result = d0;
+	command_word = OBJECT(wave_entity)->counter;
+	command_word = (uint16_t)(command_word << 2);
+	command_data = mem_read32(mem_read32(script_arguments) + command_word);
+	script_arguments += 4u;
+	parse_wave_command(wave_entity, command_data, &command_word, p_table_base, p_column_count, p_row_count, p_copy_flags, p_tile_index, p_source_data);
+	OBJECT(wave_entity)->script_position++;
+	*p_command_result = command_word;
 }
 
 /* Decrements the wave entity's countdown counter and parses a wave command when the counter reaches one. */
 void parse_delayed_wave_command(uint32_t wave_entity, uint32_t *p_table_base, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_copy_flags_2, uint32_t *p_tile_index, uint32_t *p_source_data)
 {
-	uint32_t command_data = 0;
-	uint8_t t1 = 0;
+	uint32_t link = 0;
+	uint8_t countdown_byte = 0;
 
-	t1 = io_read8(wave_entity + 0x32u);
-	io_write8(wave_entity + 0x32u, t1 - 1u);
-	if (t1 != 1u)
+	countdown_byte = OBJECT(wave_entity)->countdown_byte;
+	OBJECT(wave_entity)->countdown_byte = countdown_byte - 1u;
+	if (countdown_byte != 1u)
 		return;
-	command_data = io_read32(wave_entity + 0x40u);
-	parse_wave_command(wave_entity, command_data, p_table_base, p_column_count, p_row_count, p_copy_flags, p_copy_flags_2, p_tile_index, p_source_data);
+	link = OBJECT(wave_entity)->link;
+	parse_wave_command(wave_entity, link, p_table_base, p_column_count, p_row_count, p_copy_flags, p_copy_flags_2, p_tile_index, p_source_data);
 }
 
 /* Reads a wave command from the data stream, loads the map block, or ends the wave if the command is a
@@ -3804,12 +3803,12 @@ void parse_wave_command(uint32_t wave, uint32_t command_data, uint32_t *p_table_
 	uint8_t tile_offset = 0;
 
 	table_base = (table_base & ~0xFFFFu) | mem_read16(command_data);
-	io_write16(wave + 0x32u, table_base);
+	OBJECT(wave)->countdown = table_base;
 	command_data += 2u;
 	if ((uint8_t)table_base == 0xFFu)
 	{
-		io_write8(wave + 0x71u, io_read8(wave + 0x71u) + 1u);
-		r65 = table_base;
+		OBJECT(wave)->script_position++;
+		probe_x_8_15 = table_base;
 	}
 	else
 	{
@@ -3817,10 +3816,10 @@ void parse_wave_command(uint32_t wave, uint32_t command_data, uint32_t *p_table_
 		command_data++;
 		tile_offset = (uint8_t)(uint16_t)(int8_t)mem_read8(command_data);
 		command_data++;
-		r79 = mem_read16(command_data);
+		ground_distance_0_7 = mem_read16(command_data);
 		command_data += 2u;
 		load_wave_map_block(tile_offset, wave, &table_base, p_column_count, p_row_count, p_copy_flags, p_tile_index, p_palette, p_source_data, &command_data);
-		io_write32(wave + 0x40u, command_data);
+		OBJECT(wave)->link = command_data;
 	}
 	*p_table_base = table_base;
 }
@@ -3829,21 +3828,21 @@ void parse_wave_command(uint32_t wave, uint32_t command_data, uint32_t *p_table_
    copy flags set to two. */
 void load_wave_map_block(uint8_t tile_offset, uint32_t enemy, uint32_t *p_table_base, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset_out, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
 {
-	uint32_t saved_r50 = 0;
+	uint32_t saved_script_arguments = 0;
 
-	saved_r50 = r50;
-	*p_tile_offset_out = (uint16_t)(*p_tile_offset_out + io_read16(enemy + 0x50u));
-	tile_offset += io_read16(enemy + 0x54u);
-	*p_tile_index = r79 & 0xFFu;
+	saved_script_arguments = script_arguments;
+	*p_tile_offset_out = (uint16_t)(*p_tile_offset_out + OBJECT(enemy)->x);
+	tile_offset += OBJECT(enemy)->y;
+	*p_tile_index = ground_distance_0_7 & 0xFFu;
 	load_map_block_copy(tile_offset, p_table_base, p_column_count, p_row_count, p_copy_flags, p_tile_index, p_tile_offset_out, p_source_data_pointer, p_source_pointer);
-	r50 = saved_r50;
+	script_arguments = saved_script_arguments;
 }
 
 /* Advances the object's frame counter when the game is running and the start flag is set. */
 void advance_frame_if_running(uint32_t object)
 {
-	if (unk_104318 == 0u && unk_1060AD != 0u)
-		io_write8(object + 0x71u, io_read8(object + 0x71u) + 1u);
+	if (boss_active == 0u && camera_stopped != 0u)
+		OBJECT(object)->script_position++;
 }
 
 /* Reads wave data from the enemy's pointer and initialises the next batch of enemies with their speeds,
@@ -3852,19 +3851,19 @@ void initialise_wave_from_enemy(uint32_t enemy, uint32_t *p_mode_out, uint32_t *
 {
 	uint32_t y_position = *p_y_position;
 	uint32_t extend = 0;
-	uint32_t d0 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
+	uint32_t ignored = 0, ignored_2 = 0, mode_byte = 0, table_address = 0;
 	uint32_t stack = 0;
-	uint8_t t1 = 0;
+	uint8_t wave_mode = 0;
 
-	table_address = mem_read32(r50);
-	stack = r50 + 4u;
-	initialise_wave_batch(enemy, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend, &extend);
-	d0 = r64 & 0xFFu;
-	r50 = stack;
-	t1 = d0 & 0xFu;
-	*p_mode_out = t1;
-	if (t1 != 0u)
-		io_write8(enemy + 0x71u, io_read8(enemy + 0x71u) + 1u);
+	table_address = mem_read32(script_arguments);
+	stack = script_arguments + 4u;
+	initialise_wave_batch(enemy, table_address, &mode_byte, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored, &ignored_2, p_extend, &extend);
+	mode_byte = probe_x_0_7 & 0xFFu;
+	script_arguments = stack;
+	wave_mode = mode_byte & 0xFu;
+	*p_mode_out = wave_mode;
+	if (wave_mode != 0u)
+		OBJECT(enemy)->script_position++;
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
@@ -3872,33 +3871,33 @@ void initialise_wave_from_enemy(uint32_t enemy, uint32_t *p_mode_out, uint32_t *
    and advances the frame counter again. */
 void clear_bit_four_advance_frame(uint32_t object)
 {
-	uint16_t d7 = 0;
-	uint32_t t1 = 0;
+	uint16_t flag_offset = 0;
+	uint32_t flag_address = 0;
 
-	d7 = mem_read16(r50);
-	r50 += 2u;
-	if ((io_read8(object + 0x39u + (int16_t)d7) & 0x10u) != 0u)
-		io_write8(object + 0x71u, io_read8(object + 0x71u) + 1u);
-	t1 = object + 0x39u + (int16_t)d7;
-	io_write8(t1, io_read8(t1) & 0xEFu);
-	io_write8(object + 0x71u, io_read8(object + 0x71u) + 1u);
+	flag_offset = mem_read16(script_arguments);
+	script_arguments += 2u;
+	if ((mem_read8(object + 0x39u + (int16_t)flag_offset) & 0x10u) != 0u)
+		OBJECT(object)->script_position++;
+	flag_address = object + 0x39u + (int16_t)flag_offset;
+	mem_write8(flag_address, mem_read8(flag_address) & 0xEFu);
+	OBJECT(object)->script_position++;
 }
 
 /* Counts down a delay timer at offset 0x74, loading a value from a table when it reaches zero, and
    advances the frame counter when the timer expires. */
 void count_down_frame_delay(uint32_t object)
 {
-	uint8_t t1 = 0;
+	uint8_t action_time_byte = 0;
 
-	if (io_read8(object + 0x74u) == 0u)
+	if (OBJECT(object)->action_time_byte == 0u)
 	{
-		io_write8(object + 0x74u, TABLE8(rank_pairs_01593c, 0x1u + (uint32_t)(int16_t)((uint32_t)(int8_t)unk_104310 << 1)));
+		OBJECT(object)->action_time_byte = TABLE8(rank_pairs_01593c, 0x1u + (uint32_t)(int16_t)((uint32_t)(int8_t)difficulty_rank << 1));
 		return;
 	}
-	t1 = io_read8(object + 0x74u);
-	io_write8(object + 0x74u, t1 - 1u);
-	if (t1 == 1u)
-		io_write8(object + 0x71u, io_read8(object + 0x71u) + 1u);
+	action_time_byte = OBJECT(object)->action_time_byte;
+	OBJECT(object)->action_time_byte = action_time_byte - 1u;
+	if (action_time_byte == 1u)
+		OBJECT(object)->script_position++;
 }
 
 /* Dispatches the object's state for a type 80 object to spawn it, update it, load the stage background,
@@ -4014,7 +4013,7 @@ uint32_t spawn_type_80_with_activation(uint32_t object)
 {
 	uint8_t object_type = 0;
 
-	io_write8(object + 0x2Bu, 1u);
+	OBJECT(object)->mirrored = 1u;
 	object_type = 0x23u;
 	return init_type_80_object(object_type, object);
 }
@@ -4034,7 +4033,7 @@ uint32_t spawn_type_80_with_flag(uint32_t object)
 	uint8_t object_type = 0;
 
 	object_type = 0x24u;
-	io_write8(object + 0x18u, 1u);
+	OBJECT(object)->sprite_mirror = 1u;
 	return init_type_80_object(object_type, object);
 }
 
@@ -4042,58 +4041,58 @@ uint32_t spawn_type_80_with_flag(uint32_t object)
    the animation timer, and advances the object state. */
 uint32_t init_type_80_object(uint8_t object_type, uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, object_type);
-	io_write8(object + 6u, 0x10u);
-	io_write8(object + 0x86u, 0x10u);
-	io_write8(object + 0x106u, 0x10u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = object_type;
+	OBJECT(object)->draw_order = 0x10u;
+	OBJECT(object + 0x80u)->draw_order = 0x10u;
+	OBJECT(object + 0x100u)->draw_order = 0x10u;
 	data_pointer = type_minus_80_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write8(object + 0x72u, 0xC0u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
+	OBJECT(object)->wait = 0xC0u;
+	OBJECT(object)->state++;
+	return parts_remaining;
 }
 
 /* Sets the flash flag and clears animation flags for a type 80 object, then checks if the active enemy
    is in state 1 and forces the object state to 0xFD. */
 void update_type_80_object(uint32_t object)
 {
-	uint32_t a1 = 0;
+	uint32_t enemy_object = 0;
 
 	set_flash_flag_if_noise_active(object);
 	clear_animation_flags_and_tick_timer(object);
-	if (unk_106158 != 0u)
+	if (featured_object != 0u)
 	{
-		a1 = unk_106158;
-		r49 = a1;
-		if (mem_read8(a1 + 0x41u) == 1u)
-			io_write8(object + 0x31u, 0xFDu);
+		enemy_object = featured_object;
+		nearby_player = enemy_object;
+		if (mem_read8(enemy_object + 0x41u) == 1u)
+			OBJECT(object)->state = 0xFDu;
 	}
 }
 
 /* Sets a byte at offset 0x60 of the object to a flash flag when the noise flag is active. */
 void set_flash_flag_if_noise_active(uint32_t object)
 {
-	if (unk_1060AD != 0u)
-		io_write8(object + 0x60u, 0x40u);
+	if (camera_stopped != 0u)
+		OBJECT(object)->combat = 0x40u;
 }
 
 /* Sets the flash flag and clears the animation flag for a type 80 object, then checks if the active
    enemy is in state 1 and forces the object state to 0xFD. */
 void update_type_80_object_alt(uint32_t object)
 {
-	uint32_t a1 = 0;
+	uint32_t enemy_object = 0;
 
 	set_flash_flag_if_noise_active(object);
 	clear_anim_flag_and_tick_timer(object);
-	if (unk_106158 != 0u)
+	if (featured_object != 0u)
 	{
-		a1 = unk_106158;
-		r49 = a1;
-		if (mem_read8(a1 + 0x41u) == 1u)
-			io_write8(object + 0x31u, 0xFDu);
+		enemy_object = featured_object;
+		nearby_player = enemy_object;
+		if (mem_read8(enemy_object + 0x41u) == 1u)
+			OBJECT(object)->state = 0xFDu;
 	}
 }
 
@@ -4101,47 +4100,47 @@ void update_type_80_object_alt(uint32_t object)
    when the timer reaches 0xC0. */
 void clear_animation_flags_and_tick_timer(uint32_t object)
 {
-	uint16_t d0 = 0;
+	uint16_t wait = 0;
 
-	d0 = io_read8(object + 0x72u);
-	if (d0 < io_read16(object + 0xAu))
+	wait = OBJECT(object)->wait;
+	if (wait < OBJECT(object)->health)
 		return;
-	if (d0 == 0xC0u)
-		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
-	io_write8(object + 0x116u, io_read8(object + 0x116u) & ~4u);
-	io_write8(object + 0x72u, io_read8(object + 0x72u) - 0x20u);
+	if (wait == 0xC0u)
+		OBJECT(object)->animation_flags &= ~4u;
+	OBJECT(object + 0x100u)->animation_flags &= ~4u;
+	OBJECT(object)->wait -= 0x20u;
 }
 
 /* Decrements a timer at offset 0x72 by 0x20, clearing the animation flag at offset 0x96 when the timer
    reaches 0xC0. */
 void clear_anim_flag_and_tick_timer(uint32_t object)
 {
-	uint16_t d0 = 0;
+	uint16_t wait = 0;
 
-	d0 = io_read8(object + 0x72u);
-	if (d0 < io_read16(object + 0xAu))
+	wait = OBJECT(object)->wait;
+	if (wait < OBJECT(object)->health)
 		return;
-	if (d0 == 0xC0u)
-		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
-	io_write8(object + 0x72u, io_read8(object + 0x72u) - 0x20u);
+	if (wait == 0xC0u)
+		OBJECT(object + 0x80u)->animation_flags &= ~4u;
+	OBJECT(object)->wait -= 0x20u;
 }
 
 /* Sets the object's state byte at offset 0x13 to 0x25, clears offset 0x16, and decrements a counter at
    offset 0x31. */
 void set_state_0x25_decrement_counter(uint32_t object)
 {
-	io_write8(object + 0x13u, 0x25u);
-	io_write8(object + 0x16u, 0u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
+	OBJECT(object)->animation = 0x25u;
+	OBJECT(object)->animation_flags = 0u;
+	OBJECT(object)->state--;
 }
 
 /* Sets the object's state byte at offset 0x13 to 0x26, clears offset 0x16, and decrements a counter at
    offset 0x31. */
 void set_state_0x26_decrement_counter(uint32_t object)
 {
-	io_write8(object + 0x13u, 0x26u);
-	io_write8(object + 0x16u, 0u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
+	OBJECT(object)->animation = 0x26u;
+	OBJECT(object)->animation_flags = 0u;
+	OBJECT(object)->state--;
 }
 
 /* Loads three map blocks from fixed data tables for the stage background, sets the object's byte at 0x31
@@ -4150,7 +4149,7 @@ void load_stage_background(uint32_t object, uint32_t *p_column_count, uint32_t *
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, source_pointer = 0, tile_index = 0, tile_offset = 0;
 
-	mem_write8(unk_106158 + 0x41u, 1u);
+	mem_write8(featured_object + 0x41u, 1u);
 	source_pointer = data_024eca_ADDRESS;
 	tile_index = 0xC8u;
 	tile_offset = 0x20u;
@@ -4163,38 +4162,38 @@ void load_stage_background(uint32_t object, uint32_t *p_column_count, uint32_t *
 	*p_tile_offset = 0x128u;
 	tile_offset = 0xE0u;
 	load_map_block_with_source(source_pointer, &ignored, p_column_count, p_row_count, p_copy_flags, p_table_index, p_tile_offset, &tile_offset, p_source_data_pointer);
-	io_write8(object + 0x31u, 0xFAu);
+	OBJECT(object)->state = 0xFAu;
 }
 
 /* Sets the enemy's animation to the left-walk frames, clears its action flag, and decrements its state
    timer. */
 void set_enemy_walk_left_state(uint32_t enemy)
 {
-	io_write8(enemy + 0x13u, 0x27u);
-	io_write8(enemy + 0x16u, 0u);
-	io_write8(enemy + 0x31u, io_read8(enemy + 0x31u) - 1u);
+	OBJECT(enemy)->animation = 0x27u;
+	OBJECT(enemy)->animation_flags = 0u;
+	OBJECT(enemy)->state--;
 }
 
 /* Sets the enemy's animation to the right-walk frames, clears its action flag, and decrements its state
    timer. */
 void set_enemy_walk_right_state(uint32_t enemy)
 {
-	io_write8(enemy + 0x13u, 0x28u);
-	io_write8(enemy + 0x16u, 0u);
-	io_write8(enemy + 0x31u, io_read8(enemy + 0x31u) - 1u);
+	OBJECT(enemy)->animation = 0x28u;
+	OBJECT(enemy)->animation_flags = 0u;
+	OBJECT(enemy)->state--;
 }
 
 /* Decrements the enemy's state timer, sets its facing direction to face left, positions its sprite
    offsets, and sets its animation frame to the death pose. */
 void set_enemy_death_state(uint32_t enemy)
 {
-	io_write8(enemy + 0x31u, io_read8(enemy + 0x31u) - 1u);
-	io_write8(enemy + 0x60u, io_read8(enemy + 0x60u) | 0x80u);
-	io_write16(enemy + 0x7Eu, 0xFFD0u);
-	io_write8(enemy + 6u, 0x40u);
-	io_write8(enemy + 0x86u, 0x40u);
-	io_write8(enemy + 0x106u, 0x40u);
-	io_write8(enemy + 0x72u, 8u);
+	OBJECT(enemy)->state--;
+	OBJECT(enemy)->combat |= 0x80u;
+	OBJECT(enemy)->y_acceleration = -0x30;
+	OBJECT(enemy)->draw_order = 0x40u;
+	OBJECT(enemy + 0x80u)->draw_order = 0x40u;
+	OBJECT(enemy + 0x100u)->draw_order = 0x40u;
+	OBJECT(enemy)->wait = 8u;
 }
 
 /* Checks the object for a hit, and on contact it adjusts the position, clears the velocities, decrements
@@ -4203,56 +4202,56 @@ void check_explosion_hit(uint32_t tile_number, uint32_t object, uint32_t *p_coll
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t y_position = 0;
-	uint8_t t1 = 0;
+	uint8_t wait = 0;
 
 	clamp_object_y_position(object);
-	if (io_read8(object + 0x72u) != 0u)
+	if (OBJECT(object)->wait != 0u)
 	{
-		t1 = io_read8(object + 0x72u);
-		io_write8(object + 0x72u, t1 - 1u);
-		if (t1 == 1u)
+		wait = OBJECT(object)->wait;
+		OBJECT(object)->wait = wait - 1u;
+		if (wait == 1u)
 		{
 			*p_y_position = 0u;
-			r82 = 0u;
-			r84 = 0u;
+			fetch_x_offset_0_7 = 0u;
+			fetch_x_offset_16_31 = 0u;
 			y_position = palettes_00fff0_ADDRESS;
 			check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position, p_target_slot, &carry, &extend);
-			r76 = *p_collision_tile;
-			if (carry && (r76 & 0x800u) == 0u)
+			probe_tile_kind_0_15 = *p_collision_tile;
+			if (carry && (probe_tile_kind_0_15 & 0x800u) == 0u)
 			{
-				io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+				OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 				clear_object_velocities(object);
-				io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
-				io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
-				io_write8(object + 0x116u, io_read8(object + 0x116u) & ~4u);
-				io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
-				io_write8(object + 0x6Eu, 4u);
+				OBJECT(object)->animation_flags &= ~4u;
+				OBJECT(object + 0x80u)->animation_flags &= ~4u;
+				OBJECT(object + 0x100u)->animation_flags &= ~4u;
+				OBJECT(object)->state--;
+				OBJECT(object)->attack = 4u;
 			}
 		}
 		return;
 	}
 	*p_y_position = 0u;
-	r82 = 0u;
-	r84 = 0u;
+	fetch_x_offset_0_7 = 0u;
+	fetch_x_offset_16_31 = 0u;
 	y_position = palettes_00fff0_ADDRESS;
 	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position, p_target_slot, &carry, &extend);
-	r76 = *p_collision_tile;
-	if (carry && (r76 & 0x800u) == 0u)
+	probe_tile_kind_0_15 = *p_collision_tile;
+	if (carry && (probe_tile_kind_0_15 & 0x800u) == 0u)
 	{
-		io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
+		OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 		clear_object_velocities(object);
-		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
-		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
-		io_write8(object + 0x116u, io_read8(object + 0x116u) & ~4u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
-		io_write8(object + 0x6Eu, 4u);
+		OBJECT(object)->animation_flags &= ~4u;
+		OBJECT(object + 0x80u)->animation_flags &= ~4u;
+		OBJECT(object + 0x100u)->animation_flags &= ~4u;
+		OBJECT(object)->state--;
+		OBJECT(object)->attack = 4u;
 	}
 }
 
 /* Clears the enemy slot table for the object when its animation flag bit 2 is set. */
 void clear_type_80_enemy_slots(uint32_t object)
 {
-	if ((io_read8(object + 0x16u) & 4u) == 0u)
+	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 		return;
 	clear_enemy_slot_table(object);
 }
@@ -4285,17 +4284,17 @@ void dispatch_wave_state_handler(uint16_t state, uint32_t object, uint32_t *p_re
    the object state. */
 uint32_t init_type_81_object(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x29u);
-	io_write8(object + 6u, 2u);
-	io_write8(object + 0x86u, 2u);
-	io_write8(object + 0x106u, 2u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x29u;
+	OBJECT(object)->draw_order = 2u;
+	OBJECT(object + 0x80u)->draw_order = 2u;
+	OBJECT(object + 0x100u)->draw_order = 2u;
 	data_pointer = type_minus_81_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
+	OBJECT(object)->state++;
+	return parts_remaining;
 }
 
 /* Finds a visible sprite in the object's window if the object is close enough to the screen edge, and
@@ -4305,13 +4304,13 @@ void find_sprite_in_window_if_close(uint32_t object, uint32_t *p_y_range, uint32
 	uint16_t y_range = (uint16_t)*p_y_range;
 	uint32_t x_range = *p_x_range;
 	uint32_t y_distance = *p_y_distance;
-	uint32_t d3 = 0, window = 0;
+	uint32_t found_y_range = 0, window = 0;
 
-	if (io_read16(object + 0x50u) >= 0x198u)
+	if (OBJECT(object)->x >= 0x198u)
 		return;
 	window = object;
-	find_visible_sprite_in_window(window, &d3, &x_range, &y_distance, p_sprite_slot);
-	*p_y_range = (*p_y_range & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	find_visible_sprite_in_window(window, &found_y_range, &x_range, &y_distance, p_sprite_slot);
+	*p_y_range = (*p_y_range & 0xFFFF0000u) | (found_y_range & 0xFFFFu);
 	*p_x_range = (*p_x_range & 0xFFFF0000u) | (x_range & 0xFFFFu);
 	*p_y_distance = (*p_y_distance & 0xFFFF0000u) | (y_distance & 0xFFFFu);
 }
@@ -4324,9 +4323,9 @@ void spawn_wave_batch_three(uint32_t entity, uint32_t *p_wave_data, uint32_t *p_
 	uint32_t extend = 0;
 	uint32_t entity_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
-	io_write8(entity + 0x72u, 0xCu);
-	unk_104317 = 1u;
-	unk_104318 = 1u;
+	OBJECT(entity)->wait = 0xCu;
+	boss_death_cleanup = 1u;
+	boss_active = 1u;
 	table_address = child_script_02503e_ADDRESS;
 	entity_2 = entity;
 	spawn_wave_from_entity(entity_2, &ignored, &wave_data, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
@@ -4336,7 +4335,7 @@ void spawn_wave_batch_three(uint32_t entity, uint32_t *p_wave_data, uint32_t *p_
 	table_address = 0x2504Eu;
 	entity_2 = entity;
 	spawn_wave_from_entity(entity_2, &ignored, &wave_data, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_object_pointer, &table_address, &extend);
-	io_write8(entity + 0x31u, io_read8(entity + 0x31u) - 1u);
+	OBJECT(entity)->state--;
 	*p_wave_data = (*p_wave_data & 0xFFFF0000u) | (wave_data & 0xFFFFu);
 }
 
@@ -4346,11 +4345,11 @@ void start_wave_scroll_sequence(uint32_t wave, uint32_t *p_result, uint32_t *p_f
 {
 	uint8_t colour = 0, tile_offset = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, source_pointer = 0, tile_offset_out = 0;
-	uint8_t t1 = 0;
+	uint8_t wait = 0;
 
-	t1 = io_read8(wave + 0x72u);
-	io_write8(wave + 0x72u, t1 - 1u);
-	if (t1 != 1u)
+	wait = OBJECT(wave)->wait;
+	OBJECT(wave)->wait = wait - 1u;
+	if (wait != 1u)
 		return;
 	source_pointer = data_0250c2_ADDRESS;
 	tile_offset_out = 0u;
@@ -4361,9 +4360,9 @@ void start_wave_scroll_sequence(uint32_t wave, uint32_t *p_result, uint32_t *p_f
 	tile_offset = 0xD0u;
 	load_wave_map_block(tile_offset, wave, &ignored_5, &ignored_6, &ignored, p_tile_index, p_tile_index_2, p_tile_offset, p_source_data, &source_pointer);
 	clear_enemy_slot_table(wave);
-	unk_104317 = 0u;
+	boss_death_cleanup = 0u;
 	colour = 1u;
-	r70 = 0x20u;
+	second_probe_x_0_15 = 0x20u;
 	*p_flags = 0x20u;
 	*p_result = flash_three_sprites(colour, (uint8_t)*p_flags);
 }
@@ -4372,22 +4371,22 @@ void start_wave_scroll_sequence(uint32_t wave, uint32_t *p_result, uint32_t *p_f
    into the global flash state. */
 uint32_t flash_three_sprites(uint8_t colour, uint8_t flags)
 {
-	uint32_t a1 = 0, count = 0;
-	uint16_t t1 = 0;
+	uint32_t count = 0, object = 0;
+	uint16_t sprites_remaining = 0;
 
 	count = 3u;
-	a1 = SPRITE_RAM + 0x1C80u;
+	object = SPRITE_RAM + 0x1C80u;
 	do
 	{
-		if (io_read8(a1 + 2u) != 0u)
-			io_write8(a1 + 0xFAu, colour);
-		a1 += 0x300u;
-		t1 = count - 1u;
-		count = t1;
-	} while (t1 != 0xFFFFu);
-	unk_106118 |= flags;
-	r49 = a1;
-	r67 = count;
+		if (OBJECT(object)->flags != 0u)
+			OBJECT(object + 0x80u)->x_acceleration = (OBJECT(object + 0x80u)->x_acceleration & 0xFFu) | ((colour & 0xFFu) << 8u);
+		object += 0x300u;
+		sprites_remaining = count - 1u;
+		count = sprites_remaining;
+	} while (sprites_remaining != 0xFFFFu);
+	layer_a_scroll_flags |= flags;
+	nearby_player = object;
+	probe_y_0_15 = count;
 	return count;
 }
 
@@ -4397,8 +4396,8 @@ void scroll_map_block(uint32_t tile_offset, uint32_t object, uint32_t source_poi
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
-	*p_tile_offset_out = (uint16_t)(*p_tile_offset_out + io_read16(object + 0x50u));
-	tile_offset = (uint16_t)(tile_offset + io_read16(object + 0x54u));
+	*p_tile_offset_out = (uint16_t)(*p_tile_offset_out + OBJECT(object)->x);
+	tile_offset = (uint16_t)(tile_offset + OBJECT(object)->y);
 	load_map_block_with_source(source_pointer, &ignored, &ignored_2, p_row_count, p_copy_flags, p_table_index, p_tile_offset_out, &tile_offset, p_source_data_pointer);
 }
 
@@ -4433,20 +4432,20 @@ void dispatch_type_82_handler(uint16_t state_index, uint32_t object, uint32_t *p
    it as the active enemy, loads its sprite parts, and advances the object state. */
 uint32_t init_type_82_object(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	io_write16(object + 0x54u, io_read16(object + 0x54u) + ((uint16_t)(unk_106186 >> 16u) - (uint16_t)(unk_106016 >> 16u)));
-	unk_10615C = object;
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x2Au);
-	io_write8(object + 6u, 2u);
-	io_write8(object + 0x86u, 2u);
-	io_write8(object + 0x106u, 2u);
-	io_write8(object + 0x186u, 2u);
+	OBJECT(object)->y += (uint16_t)(layer_a_base_y >> 16u) - (uint16_t)(layer_a_y >> 16u);
+	shared_object = object;
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x2Au;
+	OBJECT(object)->draw_order = 2u;
+	OBJECT(object + 0x80u)->draw_order = 2u;
+	OBJECT(object + 0x100u)->draw_order = 2u;
+	OBJECT(object + 0x180u)->draw_order = 2u;
 	data_pointer = type_minus_82_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
+	OBJECT(object)->state++;
+	return parts_remaining;
 }
 
 /* Finds a visible sprite matching the object's window criteria and copies the y range, x range, y
@@ -4455,11 +4454,11 @@ void find_sprite_in_window(uint32_t object, uint32_t *p_y_range, uint32_t *p_x_r
 {
 	uint32_t x_range = *p_x_range;
 	uint32_t y_distance = *p_y_distance;
-	uint32_t d3 = 0, window = 0;
+	uint32_t found_y_range = 0, window = 0;
 
 	window = object;
-	find_visible_sprite_in_window(window, &d3, &x_range, &y_distance, p_sprite_slot);
-	*p_y_range = (*p_y_range & 0xFFFF0000u) | (d3 & 0xFFFFu);
+	find_visible_sprite_in_window(window, &found_y_range, &x_range, &y_distance, p_sprite_slot);
+	*p_y_range = (*p_y_range & 0xFFFF0000u) | (found_y_range & 0xFFFFu);
 	*p_x_range = (*p_x_range & 0xFFFF0000u) | (x_range & 0xFFFFu);
 	*p_y_distance = (*p_y_distance & 0xFFFF0000u) | (y_distance & 0xFFFFu);
 }
@@ -4472,16 +4471,16 @@ void spawn_wave_batch_two(uint32_t entity, uint32_t *p_wave_data, uint32_t *p_sp
 	uint32_t extend = 0;
 	uint32_t entity_2 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
-	io_write8(entity + 0x72u, 0xCu);
-	unk_104317 = 1u;
-	unk_104318 = 1u;
+	OBJECT(entity)->wait = 0xCu;
+	boss_death_cleanup = 1u;
+	boss_active = 1u;
 	table_address = child_script_0251a4_ADDRESS;
 	entity_2 = entity;
 	spawn_wave_from_entity(entity_2, &ignored, &wave_data, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, &ignored_4, &table_address, &extend);
 	table_address = 0x251ACu;
 	entity_2 = entity;
 	spawn_wave_from_entity(entity_2, &ignored, &wave_data, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_object_pointer, &table_address, &extend);
-	io_write8(entity + 0x31u, io_read8(entity + 0x31u) - 1u);
+	OBJECT(entity)->state--;
 	*p_wave_data = (*p_wave_data & 0xFFFF0000u) | (wave_data & 0xFFFFu);
 }
 
@@ -4491,16 +4490,16 @@ void countdown_load_scroll_map(uint32_t object, uint32_t *p_flash_result, uint32
 {
 	uint8_t colour = 0, tile_offset = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source_pointer = 0, tile_offset_out = 0;
-	uint8_t t1 = 0;
+	uint8_t wait = 0;
 
-	t1 = io_read8(object + 0x72u);
-	io_write8(object + 0x72u, t1 - 1u);
-	if (t1 != 1u)
+	wait = OBJECT(object)->wait;
+	OBJECT(object)->wait = wait - 1u;
+	if (wait != 1u)
 		return;
-	io_write8(object + 2u, io_read8(object + 2u) & 0x7Fu);
-	io_write8(object + 0x82u, io_read8(object + 0x82u) & 0x7Fu);
-	io_write8(object + 0x102u, io_read8(object + 0x102u) & 0x7Fu);
-	io_write8(object + 0x182u, io_read8(object + 0x182u) & 0x7Fu);
+	OBJECT(object)->flags &= 0x7Fu;
+	OBJECT(object + 0x80u)->flags &= 0x7Fu;
+	OBJECT(object + 0x100u)->flags &= 0x7Fu;
+	OBJECT(object + 0x180u)->flags &= 0x7Fu;
 	source_pointer = data_02520a_ADDRESS;
 	tile_offset_out = palettes_00ff70_ADDRESS;
 	tile_offset = 0xC8u;
@@ -4509,20 +4508,20 @@ void countdown_load_scroll_map(uint32_t object, uint32_t *p_flash_result, uint32
 	*p_tile_offset = 0x10u;
 	tile_offset = 0x28u;
 	scroll_map_block(tile_offset, object, source_pointer, &ignored, p_row_count, p_copy_flags, p_tile_offset, p_source_data);
-	unk_104317 = 0u;
-	io_write8(object + 0x31u, io_read8(object + 0x31u) - 1u);
+	boss_death_cleanup = 0u;
+	OBJECT(object)->state--;
 	colour = 2u;
-	r70 = (r70 & ~0xFFu) | 0x10u;
-	*p_flash_flags = r70 & 0xFFu;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | 0x10u;
+	*p_flash_flags = second_probe_x_0_15 & 0xFFu;
 	*p_flash_result = flash_three_sprites(colour, (uint8_t)*p_flash_flags);
 }
 
 /* Clears the enemy slot table when a flag is not set, otherwise resets the slot counter. */
 void clear_enemy_slots_if_flag(uint32_t table)
 {
-	if ((unk_106118 & 0x10u) == 0u)
+	if ((layer_a_scroll_flags & 0x10u) == 0u)
 	{
-		unk_10615C = 0u;
+		shared_object = 0u;
 		clear_enemy_slot_table(table);
 	}
 }
@@ -4572,38 +4571,38 @@ void dispatch_flagged_enemy_handler(uint16_t state_index, uint32_t object, uint3
 /* Sets the object's byte at offset 0x40 to 1 and then spawns enemy type 44. */
 uint32_t spawn_enemy_44_with_flag(uint32_t object)
 {
-	io_write8(object + 0x40u, 1u);
+	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFFu) | 0x1000000u;
 	return spawn_enemy_type_44(object);
 }
 
 /* Sets up and loads parts for enemy type 44, then increments its animation counter. */
 uint32_t spawn_enemy_type_44(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x2Cu);
-	io_write8(object + 6u, 0x10u);
-	io_write8(object + 0x86u, 0x10u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x2Cu;
+	OBJECT(object)->draw_order = 0x10u;
+	OBJECT(object + 0x80u)->draw_order = 0x10u;
 	data_pointer = part_records_0252aa_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
+	OBJECT(object)->state++;
+	return parts_remaining;
 }
 
 /* Resets the enemy's facing direction when near the left edge, advances its blink counter, and toggles
    its facing-direction bit every four frames. */
 void update_enemy_blink_cycle(uint32_t enemy)
 {
-	if (io_read16(enemy + 0x50u) < 0x180u)
-		io_write8(enemy + 0x60u, 0x40u);
-	io_write8(enemy + 0x72u, io_read8(enemy + 0x72u) + 1u);
-	if ((io_read8(enemy + 0x72u) & 7u) < 4u)
+	if (OBJECT(enemy)->x < 0x180u)
+		OBJECT(enemy)->combat = 0x40u;
+	OBJECT(enemy)->wait++;
+	if ((OBJECT(enemy)->wait & 7u) < 4u)
 	{
-		io_write8(enemy + 0x82u, io_read8(enemy + 0x82u) & 0x7Fu);
+		OBJECT(enemy + 0x80u)->flags &= 0x7Fu;
 		return;
 	}
-	io_write8(enemy + 0x82u, io_read8(enemy + 0x82u) | 0x80u);
+	OBJECT(enemy + 0x80u)->flags |= 0x80u;
 }
 
 /* Spawns multiple enemy waves from entity tables and loads map blocks, with a conditional branch that
@@ -4614,7 +4613,7 @@ void spawn_wave_and_load_map(uint32_t object, uint32_t *p_column_count, uint32_t
 	uint8_t tile_offset = 0;
 	uint32_t entity = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0, ignored_8 = 0, ignored_9 = 0, source_pointer = 0, table_address = 0, tile_offset_out = 0;
 
-	unk_1061AA = io_read8(object + 0x61u) & 0xFu;
+	carried_part_flags = OBJECT(object)->combat_detail & 0xFu;
 	table_address = child_script_0253da_ADDRESS;
 	entity = object;
 	spawn_wave_from_entity(entity, &ignored, &ignored_2, p_speed_x, &ignored_3, &ignored_4, &ignored_5, &ignored_6, &ignored_7, &table_address, &extend);
@@ -4636,7 +4635,7 @@ void spawn_wave_and_load_map(uint32_t object, uint32_t *p_column_count, uint32_t
 	table_address = 0x25412u;
 	entity = object;
 	spawn_wave_from_entity(entity, &ignored, &ignored_2, p_speed_x, &ignored_3, &ignored_4, &ignored_5, &ignored_6, &ignored_7, &table_address, &extend);
-	if (io_read8(object + 0x40u) != 0u)
+	if ((uint8_t)(OBJECT(object)->link >> 24u) != 0u)
 	{
 		table_address = 0x25422u;
 		entity = object;
@@ -4669,8 +4668,8 @@ void spawn_wave_and_load_map(uint32_t object, uint32_t *p_column_count, uint32_t
    scrolling background section. */
 void scroll_map_block_no_base(uint8_t tile_offset, uint32_t object, uint32_t source_pointer, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_offset_out, uint32_t *p_source_data_pointer)
 {
-	*p_tile_offset_out = (uint16_t)(*p_tile_offset_out + io_read16(object + 0x50u));
-	tile_offset += io_read16(object + 0x54u);
+	*p_tile_offset_out = (uint16_t)(*p_tile_offset_out + OBJECT(object)->x);
+	tile_offset += OBJECT(object)->y;
 	load_map_block_no_base(tile_offset, source_pointer, p_column_count, p_row_count, p_copy_flags, p_table_index, p_tile_offset_out, p_source_data_pointer);
 }
 
@@ -4680,11 +4679,11 @@ void set_scroll_priority(uint8_t priority, uint32_t carry)
 {
 	if (carry)
 		priority++;
-	unk_106200 = priority;
+	settings_write_status = priority;
 	set_interrupt_mask_zero();
-	unk_1040A1 |= 4u;
-	io_write8(TILES_603A00, unk_1040A1);
-	unk_104136 = 0u;
+	tile_chip_control |= 4u;
+	io_write8(TILES_603A00, tile_chip_control);
+	jobs_pending = 0u;
 }
 
 /* Runs the wave setup initialisation and then calls dispatch_wave_command to process the current wave
@@ -4712,16 +4711,16 @@ void dispatch_wave_command_phase(uint32_t *p_command_stream, uint32_t *p_table_a
 void dispatch_wave_command(uint32_t *p_command_stream, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address, uint32_t *p_result)
 {
 	uint32_t wave_state = *p_wave_state;
-	uint32_t a6 = 0;
+	uint32_t command_result = 0;
 
-	a6 = TABLE32(code_table_05b03e, (uint32_t)(int16_t)((uint32_t)(int8_t)unk_10400B << 2));
-	switch (a6)
+	command_result = TABLE32(code_table_05b03e, (uint32_t)(int16_t)((uint32_t)(int8_t)scene_subsubstep << 2));
+	switch (command_result)
 	{
 	case spawn_wave_boss_group_ADDRESS:
-		a6 = spawn_wave_boss_group(a6);
+		command_result = spawn_wave_boss_group(command_result);
 		break;
 	case spawn_wave_from_table_ADDRESS:
-		spawn_wave_from_table(p_command_stream, &wave_state, p_speed_x, p_speed_y, p_table_address, &a6);
+		spawn_wave_from_table(p_command_stream, &wave_state, p_speed_x, p_speed_y, p_table_address, &command_result);
 		break;
 	case advance_wave_editor_frame_ADDRESS:
 		advance_wave_editor_frame();
@@ -4743,7 +4742,7 @@ void dispatch_wave_command(uint32_t *p_command_stream, uint32_t *p_wave_state, u
 		break;
 	}
 	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
-	*p_result = a6;
+	*p_result = command_result;
 }
 
 /* Resets the wave-spawn flag, clears four sprite RAM slots at fixed offsets, increments the stage
@@ -4753,17 +4752,17 @@ uint32_t spawn_wave_boss_group(uint32_t unused_data)
 	uint8_t sound_byte = 0;
 	uint32_t object = 0;
 
-	unk_106157 = 1u;
+	boss_encounter_state = 1u;
 	object = SPRITE_RAM + 0x1C80u;
 	set_object_sprite_config(object);
 	object = SPRITE_RAM + 0x1F80u;
 	set_object_sprite_config(object);
 	object = SPRITE_RAM + 0x2280u;
 	set_object_sprite_config(object);
-	r49 = SPRITE_RAM + 0x2580u;
+	nearby_player = SPRITE_RAM + 0x2580u;
 	object = SPRITE_RAM + 0x2580u;
 	set_object_sprite_config(object);
-	unk_10400B++;
+	scene_subsubstep++;
 	sound_byte = 0x8Du;
 	return queue_or_play_sound(sound_byte, unused_data);
 }
@@ -4771,10 +4770,10 @@ uint32_t spawn_wave_boss_group(uint32_t unused_data)
 /* Sets the object's sprite configuration bytes to fixed values when the object's active flag is set. */
 void set_object_sprite_config(uint32_t object)
 {
-	if (io_read8(object + 2u) != 0u)
+	if (OBJECT(object)->flags != 0u)
 	{
-		io_write8(object + 0x31u, 5u);
-		io_write8(object + 0x35u, 0x1Au);
+		OBJECT(object)->state = 5u;
+		OBJECT(object)->counter = 0x1Au;
 	}
 }
 
@@ -4784,41 +4783,41 @@ void spawn_wave_from_table(uint32_t *p_wave_index, uint32_t *p_spawn_data, uint3
 {
 	uint32_t spawn_data = *p_spawn_data;
 	uint32_t extend = 0;
-	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, wave_entity = 0;
 
-	a4 = unk_10615C;
-	*p_wave_index = a4;
-	r64 = *p_wave_index;
-	r65 = *p_wave_index;
-	if (a4 == 0u)
+	wave_entity = shared_object;
+	*p_wave_index = wave_entity;
+	probe_x_0_7 = *p_wave_index;
+	probe_x_8_15 = *p_wave_index;
+	if (wave_entity == 0u)
 	{
-		unk_106157 = 0u;
-		r52 = a4;
+		boss_encounter_state = 0u;
+		tile_ram_cursor = wave_entity;
 		return;
 	}
 	*p_command_stream = child_script_05b0ca_ADDRESS;
-	spawn_wave_from_entity(a4, p_wave_index, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, p_command_stream, &extend);
-	unk_10400B++;
-	r52 = a4;
+	spawn_wave_from_entity(wave_entity, p_wave_index, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, p_command_stream, &extend);
+	scene_subsubstep++;
+	tile_ram_cursor = wave_entity;
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
 /* Increments the global frame counter used to track game timing. */
 void advance_wave_editor_frame(void)
 {
-	unk_10400B++;
+	scene_subsubstep++;
 }
 
 /* Increments the frame counter when the current object's state byte equals three, then stores the object
    pointer. */
 void check_object_and_increment(void)
 {
-	uint32_t a1 = 0;
+	uint32_t enemy_object = 0;
 
-	a1 = unk_106158;
-	if (mem_read8(a1 + 0x31u) == 3u)
-		unk_10400B++;
-	r49 = a1;
+	enemy_object = featured_object;
+	if (mem_read8(enemy_object + 0x31u) == 3u)
+		scene_subsubstep++;
+	nearby_player = enemy_object;
 }
 
 /* Finds an idle sprite slot and advances the wave sprite's animation counter, resetting the wave state
@@ -4829,16 +4828,16 @@ void update_wave_sprite_counter(void)
 	uint32_t sprite_slot = 0;
 
 	find_idle_sprite_slot(&sprite_slot, &zero);
-	r49 = sprite_slot;
+	nearby_player = sprite_slot;
 	if (zero)
 	{
-		unk_106157 = 0u;
+		boss_encounter_state = 0u;
 		return;
 	}
-	if ((io_read8(r49 + 0x36u) & 8u) != 0u)
-		io_write8(r49 + 0x35u, 0x28u);
-	io_write8(r49 + 0x35u, io_read8(r49 + 0x35u) + 1u);
-	unk_10400B++;
+	if ((OBJECT(nearby_player)->terrain_flags & 0x800u) != 0u)
+		OBJECT(nearby_player)->counter = 0x28u;
+	OBJECT(nearby_player)->counter++;
+	scene_subsubstep++;
 }
 
 /* Searches four sprite RAM slots in order and stores the first idle one found, or the last slot if all
@@ -4846,26 +4845,26 @@ void update_wave_sprite_counter(void)
 void find_idle_sprite_slot(uint32_t *p_sprite_slot, uint32_t *p_zero)
 {
 	uint32_t zero = *p_zero;
-	uint32_t a1 = 0;
+	uint32_t candidate_slot_address = 0;
 
-	a1 = SPRITE_RAM + 0x1F80u;
-	zero = is_object_idle(a1);
+	candidate_slot_address = SPRITE_RAM + 0x1F80u;
+	zero = is_object_idle(candidate_slot_address);
 	if (zero)
 	{
-		a1 = SPRITE_RAM + 0x1C80u;
-		zero = is_object_idle(a1);
+		candidate_slot_address = SPRITE_RAM + 0x1C80u;
+		zero = is_object_idle(candidate_slot_address);
 		if (zero)
 		{
-			a1 = SPRITE_RAM + 0x2280u;
-			zero = is_object_idle(a1);
+			candidate_slot_address = SPRITE_RAM + 0x2280u;
+			zero = is_object_idle(candidate_slot_address);
 			if (zero)
 			{
-				a1 = SPRITE_RAM + 0x2580u;
-				zero = is_object_idle(a1);
+				candidate_slot_address = SPRITE_RAM + 0x2580u;
+				zero = is_object_idle(candidate_slot_address);
 			}
 		}
 	}
-	*p_sprite_slot = a1;
+	*p_sprite_slot = candidate_slot_address;
 	*p_zero = zero;
 }
 
@@ -4874,12 +4873,12 @@ void find_idle_sprite_slot(uint32_t *p_sprite_slot, uint32_t *p_zero)
 uint32_t is_object_idle(uint32_t object)
 {
 	uint32_t zero = 0;
-	uint8_t t1 = 0;
+	uint8_t flags = 0;
 
-	t1 = io_read8(object + 2u);
-	zero = t1 == 0u;
-	if (t1 != 0u)
-		zero = io_read8(object + 0xC1u) == 0u;
+	flags = OBJECT(object)->flags;
+	zero = flags == 0u;
+	if (flags != 0u)
+		zero = (uint8_t)(OBJECT(object + 0x80u)->link >> 16u) == 0u;
 	return zero;
 }
 
@@ -4887,12 +4886,12 @@ uint32_t is_object_idle(uint32_t object)
    address. */
 void check_enemy_state_seven(void)
 {
-	uint32_t a1 = 0;
+	uint32_t enemy_object_address = 0;
 
-	a1 = unk_106158;
-	if (mem_read8(a1 + 0x31u) == 7u)
-		unk_10400B++;
-	r49 = a1;
+	enemy_object_address = featured_object;
+	if (mem_read8(enemy_object_address + 0x31u) == 7u)
+		scene_subsubstep++;
+	nearby_player = enemy_object_address;
 }
 
 /* Resets the state byte at offset 0x35 for four sprite slots and increments a sprite reset counter. */
@@ -4906,17 +4905,17 @@ void reset_sprite_states(void)
 	set_enemy_state_byte_35(enemy);
 	enemy = SPRITE_RAM + 0x2280u;
 	set_enemy_state_byte_35(enemy);
-	r49 = SPRITE_RAM + 0x2580u;
+	nearby_player = SPRITE_RAM + 0x2580u;
 	enemy = SPRITE_RAM + 0x2580u;
 	set_enemy_state_byte_35(enemy);
-	unk_10400B++;
+	scene_subsubstep++;
 }
 
 /* Sets the enemy's byte at offset 0x35 to 0x23 when the enemy's state byte at offset 2 is not zero. */
 void set_enemy_state_byte_35(uint32_t enemy)
 {
-	if (io_read8(enemy + 2u) != 0u)
-		io_write8(enemy + 0x35u, 0x23u);
+	if (OBJECT(enemy)->flags != 0u)
+		OBJECT(enemy)->counter = 0x23u;
 }
 
 /* Scans four sprite slots for one whose threshold byte is still below the ready mark, leaving it
@@ -4926,26 +4925,26 @@ void clear_ready_sprite_flag(void)
 	uint32_t carry = 0;
 	uint32_t enemy = 0;
 
-	r49 = SPRITE_RAM + 0x1C80u;
+	nearby_player = SPRITE_RAM + 0x1C80u;
 	enemy = SPRITE_RAM + 0x1C80u;
 	carry = check_enemy_below_threshold(enemy);
 	if (carry == 0u)
 	{
-		r49 = SPRITE_RAM + 0x1F80u;
+		nearby_player = SPRITE_RAM + 0x1F80u;
 		enemy = SPRITE_RAM + 0x1F80u;
 		carry = check_enemy_below_threshold(enemy);
 		if (carry == 0u)
 		{
-			r49 = SPRITE_RAM + 0x2280u;
+			nearby_player = SPRITE_RAM + 0x2280u;
 			enemy = SPRITE_RAM + 0x2280u;
 			carry = check_enemy_below_threshold(enemy);
 			if (carry == 0u)
 			{
-				r49 = SPRITE_RAM + 0x2580u;
+				nearby_player = SPRITE_RAM + 0x2580u;
 				enemy = SPRITE_RAM + 0x2580u;
 				carry = check_enemy_below_threshold(enemy);
 				if (carry == 0u)
-					unk_106157 = 0u;
+					boss_encounter_state = 0u;
 			}
 		}
 	}
@@ -4958,8 +4957,8 @@ uint32_t check_enemy_below_threshold(uint32_t enemy)
 	uint32_t carry = 0;
 
 	carry = 0u;
-	if (io_read8(enemy + 2u) != 0u)
-		carry = io_read8(enemy + 0x35u) < 0x28u;
+	if (OBJECT(enemy)->flags != 0u)
+		carry = OBJECT(enemy)->counter < 0x28u;
 	return carry;
 }
 
@@ -4967,7 +4966,7 @@ uint32_t check_enemy_below_threshold(uint32_t enemy)
    sprite objects. */
 void dispatch_wave_sequence(void)
 {
-	switch ((uint32_t)(int8_t)unk_10400B)
+	switch ((uint32_t)(int8_t)scene_subsubstep)
 	{
 	case 0:
 		play_round_start_sequence();
@@ -5189,20 +5188,20 @@ void play_round_start_sequence(void)
 
 	sound_byte = 0x5Cu;
 	queue_or_play_sound(sound_byte, 0u);
-	unk_10615C = object_frames_07086e_ADDRESS;
-	unk_106157 = 1u;
+	shared_object = object_frames_07086e_ADDRESS;
+	boss_encounter_state = 1u;
 	sound_number = 0u;
 	play_wave_sound(sound_number);
-	unk_10400B++;
+	scene_subsubstep++;
 }
 
 /* Resets the timer counter and advances the phase when the timer is not running. */
 void reset_timer_if_stopped(void)
 {
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
-		unk_105800 = 0u;
-		unk_10400B++;
+		palette_load_step = 0u;
+		scene_subsubstep++;
 	}
 }
 
@@ -5210,20 +5209,20 @@ void reset_timer_if_stopped(void)
    queues a wave data word, and advances the boss sub-state when the palette cycle completes. */
 void unreached_05b6a4(void)
 {
-	uint32_t carry = 0;
+	uint32_t more_palette_records = 0;
 	uint16_t wave_value = 0;
-	uint32_t d7 = 0;
+	uint32_t palette_cycle_index = 0;
 
-	d7 = unk_106157;
-	copy_next_palette_record(&d7, &carry);
-	if (carry == 0u)
+	palette_cycle_index = boss_encounter_state;
+	copy_next_palette_record(&palette_cycle_index, &more_palette_records);
+	if (more_palette_records == 0u)
 	{
-		d7 = (d7 & ~0xFFu) | unk_106157;
-		unk_105A0A = d7;
-		unk_1058FC = 0x6007u;
+		palette_cycle_index = (palette_cycle_index & ~0xFFu) | boss_encounter_state;
+		protection_argument = palette_cycle_index;
+		protection_command = 0x6007u;
 		wave_value = io_read16(PROTECTION_1C0800);
 		queue_or_wave_data(wave_value);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5232,11 +5231,11 @@ void load_wave_fade_palette(void)
 {
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
 		entry_list = fade_06d83a_ADDRESS;
 		decode_palette_entries(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5244,14 +5243,14 @@ void load_wave_fade_palette(void)
    the scene step. */
 void flush_sprites_and_set_delay(void)
 {
-	uint32_t carry = 0;
+	uint32_t update_complete = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
-	if (carry)
+	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	if (update_complete)
 	{
-		unk_10400A = 0x38u;
-		unk_10400B++;
+		substep_timer = 0x38u;
+		scene_subsubstep++;
 	}
 }
 
@@ -5260,20 +5259,20 @@ void flush_sprites_and_set_delay(void)
 void start_wave_scene(void)
 {
 	uint8_t sound_byte = 0;
-	uint8_t t1 = 0;
+	uint8_t timer_countdown = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	timer_countdown = substep_timer;
+	substep_timer = timer_countdown - 1u;
+	if (timer_countdown == 1u)
 	{
 		sound_byte = 0x93u;
 		play_sound_if_enabled(sound_byte, 0u);
-		unk_1040F8 = 0xFFFCCC00u;
-		unk_104100 = 0xFFFCCC00u;
-		AT32(unk_106032, -2) = scroll_list_07039e_ADDRESS;
-		unk_106036 = scroll_list_0703ea_ADDRESS;
-		unk_10400A = 0x5Au;
-		unk_10400B++;
+		layer_a_speed_x = -0x33400;
+		layer_b_speed_x = -0x33400;
+		AT32(layer_a_progress, -2) = scroll_list_07039e_ADDRESS;
+		layer_b_progress = scroll_list_0703ea_ADDRESS;
+		substep_timer = 0x5Au;
+		scene_subsubstep++;
 	}
 }
 
@@ -5281,30 +5280,30 @@ void start_wave_scene(void)
    positions and text pointers, reloads the timer, and advances the boss sub-state. */
 void advance_boss_countdown_timer(void)
 {
-	uint8_t t1 = 0;
+	uint8_t timer_countdown = 0;
 
 	render_scroll_tile_layers();
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	timer_countdown = substep_timer;
+	substep_timer = timer_countdown - 1u;
+	if (timer_countdown == 1u)
 	{
-		unk_1040F8 = 0u;
-		unk_104100 = 0u;
-		unk_106012 &= 0xFFFF0000u;
-		unk_10601A &= 0xFFFF0000u;
-		unk_10400A = 0x1Eu;
-		unk_10400B++;
+		layer_a_speed_x = 0;
+		layer_b_speed_x = 0;
+		layer_a_x &= 0xFFFF0000u;
+		layer_b_x &= 0xFFFF0000u;
+		substep_timer = 0x1Eu;
+		scene_subsubstep++;
 	}
 }
 
 /* Unused: Clears a sprite's attribute word when the sprite's priority or flip flag is set. */
 void unreached_05b78e(void)
 {
-	uint32_t a1 = 0;
+	uint32_t object = 0;
 
-	a1 = SPRITE_RAM + 0x80u;
-	if (io_read16(SPRITES_180084) != 0u)
-		io_write16(a1 + 0x78u, 0xFF00u);
+	object = SPRITE_RAM + 0x80u;
+	if (OBJECT(SPRITE_RAM + 0x80u)->sprite_code != 0u)
+		OBJECT(object)->x_speed = -0x100;
 }
 
 /* Unused: Clears the sprite attribute words at the start of sprite RAM and at offset 0x80. */
@@ -5321,8 +5320,8 @@ void unreached_05b7a2(void)
 /* Clears the sprite's attribute word when the object's active flag is zero. */
 void clear_sprite_if_inactive(uint32_t object)
 {
-	if (io_read8(object + 0x17u) == 0u)
-		io_write16(object + 0x78u, 0u);
+	if (OBJECT(object)->frame_time == 0u)
+		OBJECT(object)->x_speed = 0;
 }
 
 /* Decrements the wave step counter and, when it reaches one, parses the next command from the first
@@ -5330,15 +5329,15 @@ void clear_sprite_if_inactive(uint32_t object)
 void start_picture_script_step(void)
 {
 	uint32_t command_stream = 0, ignored = 0, ignored_2 = 0;
-	uint8_t t1 = 0;
+	uint8_t timer_countdown = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	timer_countdown = substep_timer;
+	substep_timer = timer_countdown - 1u;
+	if (timer_countdown == 1u)
 	{
 		command_stream = picture_script_06fc9c_ADDRESS;
 		parse_map_block_command(&ignored, &ignored_2, &command_stream);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5347,10 +5346,10 @@ void start_picture_script_step(void)
 void advance_wave_step_or_reset(void)
 {
 	execute_next_map_command();
-	if ((uint8_t)unk_105900 == 0u)
+	if ((uint8_t)map_command_delay == 0u)
 	{
-		unk_10400A = 0x1Cu;
-		unk_10400B++;
+		substep_timer = 0x1Cu;
+		scene_subsubstep++;
 	}
 }
 
@@ -5365,16 +5364,16 @@ void run_wave_substate(void)
 void advance_wave_timer(void)
 {
 	uint16_t sound_number = 0;
-	uint8_t t1 = 0;
+	uint8_t timer_countdown = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	timer_countdown = substep_timer;
+	substep_timer = timer_countdown - 1u;
+	if (timer_countdown == 1u)
 	{
-		unk_106157++;
+		boss_encounter_state++;
 		sound_number = 0u;
 		play_wave_sound(sound_number);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5384,32 +5383,32 @@ void queue_wave_six_and_advance(void)
 {
 	uint16_t value = 0;
 
-	if (unk_1060AC != 0u || unk_104136 != 0u)
+	if (screen_building != 0u || jobs_pending != 0u)
 		return;
-	unk_104136++;
+	jobs_pending++;
 	value = 6u;
 	advance_wave_buffer(value);
-	unk_10400B++;
+	scene_subsubstep++;
 }
 
 /* Copies the next palette record, writes the palette index and a protection register value, queues a
    wave data word, and advances the boss sub-state when the palette cycle completes. */
 void advance_boss_palette_phase(void)
 {
-	uint32_t carry = 0;
+	uint32_t more_palette_records = 0;
 	uint16_t wave_value = 0;
-	uint32_t d7 = 0;
+	uint32_t palette_cycle_index = 0;
 
-	d7 = unk_106157;
-	copy_next_palette_record(&d7, &carry);
-	if (carry == 0u)
+	palette_cycle_index = boss_encounter_state;
+	copy_next_palette_record(&palette_cycle_index, &more_palette_records);
+	if (more_palette_records == 0u)
 	{
-		d7 = (d7 & ~0xFFu) | unk_106157;
-		unk_105A0A = d7;
-		unk_1058FC = 0x6007u;
+		palette_cycle_index = (palette_cycle_index & ~0xFFu) | boss_encounter_state;
+		protection_argument = palette_cycle_index;
+		protection_command = 0x6007u;
 		wave_value = io_read16(PROTECTION_1C0800);
 		queue_or_wave_data(wave_value);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5418,49 +5417,49 @@ void play_wave_completion_sound(void)
 {
 	uint16_t sound_number = 0;
 
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
 		sound_number = 1u;
 		play_wave_sound(sound_number);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
 /* Starts the wave countdown timer and advances the phase when no wave is already running. */
 void start_wave_timer(void)
 {
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
-		unk_1040FC = 0x5C00u;
-		unk_104104 = 0x5C00u;
-		unk_10400A = 0x5Au;
-		unk_10400B++;
+		layer_a_speed_y = 0x5C00;
+		layer_b_speed_y = 0x5C00u;
+		substep_timer = 0x5Au;
+		scene_subsubstep++;
 	}
 }
 
 /* Decrements the wave countdown timer and resets it when it reaches zero, advancing the phase. */
 void tick_wave_timer(void)
 {
-	uint8_t t1 = 0;
+	uint8_t timer_countdown = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	timer_countdown = substep_timer;
+	substep_timer = timer_countdown - 1u;
+	if (timer_countdown == 1u)
 	{
-		unk_1040FC = 0u;
-		unk_104104 = 0u;
-		unk_10400A = 0x3Cu;
-		unk_10400B++;
+		layer_a_speed_y = 0;
+		layer_b_speed_y = 0u;
+		substep_timer = 0x3Cu;
+		scene_subsubstep++;
 	}
 }
 
 /* Sets the explosion sprite's position and advances the animation step when no input is held. */
 void set_explosion_sprite_position(void)
 {
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
-		unk_10400A = 0x78u;
-		unk_10400B++;
+		substep_timer = 0x78u;
+		scene_subsubstep++;
 	}
 }
 
@@ -5469,20 +5468,20 @@ void play_stage_clear_sound(void)
 {
 	uint8_t sound_byte = 0;
 
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
 		sound_byte = 0x5Au;
 		queue_or_play_sound(sound_byte, 0u);
-		unk_10400A = 0xB4u;
-		unk_10400B++;
+		substep_timer = 0xB4u;
+		scene_subsubstep++;
 	}
 }
 
 /* Increments the explosion animation step counter when no input is held. */
 void advance_explosion_animation_step(void)
 {
-	if (unk_1060AC == 0u)
-		unk_10400B++;
+	if (screen_building == 0u)
+		scene_subsubstep++;
 }
 
 /* Executes the next map command and triggers a wave sound effect. */
@@ -5509,34 +5508,34 @@ void start_wave_sound(void)
 {
 	uint16_t sound_number = 0;
 
-	if ((uint8_t)unk_105900 != 0u)
+	if ((uint8_t)map_command_delay != 0u)
 		return;
-	unk_106157++;
+	boss_encounter_state++;
 	sound_number = 0u;
 	play_wave_sound(sound_number);
-	unk_10400B++;
+	scene_subsubstep++;
 }
 
 /* Resets the explosion animation to the start and sets its frame count when no input is held. */
 void reset_explosion_frames(void)
 {
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
-		unk_10400B++;
-		unk_10400D = 0u;
-		unk_10400C = 6u;
+		scene_subsubstep++;
+		scene_minor_step = 0u;
+		subsubstep_timer = 6u;
 	}
 }
 
 /* Sets the explosion sprite's colour palette entries and animation parameters when no input is held. */
 void set_explosion_sprite_colors(void)
 {
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
-		unk_1040F8 = 0xFFFFA400u;
-		unk_104100 = 0x200000u;
-		unk_10400A = 0x5Au;
-		unk_10400B++;
+		layer_a_speed_x = -0x5C00;
+		layer_b_speed_x = 0x200000;
+		substep_timer = 0x5Au;
+		scene_subsubstep++;
 	}
 }
 
@@ -5545,48 +5544,48 @@ void set_explosion_sprite_colors(void)
 void update_wave_countdown(void)
 {
 	uint16_t sound_number = 0;
-	uint8_t t1 = 0;
+	uint8_t timer_countdown = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 != 1u)
+	timer_countdown = substep_timer;
+	substep_timer = timer_countdown - 1u;
+	if (timer_countdown != 1u)
 		return;
-	unk_1040F8 = 0u;
-	unk_104100 = 0u;
-	unk_106157++;
+	layer_a_speed_x = 0;
+	layer_b_speed_x = 0;
+	boss_encounter_state++;
 	sound_number = 0u;
 	play_wave_sound(sound_number);
-	unk_10400B++;
+	scene_subsubstep++;
 }
 
 /* Sets the explosion sprite's size, position, and tile data in sprite RAM and advances its animation
    step. */
 void set_explosion_sprite_size(void)
 {
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
-		unk_10400A = 0xB4u;
-		unk_10400D = 0u;
-		unk_10400C = 0x78u;
-		io_write16(SPRITES_1801F8, 0x180u);
-		io_write16(SPRITES_180278, 0x180u);
-		io_write16(SPRITES_1801FE, 0xFFC0u);
-		io_write16(SPRITES_18027E, 0xFFC0u);
-		unk_10400B++;
-		io_write8(SPRITES_1801AA, 1u);
-		io_write8(SPRITES_18022A, 1u);
-		io_write8(SPRITES_1801B2, 0xAu);
-		io_write8(SPRITES_180232, 0xAu);
+		substep_timer = 0xB4u;
+		scene_minor_step = 0u;
+		subsubstep_timer = 0x78u;
+		OBJECT(SPRITE_RAM + 0x180u)->x_speed = 0x180;
+		OBJECT(SPRITE_RAM + 0x200u)->x_speed = 0x180;
+		OBJECT(SPRITE_RAM + 0x180u)->y_acceleration = -0x40;
+		OBJECT(SPRITE_RAM + 0x200u)->y_acceleration = -0x40;
+		scene_subsubstep++;
+		OBJECT(SPRITE_RAM + 0x180u)->action = 1u;
+		OBJECT(SPRITE_RAM + 0x200u)->action = 1u;
+		OBJECT(SPRITE_RAM + 0x180u)->countdown_byte = 0xAu;
+		OBJECT(SPRITE_RAM + 0x200u)->countdown_byte = 0xAu;
 	}
 }
 
 /* Sets the explosion animation's delay counter and advances the animation step when no input is held. */
 void set_explosion_animation_delay(void)
 {
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
-		unk_10400A = 0x42u;
-		unk_10400B++;
+		substep_timer = 0x42u;
+		scene_subsubstep++;
 	}
 }
 
@@ -5595,15 +5594,15 @@ void set_explosion_animation_delay(void)
 void start_second_script_step(void)
 {
 	uint32_t command_stream = 0, ignored = 0, ignored_2 = 0;
-	uint8_t t1 = 0;
+	uint8_t timer_countdown = 0;
 
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	timer_countdown = substep_timer;
+	substep_timer = timer_countdown - 1u;
+	if (timer_countdown == 1u)
 	{
 		command_stream = picture_script_06fcee_ADDRESS;
 		parse_map_block_command(&ignored, &ignored_2, &command_stream);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5614,11 +5613,11 @@ void advance_wave_step_or_fade(void)
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source = 0;
 
 	execute_next_map_command();
-	if ((uint8_t)unk_105900 == 0u)
+	if ((uint8_t)map_command_delay == 0u)
 	{
 		source = fade_06ee64_ADDRESS;
 		decompress_palette_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5631,11 +5630,11 @@ void run_wave_step_one(void)
 	execute_next_map_command();
 	command_list = sequence_steps_05ba62_ADDRESS;
 	run_wave_command_list(command_list);
-	if ((uint8_t)unk_105900 == 0u)
+	if ((uint8_t)map_command_delay == 0u)
 	{
 		source = fade_06ee7a_ADDRESS;
 		decompress_palette_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5648,11 +5647,11 @@ void advance_wave_sequence_two(void)
 	execute_next_map_command();
 	command_list = sequence_steps_05ba94_ADDRESS;
 	run_wave_command_list(command_list);
-	if ((uint8_t)unk_105900 == 0u)
+	if ((uint8_t)map_command_delay == 0u)
 	{
 		source = fade_06eea2_ADDRESS;
 		decompress_palette_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -5663,9 +5662,9 @@ void load_stage_object_batch_setup(uint32_t object_table, uint32_t *p_speed_resu
 	uint32_t object_ram_base = 0;
 
 	object_ram_base = 0x180000u;
-	r84 = 1u;
-	r52 = 0x180000u;
-	r82 = 1u;
+	fetch_x_offset_16_31 = 1u;
+	tile_ram_cursor = 0x180000u;
+	fetch_x_offset_0_7 = 1u;
 	load_stage_object_batch(object_table, object_ram_base, p_speed_result, p_data_pointer);
 }
 
@@ -5674,111 +5673,111 @@ void load_stage_object_batch_setup(uint32_t object_table, uint32_t *p_speed_resu
 void load_stage_object_batch(uint32_t object_table, uint32_t object_ram_base, uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
 	uint32_t count = 0, object = 0;
-	uint16_t t1 = 0;
+	uint16_t remaining_objects = 0;
 
 	count = mem_read16(object_table);
 	object_table += 2u;
 	do
 	{
-		mem_write16(((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x50u, mem_read16(object_table));
+		OBJECT(LINKED(object_ram_base, tile_ram_cursor & 0xFFFFu))->x = mem_read16(object_table);
 		object_table += 2u;
-		mem_write16(((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x54u, mem_read16(object_table));
-		mem_write8(((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 2u, 1u);
+		OBJECT(LINKED(object_ram_base, tile_ram_cursor & 0xFFFFu))->y = mem_read16(object_table);
+		OBJECT(LINKED(object_ram_base, tile_ram_cursor & 0xFFFFu))->flags = 1u;
 		object_table += 2u;
 		*p_data_pointer = mem_read32(object_table);
-		object_ram_base = (object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu);
+		object_ram_base = LINKED(object_ram_base, tile_ram_cursor & 0xFFFFu);
 		object_table += 4u;
 		load_stage_object_entry(object_ram_base, &count, p_data_pointer);
-		mem_write8(((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 1u, r82);
-		r82 = (uint8_t)(r82 + 1u);
-		object = (object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu);
+		OBJECT(LINKED(object_ram_base, tile_ram_cursor & 0xFFFFu))->sprite_priority = fetch_x_offset_0_7;
+		fetch_x_offset_0_7 = (uint8_t)(fetch_x_offset_0_7 + 1u);
+		object = LINKED(object_ram_base, tile_ram_cursor & 0xFFFFu);
 		*p_speed_result = update_object_speed_fields(object);
-		object_ram_base = ((object_ram_base & ~0xFFFFu) | (r52 & 0xFFFFu)) + 0x80u;
-		r52 = object_ram_base;
+		object_ram_base = LINKED(object_ram_base, tile_ram_cursor & 0xFFFFu) + 0x80u;
+		tile_ram_cursor = object_ram_base;
 		if (object_ram_base >= SPRITE_RAM + 0x1C80u)
 			break;
-		t1 = count - 1u;
-		count = t1;
-	} while (t1 != 0xFFFFu);
-	r51 = object_table;
+		remaining_objects = count - 1u;
+		count = remaining_objects;
+	} while (remaining_objects != 0xFFFFu);
+	stage_script_place = object_table;
 }
 
 /* Iterates over all sprite RAM slots and for each active object applies its group speed offset, moves it
    by its speed, ticks its spawn timer, and updates its speed fields. */
 void update_active_sprite_objects(void)
 {
-	uint32_t a0 = 0, ignored = 0;
+	uint32_t ignored = 0, object = 0;
 
-	a0 = SPRITE_RAM;
+	object = SPRITE_RAM;
 	do
 	{
-		if (io_read8(a0 + 2u) != 0u)
+		if (OBJECT(object)->flags != 0u)
 		{
-			apply_group_speed_offset(ignored, a0);
-			move_object_by_speed(a0);
-			tick_object_spawn_timer(a0);
-			update_object_speed_fields(a0);
+			apply_group_speed_offset(ignored, object);
+			move_object_by_speed(object);
+			tick_object_spawn_timer(object);
+			update_object_speed_fields(object);
 		}
-		a0 += 0x80u;
-	} while (a0 < SPRITE_RAM + 0x1C80u);
+		object += 0x80u;
+	} while (object < SPRITE_RAM + 0x1C80u);
 }
 
 /* Moves an object by its speed values each frame, using a slower tick when the object is active, and
    updates its position. */
 void move_object_by_speed(uint32_t object)
 {
-	uint16_t d6 = 0;
-	uint32_t d7 = 0;
-	uint8_t t1 = 0;
-	uint32_t t2 = 0, t3 = 0;
+	uint16_t speed_divisor = 0;
+	uint32_t d7 = 0, scaled_speed = 0;
+	uint8_t countdown_byte = 0;
+	uint32_t x_position_fixed = 0, y_position_fixed = 0;
 
-	d6 = 1u;
-	if (io_read8(object + 0x2Au) == 0u)
+	speed_divisor = 1u;
+	if (OBJECT(object)->action == 0u)
 	{
-		io_write16(object + 0x78u, io_read16(object + 0x78u) + io_read16(object + 0x7Au));
-		io_write16(object + 0x7Cu, io_read16(object + 0x7Cu) + io_read16(object + 0x7Eu));
+		OBJECT(object)->x_speed += OBJECT(object)->x_acceleration;
+		OBJECT(object)->y_speed += OBJECT(object)->y_acceleration;
 	}
 	else
 	{
-		d6 = 0xAu;
-		t1 = io_read8(object + 0x32u);
-		io_write8(object + 0x32u, t1 - 1u);
-		if (t1 == 1u)
+		speed_divisor = 0xAu;
+		countdown_byte = OBJECT(object)->countdown_byte;
+		OBJECT(object)->countdown_byte = countdown_byte - 1u;
+		if (countdown_byte == 1u)
 		{
-			io_write8(object + 0x32u, 0xAu);
-			io_write16(object + 0x78u, io_read16(object + 0x78u) + io_read16(object + 0x7Au));
-			io_write16(object + 0x7Cu, io_read16(object + 0x7Cu) + io_read16(object + 0x7Eu));
-			d7 = (int16_t)io_read16(object + 0x78u);
-			d7 = d6 == 0u ? d7 : m68k_divs(d7, d6);
-			if (d6 == 0u)
+			OBJECT(object)->countdown_byte = 0xAu;
+			OBJECT(object)->x_speed += OBJECT(object)->x_acceleration;
+			OBJECT(object)->y_speed += OBJECT(object)->y_acceleration;
+			scaled_speed = OBJECT(object)->x_speed;
+			scaled_speed = speed_divisor == 0u ? scaled_speed : m68k_divs(scaled_speed, speed_divisor);
+			if (speed_divisor == 0u)
 				halt_forever();
-			t2 = io_read32(object + 0x50u) + ((uint32_t)(int16_t)d7 << 8);
-			io_write16(object + 0x52u, t2);
-			io_write16(object + 0x50u, t2 >> 16);
-			d7 = (int16_t)io_read16(object + 0x7Cu);
-			d7 = d6 == 0u ? d7 : m68k_divs(d7, d6);
-			if (d6 == 0u)
+			x_position_fixed = OBJECT(object)->x_fixed + ((uint32_t)(int16_t)scaled_speed << 8);
+			OBJECT(object)->x_fraction = x_position_fixed;
+			OBJECT(object)->x = x_position_fixed >> 16;
+			d7 = OBJECT(object)->y_speed;
+			d7 = speed_divisor == 0u ? d7 : m68k_divs(d7, speed_divisor);
+			if (speed_divisor == 0u)
 				halt_forever();
-			t3 = io_read32(object + 0x54u) + ((uint32_t)(int16_t)d7 << 8);
-			io_write16(object + 0x56u, t3);
-			io_write16(object + 0x54u, t3 >> 16);
+			y_position_fixed = OBJECT(object)->y_fixed + ((uint32_t)(int16_t)d7 << 8);
+			OBJECT(object)->y_fraction = y_position_fixed;
+			OBJECT(object)->y = y_position_fixed >> 16;
 			return;
 		}
 	}
-	d7 = (int16_t)io_read16(object + 0x78u);
-	d7 = d6 == 0u ? d7 : m68k_divs(d7, d6);
-	if (d6 == 0u)
+	scaled_speed = OBJECT(object)->x_speed;
+	scaled_speed = speed_divisor == 0u ? scaled_speed : m68k_divs(scaled_speed, speed_divisor);
+	if (speed_divisor == 0u)
 		halt_forever();
-	t2 = io_read32(object + 0x50u) + ((uint32_t)(int16_t)d7 << 8);
-	io_write16(object + 0x52u, t2);
-	io_write16(object + 0x50u, t2 >> 16);
-	d7 = (int16_t)io_read16(object + 0x7Cu);
-	d7 = d6 == 0u ? d7 : m68k_divs(d7, d6);
-	if (d6 == 0u)
+	x_position_fixed = OBJECT(object)->x_fixed + ((uint32_t)(int16_t)scaled_speed << 8);
+	OBJECT(object)->x_fraction = x_position_fixed;
+	OBJECT(object)->x = x_position_fixed >> 16;
+	d7 = OBJECT(object)->y_speed;
+	d7 = speed_divisor == 0u ? d7 : m68k_divs(d7, speed_divisor);
+	if (speed_divisor == 0u)
 		halt_forever();
-	t3 = io_read32(object + 0x54u) + ((uint32_t)(int16_t)d7 << 8);
-	io_write16(object + 0x56u, t3);
-	io_write16(object + 0x54u, t3 >> 16);
+	y_position_fixed = OBJECT(object)->y_fixed + ((uint32_t)(int16_t)d7 << 8);
+	OBJECT(object)->y_fraction = y_position_fixed;
+	OBJECT(object)->y = y_position_fixed >> 16;
 }
 
 /* Decrements the object's spawn timer and loads the next stage object entry from the data table when the
@@ -5786,13 +5785,13 @@ void move_object_by_speed(uint32_t object)
 void tick_object_spawn_timer(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, object_2 = 0;
-	uint8_t t1 = 0;
+	uint8_t frame_time = 0;
 
-	t1 = io_read8(object + 0x17u);
-	io_write8(object + 0x17u, t1 - 1u);
-	if (t1 != 1u)
+	frame_time = OBJECT(object)->frame_time;
+	OBJECT(object)->frame_time = frame_time - 1u;
+	if (frame_time != 1u)
 		return;
-	data_pointer = io_read32(object + 0x1Cu);
+	data_pointer = OBJECT(object)->frame;
 	object_2 = object;
 	load_stage_object_entry(object_2, &ignored, &data_pointer);
 }
@@ -5803,52 +5802,52 @@ void load_stage_object_entry(uint32_t object, uint32_t *p_sound_number, uint32_t
 {
 	uint16_t sound_number = (uint16_t)*p_sound_number;
 	uint32_t data_pointer = *p_data_pointer;
-	uint8_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a5 = 0;
+	uint8_t animation_flags = 0, frame_time = 0, scale = 0;
+	uint32_t sprite_data_cursor = 0;
 	uint32_t stack = 0;
-	uint32_t t1 = 0, t2 = 0;
+	uint32_t sprite_flags_pointer = 0, scale_pointer = 0;
 
 	for (;;)
 	{
-		d0 = mem_read8(data_pointer);
+		animation_flags = mem_read8(data_pointer);
 		data_pointer++;
-		d1 = mem_read8(data_pointer);
+		frame_time = mem_read8(data_pointer);
 		data_pointer++;
-		if ((d0 & 0x40u) == 0u)
+		if ((animation_flags & 0x40u) == 0u)
 			break;
 		data_pointer = mem_read32(data_pointer);
 	}
-	if ((d0 & 0x20u) != 0u)
+	if ((animation_flags & 0x20u) != 0u)
 	{
 		sound_number = mem_read16(data_pointer);
 		stack = data_pointer + 2u;
 		queue_or_play_sound((uint8_t)sound_number, data_pointer);
 		data_pointer = stack;
 	}
-	io_write8(object + 0x16u, d0);
-	io_write8(object + 0x17u, d1);
-	if ((d0 & 0x80u) == 0u)
+	OBJECT(object)->animation_flags = animation_flags;
+	OBJECT(object)->frame_time = frame_time;
+	if ((animation_flags & 0x80u) == 0u)
 	{
-		a5 = unk_10615C + (int16_t)((uint32_t)mem_read16(data_pointer) << 3);
-		t1 = a5;
-		a5++;
-		io_write8(object, mem_read8(t1));
-		t2 = a5;
-		a5++;
-		d2 = mem_read8(t2);
+		sprite_data_cursor = shared_object + (int16_t)((uint32_t)mem_read16(data_pointer) << 3);
+		sprite_flags_pointer = sprite_data_cursor;
+		sprite_data_cursor++;
+		OBJECT(object)->sprite_flags = mem_read8(sprite_flags_pointer);
+		scale_pointer = sprite_data_cursor;
+		sprite_data_cursor++;
+		scale = mem_read8(scale_pointer);
 		data_pointer += 2u;
-		if (d2 == 0x20u)
-			io_write8(object + 0xFu, d2);
-		io_write16(object + 4u, mem_read16(a5));
-		a5 += 2u;
-		io_write16(object + 0x18u, mem_read16(a5));
-		a5 += 2u;
-		io_write16(object + 0x58u, (int8_t)mem_read8(a5));
-		io_write16(object + 0x5Au, (int8_t)mem_read8(a5 + 1u));
-		io_write32(object + 0x1Cu, data_pointer);
+		if (scale == 0x20u)
+			OBJECT(object)->scale = scale;
+		OBJECT(object)->sprite_code = mem_read16(sprite_data_cursor);
+		sprite_data_cursor += 2u;
+		OBJECT(object)->sprite_attributes = mem_read16(sprite_data_cursor);
+		sprite_data_cursor += 2u;
+		OBJECT(object)->sprite_offset_x = (int8_t)mem_read8(sprite_data_cursor);
+		OBJECT(object)->sprite_offset_y = (int8_t)mem_read8(sprite_data_cursor + 1u);
+		OBJECT(object)->frame = data_pointer;
 	}
-	r64 = d0;
-	r67 = d1;
+	probe_x_0_7 = animation_flags;
+	probe_y_0_15 = frame_time;
 	*p_sound_number = (*p_sound_number & 0xFFFF0000u) | sound_number;
 	*p_data_pointer = data_pointer;
 }
@@ -5857,41 +5856,41 @@ void load_stage_object_entry(uint32_t object, uint32_t *p_sound_number, uint32_t
    results back into the object. */
 uint32_t update_object_speed_fields(uint32_t object)
 {
-	uint16_t d2 = 0;
-	uint32_t a5 = 0, d3 = 0;
+	uint16_t scale_factor = 0, sprite_y = 0, x = 0;
+	uint32_t d3 = 0, scale_table_base = 0, scaled_offset = 0;
 
-	a5 = scale_table_ADDRESS;
-	d2 = scale_table[io_read8(object + 0xFu)];
-	io_write16(object + 0x10u, d2);
-	io_write16(object + 0x14u, d2);
-	d2 = io_read16(object + 0x50u);
-	d3 = io_read16(object + 0x58u);
-	r74 = d3;
+	scale_table_base = scale_table_ADDRESS;
+	scale_factor = scale_table[OBJECT(object)->scale];
+	OBJECT(object)->sprite_zoom_y = scale_factor;
+	OBJECT(object)->sprite_zoom_x = scale_factor;
+	x = OBJECT(object)->x;
+	scaled_offset = (uint16_t)OBJECT(object)->sprite_offset_x;
+	probe_tile_number_8_15 = scaled_offset;
+	scaled_offset = scale_speed_by_object_speed(scaled_offset, object);
+	OBJECT(object)->sprite_x = x + ((scaled_offset & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u));
+	sprite_y = OBJECT(object)->y;
+	d3 = (uint16_t)OBJECT(object)->sprite_offset_y;
+	probe_tile_number_8_15 = d3;
 	d3 = scale_speed_by_object_speed(d3, object);
-	io_write16(object + 0xCu, d2 + ((d3 & ~0xFF00u) | (r74 & 0xFF00u)));
-	d2 = io_read16(object + 0x54u);
-	d3 = io_read16(object + 0x5Au);
-	r74 = d3;
-	d3 = scale_speed_by_object_speed(d3, object);
-	d2 += (d3 & ~0xFF00u) | (r74 & 0xFF00u);
-	io_write16(object + 8u, d2);
-	r70 = d2;
-	return a5;
+	sprite_y += (d3 & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+	OBJECT(object)->sprite_y = sprite_y;
+	second_probe_x_0_15 = sprite_y;
+	return scale_table_base;
 }
 
 /* Scales a speed value by the object's byte at offset 0xF, storing the result and the raw value for
    later use. */
 uint32_t scale_speed_by_object_speed(uint32_t speed, uint32_t object)
 {
-	uint16_t d4 = 0;
+	uint16_t scale = 0;
 
-	d4 = io_read8(object + 0xFu);
-	if (d4 != 0x20u)
+	scale = OBJECT(object)->scale;
+	if (scale != 0x20u)
 	{
-		speed = ((uint32_t)(int16_t)((speed & ~0xFF00u) | (r74 & 0xFF00u)) * d4) >> 5;
-		r74 = speed;
+		speed = ((uint32_t)(int16_t)((speed & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) * scale) >> 5;
+		probe_tile_number_8_15 = speed;
 	}
-	r76 = d4;
+	probe_tile_kind_0_15 = scale;
 	return speed;
 }
 
@@ -5899,7 +5898,7 @@ uint32_t scale_speed_by_object_speed(uint32_t speed, uint32_t object)
    reset, or a no-op. */
 void dispatch_wave_substate(void)
 {
-	switch ((uint32_t)(int8_t)unk_10400D)
+	switch ((uint32_t)(int8_t)scene_minor_step)
 	{
 	case 0:
 		tick_sprite_scroll_timer();
@@ -5920,15 +5919,15 @@ void dispatch_wave_substate(void)
    scroll phase counter. */
 void tick_sprite_scroll_timer(void)
 {
-	uint8_t t1 = 0;
+	uint8_t scroll_ticks_remaining = 0;
 
-	t1 = unk_10400C;
-	unk_10400C = t1 - 1u;
-	if (t1 == 1u)
+	scroll_ticks_remaining = subsubstep_timer;
+	subsubstep_timer = scroll_ticks_remaining - 1u;
+	if (scroll_ticks_remaining == 1u)
 	{
-		io_write8(SPRITES_1801AA, 0u);
-		io_write8(SPRITES_18022A, 0u);
-		unk_10400D++;
+		OBJECT(SPRITE_RAM + 0x180u)->action = 0u;
+		OBJECT(SPRITE_RAM + 0x200u)->action = 0u;
+		scene_minor_step++;
 	}
 }
 
@@ -5936,32 +5935,32 @@ void tick_sprite_scroll_timer(void)
    stage objects, resets their positions and scroll offsets, and increments the wave counter. */
 void respawn_wave_object_batch(void)
 {
-	uint32_t a4 = 0, a6 = 0, ignored = 0, ignored_2 = 0, object_table = 0;
+	uint32_t ignored = 0, ignored_2 = 0, object = 0, object_table = 0, spawn_slot_base = 0;
 
-	a6 = SPRITE_RAM + 0x180u;
-	if ((int16_t)io_read16(SPRITES_1801D4) <= 0x70)
+	object = SPRITE_RAM + 0x180u;
+	if ((int16_t)OBJECT(SPRITE_RAM + 0x180u)->y <= 0x70)
 	{
-		io_write16(a6 + 0x78u, 0u);
-		io_write16(a6 + 0x7Eu, 0u);
-		io_write16(a6 + 0x7Cu, 0u);
-		io_write16(a6 + 0xF8u, 0u);
-		io_write16(a6 + 0xFEu, 0u);
-		io_write16(a6 + 0xFCu, 0u);
+		OBJECT(object)->x_speed = 0;
+		OBJECT(object)->y_acceleration = 0;
+		OBJECT(object)->y_speed = 0;
+		OBJECT(object + 0x80u)->x_speed = 0;
+		OBJECT(object + 0x80u)->y_acceleration = 0;
+		OBJECT(object + 0x80u)->y_speed = 0;
 		object_table = object_list_070c3c_ADDRESS;
-		io_write16(a6 + 0x40u, io_read16(a6 + 0x50u));
-		a4 = a6;
-		r52 = a4;
-		r82 = 4u;
-		load_stage_object_batch(object_table, a4, &ignored, &ignored_2);
-		io_write16(SPRITES_1801D4, 0x70u);
-		io_write16(SPRITES_180254, 0x70u);
-		io_write16(SPRITES_1801D0, io_read16(SPRITES_1801C0));
-		io_write16(SPRITES_180250, io_read16(SPRITES_1801C0));
-		io_write16(SPRITES_1801FC, 0x240u);
-		io_write16(SPRITES_18027C, 0x240u);
-		io_write16(SPRITES_1801FE, 0xFFC0u);
-		io_write16(SPRITES_18027E, 0xFFC0u);
-		unk_10400D++;
+		OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFu) | ((OBJECT(object)->x & 0xFFFFu) << 16u);
+		spawn_slot_base = object;
+		tile_ram_cursor = spawn_slot_base;
+		fetch_x_offset_0_7 = 4u;
+		load_stage_object_batch(object_table, spawn_slot_base, &ignored, &ignored_2);
+		OBJECT(SPRITE_RAM + 0x180u)->y = 0x70u;
+		OBJECT(SPRITE_RAM + 0x200u)->y = 0x70u;
+		OBJECT(SPRITE_RAM + 0x180u)->x = (uint16_t)(OBJECT(SPRITE_RAM + 0x180u)->link >> 16u);
+		OBJECT(SPRITE_RAM + 0x200u)->x = (uint16_t)(OBJECT(SPRITE_RAM + 0x180u)->link >> 16u);
+		OBJECT(SPRITE_RAM + 0x180u)->y_speed = 0x240;
+		OBJECT(SPRITE_RAM + 0x200u)->y_speed = 0x240;
+		OBJECT(SPRITE_RAM + 0x180u)->y_acceleration = -0x40;
+		OBJECT(SPRITE_RAM + 0x200u)->y_acceleration = -0x40;
+		scene_minor_step++;
 	}
 }
 
@@ -5969,23 +5968,23 @@ void respawn_wave_object_batch(void)
    sprite is already past a threshold. */
 void reset_sprite_positions(void)
 {
-	uint32_t a6 = 0;
+	uint32_t object = 0;
 
-	a6 = SPRITE_RAM + 0x180u;
-	if ((int16_t)io_read16(SPRITES_1801D4) > 0x70)
+	object = SPRITE_RAM + 0x180u;
+	if ((int16_t)OBJECT(SPRITE_RAM + 0x180u)->y > 0x70)
 	{
 		empty_handler_placeholder();
 		return;
 	}
-	io_write16(a6 + 0x54u, 0x70u);
-	io_write16(a6 + 0xD4u, 0x70u);
-	io_write16(a6 + 0x78u, 0u);
-	io_write16(a6 + 0x7Eu, 0u);
-	io_write16(a6 + 0x7Cu, 0u);
-	io_write16(a6 + 0xF8u, 0u);
-	io_write16(a6 + 0xFEu, 0u);
-	io_write16(a6 + 0xFCu, 0u);
-	unk_10400D++;
+	OBJECT(object)->y = 0x70u;
+	OBJECT(object + 0x80u)->y = 0x70u;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
+	OBJECT(object + 0x80u)->x_speed = 0;
+	OBJECT(object + 0x80u)->y_acceleration = 0;
+	OBJECT(object + 0x80u)->y_speed = 0;
+	scene_minor_step++;
 	empty_handler_placeholder();
 }
 
@@ -6000,14 +5999,14 @@ void play_stage_start_cue(void)
 	uint8_t sound_byte = 0;
 	uint16_t sound_number = 0;
 
-	unk_106157 = 0x10u;
-	unk_106185 = 0u;
-	unk_10615C = object_frames_06afc0_ADDRESS;
+	boss_encounter_state = 0x10u;
+	boss_helper_count = 0u;
+	shared_object = object_frames_06afc0_ADDRESS;
 	sound_byte = 0x94u;
 	queue_or_play_sound(sound_byte, 0u);
 	sound_number = 0u;
 	play_wave_sound(sound_number);
-	unk_10400B++;
+	scene_subsubstep++;
 }
 
 /* Appends a wave command value to the sound buffer when the wave buffer is empty, and increments a
@@ -6016,22 +6015,22 @@ void append_wave_stop_command(void)
 {
 	uint16_t value = 0;
 
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
-		unk_104136++;
+		jobs_pending++;
 		value = 6u;
 		advance_wave_buffer(value);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
 /* Clears the frame transition flag and increments the frame counter when no transition is active. */
 void clear_frame_transition_flag(void)
 {
-	if (unk_104136 == 0u)
+	if (jobs_pending == 0u)
 	{
-		unk_105800 = 0u;
-		unk_10400B++;
+		palette_load_step = 0u;
+		scene_subsubstep++;
 	}
 }
 
@@ -6039,17 +6038,17 @@ void clear_frame_transition_flag(void)
    record wraps around. */
 void advance_palette_wave(void)
 {
-	uint32_t carry = 0;
+	uint32_t more_palette_records = 0;
 	uint16_t wave_value = 0;
 	uint32_t palette_record_index = 0;
 
-	palette_record_index = unk_106157;
-	copy_next_palette_record(&palette_record_index, &carry);
-	if (carry == 0u)
+	palette_record_index = boss_encounter_state;
+	copy_next_palette_record(&palette_record_index, &more_palette_records);
+	if (more_palette_records == 0u)
 	{
-		wave_value = unk_106157;
+		wave_value = boss_encounter_state;
 		queue_or_wave_data(wave_value);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -6058,11 +6057,11 @@ void play_wave_sound_command(void)
 {
 	uint16_t sound_number = 0;
 
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
 		sound_number = 0x81u;
 		play_wave_sound(sound_number);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -6072,11 +6071,11 @@ void apply_wave_fade_palette(void)
 {
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
 		entry_list = fade_06f27e_ADDRESS;
 		decode_palette_entries(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
-		unk_10400B++;
+		scene_subsubstep++;
 	}
 }
 
@@ -6084,16 +6083,16 @@ void apply_wave_fade_palette(void)
    starts the colour cycle countdown. */
 void flush_wave_sprite_ram(void)
 {
-	uint32_t carry = 0;
+	uint32_t update_complete = 0;
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
-	if (carry)
+	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	if (update_complete)
 	{
 		entry_list = colour_cycles_010f7a_ADDRESS;
 		build_palette_lookup_table(entry_list);
-		unk_10400A = 0xB0u;
-		unk_10400B++;
+		substep_timer = 0xB0u;
+		scene_subsubstep++;
 	}
 }
 
@@ -6103,19 +6102,19 @@ void finish_wave_colour_cycle(void)
 {
 	uint16_t sound_number = 0;
 	uint32_t entry_list = 0;
-	uint8_t t1 = 0;
+	uint8_t colour_ticks_remaining = 0;
 
 	process_display_list(0u);
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 != 1u)
+	colour_ticks_remaining = substep_timer;
+	substep_timer = colour_ticks_remaining - 1u;
+	if (colour_ticks_remaining != 1u)
 		return;
 	entry_list = colour_cycles_010f7a_ADDRESS;
 	remove_palette_lookup_entry(entry_list);
-	unk_106157++;
+	boss_encounter_state++;
 	sound_number = 0u;
 	play_wave_sound(sound_number);
-	unk_10400B++;
+	scene_subsubstep++;
 }
 
 /* Builds the palette lookup table from the colour cycle table when the wave is not busy, then starts the
@@ -6124,13 +6123,13 @@ void start_wave_colour_cycle(void)
 {
 	uint32_t entry_list = 0;
 
-	if (unk_1060AC == 0u)
+	if (screen_building == 0u)
 	{
 		entry_list = colour_cycles_011074_ADDRESS;
 		build_palette_lookup_table(entry_list);
-		unk_10400C = 1u;
-		unk_10400D = 0x42u;
-		unk_10400B++;
+		subsubstep_timer = 1u;
+		scene_minor_step = 0x42u;
+		scene_subsubstep++;
 	}
 }
 
@@ -6139,7 +6138,7 @@ void start_wave_colour_cycle(void)
 void run_stage_wave_handler(void)
 {
 	uint32_t display_base = 0, enemy = 0, ignored = 0, ignored_3 = 0, object_ram_base = 0, object_table = 0;
-	uint8_t t1 = 0;
+	uint8_t wave_ticks_remaining = 0;
 
 	process_display_list(0u);
 	set_all_scroll_speeds();
@@ -6149,22 +6148,22 @@ void run_stage_wave_handler(void)
 	set_enemy_facing_state(enemy);
 	enemy = SPRITE_RAM + 0x300u;
 	set_enemy_facing_state(enemy);
-	enemy = SPRITES_180480;
+	enemy = SPRITES_180480_ADDRESS;
 	set_enemy_facing_state(enemy);
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	wave_ticks_remaining = substep_timer;
+	substep_timer = wave_ticks_remaining - 1u;
+	if (wave_ticks_remaining == 1u)
 	{
 		object_table = object_list_069dc0_ADDRESS;
 		object_ram_base = SPRITE_RAM + 0x300u;
-		r52 = SPRITE_RAM + 0x300u;
-		r82 = 7u;
+		tile_ram_cursor = SPRITE_RAM + 0x300u;
+		fetch_x_offset_0_7 = 7u;
 		load_stage_object_batch(object_table, object_ram_base, &ignored, &ignored_3);
 		display_base = SPRITE_RAM + 0x300u;
 		clear_text_rows(display_base);
 		set_all_scroll_speeds();
-		unk_10400B++;
-		unk_10400A = 0x1Fu;
+		scene_subsubstep++;
+		substep_timer = 0x1Fu;
 	}
 }
 
@@ -6173,7 +6172,7 @@ void run_stage_wave_handler(void)
 void tick_wave_scroll_sequence(void)
 {
 	uint32_t display_base = 0, enemy = 0, ignored = 0, ignored_3 = 0, object_table = 0;
-	uint8_t t1 = 0;
+	uint8_t substep_countdown = 0;
 
 	process_display_list(0u);
 	set_all_scroll_speeds();
@@ -6183,19 +6182,19 @@ void tick_wave_scroll_sequence(void)
 	set_enemy_facing_state(enemy);
 	enemy = SPRITE_RAM + 0x300u;
 	set_enemy_facing_state(enemy);
-	enemy = SPRITES_180480;
+	enemy = SPRITES_180480_ADDRESS;
 	set_enemy_facing_state(enemy);
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	substep_countdown = substep_timer;
+	substep_timer = substep_countdown - 1u;
+	if (substep_countdown == 1u)
 	{
 		object_table = object_list_069d8c_ADDRESS;
 		load_stage_object_batch_setup(object_table, &ignored, &ignored_3);
 		display_base = 0x180000u;
 		clear_text_rows(display_base);
 		set_all_scroll_speeds();
-		unk_10400B++;
-		unk_10400A = 0x23u;
+		scene_subsubstep++;
+		substep_timer = 0x23u;
 	}
 }
 
@@ -6204,7 +6203,7 @@ void tick_wave_scroll_sequence(void)
 void run_stage_wave_handler_alt(void)
 {
 	uint32_t display_base = 0, enemy = 0, ignored = 0, ignored_3 = 0, object_ram_base = 0, object_table = 0;
-	uint8_t t1 = 0;
+	uint8_t substep_countdown = 0;
 
 	process_display_list(0u);
 	set_all_scroll_speeds();
@@ -6214,22 +6213,22 @@ void run_stage_wave_handler_alt(void)
 	set_enemy_facing_state(enemy);
 	enemy = SPRITE_RAM + 0x300u;
 	set_enemy_facing_state(enemy);
-	enemy = SPRITES_180480;
+	enemy = SPRITES_180480_ADDRESS;
 	set_enemy_facing_state(enemy);
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 == 1u)
+	substep_countdown = substep_timer;
+	substep_timer = substep_countdown - 1u;
+	if (substep_countdown == 1u)
 	{
 		object_table = object_list_069dda_ADDRESS;
-		object_ram_base = SPRITES_180480;
-		r52 = SPRITES_180480;
-		r82 = 0xAu;
+		object_ram_base = SPRITES_180480_ADDRESS;
+		tile_ram_cursor = SPRITES_180480_ADDRESS;
+		fetch_x_offset_0_7 = 0xAu;
 		load_stage_object_batch(object_table, object_ram_base, &ignored, &ignored_3);
-		display_base = SPRITES_180480;
+		display_base = SPRITES_180480_ADDRESS;
 		clear_text_rows(display_base);
 		set_all_scroll_speeds();
-		unk_10400B++;
-		unk_10400A = 0x3Cu;
+		scene_subsubstep++;
+		substep_timer = 0x3Cu;
 	}
 }
 
@@ -6238,7 +6237,7 @@ void run_stage_wave_handler_alt(void)
 void tick_wave_wait_clear(void)
 {
 	uint32_t enemy = 0, ignored = 0, ignored_3 = 0, object_table = 0;
-	uint8_t t1 = 0;
+	uint8_t substep_countdown = 0;
 
 	process_display_list(0u);
 	set_all_scroll_speeds();
@@ -6248,21 +6247,22 @@ void tick_wave_wait_clear(void)
 	set_enemy_facing_state(enemy);
 	enemy = SPRITE_RAM + 0x300u;
 	set_enemy_facing_state(enemy);
-	enemy = SPRITES_180480;
+	enemy = SPRITES_180480_ADDRESS;
 	set_enemy_facing_state(enemy);
-	if (io_read8(SPRITES_180480) == 0u)
+	if (OBJECT(SPRITES_180480_ADDRESS)->sprite_flags == 0u)
 	{
-		t1 = unk_10400A;
-		unk_10400A = t1 - 1u;
-		if (t1 == 1u)
+		substep_countdown = substep_timer;
+		substep_timer = substep_countdown - 1u;
+		if (substep_countdown == 1u)
 		{
 			clear_all_sprite_ram();
 			object_table = object_list_069df4_ADDRESS;
 			load_stage_object_batch_setup(object_table, &ignored, &ignored_3);
-			io_write8(SPRITES_18000F, 4u);
-			io_write16(SPRITES_180072, 0x400u);
-			unk_10400A = 0xFFu;
-			unk_10400B++;
+			OBJECT(SPRITE_RAM)->scale = 4u;
+			OBJECT(SPRITE_RAM)->wait = 4u;
+			OBJECT(SPRITE_RAM)->step = 0u;
+			substep_timer = 0xFFu;
+			scene_subsubstep++;
 		}
 	}
 }
@@ -6279,8 +6279,8 @@ void set_all_scroll_speeds(void)
 	set_scroll_speed(scroll_object);
 	scroll_object = SPRITE_RAM + 0x300u;
 	set_scroll_speed(scroll_object);
-	r49 = SPRITES_180480;
-	scroll_object = SPRITES_180480;
+	nearby_player = SPRITES_180480_ADDRESS;
+	scroll_object = SPRITES_180480_ADDRESS;
 	set_scroll_speed(scroll_object);
 }
 
@@ -6288,37 +6288,37 @@ void set_all_scroll_speeds(void)
    values into the scroll object's fields. */
 void set_scroll_speed(uint32_t scroll_object)
 {
-	uint8_t d1 = 0;
-	uint16_t d5 = 0;
-	uint32_t d1_2 = 0, d4 = 0;
-	uint16_t t1 = 0;
+	uint8_t scale = 0;
+	uint16_t ground_offset = 0;
+	uint32_t scroll_pixel_delta = 0, x_fixed = 0;
+	uint16_t y = 0;
 
-	if (io_read8(scroll_object) == 0u)
+	if (OBJECT(scroll_object)->sprite_flags == 0u)
 		return;
-	t1 = io_read16(scroll_object + 0x54u);
-	d5 = (uint16_t)(t1 - 0x58u);
-	if (t1 >= 0x58u)
-		d5 = 0u;
-	d5 = (uint16_t)(0u - d5);
-	r79 = d5;
-	if (d5 >= 0x59u)
+	y = OBJECT(scroll_object)->y;
+	ground_offset = (uint16_t)(y - 0x58u);
+	if (y >= 0x58u)
+		ground_offset = 0u;
+	ground_offset = (uint16_t)(0u - ground_offset);
+	ground_distance_0_7 = ground_offset;
+	if (ground_offset >= 0x59u)
 	{
-		d5 = 0x58u;
-		r79 = 0x58u;
+		ground_offset = 0x58u;
+		ground_distance_0_7 = 0x58u;
 	}
-	r50 = data_05caea_ADDRESS;
-	d1 = TABLE8(data_05caea, (uint32_t)(int16_t)d5);
-	io_write8(scroll_object + 0xFu, d1);
-	io_write8(scroll_object + 0x8Fu, d1);
-	io_write8(scroll_object + 0x10Fu, d1);
-	d1_2 = ((uint32_t)(int16_t)io_read16(scroll_object + 0x70u) * (int16_t)d5) << 8;
-	r67 = d1_2;
-	d4 = io_read16(scroll_object + 0x72u);
-	d4 = ((d4 << 16) | (d4 >> 16)) + d1_2;
-	r76 = d4;
-	io_write32(scroll_object + 0x50u, d4);
-	io_write32(scroll_object + 0xD0u, d4);
-	io_write32(scroll_object + 0x150u, d4);
+	script_arguments = data_05caea_ADDRESS;
+	scale = TABLE8(data_05caea, (uint32_t)(int16_t)ground_offset);
+	OBJECT(scroll_object)->scale = scale;
+	OBJECT(scroll_object + 0x80u)->scale = scale;
+	OBJECT(scroll_object + 0x100u)->scale = scale;
+	scroll_pixel_delta = ((uint32_t)OBJECT(scroll_object)->scroll_speed * (int16_t)ground_offset) << 8;
+	probe_y_0_15 = scroll_pixel_delta;
+	x_fixed = (((uint32_t)OBJECT(scroll_object)->wait << 8u) | OBJECT(scroll_object)->step);
+	x_fixed = ((x_fixed << 16) | (x_fixed >> 16)) + scroll_pixel_delta;
+	probe_tile_kind_0_15 = x_fixed;
+	OBJECT(scroll_object)->x_fixed = x_fixed;
+	OBJECT(scroll_object + 0x80u)->x_fixed = x_fixed;
+	OBJECT(scroll_object + 0x100u)->x_fixed = x_fixed;
 }
 
 /* Sets the enemy's facing direction based on its state and timer, and clears its animation fields when
@@ -6326,102 +6326,105 @@ void set_scroll_speed(uint32_t scroll_object)
 void set_enemy_facing_state(uint32_t enemy)
 {
 	uint16_t count = 0;
-	uint32_t a2 = 0;
-	uint16_t t1 = 0;
+	uint32_t animation_word_cursor = 0;
+	uint16_t animation_countdown = 0;
 
-	if (io_read8(enemy) == 0u)
+	if (OBJECT(enemy)->sprite_flags == 0u)
 		return;
-	if (io_read16(enemy + 0x54u) < 0x10u)
+	if (OBJECT(enemy)->y < 0x10u)
 	{
-		if (io_read16(enemy + 0x54u) < 0x58u)
+		if (OBJECT(enemy)->y < 0x58u)
 			return;
-		a2 = enemy;
+		animation_word_cursor = enemy;
 		count = 0x5Fu;
 		do
 		{
-			io_write16(a2 + 2u, 0u);
-			io_write16(a2, 0u);
-			t1 = count - 1u;
-			count = t1;
-			a2 += 4u;
-		} while (t1 != 0xFFFFu);
+			mem_write16(animation_word_cursor + 2u, 0u);
+			mem_write16(animation_word_cursor, 0u);
+			animation_countdown = count - 1u;
+			count = animation_countdown;
+			animation_word_cursor += 4u;
+		} while (animation_countdown != 0xFFFFu);
 		return;
 	}
-	if (io_read16(enemy + 0x7Cu) < 0x31u)
+	if ((uint16_t)OBJECT(enemy)->y_speed < 0x31u)
 	{
-		io_write16(enemy + 0x7Eu, 0u);
-		io_write16(enemy + 0xFEu, 0u);
-		io_write16(enemy + 0x17Eu, 0u);
-		if (io_read16(enemy + 0x54u) < 0x58u)
+		OBJECT(enemy)->y_acceleration = 0;
+		OBJECT(enemy + 0x80u)->y_acceleration = 0;
+		OBJECT(enemy + 0x100u)->y_acceleration = 0;
+		if (OBJECT(enemy)->y < 0x58u)
 			return;
-		a2 = enemy;
+		animation_word_cursor = enemy;
 		count = 0x5Fu;
 		do
 		{
-			io_write16(a2 + 2u, 0u);
-			io_write16(a2, 0u);
-			t1 = count - 1u;
-			count = t1;
-			a2 += 4u;
-		} while (t1 != 0xFFFFu);
+			mem_write16(animation_word_cursor + 2u, 0u);
+			mem_write16(animation_word_cursor, 0u);
+			animation_countdown = count - 1u;
+			count = animation_countdown;
+			animation_word_cursor += 4u;
+		} while (animation_countdown != 0xFFFFu);
 		return;
 	}
-	if (io_read16(enemy + 0x54u) >= 0x20u)
+	if (OBJECT(enemy)->y >= 0x20u)
 	{
-		io_write16(enemy + 0x7Eu, 0xFFFFu);
-		io_write16(enemy + 0xFEu, 0xFFFFu);
-		io_write16(enemy + 0x17Eu, 0xFFFFu);
-		if (io_read16(enemy + 0x54u) < 0x58u)
+		OBJECT(enemy)->y_acceleration = -1;
+		OBJECT(enemy + 0x80u)->y_acceleration = -1;
+		OBJECT(enemy + 0x100u)->y_acceleration = -1;
+		if (OBJECT(enemy)->y < 0x58u)
 			return;
-		a2 = enemy;
+		animation_word_cursor = enemy;
 		count = 0x5Fu;
 		do
 		{
-			io_write16(a2 + 2u, 0u);
-			io_write16(a2, 0u);
-			t1 = count - 1u;
-			count = t1;
-			a2 += 4u;
-		} while (t1 != 0xFFFFu);
+			mem_write16(animation_word_cursor + 2u, 0u);
+			mem_write16(animation_word_cursor, 0u);
+			animation_countdown = count - 1u;
+			count = animation_countdown;
+			animation_word_cursor += 4u;
+		} while (animation_countdown != 0xFFFFu);
 		return;
 	}
-	io_write16(enemy + 0x7Eu, 0xFFFEu);
-	io_write16(enemy + 0xFEu, 0xFFFEu);
-	io_write16(enemy + 0x17Eu, 0xFFFEu);
-	if (io_read16(enemy + 0x54u) < 0x58u)
+	OBJECT(enemy)->y_acceleration = -2;
+	OBJECT(enemy + 0x80u)->y_acceleration = -2;
+	OBJECT(enemy + 0x100u)->y_acceleration = -2;
+	if (OBJECT(enemy)->y < 0x58u)
 		return;
-	a2 = enemy;
+	animation_word_cursor = enemy;
 	count = 0x5Fu;
 	do
 	{
-		io_write16(a2 + 2u, 0u);
-		io_write16(a2, 0u);
-		t1 = count - 1u;
-		count = t1;
-		a2 += 4u;
-	} while (t1 != 0xFFFFu);
+		mem_write16(animation_word_cursor + 2u, 0u);
+		mem_write16(animation_word_cursor, 0u);
+		animation_countdown = count - 1u;
+		count = animation_countdown;
+		animation_word_cursor += 4u;
+	} while (animation_countdown != 0xFFFFu);
 }
 
 /* Processes the display list and updates the wave sprite scroll position each frame; on the final tick
    removes palette lookup entries and increments the wave stage counter. */
 void update_wave_sprite_scroll(void)
 {
-	uint32_t a1 = 0, entry_list = 0;
-	uint8_t t1 = 0;
+	uint32_t entry_list = 0, object = 0;
+	uint8_t substep_countdown = 0;
+	uint32_t wait_halfword = 0;
 
 	process_display_list(0u);
-	a1 = SPRITE_RAM;
-	if (io_read8(SPRITES_18000F) < 0x20u)
+	object = SPRITE_RAM;
+	if (OBJECT(SPRITE_RAM)->scale < 0x20u)
 	{
-		io_write16(a1 + 0x72u, io_read16(a1 + 0x72u) + 0x40u);
-		io_write8(a1 + 0xFu, io_read8(a1 + 0x72u));
+		wait_halfword = (((uint32_t)OBJECT(object)->wait << 8u) | OBJECT(object)->step) + 0x40u;
+		OBJECT(object)->wait = (uint8_t)(wait_halfword >> 8u);
+		OBJECT(object)->step = (uint8_t)wait_halfword;
+		OBJECT(object)->scale = OBJECT(object)->wait;
 		return;
 	}
-	t1 = unk_10400A;
-	unk_10400A = t1 - 1u;
-	if (t1 != 1u)
+	substep_countdown = substep_timer;
+	substep_timer = substep_countdown - 1u;
+	if (substep_countdown != 1u)
 		return;
 	entry_list = colour_cycles_011086_ADDRESS;
 	remove_palette_lookup_entry(entry_list);
-	unk_104009++;
+	scene_substep++;
 }

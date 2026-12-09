@@ -16,7 +16,7 @@
    sends a voice in its effect mode to the PCM sound player. */
 uint16_t pcm_voice_update(uint16_t de, uint16_t channel, uint16_t channel_2, uint16_t iy)
 {
-	bool L_0040F4 = false;
+	bool note_byte_reached = false;
 	uint32_t zero = 0, carry = 0;
 	uint8_t a = 0, b = 0, c = 0, count = 0, de_3 = 0;
 	uint16_t bc = 0, de_2 = 0, hl = 0;
@@ -304,9 +304,9 @@ uint16_t pcm_voice_update(uint16_t de, uint16_t channel, uint16_t channel_2, uin
 			t19 = a & 0xFu;
 			zero = t19 == 0u;
 			a = t19;
-			L_0040F4 = true;
+			note_byte_reached = true;
 		}
-		if (L_0040F4)
+		if (note_byte_reached)
 			break;
 		z80_block(82);
 		c = (a + 0x30u) << 1;
@@ -990,7 +990,7 @@ uint16_t pcm_voice_update(uint16_t de, uint16_t channel, uint16_t channel_2, uin
 		}
 		break;
 	}
-	if (!L_0040F4)
+	if (!note_byte_reached)
 	{
 		do
 		{

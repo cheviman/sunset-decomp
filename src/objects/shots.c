@@ -3,7 +3,7 @@
  *    Description: the bullets, dynamite and other shots
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -22,26 +22,26 @@ void shot_environment_collision_check(uint16_t y_position, uint32_t tile_number,
 	left_caller = enter_state_20(shot, left_caller);
 	if (left_caller != 0u)
 		return;
-	y_position = (uint16_t)((y_position & ~0xFF00u) | (r65 & 0xFF00u));
-	y_position_2 = (uint16_t)(r67 & 0xFFFFu);
+	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+	y_position_2 = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	update_rider_map_direction(y_position, y_position_2, tile_number, shot, p_collision_tile, p_collision_distance, p_new_y_position, p_target_slot);
-	switch ((uint32_t)(int8_t)io_read8(shot + 0x73u))
+	switch ((uint32_t)(int8_t)OBJECT(shot)->step)
 	{
 	case 0:
-		y_position = (uint16_t)((y_position & ~0xFF00u) | (r65 & 0xFF00u));
-		speed = (uint16_t)(r67 & 0xFFFFu);
+		y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+		speed = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		check_shot_ground_hit(y_position, speed, tile_number, shot, p_collision_tile, p_collision_distance, p_new_y_position, p_target_slot);
 		return;
 	case 1:
-		y_position = (uint16_t)((y_position & ~0xFF00u) | (r65 & 0xFF00u));
-		speed = (uint16_t)(r67 & 0xFFFFu);
-		vertical_speed = (uint16_t)(r70 & 0xFFFFu);
-		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+		speed = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+		vertical_speed = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 		check_shot_platform_collision(y_position, speed, vertical_speed, tile_number, shot, p_collision_tile, p_collision_distance, p_new_y_position, p_target_slot);
 		return;
 	case 2:
-		y_position = (uint16_t)((y_position & ~0xFF00u) | (r65 & 0xFF00u));
-		y_position_2 = (uint16_t)(r67 & 0xFFFFu);
+		y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+		y_position_2 = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		check_explosion_hit_enemy(y_position, y_position_2, tile_number, shot, p_collision_tile, p_collision_distance, p_new_y_position, p_target_slot);
 		return;
 	}
@@ -58,32 +58,32 @@ void check_shot_ground_hit(uint16_t direction, uint16_t speed, uint32_t tile_num
 	uint32_t object = 0, y_position_2 = 0;
 
 	y_position = (y_position & ~0xFFFFu) | (uint16_t)direction;
-	r82 = y_position;
+	fetch_x_offset_0_7 = y_position;
 	y_position_2 = speed;
 	check_sprite_collision(tile_number, shot, 0u, &tile_result, &distance, &y_position, &y_position_2, p_target_slot, &carry, &extend);
-	r76 = tile_result;
+	probe_tile_kind_0_15 = tile_result;
 	if (carry == 0u)
 	{
-		io_write8(shot + 0x2Au, 7u);
-		io_write8(shot + 0x73u, 0u);
-		io_write16(shot + 0x7Au, 0u);
-		io_write16(shot + 0x78u, 0u);
-		io_write16(shot + 0x7Eu, 0u);
-		io_write16(shot + 0x7Cu, 0u);
+		OBJECT(shot)->action = 7u;
+		OBJECT(shot)->step = 0u;
+		OBJECT(shot)->x_acceleration = 0;
+		OBJECT(shot)->x_speed = 0;
+		OBJECT(shot)->y_acceleration = 0;
+		OBJECT(shot)->y_speed = 0;
 	}
 	else
 	{
-		io_write8(shot + 0x73u, io_read8(shot + 0x73u) + 1u);
-		io_write16(shot + 0x54u, io_read16(shot + 0x54u) + ((distance & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(shot + 0x13u, 5u);
-		io_write8(shot + 0x16u, 0u);
+		OBJECT(shot)->step++;
+		OBJECT(shot)->y += (distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(shot)->animation = 5u;
+		OBJECT(shot)->animation_flags = 0u;
 		tile_result = (tile_result & ~0xFFu) | 8u;
-		if ((int8_t)io_read8(shot + 0x26u) < 0)
+		if ((int8_t)OBJECT(shot)->angle < 0)
 			tile_result = (tile_result & ~0xFFu) | (uint8_t)(0u - tile_result);
-		io_write16(shot + 0x7Au, 0u);
-		io_write16(shot + 0x7Eu, 0xFFC0u);
+		OBJECT(shot)->x_acceleration = 0;
+		OBJECT(shot)->y_acceleration = -0x40;
 		distance = (distance & ~0xFFFFu) | 0x640u;
-		r79 = distance;
+		ground_distance_0_7 = distance;
 		object = shot;
 		y_position = set_sprite_direction_vector((uint8_t)tile_result, (uint16_t)distance, object);
 	}
@@ -100,65 +100,65 @@ void check_shot_platform_collision(uint16_t direction, uint16_t speed, uint16_t 
 	uint32_t distance = *p_distance;
 	uint32_t y_position = *p_y_position;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, ignored = 0, y_position_2 = 0;
+	uint32_t ignored = 0, vertical_speed_snapshot = 0, y_position_2 = 0;
 	uint16_t stack = 0;
 
-	if ((int16_t)io_read16(shot + 0x7Cu) < -0x700)
+	if (OBJECT(shot)->y_speed < -0x700)
 	{
-		io_write16(shot + 0x7Cu, 0xF900u);
-		io_write16(shot + 0x7Eu, 0u);
+		OBJECT(shot)->y_speed = -0x700;
+		OBJECT(shot)->y_acceleration = 0;
 	}
-	if ((int16_t)io_read16(shot + 0x7Cu) < 0)
+	if (OBJECT(shot)->y_speed < 0)
 	{
-		d6 = vertical_speed;
-		r82 = d6;
+		vertical_speed_snapshot = vertical_speed;
+		fetch_x_offset_0_7 = vertical_speed_snapshot;
 		y_position_2 = (uint16_t)tile_number;
-		check_sprite_collision(tile_number, shot, 0u, &tile_result, &distance, &d6, &y_position_2, &ignored, &carry, &extend);
+		check_sprite_collision(tile_number, shot, 0u, &tile_result, &distance, &vertical_speed_snapshot, &y_position_2, &ignored, &carry, &extend);
 		if (carry && (uint8_t)tile_result == 3u)
-			io_write16(shot + 0x78u, 0u);
+			OBJECT(shot)->x_speed = 0;
 		y_position = (uint16_t)direction;
-		r82 = y_position;
+		fetch_x_offset_0_7 = y_position;
 		y_position_2 = speed;
-		r74 = tile_number;
+		probe_tile_number_8_15 = tile_number;
 		check_sprite_collision(tile_number, shot, 0u, &tile_result, &distance, &y_position, &y_position_2, p_target_slot, &carry, &extend);
-		r76 = tile_result;
+		probe_tile_kind_0_15 = tile_result;
 		if (carry)
 		{
-			if ((uint8_t)r76 != 3u)
+			if ((uint8_t)probe_tile_kind_0_15 != 3u)
 			{
-				io_write16(shot + 0x54u, io_read16(shot + 0x54u) + ((distance & ~0xFFu) | (r79 & 0xFFu)));
-				io_write16(shot + 0x7Au, 0u);
-				io_write16(shot + 0x78u, 0u);
-				io_write16(shot + 0x7Eu, 0u);
-				io_write16(shot + 0x7Cu, 0u);
-				io_write8(shot + 0x73u, io_read8(shot + 0x73u) + 1u);
-				io_write8(shot + 0x102u, io_read8(shot + 0x102u) | 0x40u);
+				OBJECT(shot)->y += (distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				OBJECT(shot)->x_acceleration = 0;
+				OBJECT(shot)->x_speed = 0;
+				OBJECT(shot)->y_acceleration = 0;
+				OBJECT(shot)->y_speed = 0;
+				OBJECT(shot)->step++;
+				OBJECT(shot + 0x100u)->flags |= 0x40u;
 			}
 			else
 			{
-				stack = (distance & ~0xFFu) | (r79 & 0xFFu);
+				stack = (distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 				y_position = (uint16_t)direction;
-				r82 = y_position;
+				fetch_x_offset_0_7 = y_position;
 				y_position_2 = (uint16_t)(speed - 8u);
-				r74 = tile_number;
+				probe_tile_number_8_15 = tile_number;
 				check_sprite_collision(tile_number, shot, 0u, &tile_result, &distance, &y_position, &y_position_2, p_target_slot, &carry, &extend);
-				r76 = tile_result;
-				if (carry == 0u || (uint8_t)r76 != 3u)
+				probe_tile_kind_0_15 = tile_result;
+				if (carry == 0u || (uint8_t)probe_tile_kind_0_15 != 3u)
 				{
 					distance = (distance & ~0xFFFFu) | stack;
-					r79 = distance;
-					io_write16(shot + 0x54u, io_read16(shot + 0x54u) + ((distance & ~0xFFu) | (r79 & 0xFFu)));
-					io_write16(shot + 0x7Au, 0u);
-					io_write16(shot + 0x78u, 0u);
-					io_write16(shot + 0x7Eu, 0u);
-					io_write16(shot + 0x7Cu, 0u);
-					io_write8(shot + 0x73u, io_read8(shot + 0x73u) + 1u);
-					io_write8(shot + 0x102u, io_read8(shot + 0x102u) | 0x40u);
+					ground_distance_0_7 = distance;
+					OBJECT(shot)->y += (distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+					OBJECT(shot)->x_acceleration = 0;
+					OBJECT(shot)->x_speed = 0;
+					OBJECT(shot)->y_acceleration = 0;
+					OBJECT(shot)->y_speed = 0;
+					OBJECT(shot)->step++;
+					OBJECT(shot + 0x100u)->flags |= 0x40u;
 				}
 				else
 				{
 					distance = (distance & ~0xFFFFu) | stack;
-					r79 = distance;
+					ground_distance_0_7 = distance;
 				}
 			}
 		}
@@ -176,23 +176,23 @@ void check_explosion_hit_enemy(uint16_t x_position, uint16_t y_position, uint32_
 	uint32_t result_y_position = 0, y_position_2 = 0;
 
 	result_y_position = (uint16_t)x_position;
-	r82 = result_y_position;
+	fetch_x_offset_0_7 = result_y_position;
 	y_position_2 = y_position;
 	check_sprite_collision(tile_number, enemy, 0u, p_collision_tile, p_collision_distance, &result_y_position, &y_position_2, p_target_slot, &carry, &extend);
-	r76 = *p_collision_tile;
+	probe_tile_kind_0_15 = *p_collision_tile;
 	if (carry == 0u)
 	{
-		io_write8(enemy + 0x2Au, 7u);
-		io_write8(enemy + 0x73u, 0u);
-		io_write16(enemy + 0x7Au, 0u);
-		io_write16(enemy + 0x78u, 0u);
-		io_write16(enemy + 0x7Eu, 0u);
-		io_write16(enemy + 0x7Cu, 0u);
+		OBJECT(enemy)->action = 7u;
+		OBJECT(enemy)->step = 0u;
+		OBJECT(enemy)->x_acceleration = 0;
+		OBJECT(enemy)->x_speed = 0;
+		OBJECT(enemy)->y_acceleration = 0;
+		OBJECT(enemy)->y_speed = 0;
 	}
 	else
 	{
-		io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((*p_collision_distance & ~0xFFu) | (r79 & 0xFFu)));
-		switch ((uint32_t)(int8_t)r76)
+		OBJECT(enemy)->y += (*p_collision_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		switch ((uint32_t)(int8_t)probe_tile_kind_0_15)
 		{
 		case 8:
 			enemy_set_special_state(enemy);
@@ -224,23 +224,23 @@ void check_explosion_hit_enemy(uint16_t x_position, uint16_t y_position, uint32_
 /* Sets the object's type byte to 10 and clears its animation and movement fields. */
 void set_enemy_type_ten(uint32_t object)
 {
-	io_write8(object + 0x2Au, 0xEu);
-	io_write8(object + 0x73u, 0u);
-	io_write16(object + 0x7Au, 0u);
-	io_write16(object + 0x78u, 0u);
-	io_write16(object + 0x7Eu, 0u);
-	io_write16(object + 0x7Cu, 0u);
+	OBJECT(object)->action = 0xEu;
+	OBJECT(object)->step = 0u;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
 }
 
 /* Sets the object's type byte to 15 and clears its animation and movement fields. */
 void set_enemy_type_fifteen(uint32_t object)
 {
-	io_write8(object + 0x2Au, 0xFu);
-	io_write8(object + 0x73u, 0u);
-	io_write16(object + 0x7Au, 0u);
-	io_write16(object + 0x78u, 0u);
-	io_write16(object + 0x7Eu, 0u);
-	io_write16(object + 0x7Cu, 0u);
+	OBJECT(object)->action = 0xFu;
+	OBJECT(object)->step = 0u;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
 }
 
 /* Checks for a light explosion's map collision then dispatches to the light hit, platform drift, or
@@ -254,14 +254,14 @@ void check_light_explosion_hit(uint16_t x_position, uint32_t tile_number, uint32
 	left_caller = enter_state_20(enemy, left_caller);
 	if (left_caller != 0u)
 		return;
-	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
-	y_position = (uint16_t)(r67 & 0xFFFFu);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
-	switch ((uint32_t)(int8_t)io_read8(enemy + 0x73u))
+	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
 	{
 	case 0:
-		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
-		y_position = (uint16_t)(r67 & 0xFFFFu);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		check_explosion_hit_enemy_light(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
 		return;
 	case 1:
@@ -284,32 +284,32 @@ void check_explosion_hit_enemy_light(uint16_t x_position, uint16_t y_position, u
 	uint32_t object = 0, y_position_2 = 0;
 
 	result_y_position = (result_y_position & ~0xFFFFu) | (uint16_t)x_position;
-	r82 = result_y_position;
+	fetch_x_offset_0_7 = result_y_position;
 	y_position_2 = y_position;
 	check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &collision_distance, &result_y_position, &y_position_2, p_target_slot, &carry, &extend);
-	r76 = collision_tile;
+	probe_tile_kind_0_15 = collision_tile;
 	if (carry == 0u)
 	{
-		io_write8(enemy + 0x2Au, 7u);
-		io_write8(enemy + 0x73u, 0u);
-		io_write16(enemy + 0x7Au, 0u);
-		io_write16(enemy + 0x78u, 0u);
-		io_write16(enemy + 0x7Eu, 0u);
-		io_write16(enemy + 0x7Cu, 0u);
+		OBJECT(enemy)->action = 7u;
+		OBJECT(enemy)->step = 0u;
+		OBJECT(enemy)->x_acceleration = 0;
+		OBJECT(enemy)->x_speed = 0;
+		OBJECT(enemy)->y_acceleration = 0;
+		OBJECT(enemy)->y_speed = 0;
 	}
 	else
 	{
-		io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
-		io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((collision_distance & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(enemy + 0x13u, 0x16u);
-		io_write8(enemy + 0x16u, 0u);
+		OBJECT(enemy)->step++;
+		OBJECT(enemy)->y += (collision_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(enemy)->animation = 0x16u;
+		OBJECT(enemy)->animation_flags = 0u;
 		collision_tile = (collision_tile & ~0xFFu) | 8u;
-		if ((int8_t)io_read8(enemy + 0x26u) < 0)
+		if ((int8_t)OBJECT(enemy)->angle < 0)
 			collision_tile = (collision_tile & ~0xFFu) | (uint8_t)(0u - collision_tile);
-		io_write16(enemy + 0x7Au, 0u);
-		io_write16(enemy + 0x7Eu, 0xFFC0u);
+		OBJECT(enemy)->x_acceleration = 0;
+		OBJECT(enemy)->y_acceleration = -0x40;
 		collision_distance = (collision_distance & ~0xFFFFu) | 0x640u;
-		r79 = collision_distance;
+		ground_distance_0_7 = collision_distance;
 		object = enemy;
 		result_y_position = set_sprite_direction_vector((uint8_t)collision_tile, (uint16_t)collision_distance, object);
 	}
@@ -326,10 +326,10 @@ void check_shot_platform_drift(uint16_t direction, uint32_t tile_number, uint32_
 	uint16_t speed = 0, vertical_speed = 0;
 
 	update_enemy_drift(shot);
-	direction = (uint16_t)((direction & ~0xFF00u) | (r65 & 0xFF00u));
-	speed = (uint16_t)(r67 & 0xFFFFu);
-	vertical_speed = (uint16_t)(r70 & 0xFFFFu);
-	tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+	direction = (uint16_t)((direction & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+	speed = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+	vertical_speed = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+	tile_number = (tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 	check_shot_platform_collision(direction, speed, vertical_speed, tile_number, shot, p_collision_tile, p_collision_distance, &y_position, p_target_slot);
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
@@ -338,16 +338,16 @@ void check_shot_platform_drift(uint16_t direction, uint32_t tile_number, uint32_
    it. */
 void update_enemy_drift(uint32_t object)
 {
-	if ((io_read8(object + 0x102u) & 0x40u) != 0u)
+	if ((OBJECT(object + 0x100u)->flags & 0x40u) != 0u)
 		return;
-	if ((io_read8(object + 3u) & 0x20u) == 0u)
+	if ((OBJECT(object)->contact_mask & 0x20u) == 0u)
 	{
-		io_write16(object + 0x108u, io_read16(object + 0x108u) + unk_104112);
-		io_write16(object + 0x10Cu, io_read16(object + 0x10Cu) + (0u - unk_104110));
+		OBJECT(object + 0x100u)->sprite_y += layer_a_moved_y;
+		OBJECT(object + 0x100u)->sprite_x += 0u - layer_a_moved_x;
 		return;
 	}
-	io_write16(object + 0x108u, io_read16(object + 0x108u) + unk_104116);
-	io_write16(object + 0x10Cu, io_read16(object + 0x10Cu) + (0u - unk_104114));
+	OBJECT(object + 0x100u)->sprite_y += layer_b_moved_y;
+	OBJECT(object + 0x100u)->sprite_x += 0u - layer_b_moved_x;
 }
 
 /* Checks whether an explosion at the given position hits an enemy, updating the enemy's hit state or
@@ -355,12 +355,12 @@ void update_enemy_drift(uint32_t object)
 void check_explosion_damage(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_result_y_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t d6 = 0;
+	uint32_t collision_y_position = 0;
 
-	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
-	y_position = (uint16_t)(r67 & 0xFFFFu);
-	check_explosion_hit_enemy(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, &d6, p_target_slot);
-	*p_result_y_position = (*p_result_y_position & 0xFFFF0000u) | (d6 & 0xFFFFu);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+	check_explosion_hit_enemy(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, &collision_y_position, p_target_slot);
+	*p_result_y_position = (*p_result_y_position & 0xFFFF0000u) | (collision_y_position & 0xFFFFu);
 }
 
 /* Checks for a heavy explosion's map collision then dispatches to the heavy hit, foot ground, or body
@@ -374,26 +374,26 @@ void check_heavy_explosion_hit(uint16_t x_position, uint32_t tile_number, uint32
 	left_caller = enter_state_20(enemy, left_caller);
 	if (left_caller != 0u)
 		return;
-	x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
-	y_position = (uint16_t)(r67 & 0xFFFFu);
+	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
-	switch ((uint32_t)(int8_t)io_read8(enemy + 0x73u))
+	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
 	{
 	case 0:
-		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
-		y_position = (uint16_t)(r67 & 0xFFFFu);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		check_explosion_hit_enemy_heavy(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
 		return;
 	case 1:
-		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
-		new_y = (uint16_t)(r67 & 0xFFFFu);
-		old_x = (uint16_t)(r70 & 0xFFFFu);
-		tile_number = (tile_number & ~0xFF00u) | (r74 & 0xFF00u);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+		new_y = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+		old_x = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+		tile_number = (tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 		check_enemy_foot_ground(x_position, new_y, old_x, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
 		return;
 	case 2:
-		x_position = (uint16_t)((x_position & ~0xFF00u) | (r65 & 0xFF00u));
-		y = (uint16_t)(r67 & 0xFFFFu);
+		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+		y = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		check_enemy_body_hit(x_position, y, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
 		return;
 	}
@@ -410,32 +410,32 @@ void check_explosion_hit_enemy_heavy(uint16_t x_position, uint16_t y_position, u
 	uint32_t object = 0, y_position_2 = 0;
 
 	result_y_position = (result_y_position & ~0xFFFFu) | (uint16_t)x_position;
-	r82 = result_y_position;
+	fetch_x_offset_0_7 = result_y_position;
 	y_position_2 = y_position;
 	check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &collision_distance, &result_y_position, &y_position_2, p_target_slot, &carry, &extend);
-	r76 = collision_tile;
+	probe_tile_kind_0_15 = collision_tile;
 	if (carry == 0u)
 	{
-		io_write8(enemy + 0x2Au, 7u);
-		io_write8(enemy + 0x73u, 0u);
-		io_write16(enemy + 0x7Au, 0u);
-		io_write16(enemy + 0x78u, 0u);
-		io_write16(enemy + 0x7Eu, 0u);
-		io_write16(enemy + 0x7Cu, 0u);
+		OBJECT(enemy)->action = 7u;
+		OBJECT(enemy)->step = 0u;
+		OBJECT(enemy)->x_acceleration = 0;
+		OBJECT(enemy)->x_speed = 0;
+		OBJECT(enemy)->y_acceleration = 0;
+		OBJECT(enemy)->y_speed = 0;
 	}
 	else
 	{
-		io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
-		io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((collision_distance & ~0xFFu) | (r79 & 0xFFu)));
-		io_write8(enemy + 0x13u, 6u);
-		io_write8(enemy + 0x16u, 0u);
+		OBJECT(enemy)->step++;
+		OBJECT(enemy)->y += (collision_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(enemy)->animation = 6u;
+		OBJECT(enemy)->animation_flags = 0u;
 		collision_tile = (collision_tile & ~0xFFu) | 0xCu;
-		if ((int8_t)io_read8(enemy + 0x26u) < 0)
+		if ((int8_t)OBJECT(enemy)->angle < 0)
 			collision_tile = (collision_tile & ~0xFFu) | (uint8_t)(0u - collision_tile);
-		io_write16(enemy + 0x7Au, 0u);
-		io_write16(enemy + 0x7Eu, 0xFFC0u);
+		OBJECT(enemy)->x_acceleration = 0;
+		OBJECT(enemy)->y_acceleration = -0x40;
 		collision_distance = (collision_distance & ~0xFFFFu) | 0x480u;
-		r79 = collision_distance;
+		ground_distance_0_7 = collision_distance;
 		object = enemy;
 		result_y_position = set_sprite_direction_vector((uint8_t)collision_tile, (uint16_t)collision_distance, object);
 	}
@@ -452,63 +452,63 @@ void check_enemy_foot_ground(uint16_t new_x, uint16_t new_y, uint16_t old_x, uin
 	uint32_t distance = *p_distance;
 	uint32_t final_y = *p_final_y;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, ignored = 0, y_position = 0;
+	uint32_t horizontal_offset_snapshot = 0, ignored = 0, y_position = 0;
 	uint16_t stack = 0;
 
-	if ((int16_t)io_read16(enemy + 0x7Cu) < -0x700)
+	if (OBJECT(enemy)->y_speed < -0x700)
 	{
-		io_write16(enemy + 0x7Cu, 0xF900u);
-		io_write16(enemy + 0x7Eu, 0u);
+		OBJECT(enemy)->y_speed = -0x700;
+		OBJECT(enemy)->y_acceleration = 0;
 	}
-	if ((int16_t)io_read16(enemy + 0x7Cu) < 0)
+	if (OBJECT(enemy)->y_speed < 0)
 	{
-		d6 = old_x;
-		r82 = d6;
+		horizontal_offset_snapshot = old_x;
+		fetch_x_offset_0_7 = horizontal_offset_snapshot;
 		y_position = (uint16_t)tile_number;
-		check_sprite_collision(tile_number, enemy, 0u, &tile, &distance, &d6, &y_position, &ignored, &carry, &extend);
+		check_sprite_collision(tile_number, enemy, 0u, &tile, &distance, &horizontal_offset_snapshot, &y_position, &ignored, &carry, &extend);
 		if (carry && (uint8_t)tile == 3u)
-			io_write16(enemy + 0x78u, 0u);
+			OBJECT(enemy)->x_speed = 0;
 		final_y = (uint16_t)new_x;
-		r82 = final_y;
+		fetch_x_offset_0_7 = final_y;
 		y_position = new_y;
-		r74 = tile_number;
+		probe_tile_number_8_15 = tile_number;
 		check_sprite_collision(tile_number, enemy, 0u, &tile, &distance, &final_y, &y_position, p_target_slot, &carry, &extend);
-		r76 = tile;
+		probe_tile_kind_0_15 = tile;
 		if (carry)
 		{
-			if ((uint8_t)r76 != 3u)
+			if ((uint8_t)probe_tile_kind_0_15 != 3u)
 			{
-				io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((distance & ~0xFFu) | (r79 & 0xFFu)));
-				io_write16(enemy + 0x7Au, 0u);
-				io_write16(enemy + 0x78u, 0u);
-				io_write16(enemy + 0x7Eu, 0u);
-				io_write16(enemy + 0x7Cu, 0u);
-				io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+				OBJECT(enemy)->y += (distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				OBJECT(enemy)->x_acceleration = 0;
+				OBJECT(enemy)->x_speed = 0;
+				OBJECT(enemy)->y_acceleration = 0;
+				OBJECT(enemy)->y_speed = 0;
+				OBJECT(enemy)->step++;
 			}
 			else
 			{
-				stack = (distance & ~0xFFu) | (r79 & 0xFFu);
+				stack = (distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 				final_y = (uint16_t)new_x;
-				r82 = final_y;
+				fetch_x_offset_0_7 = final_y;
 				y_position = (uint16_t)(new_y - 8u);
-				r74 = tile_number;
+				probe_tile_number_8_15 = tile_number;
 				check_sprite_collision(tile_number, enemy, 0u, &tile, &distance, &final_y, &y_position, p_target_slot, &carry, &extend);
-				r76 = tile;
-				if (carry == 0u || (uint8_t)r76 != 3u)
+				probe_tile_kind_0_15 = tile;
+				if (carry == 0u || (uint8_t)probe_tile_kind_0_15 != 3u)
 				{
 					distance = (distance & ~0xFFFFu) | stack;
-					r79 = distance;
-					io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((distance & ~0xFFu) | (r79 & 0xFFu)));
-					io_write16(enemy + 0x7Au, 0u);
-					io_write16(enemy + 0x78u, 0u);
-					io_write16(enemy + 0x7Eu, 0u);
-					io_write16(enemy + 0x7Cu, 0u);
-					io_write8(enemy + 0x73u, io_read8(enemy + 0x73u) + 1u);
+					ground_distance_0_7 = distance;
+					OBJECT(enemy)->y += (distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+					OBJECT(enemy)->x_acceleration = 0;
+					OBJECT(enemy)->x_speed = 0;
+					OBJECT(enemy)->y_acceleration = 0;
+					OBJECT(enemy)->y_speed = 0;
+					OBJECT(enemy)->step++;
 				}
 				else
 				{
 					distance = (distance & ~0xFFFFu) | stack;
-					r79 = distance;
+					ground_distance_0_7 = distance;
 				}
 			}
 		}
@@ -526,23 +526,23 @@ void check_enemy_body_hit(uint16_t x, uint16_t y, uint32_t tile_number, uint32_t
 	uint32_t final_y = 0, y_position = 0;
 
 	final_y = (uint16_t)x;
-	r82 = final_y;
+	fetch_x_offset_0_7 = final_y;
 	y_position = y;
 	check_sprite_collision(tile_number, enemy, 0u, p_tile, p_distance, &final_y, &y_position, p_target_slot, &carry, &extend);
-	r76 = *p_tile;
+	probe_tile_kind_0_15 = *p_tile;
 	if (carry == 0u)
 	{
-		io_write8(enemy + 0x2Au, 7u);
-		io_write8(enemy + 0x73u, 0u);
-		io_write16(enemy + 0x7Au, 0u);
-		io_write16(enemy + 0x78u, 0u);
-		io_write16(enemy + 0x7Eu, 0u);
-		io_write16(enemy + 0x7Cu, 0u);
+		OBJECT(enemy)->action = 7u;
+		OBJECT(enemy)->step = 0u;
+		OBJECT(enemy)->x_acceleration = 0;
+		OBJECT(enemy)->x_speed = 0;
+		OBJECT(enemy)->y_acceleration = 0;
+		OBJECT(enemy)->y_speed = 0;
 	}
 	else
 	{
-		io_write16(enemy + 0x54u, io_read16(enemy + 0x54u) + ((*p_distance & ~0xFFu) | (r79 & 0xFFu)));
-		switch ((uint32_t)(int8_t)r76)
+		OBJECT(enemy)->y += (*p_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		switch ((uint32_t)(int8_t)probe_tile_kind_0_15)
 		{
 		case 8:
 			enemy_set_special_state(enemy);
@@ -575,15 +575,16 @@ void check_enemy_body_hit(uint16_t x, uint16_t y, uint32_t tile_number, uint32_t
    when it is in the explosion state. */
 void clear_explosion_object(uint32_t object)
 {
-	uint32_t a1 = 0;
+	uint32_t object_2 = 0;
 
-	a1 = object + 0x280u;
-	if (io_read8(a1 + 0x1Au) == 6u)
+	object_2 = object + 0x280u;
+	if (OBJECT(object_2)->part_animation == 6u)
 	{
-		if (io_read8(a1 + 2u) != 0u)
+		if (OBJECT(object_2)->flags != 0u)
 		{
-			io_write8(a1 + 0x1Au, 0u);
-			io_write16(a1 + 2u, 0u);
+			OBJECT(object_2)->part_animation = 0u;
+			OBJECT(object_2)->flags = 0u;
+			OBJECT(object_2)->contact_mask = 0u;
 		}
 	}
 }
@@ -592,13 +593,14 @@ void clear_explosion_object(uint32_t object)
    when it is in the active projectile state. */
 void clear_projectile_object(uint32_t object)
 {
-	uint32_t a1 = 0;
+	uint32_t object_2 = 0;
 
-	a1 = object + 0x180u;
-	if (io_read8(a1 + 0x1Au) == 8u && io_read8(a1 + 2u) != 0u)
+	object_2 = object + 0x180u;
+	if (OBJECT(object_2)->part_animation == 8u && OBJECT(object_2)->flags != 0u)
 	{
-		io_write8(a1 + 0x1Au, 0u);
-		io_write16(a1 + 2u, 0u);
+		OBJECT(object_2)->part_animation = 0u;
+		OBJECT(object_2)->flags = 0u;
+		OBJECT(object_2)->contact_mask = 0u;
 	}
 }
 
@@ -607,40 +609,40 @@ void clear_projectile_object(uint32_t object)
 void spawn_boss_projectile_attack(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = 0;
-	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a0 = 0, a6 = 0, boss_object = 0, sprite_data_source = 0;
+	uint32_t no_free_slot = 0;
+	uint16_t facing_offset = 0, x = 0, y = 0;
+	uint32_t boss_object = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(boss, p_count, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(boss, p_count, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
+		clear_word_array(object);
 		stack = boss;
-		boss_object = a6;
+		boss_object = object;
 		sprite_data_source = sprite_stream_0674da_ADDRESS;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
-		a0 = stack;
-		d0 = io_read16(a0 + 0x50u);
-		d1 = io_read16(a0 + 0x54u);
-		d2 = 8u;
-		r70 = 8u;
-		if ((io_read8(a0 + 0xBu) & 0x10u) == 0u)
+		object_2 = stack;
+		x = OBJECT(object_2)->x;
+		y = OBJECT(object_2)->y;
+		facing_offset = 8u;
+		second_probe_x_0_15 = 8u;
+		if ((OBJECT(object_2)->health & 0x10u) == 0u)
 		{
-			d2 = (uint16_t)(0u - d2);
-			r70 = d2;
+			facing_offset = (uint16_t)(0u - facing_offset);
+			second_probe_x_0_15 = facing_offset;
 		}
-		io_write16(a6 + 0x50u, d0 + d2);
-		io_write16(a6 + 0x54u, d1);
-		io_write8(a6 + 2u, 0x91u);
-		io_write16(a6 + 0x10u, 0x40u);
-		io_write16(a6 + 0x14u, 0x40u);
-		io_write8(a6 + 0x1Au, 1u);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0 + 6u));
+		OBJECT(object)->x = x + facing_offset;
+		OBJECT(object)->y = y;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->sprite_zoom_y = 0x40u;
+		OBJECT(object)->sprite_zoom_x = 0x40u;
+		OBJECT(object)->part_animation = 1u;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = OBJECT(object_2)->draw_order;
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
-	*p_projectile = a6;
+	*p_projectile = object;
 }
 
 /* When the boss state is below six, clears a projectile slot, checks the screen boundary, and positions
@@ -655,31 +657,31 @@ void spawn_boss_projectile_type_a(uint32_t boss, uint32_t *p_tile_value, uint32_
 	uint32_t carry = 0;
 	uint32_t sprite_data = 0;
 
-	if (io_read8(boss + 0x21u) < 6u)
+	if (OBJECT(boss)->parts < 6u)
 	{
 		projectile = boss + 0x280u;
 		clear_word_array(projectile);
-		io_write16(projectile + 0x10u, 0x40u);
-		io_write16(projectile + 0x14u, 0x40u);
-		io_write8(projectile + 0x1Au, 6u);
+		OBJECT(projectile)->sprite_zoom_y = 0x40u;
+		OBJECT(projectile)->sprite_zoom_x = 0x40u;
+		OBJECT(projectile)->part_animation = 6u;
 		screen_y = 0u;
-		r82 = 0u;
-		offset = io_read16(boss + 0xAEu);
+		fetch_x_offset_0_7 = 0u;
+		offset = OBJECT(boss + 0x80u)->tile_position;
 		check_screen_boundary(boss, &tile_value, &threshold, &screen_y, &offset, &carry);
-		r74 = tile_value;
+		probe_tile_number_8_15 = tile_value;
 		if (carry)
 		{
-			io_write16(boss + 0xEAu, (tile_value & ~0xFF00u) | (r74 & 0xFF00u));
-			io_write16(boss + 0x36u, (tile_value & ~0xFF00u) | (r74 & 0xFF00u));
-			io_write16(projectile + 0x40u, 0u);
-			io_write16(projectile + 0x42u, 0x18u);
+			OBJECT(boss + 0x80u)->box_offset_y = (tile_value & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+			OBJECT(boss)->terrain_flags = (tile_value & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+			OBJECT(projectile)->link &= 0xFFFFu;
+			OBJECT(projectile)->link = (OBJECT(projectile)->link & 0xFFFF0000u) | 0x18u;
 			sprite_data = sprite_stream_0678a8_ADDRESS;
 			position_boss_projectile_relative(boss, sprite_data, projectile, &tile_value, p_sprite_flags);
 		}
 		else
 		{
-			io_write16(projectile + 0x40u, 0x28u);
-			io_write16(projectile + 0x42u, 0x18u);
+			OBJECT(projectile)->link = (OBJECT(projectile)->link & 0xFFFFu) | 0x280000u;
+			OBJECT(projectile)->link = (OBJECT(projectile)->link & 0xFFFF0000u) | 0x18u;
 			sprite_data = sprite_stream_0676cc_ADDRESS;
 			position_boss_projectile_relative(boss, sprite_data, projectile, &tile_value, p_sprite_flags);
 		}
@@ -702,31 +704,31 @@ void spawn_boss_projectile_type_b(uint32_t boss, uint32_t *p_tile_value, uint32_
 	uint32_t carry = 0;
 	uint32_t sprite_data = 0;
 
-	if (io_read8(boss + 0x21u) < 4u)
+	if (OBJECT(boss)->parts < 4u)
 	{
 		projectile = boss + 0x180u;
 		clear_word_array(projectile);
-		io_write8(projectile + 0x1Au, 8u);
+		OBJECT(projectile)->part_animation = 8u;
 		screen_y = 0u;
-		r82 = 0u;
+		fetch_x_offset_0_7 = 0u;
 		offset = 0xFFE7u;
 		check_screen_boundary(boss, p_tile_value, &threshold, &screen_y, &offset, &carry);
-		r74 = *p_tile_value;
+		probe_tile_number_8_15 = *p_tile_value;
 		if (carry)
 		{
-			io_write16(projectile + 0x40u, 0u);
-			io_write16(projectile + 0x42u, 0xBu);
-			io_write16(projectile + 0x10u, 0x50u);
-			io_write16(projectile + 0x14u, 0x50u);
+			OBJECT(projectile)->link &= 0xFFFFu;
+			OBJECT(projectile)->link = (OBJECT(projectile)->link & 0xFFFF0000u) | 0xBu;
+			OBJECT(projectile)->sprite_zoom_y = 0x50u;
+			OBJECT(projectile)->sprite_zoom_x = 0x50u;
 			sprite_data = sprite_stream_0678a8_ADDRESS;
 			position_boss_projectile_relative(boss, sprite_data, projectile, p_tile_value, p_sprite_flags);
 		}
 		else
 		{
-			io_write16(projectile + 0x40u, 4u);
-			io_write16(projectile + 0x42u, 0xBu);
-			io_write16(projectile + 0x10u, 0x40u);
-			io_write16(projectile + 0x14u, 0x40u);
+			OBJECT(projectile)->link = (OBJECT(projectile)->link & 0xFFFFu) | 0x40000u;
+			OBJECT(projectile)->link = (OBJECT(projectile)->link & 0xFFFF0000u) | 0xBu;
+			OBJECT(projectile)->sprite_zoom_y = 0x40u;
+			OBJECT(projectile)->sprite_zoom_x = 0x40u;
 			sprite_data = sprite_stream_0676cc_ADDRESS;
 			position_boss_projectile_relative(boss, sprite_data, projectile, p_tile_value, p_sprite_flags);
 		}
@@ -742,24 +744,24 @@ void spawn_boss_projectile_type_b(uint32_t boss, uint32_t *p_tile_value, uint32_
 void position_boss_projectile_relative(uint32_t boss, uint32_t sprite_data, uint32_t projectile, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint16_t d0 = 0, d1 = 0;
-	uint32_t a0 = 0, boss_object = 0;
+	uint16_t x = 0, y = 0;
+	uint32_t boss_object = 0, object = 0;
 	uint32_t stack = 0;
 
 	stack = boss;
 	boss_object = projectile;
 	load_boss_sprite_data(boss_object, sprite_data, &sprite_index, p_sprite_flags);
-	a0 = stack;
-	d0 = (uint16_t)(io_read16(a0 + 0x50u) - io_read16(projectile + 0x40u));
-	d1 = (uint16_t)(io_read16(a0 + 0x54u) - io_read16(projectile + 0x42u));
-	io_write16(projectile + 0x50u, d0);
-	io_write16(projectile + 0x54u, d1);
-	io_write8(projectile + 2u, 0x81u);
-	io_write8(projectile + 0x21u, 1u);
-	io_write8(projectile + 6u, io_read8(a0 + 6u));
-	io_write32(projectile + 0x44u, a0);
-	r65 = d0;
-	r67 = d1 & 0xFFu;
+	object = stack;
+	x = (uint16_t)(OBJECT(object)->x - (uint16_t)(OBJECT(projectile)->link >> 16u));
+	y = (uint16_t)(OBJECT(object)->y - (uint16_t)OBJECT(projectile)->link);
+	OBJECT(projectile)->x = x;
+	OBJECT(projectile)->y = y;
+	OBJECT(projectile)->flags = 0x81u;
+	OBJECT(projectile)->parts = 1u;
+	OBJECT(projectile)->draw_order = OBJECT(object)->draw_order;
+	OBJECT(projectile)->source = object;
+	probe_x_8_15 = x;
+	probe_y_0_15 = y & 0xFFu;
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
@@ -768,45 +770,45 @@ void position_boss_projectile_relative(uint32_t boss, uint32_t sprite_data, uint
 void spawn_boss_projectile(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = 0;
-	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a0 = 0, a6 = 0, boss_object = 0, sprite_data_source = 0;
+	uint32_t no_free_slot = 0;
+	uint16_t facing_offset = 0, vertical_position_offset = 0, x = 0;
+	uint32_t boss_object = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(boss, p_count, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(boss, p_count, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
-		io_write16(a6 + 0x54u, (y_high_byte & ~0xFFu) | (r67 & 0xFFu));
-		io_write16(a6 + 0x10u, x_high_byte | (r65 & 0xFF00u));
-		io_write16(a6 + 0x14u, x_high_byte | (r65 & 0xFF00u));
+		clear_word_array(object);
+		OBJECT(object)->y = (y_high_byte & ~0xFFu) | (probe_y_0_15 & 0xFFu);
+		OBJECT(object)->sprite_zoom_y = x_high_byte | (probe_x_8_15 & 0xFF00u);
+		OBJECT(object)->sprite_zoom_x = x_high_byte | (probe_x_8_15 & 0xFF00u);
 		stack = boss;
-		boss_object = a6;
+		boss_object = object;
 		sprite_data_source = sprite_stream_0674fc_ADDRESS;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
-		a0 = stack;
-		d0 = io_read16(a0 + 0x50u);
-		d1 = io_read16(a0 + 0x54u);
-		d2 = 4u;
-		r70 = 4u;
-		if ((io_read8(a0 + 0xBu) & 0x10u) == 0u)
+		object_2 = stack;
+		x = OBJECT(object_2)->x;
+		vertical_position_offset = OBJECT(object_2)->y;
+		facing_offset = 4u;
+		second_probe_x_0_15 = 4u;
+		if ((OBJECT(object_2)->health & 0x10u) == 0u)
 		{
-			d2 = (uint16_t)(0u - d2);
-			r70 = d2;
+			facing_offset = (uint16_t)(0u - facing_offset);
+			second_probe_x_0_15 = facing_offset;
 		}
-		d0 += d2;
-		r65 = d0;
-		io_write16(a6 + 0x50u, d0);
-		d1 += io_read16(a0 + 0xAEu);
-		r67 = d1;
-		io_write16(a6 + 0x54u, io_read16(a6 + 0x54u) + d1);
-		io_write8(a6 + 2u, 0x91u);
-		io_write8(a6 + 0x1Au, 2u);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0 + 6u));
+		x += facing_offset;
+		probe_x_8_15 = x;
+		OBJECT(object)->x = x;
+		vertical_position_offset += OBJECT(object_2 + 0x80u)->tile_position;
+		probe_y_0_15 = vertical_position_offset;
+		OBJECT(object)->y += vertical_position_offset;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->part_animation = 2u;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = OBJECT(object_2)->draw_order;
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
-	*p_projectile_slot = a6;
+	*p_projectile_slot = object;
 }
 
 /* Spawns a second type of boss projectile, copying the boss's direction byte, loading its sprite data,
@@ -814,74 +816,73 @@ void spawn_boss_projectile(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t b
 void spawn_boss_projectile_type2(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = 0;
-	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a0 = 0, a6 = 0, boss_object = 0, sprite_data_source = 0;
+	uint32_t no_free_slot = 0;
+	uint16_t facing_offset = 0, x = 0, y = 0;
+	uint32_t boss_object = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(boss, p_count, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(boss, p_count, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
-		io_write8(a6, io_read8(boss + 0xBu));
-		io_write16(a6 + 0x54u, y_high_byte);
-		io_write16(a6 + 0x10u, x_high_byte | (r65 & 0xFF00u));
-		io_write16(a6 + 0x14u, x_high_byte | (r65 & 0xFF00u));
+		clear_word_array(object);
+		OBJECT(object)->sprite_flags = (uint8_t)OBJECT(boss)->health;
+		OBJECT(object)->y = y_high_byte;
+		OBJECT(object)->sprite_zoom_y = x_high_byte | (probe_x_8_15 & 0xFF00u);
+		OBJECT(object)->sprite_zoom_x = x_high_byte | (probe_x_8_15 & 0xFF00u);
 		stack = boss;
-		boss_object = a6;
+		boss_object = object;
 		sprite_data_source = sprite_stream_067546_ADDRESS;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
-		a0 = stack;
-		d0 = io_read16(a0 + 0x50u);
-		d1 = io_read16(a0 + 0x54u);
-		d2 = 0xCu;
-		r70 = 0xCu;
-		if ((io_read8(a0 + 0xBu) & 0x10u) == 0u)
+		object_2 = stack;
+		x = OBJECT(object_2)->x;
+		y = OBJECT(object_2)->y;
+		facing_offset = 0xCu;
+		second_probe_x_0_15 = 0xCu;
+		if ((OBJECT(object_2)->health & 0x10u) == 0u)
 		{
-			d2 = (uint16_t)(0u - d2);
-			r70 = d2;
+			facing_offset = (uint16_t)(0u - facing_offset);
+			second_probe_x_0_15 = facing_offset;
 		}
-		d0 += d2;
-		r65 = d0;
-		io_write16(a6 + 0x50u, d0);
-		io_write16(a6 + 0x54u, io_read16(a6 + 0x54u) + (d1 + io_read16(a0 + 0xAEu)));
-		io_write8(a6 + 2u, 0x91u);
-		io_write8(a6 + 0x1Au, 3u);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, io_read8(a0 + 6u));
+		x += facing_offset;
+		probe_x_8_15 = x;
+		OBJECT(object)->x = x;
+		OBJECT(object)->y += y + OBJECT(object_2 + 0x80u)->tile_position;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->part_animation = 3u;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = OBJECT(object_2)->draw_order;
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
-	*p_projectile_slot = a6;
+	*p_projectile_slot = object;
 }
 
 /* Scans a group of 2 slots for one with a non-zero flag byte, returning the slot address and remaining
    count. */
-void find_active_slot_in_group(uint32_t group, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_carry)
+void find_active_slot_in_group(uint32_t group, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_no_free_slot)
 {
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
-	uint32_t count = 0, found_slot = 0;
-	uint16_t t1 = 0;
+	uint32_t no_free_slot = *p_no_free_slot;
+	uint32_t count = 0, object = 0;
+	uint16_t slots_remaining = 0;
 
 	count = 2u;
-	found_slot = group + 0x280u;
+	object = group + 0x280u;
 	for (;;)
 	{
-		carry = 0u;
-		if (io_read8(found_slot + 2u) == 0u)
+		no_free_slot = 0u;
+		if (OBJECT(object)->flags == 0u)
 			break;
-		found_slot -= 0x80u;
-		t1 = count - 1u;
-		count = t1;
-		if (t1 == 0xFFFFu)
+		object -= 0x80u;
+		slots_remaining = count - 1u;
+		count = slots_remaining;
+		if (slots_remaining == 0xFFFFu)
 		{
-			carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry | 1u) & 1u;
+			no_free_slot = 1u;
 			break;
 		}
 	}
 	*p_count = count;
-	*p_found_slot = found_slot;
-	*p_carry = carry;
+	*p_found_slot = object;
+	*p_no_free_slot = no_free_slot;
 }
 
 /* Spawns a boss explosion effect at the boss's position, choosing the sprite stream by the boss's facing
@@ -889,90 +890,89 @@ void find_active_slot_in_group(uint32_t group, uint32_t *p_count, uint32_t *p_fo
 void spawn_boss_explosion(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_explosion_slot)
 {
 	uint16_t sprite_index = (uint16_t)*p_sprite_index;
-	uint32_t carry = 0;
-	uint16_t d0 = 0, d1 = 0, d2 = 0;
-	uint32_t a0 = 0, a6 = 0, boss_object = 0, ignored = 0, ignored_2 = 0, sprite_data_source = 0;
+	uint32_t no_free_slot = 0;
+	uint16_t facing_offset = 0, x = 0, y = 0;
+	uint32_t boss_object = 0, ignored = 0, ignored_2 = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(boss, &ignored, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(boss, &ignored, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
+		clear_word_array(object);
 		stack = boss;
 		sprite_data_source = sprite_stream_067568_ADDRESS;
-		if ((io_read8(boss + 0xBu) & 0x10u) != 0u)
+		if ((OBJECT(boss)->health & 0x10u) != 0u)
 			sprite_data_source = 0x67598u;
-		boss_object = a6;
+		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &ignored_2, p_sprite_flags);
-		a0 = stack;
-		d0 = io_read16(a0 + 0x50u);
-		d1 = io_read16(a0 + 0x54u);
-		d2 = 0x14u;
-		r70 = 0x14u;
+		object_2 = stack;
+		x = OBJECT(object_2)->x;
+		y = OBJECT(object_2)->y;
+		facing_offset = 0x14u;
+		second_probe_x_0_15 = 0x14u;
 		sprite_index = 0xFC00u;
-		r74 = 0xFC00u;
-		if ((io_read8(a0 + 0xBu) & 0x10u) == 0u)
+		probe_tile_number_8_15 = 0xFC00u;
+		if ((OBJECT(object_2)->health & 0x10u) == 0u)
 		{
-			d2 = (uint16_t)(0u - d2);
-			r70 = d2;
+			facing_offset = (uint16_t)(0u - facing_offset);
+			second_probe_x_0_15 = facing_offset;
 			sprite_index = (uint16_t)(0u - sprite_index);
-			r74 = sprite_index;
+			probe_tile_number_8_15 = sprite_index;
 		}
-		io_write16(a6 + 0x50u, d0 + d2);
-		io_write16(a6 + 0x54u, d1 + 0x17u);
-		io_write8(a6 + 2u, 0x91u);
-		io_write16(a6 + 0x10u, 0x40u);
-		io_write16(a6 + 0x14u, 0x40u);
-		io_write8(a6 + 0x1Au, 4u);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, 8u);
-		io_write16(a6 + 0x78u, sprite_index);
-		io_write16(a6 + 0x7Eu, 0xFFC0u);
-		io_write16(a6 + 0x7Cu, 0x200u);
-		io_write16(a6 + 0x62u, io_read16(a0 + 0x54u) - 0x21u);
+		OBJECT(object)->x = x + facing_offset;
+		OBJECT(object)->y = y + 0x17u;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->sprite_zoom_y = 0x40u;
+		OBJECT(object)->sprite_zoom_x = 0x40u;
+		OBJECT(object)->part_animation = 4u;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = 8u;
+		OBJECT(object)->x_speed = sprite_index;
+		OBJECT(object)->y_acceleration = -0x40;
+		OBJECT(object)->y_speed = 0x200;
+		OBJECT(object)->start_health = OBJECT(object_2)->y - 0x21u;
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | sprite_index;
-	*p_explosion_slot = a6;
+	*p_explosion_slot = object;
 }
 
 /* Finds a free projectile slot in the boss group, loads the boss sprite data into it, sets its position
    below the boss, plays a sound, and returns the slot. */
-void spawn_boss_projectile_slot(uint32_t boss_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_projectile_slot, uint32_t *p_carry)
+void spawn_boss_projectile_slot(uint32_t boss_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_projectile_slot, uint32_t *p_no_free_slot)
 {
 	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = *p_carry;
-	uint32_t zero = 0, negative = 0, overflow = 0, extend = 0;
+	uint32_t no_free_slot = *p_no_free_slot;
 	uint8_t sound_byte = 0;
-	uint16_t d1 = 0;
-	uint32_t a0 = 0, a6 = 0, ignored = 0, sprite_data_source = 0;
+	uint16_t y = 0;
+	uint32_t ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0, stack_8 = 0;
 
-	find_active_slot_in_group(boss_object, &ignored, &a6, &carry);
-	if (carry == 0u)
+	find_active_slot_in_group(boss_object, &ignored, &object, &no_free_slot);
+	if (no_free_slot == 0u)
 	{
-		clear_word_array(a6);
+		clear_word_array(object);
 		stack_8 = boss_object;
-		stack = a6;
+		stack = object;
 		sprite_data_source = sprite_stream_067878_ADDRESS;
-		boss_object = a6;
+		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
 		sound_byte = 0x3Bu;
-		queue_or_play_sound(sound_byte, a6);
-		a0 = stack_8;
-		a6 = stack;
-		d1 = io_read16(a0 + 0x54u);
-		io_write16(a6 + 0x50u, io_read16(a0 + 0x50u));
-		io_write16(a6 + 0x54u, d1 + 0x18u);
-		io_write8(a6 + 2u, 0x91u);
-		io_write16(a6 + 0x10u, 0x40u);
-		io_write16(a6 + 0x14u, 0x40u);
-		io_write8(a6 + 0x1Au, 4u);
-		io_write8(a6 + 0x21u, 1u);
-		io_write8(a6 + 6u, 8u);
-		io_write8(a6 + 0x31u, 1u);
-		carry = ((extend << 4) | (negative << 3) | (zero << 2) | (overflow << 1) | carry) & 0xFEu & 1u;
+		queue_or_play_sound(sound_byte, object);
+		object_2 = stack_8;
+		object = stack;
+		y = OBJECT(object_2)->y;
+		OBJECT(object)->x = OBJECT(object_2)->x;
+		OBJECT(object)->y = y + 0x18u;
+		OBJECT(object)->flags = 0x91u;
+		OBJECT(object)->sprite_zoom_y = 0x40u;
+		OBJECT(object)->sprite_zoom_x = 0x40u;
+		OBJECT(object)->part_animation = 4u;
+		OBJECT(object)->parts = 1u;
+		OBJECT(object)->draw_order = 8u;
+		OBJECT(object)->state = 1u;
+		no_free_slot = 0u;
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
-	*p_projectile_slot = a6;
-	*p_carry = carry;
+	*p_projectile_slot = object;
+	*p_no_free_slot = no_free_slot;
 }

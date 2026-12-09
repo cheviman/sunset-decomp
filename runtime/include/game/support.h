@@ -3,9 +3,9 @@
  *    Description: what the decompiled 68000 program (src/) uses besides its own C: the work RAM, the program's data
  *                 from the assets, the board's devices on the bus, the frame and the interrupts, and the 68000's
  *                 arithmetic where the IR does not spell it out
- *    Version:     0.1.4
+ *    Version:     0.2.0
  *    Created:     29-11-2026
- *    Modified:    30-11-2026
+ *    Modified:    08-12-2026
  *    Author:      Sebastian Toyos
  *
  *    license:BSD-3-Clause
@@ -138,6 +138,20 @@ extern const size_t game_table_count;
 #define PALETTE_RAM 0x140000u
 #define SPRITE_RAM  0x180000u
 #define TILE_RAM    0x600000u
+
+/* The board's sprite RAM, which the game uses as plain memory for its objects (the profile's PLAIN_HARDWARE):
+   the host's place of the 'size' bytes from 'address', a big-endian value there a little-endian one here (the
+   board keeps it the other way round, as the work RAM). OBJECT(address) is board(address, sizeof(struct object)) */
+static inline void *board(uint32_t address, uint32_t size)
+{
+	return ssriders_sprite_ram_at(address, size);
+}
+#define BOARD8(address)   (*(uint8_t *)board((address), 1u))
+#define BOARD16(address)  (*(uint16_t *)board((address), 2u))
+#define BOARD32(address)  (*(uint32_t *)board((address), 4u))
+#define BOARD8S(address)  (*(int8_t *)board((address), 1u))
+#define BOARD16S(address) (*(int16_t *)board((address), 2u))
+#define BOARD32S(address) (*(int32_t *)board((address), 4u))
 
 /* A register of a device of the board, by its name: the bus hands it the read or the write */
 #define io_read8(address)          mem_read8(address)

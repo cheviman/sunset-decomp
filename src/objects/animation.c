@@ -3,7 +3,7 @@
  *    Description: the objects' animations and their commands
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -33,63 +33,63 @@ void run_animation_phase_action(uint16_t phase_action, uint32_t object, uint32_t
 		countdown_object_timer(object);
 		break;
 	}
-	io_write16(object + 0x40u, 0u);
+	OBJECT(object)->link &= 0xFFFFu;
 }
 
 /* Sets the object's animation state and sprite offsets from lookup tables indexed by the object's state
    field, handling the idle and playing branches differently. */
 void apply_animation_phase(uint32_t object)
 {
-	uint16_t d0 = 0, d2 = 0, d4 = 0, d6 = 0;
-	uint32_t a6 = 0;
-	uint8_t t1 = 0;
+	uint16_t angle = 0, link_flags = 0, palette_index = 0, sprite_offset = 0, status = 0;
+	uint32_t sprite_base_offset = 0;
+	uint8_t tile_flip = 0;
 
-	d4 = io_read8(object + 0x40u) & 0xFu;
-	io_write8(object + 0x26u, (uint8_t)d4);
-	if (d4 == 0u)
+	angle = (uint8_t)(OBJECT(object)->link >> 24u) & 0xFu;
+	OBJECT(object)->angle = (uint8_t)angle;
+	if (angle == 0u)
 	{
-		io_write32(object + 0x4Cu, TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)io_read16(object + 0x22u) << 2)));
-		io_write8(object + 0x13u, 3u);
-		io_write8(object + 0x16u, 0u);
-		r76 = d4;
+		OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)OBJECT(object)->status << 2));
+		OBJECT(object)->animation = 3u;
+		OBJECT(object)->animation_flags = 0u;
+		probe_tile_kind_0_15 = angle;
 		return;
 	}
-	if (unk_10582C != 0u)
+	if (animation_phase_skip != 0u)
 	{
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-		io_write8(object + 0x30u, 4u);
-		r76 = d4;
+		OBJECT(object)->state++;
+		OBJECT(object)->timer = 4u;
+		probe_tile_kind_0_15 = angle;
 		return;
 	}
-	io_write8(object + 2u, io_read8(object + 2u) | 0x80u);
-	io_write8(object + 0x82u, io_read8(object + 0x82u) | 0x80u);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0x86u, 0x40u);
-	d0 = io_read16(object + 0x22u);
-	a6 = TABLE32(data_0076f4, (uint32_t)(int16_t)((uint32_t)d0 << 2));
-	d6 = (uint16_t)((uint32_t)data_0077ce[d4] << 2);
-	io_write16(object + 0x50u, mem_read16(a6 + d6));
-	io_write16(object + 0x54u, mem_read16(a6 + 2u + d6));
-	io_write8(object + 0xFu, 0x20u);
-	io_write8(object + 0x8Fu, 0x20u);
-	d2 = io_read16(object + 0x76u);
-	io_write8(object + 0x6Cu, TABLE8(data_00790c, (uint32_t)(int16_t)d2));
-	io_write8(object + 0xECu, TABLE8(data_00790c, (uint32_t)(int16_t)d2));
-	io_write32(object + 0x4Cu, TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)d0 << 2)));
-	io_write8(object + 0x13u, 2u);
-	io_write8(object + 0x16u, 0u);
-	d4 = io_read8(object + 0x40u);
-	d4 = d4 ^ io_read8(object + 0x41u);
-	d4 = d4 & io_read8(object + 0x41u);
-	t1 = d4 & 0x10u;
-	r76 = t1;
-	if (t1 != 0u)
+	OBJECT(object)->flags |= 0x80u;
+	OBJECT(object + 0x80u)->flags |= 0x80u;
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object + 0x80u)->draw_order = 0x40u;
+	status = OBJECT(object)->status;
+	sprite_base_offset = TABLE32(data_0076f4, (uint32_t)(int16_t)((uint32_t)status << 2));
+	sprite_offset = (uint16_t)((uint32_t)data_0077ce[angle] << 2);
+	OBJECT(object)->x = mem_read16(sprite_base_offset + sprite_offset);
+	OBJECT(object)->y = mem_read16(sprite_base_offset + 2u + sprite_offset);
+	OBJECT(object)->scale = 0x20u;
+	OBJECT(object + 0x80u)->scale = 0x20u;
+	palette_index = OBJECT(object)->speed;
+	OBJECT(object)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)palette_index);
+	OBJECT(object + 0x80u)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)palette_index);
+	OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)status << 2));
+	OBJECT(object)->animation = 2u;
+	OBJECT(object)->animation_flags = 0u;
+	link_flags = (uint8_t)(OBJECT(object)->link >> 24u);
+	link_flags = link_flags ^ (uint8_t)(OBJECT(object)->link >> 16u);
+	link_flags = link_flags & (uint8_t)(OBJECT(object)->link >> 16u);
+	tile_flip = link_flags & 0x10u;
+	probe_tile_kind_0_15 = tile_flip;
+	if (tile_flip != 0u)
 	{
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-		io_write8(object + 0x30u, 1u);
+		OBJECT(object)->state++;
+		OBJECT(object)->timer = 1u;
 	}
-	r65 = d0;
-	r70 = d2 & 0xFF00u;
+	probe_x_8_15 = status;
+	second_probe_x_0_15 = palette_index & 0xFF00u;
 }
 
 /* Counts down the object's footstep timer and, when it reaches one, plays the appropriate footstep sound
@@ -97,28 +97,28 @@ void apply_animation_phase(uint32_t object)
 uint32_t play_footstep_sound(uint32_t fallback_sound, uint32_t object)
 {
 	uint8_t sound_byte = 0;
-	uint32_t d4 = 0;
-	uint8_t t1 = 0, t2 = 0;
+	uint32_t surface_type = 0;
+	uint8_t timer = 0, tile_kind = 0;
 
-	t1 = io_read8(object + 0x30u);
-	io_write8(object + 0x30u, t1 - 1u);
-	if (t1 != 1u)
+	timer = OBJECT(object)->timer;
+	OBJECT(object)->timer = timer - 1u;
+	if (timer != 1u)
 		return fallback_sound;
-	d4 = io_read8(object + 0x40u);
-	d4 = d4 & io_read8(object + 0x41u);
-	t2 = d4 & 0xFu;
-	fallback_sound = t2;
-	r76 = fallback_sound;
-	if (t2 == 0u)
+	surface_type = (uint8_t)(OBJECT(object)->link >> 24u);
+	surface_type = surface_type & (uint8_t)(OBJECT(object)->link >> 16u);
+	tile_kind = surface_type & 0xFu;
+	fallback_sound = tile_kind;
+	probe_tile_kind_0_15 = fallback_sound;
+	if (tile_kind == 0u)
 	{
-		fallback_sound = io_read8(object + 0x26u);
-		r76 = fallback_sound;
+		fallback_sound = OBJECT(object)->angle;
+		probe_tile_kind_0_15 = fallback_sound;
 	}
-	io_write8(object + 0x26u, fallback_sound);
-	io_write8(object + 0x26u, data_0077ce[fallback_sound]);
-	sound_byte = (uint8_t)TABLE16(data_0077de, (uint32_t)(int16_t)((uint32_t)io_read16(object + 0x76u) << 1));
+	OBJECT(object)->angle = fallback_sound;
+	OBJECT(object)->angle = data_0077ce[fallback_sound];
+	sound_byte = (uint8_t)TABLE16(data_0077de, (uint32_t)(int16_t)((uint32_t)OBJECT(object)->speed << 1));
 	queue_or_play_sound(sound_byte, 0u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	OBJECT(object)->state++;
 	return fallback_sound;
 }
 
@@ -126,76 +126,76 @@ uint32_t play_footstep_sound(uint32_t fallback_sound, uint32_t object)
    from lookup tables, returning the related object address. */
 uint32_t transition_object_animation(uint32_t object)
 {
-	uint16_t d0 = 0, d2 = 0, d6 = 0, d7 = 0;
-	uint32_t a5 = 0, a6 = 0;
+	uint16_t angle_byte_offset = 0, angle_scale_index = 0, colour_palette_index = 0, d6 = 0, d7 = 0, speed = 0, status = 0;
+	uint32_t a6 = 0, animation_base_pointer = 0, object_2 = 0;
 
-	a5 = 0x180000u + (int16_t)((uint32_t)io_read8(object + 0x26u) << 8);
-	if (io_read8(a5 + 0x32u) == 0u)
+	object_2 = 0x180000u + (int16_t)((uint32_t)OBJECT(object)->angle << 8);
+	if (OBJECT(object_2)->countdown_byte == 0u)
 	{
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-		io_write8(object + 2u, io_read8(object + 2u) | 0x80u);
-		io_write8(object + 0x82u, io_read8(object + 0x82u) | 0x80u);
-		io_write8(object + 6u, 0x20u);
-		io_write8(object + 0x86u, 0x20u);
-		d0 = io_read16(object + 0x22u);
-		a6 = TABLE32(data_0079a8, (uint32_t)(int16_t)((uint32_t)d0 << 2));
-		d6 = (uint16_t)((uint32_t)io_read8(object + 0x26u) << 2);
-		io_write16(object + 0x50u, mem_read16(a6 + d6));
-		io_write16(object + 0x54u, mem_read16(a6 + 2u + d6));
-		d7 = data_007b56[io_read8(object + 0x26u)];
-		io_write8(object + 0xFu, data_0078e6[d7]);
-		io_write8(object + 0x8Fu, data_0078e6[d7]);
-		d2 = io_read16(object + 0x76u);
-		io_write8(object + 0x6Cu, TABLE8(data_00790c, (uint32_t)(int16_t)d2));
-		io_write8(object + 0xECu, TABLE8(data_00790c, (uint32_t)(int16_t)d2));
-		io_write32(object + 0x4Cu, TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)d0 << 2)));
-		io_write8(object + 0x13u, 1u);
-		io_write8(object + 0x16u, 0u);
-		r65 = d0;
-		r70 = d2 & 0xFF00u;
-		return a5;
+		OBJECT(object)->state++;
+		OBJECT(object)->flags |= 0x80u;
+		OBJECT(object + 0x80u)->flags |= 0x80u;
+		OBJECT(object)->draw_order = 0x20u;
+		OBJECT(object + 0x80u)->draw_order = 0x20u;
+		status = OBJECT(object)->status;
+		a6 = TABLE32(data_0079a8, (uint32_t)(int16_t)((uint32_t)status << 2));
+		d6 = (uint16_t)((uint32_t)OBJECT(object)->angle << 2);
+		OBJECT(object)->x = mem_read16(a6 + d6);
+		OBJECT(object)->y = mem_read16(a6 + 2u + d6);
+		d7 = data_007b56[OBJECT(object)->angle];
+		OBJECT(object)->scale = data_0078e6[d7];
+		OBJECT(object + 0x80u)->scale = data_0078e6[d7];
+		speed = OBJECT(object)->speed;
+		OBJECT(object)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)speed);
+		OBJECT(object + 0x80u)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)speed);
+		OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)status << 2));
+		OBJECT(object)->animation = 1u;
+		OBJECT(object)->animation_flags = 0u;
+		probe_x_8_15 = status;
+		second_probe_x_0_15 = speed & 0xFF00u;
+		return object_2;
 	}
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	io_write8(object + 2u, io_read8(object + 2u) | 0x80u);
-	io_write8(object + 0x82u, io_read8(object + 0x82u) & 0x7Fu);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0x86u, 0x40u);
-	d6 = (uint16_t)((uint32_t)io_read8(object + 0x26u) << 2);
-	io_write16(object + 0x50u, data_0078ec[d6 / 2u]);
-	io_write16(object + 0x54u, rom_0078EE[d6 / 2u]);
-	d7 = data_007b56[io_read8(object + 0x26u)];
-	io_write8(object + 0xFu, data_0078e6[d7]);
-	io_write8(object + 0x8Fu, data_0078e6[d7]);
-	d2 = io_read16(object + 0x76u);
-	io_write8(object + 0x6Cu, TABLE8(data_00790c, (uint32_t)(int16_t)d2));
-	io_write8(object + 0xECu, TABLE8(data_00790c, (uint32_t)(int16_t)d2));
-	d0 = io_read16(object + 0x22u);
-	d7 = (uint16_t)((uint32_t)d0 << 2);
-	io_write32(object + 0x4Cu, TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)d7));
-	io_write8(object + 0x13u, 0u);
-	io_write8(object + 0x16u, 0u);
-	a6 = TABLE32(data_0078c6, (uint32_t)(int16_t)d7);
-	mem_write8(a6, mem_read8(a6) + 1u);
+	OBJECT(object)->state++;
+	OBJECT(object)->flags |= 0x80u;
+	OBJECT(object + 0x80u)->flags &= 0x7Fu;
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object + 0x80u)->draw_order = 0x40u;
+	angle_byte_offset = (uint16_t)((uint32_t)OBJECT(object)->angle << 2);
+	OBJECT(object)->x = data_0078ec[angle_byte_offset / 2u];
+	OBJECT(object)->y = rom_0078EE[angle_byte_offset / 2u];
+	angle_scale_index = data_007b56[OBJECT(object)->angle];
+	OBJECT(object)->scale = data_0078e6[angle_scale_index];
+	OBJECT(object + 0x80u)->scale = data_0078e6[angle_scale_index];
+	colour_palette_index = OBJECT(object)->speed;
+	OBJECT(object)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)colour_palette_index);
+	OBJECT(object + 0x80u)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)colour_palette_index);
+	status = OBJECT(object)->status;
+	d7 = (uint16_t)((uint32_t)status << 2);
+	OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)d7);
+	OBJECT(object)->animation = 0u;
+	OBJECT(object)->animation_flags = 0u;
+	animation_base_pointer = TABLE32(data_0078c6, (uint32_t)(int16_t)d7);
+	mem_write8(animation_base_pointer, mem_read8(animation_base_pointer) + 1u);
 	mem_write8(TABLE32(data_0078d6, (uint32_t)(int16_t)d7) + 0x31u, 2u);
-	io_write8(a5 + 0x31u, 0xFFu);
-	io_write8(a5 + 0x32u, 0u);
-	r65 = d0;
-	r70 = d2 & 0xFF00u;
-	return a5;
+	OBJECT(object_2)->state = 0xFFu;
+	OBJECT(object_2)->countdown_byte = 0u;
+	probe_x_8_15 = status;
+	second_probe_x_0_15 = colour_palette_index & 0xFF00u;
+	return object_2;
 }
 
 /* Stops the object's animation and clears its animation pointer and frame counter when the
    animation-stop flag is set. */
 void stop_object_animation(uint32_t object)
 {
-	if ((io_read8(object + 0x16u) & 4u) != 0u)
+	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
-		io_write8(object + 2u, io_read8(object + 2u) & 0x7Fu);
-		io_write8(object + 0x82u, io_read8(object + 0x82u) & 0x7Fu);
-		io_write16(object + 0x4Eu, 0u);
-		io_write16(object + 0x4Cu, 0u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-		io_write8(object + 0x30u, 1u);
+		OBJECT(object)->flags &= 0x7Fu;
+		OBJECT(object + 0x80u)->flags &= 0x7Fu;
+		OBJECT(object)->animations &= 0xFFFF0000u;
+		OBJECT(object)->animations &= 0xFFFFu;
+		OBJECT(object)->state++;
+		OBJECT(object)->timer = 1u;
 	}
 }
 
@@ -203,12 +203,12 @@ void stop_object_animation(uint32_t object)
    the timer reaches one. */
 void countdown_object_timer(uint32_t object)
 {
-	uint8_t t1 = 0;
+	uint8_t timer = 0;
 
-	t1 = io_read8(object + 0x30u);
-	io_write8(object + 0x30u, t1 - 1u);
-	if (t1 == 1u)
-		io_write8(object + 0x31u, 0u);
+	timer = OBJECT(object)->timer;
+	OBJECT(object)->timer = timer - 1u;
+	if (timer == 1u)
+		OBJECT(object)->state = 0u;
 }
 
 /* Dispatches an object command, loading the object's record or resetting its position depending on the
@@ -230,17 +230,17 @@ void dispatch_object_command(uint16_t command, uint32_t object)
    position and animation data into the object and incrementing its state counter. */
 void load_object_record(uint32_t object)
 {
-	uint32_t a3 = 0;
+	uint32_t record_pointer = 0;
 
-	a3 = TABLE32(base_records_007dea, (uint32_t)(int16_t)((uint32_t)io_read16(object + 0x22u) << 2));
-	io_write8(object + 0x21u, 1u);
-	io_write8(object + 6u, (uint8_t)mem_read16(a3));
-	a3 += 2u;
-	io_write16(object + 0x50u, mem_read16(a3));
-	a3 += 2u;
-	io_write16(object + 0x54u, mem_read16(a3));
-	io_write32(object + 0x4Cu, mem_read32(a3 + 2u));
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	record_pointer = TABLE32(base_records_007dea, (uint32_t)(int16_t)((uint32_t)OBJECT(object)->status << 2));
+	OBJECT(object)->parts = 1u;
+	OBJECT(object)->draw_order = (uint8_t)mem_read16(record_pointer);
+	record_pointer += 2u;
+	OBJECT(object)->x = mem_read16(record_pointer);
+	record_pointer += 2u;
+	OBJECT(object)->y = mem_read16(record_pointer);
+	OBJECT(object)->animations = mem_read32(record_pointer + 2u);
+	OBJECT(object)->state++;
 }
 
 /* Resets the object's position or movement state. */
@@ -270,13 +270,13 @@ void dispatch_object_event(uint16_t event, uint32_t object)
    animation table, sets the byte at offset 0x18 to one, and increments the state counter. */
 void init_object_default_state(uint32_t object)
 {
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0x86u, 0x40u);
-	io_write16(object + 0x50u, 0x100u);
-	io_write16(object + 0x54u, 0x68u);
-	io_write32(object + 0x4Cu, animation_table_00801c_ADDRESS + 0x4u);
-	io_write8(object + 0x18u, 1u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object + 0x80u)->draw_order = 0x40u;
+	OBJECT(object)->x = 0x100u;
+	OBJECT(object)->y = 0x68u;
+	OBJECT(object)->animations = animation_table_00801c_ADDRESS + 0x4u;
+	OBJECT(object)->sprite_mirror = 1u;
+	OBJECT(object)->state++;
 }
 
 /* Updates the object's current state or advances its logic. */
@@ -287,5 +287,6 @@ void update_object_state(void)
 /* Writes zero to the word at offset two of the object, clearing it. */
 void clear_object_offset_two(uint32_t object)
 {
-	io_write16(object + 2u, 0u);
+	OBJECT(object)->flags = 0u;
+	OBJECT(object)->contact_mask = 0u;
 }

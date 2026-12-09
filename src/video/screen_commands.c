@@ -3,7 +3,7 @@
  *    Description: the commands that draw and clear parts of the screen
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -16,19 +16,19 @@
 void dispatch_screen_command(uint8_t command, uint32_t axis_value, uint32_t *p_palette_entry_count, uint32_t *p_palette_entry_pointer)
 {
 	uint8_t axis_and_sign = 0;
-	uint16_t d0 = 0;
-	uint32_t a2 = 0;
-	uint16_t t1 = 0;
+	uint16_t command_index = 0;
+	uint32_t command_handler_address = 0;
+	uint16_t command_byte = 0;
 
-	t1 = command & 0xFFu;
-	d0 = t1;
-	if (t1 == 0u || d0 >= 0x18u)
+	command_byte = command & 0xFFu;
+	command_index = command_byte;
+	if (command_byte == 0u || command_index >= 0x18u)
 		skip_camera_command();
 	else
 	{
-		a2 = code_table_04e1fa[d0 & 0x3FFFu];
-		r50 = a2;
-		switch (a2)
+		command_handler_address = code_table_04e1fa[command_index & 0x3FFFu];
+		script_arguments = command_handler_address;
+		switch (command_handler_address)
 		{
 		case reset_screen_state_ADDRESS:
 			reset_screen_state();
@@ -43,7 +43,7 @@ void dispatch_screen_command(uint8_t command, uint32_t axis_value, uint32_t *p_p
 			start_camera_axis_move(axis_value);
 			break;
 		case set_camera_axis_table_ADDRESS:
-			axis_and_sign = (uint8_t)(r67 & 0xFFu);
+			axis_and_sign = (uint8_t)(probe_y_0_15 & 0xFFu);
 			set_camera_axis_table(axis_and_sign, axis_value);
 			break;
 		case skip_camera_command_ADDRESS:
@@ -110,22 +110,22 @@ void dispatch_screen_command(uint8_t command, uint32_t axis_value, uint32_t *p_p
 /* Resets the screen state variables, clearing two values and setting a third to one. */
 void reset_screen_state(void)
 {
-	unk_104100 = 0xFFFF8000u;
-	unk_1060A6 = 0xFFFF8000u;
-	unk_106104 = 1u;
+	layer_b_speed_x = -0x8000;
+	layer_b_rate_x = 0xFFFF8000u;
+	push_scroll_mode = 1u;
 }
 
 /* Clears the screen state flag at the address set by reset_screen_state to zero. */
 void clear_screen_flag(void)
 {
-	unk_106104 = 0u;
+	push_scroll_mode = 0u;
 }
 
 /* Enables the screen scroll by setting a mode value and OR-ing a bit into the screen flags. */
 void enable_screen_scroll(void)
 {
-	unk_106104 = 0x81u;
-	unk_106119 |= 2u;
+	push_scroll_mode = 0x81u;
+	layer_b_scroll_flags |= 2u;
 }
 
 /* Starts a camera axis move by setting the scroll state to active and calling set_camera_axis_table with
@@ -139,9 +139,9 @@ void start_camera_axis_move(uint32_t axis_config)
 		skip_camera_command();
 		return;
 	}
-	unk_106104 = 1u;
-	unk_106009 |= 4u;
-	unk_106196 |= 4u;
+	push_scroll_mode = 1u;
+	scroll_direction_flags |= 4u;
+	next_scroll_direction |= 4u;
 	axis_and_sign = 3u;
 	set_camera_axis_table(axis_and_sign, axis_config);
 }
@@ -150,30 +150,30 @@ void start_camera_axis_move(uint32_t axis_config)
    and calls the camera update routine. */
 void set_camera_axis_table(uint8_t axis_and_sign, uint32_t register_address)
 {
-	uint16_t d0 = 0, d2 = 0;
-	uint32_t a2 = 0;
-	uint8_t t1 = 0;
+	uint16_t camera_rate_step = 0, camera_word_index = 0, d0 = 0;
+	uint32_t camera_table_base = 0;
+	uint8_t camera_layer_sign = 0;
 
-	d0 = (uint16_t)((axis_and_sign & 0xFEu) << 1);
-	a2 = data_04e430_ADDRESS;
-	d2 = data_04e430[d0 / 2u];
-	d0 = rom_04E432[d0 / 2u];
-	t1 = axis_and_sign & 1u;
-	r67 = t1;
-	if (t1 != 0u)
+	camera_word_index = (uint16_t)((axis_and_sign & 0xFEu) << 1);
+	camera_table_base = data_04e430_ADDRESS;
+	camera_rate_step = data_04e430[camera_word_index / 2u];
+	d0 = rom_04E432[camera_word_index / 2u];
+	camera_layer_sign = axis_and_sign & 1u;
+	probe_y_0_15 = camera_layer_sign;
+	if (camera_layer_sign != 0u)
 	{
-		unk_106116 = d2;
-		unk_10611C = d0;
+		layer_b_rate_step = camera_rate_step;
+		layer_b_rate_target = d0;
 	}
 	else
 	{
-		unk_106114 = d2;
-		unk_10611A = d0;
+		layer_a_rate_step = camera_rate_step;
+		layer_a_rate_target = d0;
 	}
 	mem_write8(register_address, mem_read8(register_address) | 1u);
-	r50 = a2;
-	r65 = d0;
-	r70 = d2;
+	script_arguments = camera_table_base;
+	probe_x_8_15 = d0;
+	second_probe_x_0_15 = camera_rate_step;
 	skip_camera_command();
 }
 
@@ -185,68 +185,68 @@ void skip_camera_command(void)
 /* Sets two screen state variables to one, likely marking a screen transition or animation as active. */
 void set_screen_flags(void)
 {
-	unk_1060AD = 1u;
-	unk_10619C = 1u;
+	camera_stopped = 1u;
+	camera_stop_pending = 1u;
 }
 
 /* Sets a single screen state variable to one, marking the screen as active. */
 void set_screen_active_flag(void)
 {
-	unk_10611E = 1u;
+	boss_duel_request = 1u;
 }
 
 /* Sets a flag to request a scroll layer update. */
 void set_scroll_update_pending(void)
 {
-	unk_106120 = 1u;
+	go_prompt_ready = 1u;
 }
 
 /* Writes scroll layer parameters and clears a bit in the scroll layer flags. */
 void update_scroll_layer_params(void)
 {
-	io_write8(TILES_603402, unk_1040C8);
-	io_write8(TILES_603400, unk_1040C9);
+	io_write8(TILES_603402, layer_a_scroll_x_high);
+	io_write8(TILES_603400, layer_a_scroll_x_low);
 	io_write8(TILES_603900, io_read8(TILES_603900) & ~3u);
-	unk_106118 &= ~4u;
+	layer_a_scroll_flags &= ~4u;
 }
 
 /* Sets a flag in the scroll layer state to request a scroll update. */
 void set_scroll_update_flag(void)
 {
-	unk_10611E |= 0x80u;
+	boss_duel_request |= 0x80u;
 }
 
 /* Sets a flag to request a text layer update. */
 void set_text_update_pending(void)
 {
-	unk_104318 = 1u;
+	boss_active = 1u;
 }
 
 /* Sets the high bit of both text layer flags to enable text layer display. */
 void enable_text_layer_display(void)
 {
-	unk_106118 |= 0x80u;
-	unk_106119 |= 0x80u;
+	layer_a_scroll_flags |= 0x80u;
+	layer_b_scroll_flags |= 0x80u;
 }
 
 /* Clears the high bit of the first text layer flag and keeps the second text layer flag's high bit to
    disable text layer display. */
 void disable_text_layer_display(void)
 {
-	unk_106118 &= 0x7Fu;
-	unk_106119 &= 0x80u;
+	layer_a_scroll_flags &= 0x7Fu;
+	layer_b_scroll_flags &= 0x80u;
 }
 
 /* Sets bit 6 of the game state flags. */
 void set_game_state_flag(void)
 {
-	unk_106118 |= 0x40u;
+	layer_a_scroll_flags |= 0x40u;
 }
 
 /* Clears bits 1, 2 and 4 of the game state flags. */
 void clear_game_state_flags(void)
 {
-	unk_106008 &= 0xEEu;
+	layer_control_flags &= 0xEEu;
 }
 
 /* Removes the old palette lookup entries and copies the palette cycle record into the palette RAM banks. */
@@ -263,39 +263,39 @@ void load_palette_cycle_record(uint32_t *p_entry_count, uint32_t *p_first_entry)
 /* Sets bit 3 of the video flags. */
 void set_video_flag(void)
 {
-	unk_106118 |= 8u;
+	layer_a_scroll_flags |= 8u;
 }
 
 /* Clears bit 3 of the video flags. */
 void clear_video_flag(void)
 {
-	unk_106118 &= ~8u;
+	layer_a_scroll_flags &= ~8u;
 }
 
 /* Sets bit 5 of the display flags and bits 0, 4 and 5 of the game state flags. */
 void set_display_flags(void)
 {
-	unk_106119 |= 0x20u;
-	unk_106008 |= 0x11u;
+	layer_b_scroll_flags |= 0x20u;
+	layer_control_flags |= 0x11u;
 }
 
 /* Clears bit 5 of the display flags and bits 1, 2 and 4 of the game state flags. */
 void clear_display_flags(void)
 {
-	unk_106119 &= 0xDFu;
-	unk_106008 &= 0xEEu;
+	layer_b_scroll_flags &= 0xDFu;
+	layer_control_flags &= 0xEEu;
 }
 
 /* Sets bit four of the overlay flag byte, turning on an overlay mode. */
 void enable_overlay_flag(void)
 {
-	unk_106119 |= 0x10u;
+	layer_b_scroll_flags |= 0x10u;
 }
 
 /* Clears bit four of the overlay flag byte, turning off the overlay mode. */
 void disable_overlay_flag(void)
 {
-	unk_106119 &= 0xEFu;
+	layer_b_scroll_flags &= 0xEFu;
 }
 
 /* Sets the saloon scene flag and state, then queues the sound command for the saloon scene. */
@@ -303,8 +303,8 @@ void trigger_saloon_scene_sound(void)
 {
 	uint8_t sound_byte = 0;
 
-	unk_10619D = 0x80u;
-	unk_106184 = 1u;
+	shake_timer = 0x80u;
+	shake_phase = 1u;
 	sound_byte = 0x54u;
 	queue_or_play_sound(sound_byte, 0u);
 }
@@ -312,6 +312,6 @@ void trigger_saloon_scene_sound(void)
 /* Resets the stage counters at offsets 0x619D and 0x6184 to zero. */
 void reset_stage_counters(void)
 {
-	unk_10619D = 0u;
-	unk_106184 = 0u;
+	shake_timer = 0u;
+	shake_phase = 0u;
 }

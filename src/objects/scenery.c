@@ -3,7 +3,7 @@
  *    Description: the scenery that moves or breaks: platforms, barrels, doors and the like
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the game's 68000 program decompiled into C by
@@ -28,34 +28,34 @@ uint32_t spawn_or_update_type_46(uint32_t result, uint16_t switch_value, uint32_
 /* Spawns enemy type 46 with a downward movement vector and sets its phase counter to 2. */
 uint32_t spawn_enemy_type_46(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, loaded_part_count = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x2Eu);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0xFu, 0x20u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x2Eu;
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object)->scale = 0x20u;
 	data_pointer = type_minus_86_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write16(object + 0x78u, 0xFE00u);
-	io_write16(object + 0x7Cu, 0x600u);
-	io_write16(object + 0x7Eu, 0xFFC0u);
-	io_write8(object + 0x32u, 2u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &loaded_part_count, &ignored, &data_pointer);
+	OBJECT(object)->x_speed = -0x200;
+	OBJECT(object)->y_speed = 0x600;
+	OBJECT(object)->y_acceleration = -0x40;
+	OBJECT(object)->countdown_byte = 2u;
+	OBJECT(object)->state++;
+	return loaded_part_count;
 }
 
 /* Steps enemy type 46's phase counter and advances its animation frame when the phase expires, then
    clamps its vertical position. */
 void update_enemy_type_46_phase(uint32_t object)
 {
-	uint8_t t1 = 0;
+	uint8_t countdown_byte = 0;
 
-	t1 = io_read8(object + 0x32u);
-	io_write8(object + 0x32u, t1 - 1u);
-	if (t1 == 1u)
+	countdown_byte = OBJECT(object)->countdown_byte;
+	OBJECT(object)->countdown_byte = countdown_byte - 1u;
+	if (countdown_byte == 1u)
 	{
-		io_write8(object + 0xFu, io_read8(object + 0xFu) + 1u);
-		io_write8(object + 0x32u, 2u);
+		OBJECT(object)->scale++;
+		OBJECT(object)->countdown_byte = 2u;
 	}
 	clamp_object_y_position(object);
 }
@@ -77,20 +77,20 @@ uint32_t spawn_or_update_type_47(uint32_t result, uint16_t switch_value, uint32_
 /* Spawns enemy type 47 with a leftward movement vector and sets its phase counter to 2. */
 uint32_t spawn_enemy_type_47(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, object_id = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x2Fu);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0xFu, 0x20u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x2Fu;
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object)->scale = 0x20u;
 	data_pointer = type_minus_87_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write16(object + 0x78u, 0x200u);
-	io_write16(object + 0x7Cu, 0x500u);
-	io_write16(object + 0x7Eu, 0xFFC0u);
-	io_write8(object + 0x32u, 2u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &object_id, &ignored, &data_pointer);
+	OBJECT(object)->x_speed = 0x200;
+	OBJECT(object)->y_speed = 0x500;
+	OBJECT(object)->y_acceleration = -0x40;
+	OBJECT(object)->countdown_byte = 2u;
+	OBJECT(object)->state++;
+	return object_id;
 }
 
 /* Spawns enemy type 48 when the value is 0, or updates the shared phase counter when the value is 4. */
@@ -110,20 +110,20 @@ uint32_t spawn_or_update_type_48(uint32_t result, uint16_t switch_value, uint32_
 /* Spawns enemy type 48 with a rightward movement vector and sets its phase counter to 2. */
 uint32_t spawn_enemy_type_48(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, enemy_type = 0, ignored = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x30u);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0xFu, 0x20u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x30u;
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object)->scale = 0x20u;
 	data_pointer = type_minus_88_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write16(object + 0x78u, 0xFF00u);
-	io_write16(object + 0x7Cu, 0x600u);
-	io_write16(object + 0x7Eu, 0xFFC0u);
-	io_write8(object + 0x32u, 2u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &enemy_type, &ignored, &data_pointer);
+	OBJECT(object)->x_speed = -0x100;
+	OBJECT(object)->y_speed = 0x600;
+	OBJECT(object)->y_acceleration = -0x40;
+	OBJECT(object)->countdown_byte = 2u;
+	OBJECT(object)->state++;
+	return enemy_type;
 }
 
 /* Spawns a type-minus-89 object when the value is 0, or updates the shared phase counter when the value
@@ -145,20 +145,20 @@ uint32_t spawn_or_update_type_minus_89(uint32_t result, uint16_t switch_value, u
    values, and incrementing the object count. */
 uint32_t spawn_type_minus_89(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, loaded_data_word = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x31u);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0xFu, 0x20u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x31u;
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object)->scale = 0x20u;
 	data_pointer = type_minus_89_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write16(object + 0x78u, 0x300u);
-	io_write16(object + 0x7Cu, 0x400u);
-	io_write16(object + 0x7Eu, 0xFFC0u);
-	io_write8(object + 0x32u, 2u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &loaded_data_word, &ignored, &data_pointer);
+	OBJECT(object)->x_speed = 0x300;
+	OBJECT(object)->y_speed = 0x400;
+	OBJECT(object)->y_acceleration = -0x40;
+	OBJECT(object)->countdown_byte = 2u;
+	OBJECT(object)->state++;
+	return loaded_data_word;
 }
 
 /* Spawns a type-minus-90 object when the value is 0, or updates the shared phase counter when the value
@@ -180,20 +180,20 @@ uint32_t spawn_or_update_type_minus_90(uint32_t result, uint16_t switch_value, u
    values, and incrementing the object count. */
 uint32_t spawn_type_minus_90(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, loaded_size = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x32u);
-	io_write8(object + 6u, 0x40u);
-	io_write8(object + 0xFu, 0x20u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x32u;
+	OBJECT(object)->draw_order = 0x40u;
+	OBJECT(object)->scale = 0x20u;
 	data_pointer = type_minus_90_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write16(object + 0x78u, 0xFD00u);
-	io_write16(object + 0x7Cu, 0x500u);
-	io_write16(object + 0x7Eu, 0xFFC0u);
-	io_write8(object + 0x32u, 2u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &loaded_size, &ignored, &data_pointer);
+	OBJECT(object)->x_speed = -0x300;
+	OBJECT(object)->y_speed = 0x500;
+	OBJECT(object)->y_acceleration = -0x40;
+	OBJECT(object)->countdown_byte = 2u;
+	OBJECT(object)->state++;
+	return loaded_size;
 }
 
 /* Dispatches the object's state for rider scenery, spawning enemies, landing the rider, or updating
@@ -230,15 +230,15 @@ void run_rider_scenery_states(uint32_t tile_number, uint16_t state, uint32_t obj
    advances the object's state. */
 uint32_t spawn_type_minus_49(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, spawned_enemy = 0;
 
 	data_pointer = type_minus_49_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write32(object + 0x4Cu, 0x3AB8Au);
-	io_write8(object + 6u, 8u);
-	io_write8(object + 0x86u, 8u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &spawned_enemy, &ignored, &data_pointer);
+	OBJECT(object)->animations = 0x3AB8Au;
+	OBJECT(object)->draw_order = 8u;
+	OBJECT(object + 0x80u)->draw_order = 8u;
+	OBJECT(object)->state++;
+	return spawned_enemy;
 }
 
 /* Loads object data from a rider table, sets initial vertical speeds and position, advances the
@@ -249,12 +249,12 @@ void init_rider_object(uint32_t tile_number, uint32_t object, uint32_t *p_collis
 
 	data_pointer = part_records_025eda_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
-	io_write32(object + 0x4Cu, 0x3AB8Au);
-	io_write16(object + 0x78u, 0xFE80u);
-	io_write16(object + 0x7Cu, 0x480u);
-	io_write16(object + 0x7Au, 0u);
-	io_write16(object + 0x7Eu, 0xFFC0u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	OBJECT(object)->animations = 0x3AB8Au;
+	OBJECT(object)->x_speed = -0x180;
+	OBJECT(object)->y_speed = 0x480;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->y_acceleration = -0x40;
+	OBJECT(object)->state++;
 	set_rider_direction_facing(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
@@ -262,18 +262,18 @@ void init_rider_object(uint32_t tile_number, uint32_t object, uint32_t *p_collis
    of the rider's state. */
 void set_rider_direction_facing(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_sprite_flags)
 {
-	uint8_t d0 = 0;
+	uint8_t draw_order = 0;
 	uint32_t sprite_flags = 0;
 
 	*p_target_slot = 0u;
-	r82 = 0u;
-	r84 = 0u;
+	fetch_x_offset_0_7 = 0u;
+	fetch_x_offset_16_31 = 0u;
 	sprite_flags = 0xFFF7u;
 	update_map_collision_animations(tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, &sprite_flags, p_sprite_flags);
-	d0 = 0x10u;
-	if ((io_read8(rider + 3u) & 0x20u) == 0u)
-		d0 = 0x40u;
-	io_write8(rider + 6u, d0);
+	draw_order = 0x10u;
+	if ((OBJECT(rider)->contact_mask & 0x20u) == 0u)
+		draw_order = 0x40u;
+	OBJECT(rider)->draw_order = draw_order;
 }
 
 /* Empty function; does nothing when called. */
@@ -288,12 +288,12 @@ void update_rider_facing_and_land(uint32_t tile_number, uint32_t rider, uint32_t
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	set_rider_direction_facing(tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
-	if (io_read16(rider + 0x7Cu) != 0u)
+	if ((uint16_t)OBJECT(rider)->y_speed != 0u)
 	{
 		land_rider_on_surface(tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
 	}
-	io_write8(rider + 0x16u, io_read8(rider + 0x16u) & ~4u);
+	OBJECT(rider)->animation_flags &= ~4u;
 	land_rider_on_surface(tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
@@ -303,99 +303,99 @@ void land_rider_on_surface(uint32_t tile_number, uint32_t object, uint32_t *p_co
 {
 	uint32_t carry = 0, extend = 0;
 	uint8_t sound_byte = 0;
-	uint32_t a1 = 0, d0 = 0, d7 = 0, y_position = 0;
-	uint16_t t2 = 0;
-	uint32_t t1 = 0;
+	uint32_t delay_byte = 0, linked_player = 0, linked_player_object = 0, y_position = 0;
+	uint16_t tile_bit = 0;
+	uint32_t link = 0;
 
 	clamp_object_y_position(object);
 	*p_y_position = 0u;
-	r82 = 0u;
-	r84 = 0u;
+	fetch_x_offset_0_7 = 0u;
+	fetch_x_offset_16_31 = 0u;
 	y_position = 0xFFF7u;
 	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position, p_target_slot, &carry, &extend);
-	r76 = *p_collision_tile;
+	probe_tile_kind_0_15 = *p_collision_tile;
 	if (carry == 0u)
 	{
 		return;
 	}
-	t1 = io_read32(object + 0x40u);
-	d0 = t1;
-	if (t1 == 0u)
+	link = OBJECT(object)->link;
+	linked_player_object = link;
+	if (link == 0u)
 	{
-		if ((uint8_t)r76 == 0xBu)
+		if ((uint8_t)probe_tile_kind_0_15 == 0xBu)
 		{
 			return;
 		}
-		t2 = r76 & 0x800u;
-		r76 = t2;
-		if (t2 != 0u)
+		tile_bit = probe_tile_kind_0_15 & 0x800u;
+		probe_tile_kind_0_15 = tile_bit;
+		if (tile_bit != 0u)
 		{
 			return;
 		}
-		io_write8(object + 2u, io_read8(object + 2u) | 4u);
+		OBJECT(object)->flags |= 4u;
 	}
 	else
 	{
-		a1 = d0;
-		r49 = a1;
-		if ((mem_read8(a1 + 3u) & 0x20u) == 0u)
+		linked_player = linked_player_object;
+		nearby_player = linked_player;
+		if ((OBJECT(linked_player)->contact_mask & 0x20u) == 0u)
 		{
-			if ((uint8_t)r76 == 0xBu)
+			if ((uint8_t)probe_tile_kind_0_15 == 0xBu)
 			{
 				return;
 			}
-			t2 = r76 & 0x800u;
-			r76 = t2;
-			if (t2 != 0u)
+			tile_bit = probe_tile_kind_0_15 & 0x800u;
+			probe_tile_kind_0_15 = tile_bit;
+			if (tile_bit != 0u)
 			{
 				return;
 			}
-			io_write8(object + 2u, io_read8(object + 2u) | 4u);
+			OBJECT(object)->flags |= 4u;
 		}
 		else
 		{
-			io_write16(object + 0x42u, 0u);
-			io_write16(object + 0x40u, 0u);
-			if ((uint8_t)r76 != 0xBu)
-				io_write8(object + 2u, io_read8(object + 2u) | 4u);
+			OBJECT(object)->link &= 0xFFFF0000u;
+			OBJECT(object)->link &= 0xFFFFu;
+			if ((uint8_t)probe_tile_kind_0_15 != 0xBu)
+				OBJECT(object)->flags |= 4u;
 			else
 			{
-				io_write32(object + 0x40u, *p_target_slot);
-				io_write8(object + 3u, io_read8(object + 3u) & 0xCFu);
-				io_write8(object + 3u, io_read8(object + 3u) | 0x20u);
-				io_write16(object + 0x54u, io_read16(object + 0x54u) - 4u);
-				io_write8(object + 2u, io_read8(object + 2u) | 4u);
+				OBJECT(object)->link = *p_target_slot;
+				OBJECT(object)->contact_mask &= 0xCFu;
+				OBJECT(object)->contact_mask |= 0x20u;
+				OBJECT(object)->y -= 4u;
+				OBJECT(object)->flags |= 4u;
 				*p_y_position = update_sprite_frame_counter(*p_y_position, object);
-				io_write8(object + 2u, io_read8(object + 2u) & ~4u);
+				OBJECT(object)->flags &= ~4u;
 			}
 		}
 	}
-	io_write16(object + 0x54u, io_read16(object + 0x54u) + ((*p_y_distance & ~0xFFu) | (r79 & 0xFFu)));
-	io_write16(object + 0x54u, io_read16(object + 0x54u) + 0x18u);
-	if ((io_read8(object + 2u) & 4u) != 0u)
+	OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+	OBJECT(object)->y += 0x18u;
+	if ((OBJECT(object)->flags & 4u) != 0u)
 		update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
-	io_write8(object + 2u, io_read8(object + 2u) | 4u);
-	io_write16(object + 0x7Au, 0u);
-	io_write16(object + 0x78u, 0u);
-	io_write16(object + 0x7Eu, 0u);
-	io_write16(object + 0x7Cu, 0u);
-	io_write8(object + 0x60u, io_read8(object + 0x60u) | 0x80u);
-	io_write8(object + 0x6Eu, 3u);
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x10u);
-	io_write8(object + 0x16u, 0u);
-	io_write16(object + 0x62u, 0xFFFFu);
-	io_write16(object + 0xAu, 0xFFFFu);
-	io_write8(object + 3u, io_read8(object + 3u) | 0x80u);
+	OBJECT(object)->flags |= 4u;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
+	OBJECT(object)->combat |= 0x80u;
+	OBJECT(object)->attack = 3u;
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x10u;
+	OBJECT(object)->animation_flags = 0u;
+	OBJECT(object)->start_health = 0xFFFFu;
+	OBJECT(object)->health = 0xFFFFu;
+	OBJECT(object)->contact_mask |= 0x80u;
 	sound_byte = 0x15u;
 	queue_or_play_sound(sound_byte, 0u);
 	*p_y_position = (*p_y_position & ~0xFFFFu) | 0x38u;
-	r82 = *p_y_position;
-	d7 = 0x50u;
-	*p_y_position = (*p_y_position & ~0xFFu) | (r82 & 0xFFu);
-	randomise_group_spacing((uint16_t)*p_y_position, p_y_distance, &d7);
-	io_write8(object + 0x34u, d7);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	fetch_x_offset_0_7 = *p_y_position;
+	delay_byte = 0x50u;
+	*p_y_position = (*p_y_position & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	randomise_group_spacing((uint16_t)*p_y_position, p_y_distance, &delay_byte);
+	OBJECT(object)->delay_byte = delay_byte;
+	OBJECT(object)->state++;
 	apply_object_scroll_offset(object);
 }
 
@@ -403,21 +403,21 @@ void land_rider_on_surface(uint32_t tile_number, uint32_t object, uint32_t *p_co
    offsets 0x50 and 0x54, wrapping the high words. */
 void apply_object_scroll_offset(uint32_t object)
 {
-	uint32_t a1 = 0, d0 = 0;
-	uint32_t t1 = 0, t2 = 0, t3 = 0;
+	uint32_t object_link = 0, target_player = 0;
+	uint32_t link = 0, x_position = 0, y_position = 0;
 
-	t1 = io_read32(object + 0x40u);
-	d0 = t1;
-	if (t1 != 0u)
+	link = OBJECT(object)->link;
+	object_link = link;
+	if (link != 0u)
 	{
-		a1 = d0;
-		r49 = a1;
-		t2 = io_read32(object + 0x50u) + ((uint32_t)(int16_t)mem_read16(a1 + 0x40u) << 8);
-		io_write16(object + 0x52u, t2);
-		io_write16(object + 0x50u, t2 >> 16);
-		t3 = io_read32(object + 0x54u) + ((uint32_t)(int16_t)mem_read16(a1 + 0x42u) << 8);
-		io_write16(object + 0x56u, t3);
-		io_write16(object + 0x54u, t3 >> 16);
+		target_player = object_link;
+		nearby_player = target_player;
+		x_position = OBJECT(object)->x_fixed + ((uint32_t)(int16_t)(uint16_t)(OBJECT(target_player)->link >> 16u) << 8);
+		OBJECT(object)->x_fraction = x_position;
+		OBJECT(object)->x = x_position >> 16;
+		y_position = OBJECT(object)->y_fixed + ((uint32_t)(int16_t)(uint16_t)OBJECT(target_player)->link << 8);
+		OBJECT(object)->y_fraction = y_position;
+		OBJECT(object)->y = y_position >> 16;
 	}
 }
 
@@ -425,16 +425,16 @@ void apply_object_scroll_offset(uint32_t object)
    state and resets the animation. */
 void advance_scenery_state_after_delay(uint32_t object)
 {
-	uint8_t t1 = 0;
+	uint8_t delay_byte = 0;
 
 	apply_object_scroll_offset(object);
-	t1 = io_read8(object + 0x34u);
-	io_write8(object + 0x34u, t1 - 1u);
-	if (t1 == 1u)
+	delay_byte = OBJECT(object)->delay_byte;
+	OBJECT(object)->delay_byte = delay_byte - 1u;
+	if (delay_byte == 1u)
 	{
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-		io_write8(object + 0x13u, 0x11u);
-		io_write8(object + 0x16u, 0u);
+		OBJECT(object)->state++;
+		OBJECT(object)->animation = 0x11u;
+		OBJECT(object)->animation_flags = 0u;
 	}
 }
 
@@ -442,7 +442,7 @@ void advance_scenery_state_after_delay(uint32_t object)
 void update_object_scroll_motion(uint32_t object)
 {
 	apply_object_scroll_offset(object);
-	if ((io_read8(object + 0x16u) & 4u) != 0u)
+	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 		clear_object_motion_fields(object);
 }
 
@@ -450,27 +450,27 @@ void update_object_scroll_motion(uint32_t object)
    decrements a timer and transitions back once it expires. */
 void update_scenery_scroll_state(uint32_t object)
 {
-	uint8_t t1 = 0;
+	uint8_t delay_byte = 0;
 
-	if (io_read32(object + 0x4Cu) != 0x38F64u)
+	if (OBJECT(object)->animations != 0x38F64u)
 	{
-		io_write16(object + 0x7Eu, 0xFFC0u);
-		io_write8(object + 0x60u, io_read8(object + 0x60u) & 0xBFu);
-		io_write8(object + 0x31u, 2u);
+		OBJECT(object)->y_acceleration = -0x40;
+		OBJECT(object)->combat &= 0xBFu;
+		OBJECT(object)->state = 2u;
 		return;
 	}
-	if (io_read8(object + 0x13u) == 0x11u)
+	if (OBJECT(object)->animation == 0x11u)
 	{
 		update_object_scroll_motion(object);
 		return;
 	}
 	apply_object_scroll_offset(object);
-	t1 = io_read8(object + 0x34u);
-	io_write8(object + 0x34u, t1 - 1u);
-	if (t1 == 1u)
+	delay_byte = OBJECT(object)->delay_byte;
+	OBJECT(object)->delay_byte = delay_byte - 1u;
+	if (delay_byte == 1u)
 	{
-		io_write8(object + 0x13u, 0x11u);
-		io_write8(object + 0x16u, 0u);
+		OBJECT(object)->animation = 0x11u;
+		OBJECT(object)->animation_flags = 0u;
 	}
 }
 
@@ -505,25 +505,25 @@ void dispatch_scenery_state_handler(uint32_t tile_number, uint16_t state_index, 
 void init_type_minus_93_object(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint16_t base_offset = 0;
-	uint32_t d7 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, object_speed = 0;
 
 	data_pointer = type_minus_93_parts_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 0x13u, 0x10u);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animation = 0x10u;
 	base_offset = 0x40u;
-	d7 = 0x60u;
-	randomise_group_spacing(base_offset, p_y_distance, &d7);
-	io_write8(object + 0x34u, d7 + ((unk_104310 & 0xFu) << 2));
-	io_write8(object + 6u, 0x40u);
+	object_speed = 0x60u;
+	randomise_group_spacing(base_offset, p_y_distance, &object_speed);
+	OBJECT(object)->delay_byte = object_speed + ((difficulty_rank & 0xFu) << 2);
+	OBJECT(object)->draw_order = 0x40u;
 	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	OBJECT(object)->state++;
 }
 
 /* Clears the top bit of the object's byte at offset 0x60, leaving the low seven bits unchanged. */
 void stream_handler_0260dc(uint32_t object)
 {
-	io_write8(object + 0x60u, io_read8(object + 0x60u) & 0x7Fu);
+	OBJECT(object)->combat &= 0x7Fu;
 }
 
 /* Runs the scenery object's left-moving step for the given step code, then checks the group bounds and
@@ -575,43 +575,43 @@ void dispatch_scenery_left_step(uint16_t step_code, uint32_t object, uint32_t *p
    a random part object. */
 uint32_t spawn_scenery_part_left(uint32_t object)
 {
-	io_write16(object + 0x50u, io_read16(object + 0x50u) - 2u);
-	io_write8(object + 0x13u, 0xAu);
+	OBJECT(object)->x -= 2u;
+	OBJECT(object)->animation = 0xAu;
 	return spawn_random_part_object(object);
 }
 
 /* Sets the scenery object's part index to four, sets its state, and spawns a random part object. */
 uint32_t spawn_scenery_part_up(uint32_t object)
 {
-	io_write8(object + 0x86u, 4u);
-	io_write8(object + 0x13u, 0xCu);
+	OBJECT(object + 0x80u)->draw_order = 4u;
+	OBJECT(object)->animation = 0xCu;
 	return spawn_random_part_object(object);
 }
 
 /* Loads an object's part data from a table, sets a random variation flag, and initialises its state. */
 uint32_t spawn_random_part_object(uint32_t object)
 {
-	uint32_t d4 = 0, d7 = 0, data_pointer = 0;
+	uint32_t data_pointer = 0, object_data = 0, variation_seed = 0;
 
 	data_pointer = part_records_02616c_ADDRESS;
-	load_object_data_from_table(object, &d4, &d7, &data_pointer);
-	d7 = generate_random_seed(d7);
-	io_write8(object + 0x43u, ((uint8_t)d7 >> 3) & 1u);
-	io_write32(object + 0x4Cu, 0x38F64u);
-	io_write8(object + 6u, 4u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	return d4;
+	load_object_data_from_table(object, &object_data, &variation_seed, &data_pointer);
+	variation_seed = generate_random_seed(variation_seed);
+	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | (((uint8_t)variation_seed >> 3) & 1u & 0xFFu);
+	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->draw_order = 4u;
+	OBJECT(object)->state++;
+	return object_data;
 }
 
 /* If the object's byte at 0x42 is set, clears that byte and the byte at 0x60, then advances the counter
    at 0x31 by one. */
 void check_and_clear_object_flag(uint32_t object)
 {
-	if (io_read8(object + 0x42u) != 0u)
+	if ((uint8_t)(OBJECT(object)->link >> 8u) != 0u)
 	{
-		io_write8(object + 0x60u, 0u);
-		io_write8(object + 0x42u, 0u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->combat = 0u;
+		OBJECT(object)->link &= 0xFFFF00FFu;
+		OBJECT(object)->state++;
 	}
 }
 
@@ -621,13 +621,13 @@ void play_hit_sound_if_flagged(uint32_t object)
 {
 	uint8_t sound_byte = 0;
 
-	if (io_read8(object + 0x42u) != 0u)
+	if ((uint8_t)(OBJECT(object)->link >> 8u) != 0u)
 	{
-		io_write8(object + 0x42u, 0u);
-		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		OBJECT(object)->link &= 0xFFFF00FFu;
+		OBJECT(object)->animation_flags &= ~4u;
 		sound_byte = 5u;
 		queue_or_play_sound(sound_byte, 0u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->state++;
 	}
 }
 
@@ -635,10 +635,10 @@ void play_hit_sound_if_flagged(uint32_t object)
    counter at 0x31 by one. */
 void set_timer_and_advance_counter(uint32_t object)
 {
-	if ((io_read8(object + 0x16u) & 4u) != 0u)
+	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
-		io_write16(object + 0x32u, 0x14u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->countdown = 0x14u;
+		OBJECT(object)->state++;
 	}
 }
 
@@ -647,24 +647,24 @@ void set_timer_and_advance_counter(uint32_t object)
 void tick_loop_timer_a(uint32_t object)
 {
 	uint8_t sound_byte = 0;
-	uint16_t t1 = 0;
+	uint16_t countdown = 0;
 
-	t1 = io_read16(object + 0x32u);
-	io_write16(object + 0x32u, t1 - 1u);
-	if (t1 == 1u)
+	countdown = OBJECT(object)->countdown;
+	OBJECT(object)->countdown = countdown - 1u;
+	if (countdown == 1u)
 	{
-		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		OBJECT(object)->animation_flags &= ~4u;
 		sound_byte = 4u;
 		queue_or_play_sound(sound_byte, 0u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->state++;
 	}
 }
 
 /* When bit 2 of the flags at offset 0x16 is set, advances the counter at offset 0x31 by one. */
 void advance_counter_on_flag(uint32_t object)
 {
-	if ((io_read8(object + 0x16u) & 4u) != 0u)
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	if ((OBJECT(object)->animation_flags & 4u) != 0u)
+		OBJECT(object)->state++;
 }
 
 /* Checks the object's hit flag: if greater than one, resets the loop timer to 180 and clears the flag;
@@ -673,20 +673,20 @@ void handle_hit_flag_variants(uint32_t object)
 {
 	uint8_t sound_byte = 0;
 
-	if (io_read8(object + 0x42u) == 0u)
+	if ((uint8_t)(OBJECT(object)->link >> 8u) == 0u)
 		return;
-	if (io_read8(object + 0x42u) != 1u)
+	if ((uint8_t)(OBJECT(object)->link >> 8u) != 1u)
 	{
-		io_write16(object + 0x32u, 0xB4u);
-		io_write8(object + 0x42u, 0u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->countdown = 0xB4u;
+		OBJECT(object)->link &= 0xFFFF00FFu;
+		OBJECT(object)->state++;
 		return;
 	}
-	io_write8(object + 0x42u, 0u);
-	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+	OBJECT(object)->link &= 0xFFFF00FFu;
+	OBJECT(object)->animation_flags &= ~4u;
 	sound_byte = 5u;
 	queue_or_play_sound(sound_byte, 0u);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 2u);
+	OBJECT(object)->state += 2u;
 }
 
 /* Decrements the object's loop timer and when it reaches one, stops the loop animation, plays sound 5
@@ -694,16 +694,16 @@ void handle_hit_flag_variants(uint32_t object)
 void tick_loop_timer_b(uint32_t object)
 {
 	uint8_t sound_byte = 0;
-	uint16_t t1 = 0;
+	uint16_t countdown = 0;
 
-	t1 = io_read16(object + 0x32u);
-	io_write16(object + 0x32u, t1 - 1u);
-	if (t1 == 1u)
+	countdown = OBJECT(object)->countdown;
+	OBJECT(object)->countdown = countdown - 1u;
+	if (countdown == 1u)
 	{
-		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
+		OBJECT(object)->animation_flags &= ~4u;
 		sound_byte = 5u;
 		queue_or_play_sound(sound_byte, 0u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->state++;
 	}
 }
 
@@ -714,13 +714,13 @@ void initialise_child_wave_batch(uint32_t object, uint32_t *p_y_position, uint32
 	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
-	if ((io_read8(object + 0x16u) & 4u) == 0u)
+	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 		skip_spawn_type_step();
 	else
 	{
 		table_address = child_script_026260_ADDRESS;
 		initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend, p_extend);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->state++;
 		skip_spawn_type_step();
 	}
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
@@ -776,14 +776,14 @@ void clear_hit_and_play_death(uint32_t object)
 {
 	uint8_t sound_byte = 0;
 
-	if (io_read8(object + 0x42u) != 0u)
+	if ((uint8_t)(OBJECT(object)->link >> 8u) != 0u)
 	{
-		io_write8(object + 0x42u, 0u);
-		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
-		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
+		OBJECT(object)->link &= 0xFFFF00FFu;
+		OBJECT(object)->animation_flags &= ~4u;
+		OBJECT(object + 0x80u)->animation_flags &= ~4u;
 		sound_byte = 0x3Cu;
 		queue_or_play_sound(sound_byte, 0u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->state++;
 	}
 }
 
@@ -791,12 +791,12 @@ void clear_hit_and_play_death(uint32_t object)
    at offset 0x31 by one. */
 void decrement_timer_advance_counter(uint32_t object)
 {
-	uint16_t t1 = 0;
+	uint16_t countdown = 0;
 
-	t1 = io_read16(object + 0x32u);
-	io_write16(object + 0x32u, t1 - 1u);
-	if (t1 == 1u)
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	countdown = OBJECT(object)->countdown;
+	OBJECT(object)->countdown = countdown - 1u;
+	if (countdown == 1u)
+		OBJECT(object)->state++;
 }
 
 /* If the object's hit flag is set, stops both loop animations, sets the object's active and dead flags
@@ -805,15 +805,15 @@ void stop_loops_and_mark_dead(uint32_t object)
 {
 	uint8_t sound_byte = 0;
 
-	if (io_read8(object + 0x42u) != 0u)
+	if ((uint8_t)(OBJECT(object)->link >> 8u) != 0u)
 	{
-		io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
-		io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
-		io_write8(object + 6u, 1u);
-		io_write8(object + 0x86u, 1u);
+		OBJECT(object)->animation_flags &= ~4u;
+		OBJECT(object + 0x80u)->animation_flags &= ~4u;
+		OBJECT(object)->draw_order = 1u;
+		OBJECT(object + 0x80u)->draw_order = 1u;
 		sound_byte = 0x3Cu;
 		queue_or_play_sound(sound_byte, 0u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->state++;
 	}
 }
 
@@ -824,11 +824,11 @@ void initialise_child_wave_no_step(uint32_t object, uint32_t *p_y_position, uint
 	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
-	if ((io_read8(object + 0x16u) & 4u) == 0u)
+	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 		return;
 	table_address = child_script_02631a_ADDRESS;
 	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend, p_extend);
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+	OBJECT(object)->state++;
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
@@ -888,57 +888,57 @@ uint32_t dispatch_wave_entity_action(uint32_t return_value, uint16_t state_index
    registers it with the object system. */
 uint32_t init_platform_object(uint32_t object)
 {
-	uint16_t d0 = 0;
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint16_t direction_index = 0;
+	uint32_t data_pointer = 0, ignored = 0, platform_type = 0;
 
-	io_write32(object + 0x4Cu, 0x38F64u);
+	OBJECT(object)->animations = 0x38F64u;
 	data_pointer = part_records_0264ca_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write8(object + 6u, 1u);
-	io_write8(object + 0x86u, 1u);
-	io_write8(object + 0x106u, 1u);
-	io_write8(object + 0x26u, 0xC0u);
-	io_write8(object + 0xA6u, 0xC0u);
-	io_write8(object + 0x126u, 0xC0u);
-	io_write8(object + 0x13u, 0x13u);
-	io_write16(object + 0x50u, 0x138u);
-	io_write16(object + 0x54u, 0x90u);
-	io_write16(object + 0x78u, 0xFF00u);
-	io_write8(object + 0x43u, unk_106185);
-	d0 = io_read8(object + 0x43u);
-	if (d0 == 2u)
-		unk_106158 = object;
-	d0 = (uint16_t)((uint32_t)(int8_t)d0 << 1);
-	io_write8(object + 0x72u, TABLE8(data_026664, (uint32_t)(int16_t)d0));
-	io_write8(object + 0x6Cu, TABLE8(data_026664, 0x1u + (uint32_t)(int16_t)d0));
-	io_write8(object + 0xECu, io_read8(object + 0x6Cu));
-	io_write8(object + 0x16Cu, io_read8(object + 0x6Cu));
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	r49 = data_026664_ADDRESS;
-	return d4;
+	load_object_data_from_table(object, &platform_type, &ignored, &data_pointer);
+	OBJECT(object)->draw_order = 1u;
+	OBJECT(object + 0x80u)->draw_order = 1u;
+	OBJECT(object + 0x100u)->draw_order = 1u;
+	OBJECT(object)->angle = 0xC0u;
+	OBJECT(object + 0x80u)->angle = 0xC0u;
+	OBJECT(object + 0x100u)->angle = 0xC0u;
+	OBJECT(object)->animation = 0x13u;
+	OBJECT(object)->x = 0x138u;
+	OBJECT(object)->y = 0x90u;
+	OBJECT(object)->x_speed = -0x100;
+	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | (boss_helper_count & 0xFFu);
+	direction_index = (uint8_t)OBJECT(object)->link;
+	if (direction_index == 2u)
+		featured_object = object;
+	direction_index = (uint16_t)((uint32_t)(int8_t)direction_index << 1);
+	OBJECT(object)->wait = TABLE8(data_026664, (uint32_t)(int16_t)direction_index);
+	OBJECT(object)->colour_override = TABLE8(data_026664, 0x1u + (uint32_t)(int16_t)direction_index);
+	OBJECT(object + 0x80u)->colour_override = OBJECT(object)->colour_override;
+	OBJECT(object + 0x100u)->colour_override = OBJECT(object)->colour_override;
+	OBJECT(object)->state++;
+	nearby_player = data_026664_ADDRESS;
+	return platform_type;
 }
 
 /* Decrements the countdown timer at offset 0x72; when it reaches one, resets the animation frame, state
    flags, and step counter to restart the object's animation cycle. */
 void restart_object_animation(uint32_t object)
 {
-	uint8_t t1 = 0;
+	uint8_t wait = 0;
 
-	t1 = io_read8(object + 0x72u);
-	io_write8(object + 0x72u, t1 - 1u);
-	if (t1 == 1u)
+	wait = OBJECT(object)->wait;
+	OBJECT(object)->wait = wait - 1u;
+	if (wait == 1u)
 	{
-		io_write16(object + 0x78u, 0u);
-		io_write8(object + 0x26u, 0x40u);
-		io_write8(object + 0xA6u, 0x40u);
-		io_write8(object + 0x126u, 0x40u);
-		io_write8(object + 6u, 4u);
-		io_write8(object + 0x86u, 4u);
-		io_write8(object + 0x106u, 4u);
-		io_write8(object + 0x13u, 0x14u);
-		io_write8(object + 0x16u, 0u);
-		io_write8(object + 0x42u, 2u);
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->x_speed = 0;
+		OBJECT(object)->angle = 0x40u;
+		OBJECT(object + 0x80u)->angle = 0x40u;
+		OBJECT(object + 0x100u)->angle = 0x40u;
+		OBJECT(object)->draw_order = 4u;
+		OBJECT(object + 0x80u)->draw_order = 4u;
+		OBJECT(object + 0x100u)->draw_order = 4u;
+		OBJECT(object)->animation = 0x14u;
+		OBJECT(object)->animation_flags = 0u;
+		OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF00FFu) | 0x200u;
+		OBJECT(object)->state++;
 	}
 }
 
@@ -946,23 +946,23 @@ void restart_object_animation(uint32_t object)
    explosion flag and resets the explosion frames. */
 void decrement_explosion_timer(uint32_t object)
 {
-	uint8_t t1 = 0;
+	uint8_t explosion_frame_count = 0;
 
-	if ((io_read8(object + 0x16u) & 4u) == 0u)
+	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 		return;
-	t1 = io_read8(object + 0x42u);
-	io_write8(object + 0x42u, t1 - 1u);
-	if (t1 == 1u)
+	explosion_frame_count = (uint8_t)(OBJECT(object)->link >> 8u);
+	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF00FFu) | ((explosion_frame_count - 1u & 0xFFu) << 8u);
+	if (explosion_frame_count == 1u)
 	{
-		io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
+		OBJECT(object)->state++;
 		return;
 	}
-	io_write8(object + 0x26u, 0xC0u);
-	io_write8(object + 0xA6u, 0xC0u);
-	io_write8(object + 0x126u, 0xC0u);
-	io_write8(object + 0x16u, io_read8(object + 0x16u) & ~4u);
-	io_write8(object + 0x96u, io_read8(object + 0x96u) & ~4u);
-	io_write8(object + 0x116u, io_read8(object + 0x116u) & ~4u);
+	OBJECT(object)->angle = 0xC0u;
+	OBJECT(object + 0x80u)->angle = 0xC0u;
+	OBJECT(object + 0x100u)->angle = 0xC0u;
+	OBJECT(object)->animation_flags &= ~4u;
+	OBJECT(object + 0x80u)->animation_flags &= ~4u;
+	OBJECT(object + 0x100u)->animation_flags &= ~4u;
 }
 
 /* Spawns a type 38 object or updates a moving scenery object depending on the spawn type. */
@@ -983,58 +983,60 @@ void spawn_or_update_object(uint16_t spawn_type, uint32_t object, uint32_t *p_sp
    based on game flags, and sets a position value. */
 uint32_t spawn_type_38_object(uint32_t object)
 {
-	uint32_t d4 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0, object_data_offset = 0;
 
-	io_write32(object + 0x4Cu, 0x42F2Au);
+	OBJECT(object)->animations = 0x42F2Au;
 	data_pointer = type_38_parts_ADDRESS;
-	load_object_data_from_table(object, &d4, &ignored, &data_pointer);
-	io_write8(object + 6u, 0x80u);
-	if ((unk_106009 & 1u) != 0u)
-		io_write8(object + 0x13u, 1u);
-	if (unk_1040F8 == 0u)
+	load_object_data_from_table(object, &object_data_offset, &ignored, &data_pointer);
+	OBJECT(object)->draw_order = 0x80u;
+	if ((scroll_direction_flags & 1u) != 0u)
+		OBJECT(object)->animation = 1u;
+	if ((uint32_t)layer_a_speed_x == 0u)
 	{
-		io_write8(object + 0x13u, 2u);
-		if ((unk_106009 & 2u) != 0u)
-			io_write8(object + 0x13u, 0u);
+		OBJECT(object)->animation = 2u;
+		if ((scroll_direction_flags & 2u) != 0u)
+			OBJECT(object)->animation = 0u;
 	}
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	io_write16(object + 0x32u, 0x1A0u);
-	return d4;
+	OBJECT(object)->state++;
+	OBJECT(object)->countdown = 0x1A0u;
+	return object_data_offset;
 }
 
 /* Updates a moving scenery object, stepping its position along a scale table while it is active and not
    paused, and stopping when the object or its sub-timer expires. */
 uint32_t update_moving_scenery(uint32_t return_value, uint32_t scenery)
 {
-	uint16_t d7 = 0;
-	uint8_t t2 = 0;
-	uint16_t t1 = 0;
+	uint16_t zoom_level = 0;
+	uint8_t delay_byte = 0;
+	uint16_t countdown = 0;
 
-	if (unk_104007 != 0u || unk_10432B != 0u || unk_1060AD != 0u || unk_104318 != 0u)
+	if (scene_step != 0u || timed_spawns_halted != 0u || camera_stopped != 0u || boss_active != 0u)
 	{
-		io_write16(scenery + 2u, 0u);
+		OBJECT(scenery)->flags = 0u;
+		OBJECT(scenery)->contact_mask = 0u;
 		return return_value;
 	}
-	t1 = io_read16(scenery + 0x32u);
-	io_write16(scenery + 0x32u, t1 - 1u);
-	if (t1 <= 1u)
+	countdown = OBJECT(scenery)->countdown;
+	OBJECT(scenery)->countdown = countdown - 1u;
+	if (countdown <= 1u)
 	{
-		io_write16(scenery + 2u, 0u);
+		OBJECT(scenery)->flags = 0u;
+		OBJECT(scenery)->contact_mask = 0u;
 		return return_value;
 	}
-	t2 = io_read8(scenery + 0x34u);
-	io_write8(scenery + 0x34u, t2 - 1u);
-	if (t2 <= 1u)
+	delay_byte = OBJECT(scenery)->delay_byte;
+	OBJECT(scenery)->delay_byte = delay_byte - 1u;
+	if (delay_byte <= 1u)
 	{
-		r84 = 0u;
-		return_value = io_read8(scenery + 0x35u);
-		r82 = return_value;
-		d7 = scale_table[mem_read8(scale_step_table_04133c[io_read8(scenery + 0x30u)] + return_value)];
-		io_write16(scenery + 0x10u, d7);
-		io_write16(scenery + 0x14u, d7);
-		io_write8(scenery + 0x35u, io_read8(scenery + 0x35u) + 1u);
-		io_write8(scenery + 0x35u, io_read8(scenery + 0x35u) & 0x1Fu);
-		io_write8(scenery + 0x34u, 1u);
+		fetch_x_offset_16_31 = 0u;
+		return_value = OBJECT(scenery)->counter;
+		fetch_x_offset_0_7 = return_value;
+		zoom_level = scale_table[mem_read8(scale_step_table_04133c[OBJECT(scenery)->timer] + return_value)];
+		OBJECT(scenery)->sprite_zoom_y = zoom_level;
+		OBJECT(scenery)->sprite_zoom_x = zoom_level;
+		OBJECT(scenery)->counter++;
+		OBJECT(scenery)->counter &= 0x1Fu;
+		OBJECT(scenery)->delay_byte = 1u;
 	}
 	return return_value;
 }
@@ -1056,7 +1058,7 @@ void spawn_or_update_type_38(uint16_t command, uint32_t object, uint32_t *p_retu
 /* Marks the object as active by setting its flag byte to 1 and spawns it as a type 38 object. */
 uint32_t spawn_type_38_active(uint32_t object)
 {
-	io_write8(object + 0x30u, 1u);
+	OBJECT(object)->timer = 1u;
 	return spawn_type_38_object(object);
 }
 
@@ -1077,7 +1079,7 @@ void setup_or_update_type_38(uint16_t command, uint32_t object, uint32_t *p_retu
 /* Sets the object's state byte to 2 and then configures it as a type 38 object. */
 uint32_t setup_type_38_object(uint32_t object)
 {
-	io_write8(object + 0x30u, 2u);
+	OBJECT(object)->timer = 2u;
 	return spawn_type_38_object(object);
 }
 
@@ -1114,54 +1116,54 @@ void dispatch_type_43_action(uint16_t action_code, uint32_t object, uint32_t *p_
    animation fields. */
 void init_type_43_object(uint32_t object, uint32_t *p_count, uint32_t *p_direction, uint32_t *p_speed)
 {
-	uint32_t d5 = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, direction_word = 0, ignored = 0;
 
-	io_write8(object + 0x31u, io_read8(object + 0x31u) + 1u);
-	io_write32(object + 0x4Cu, 0x42F9Au);
+	OBJECT(object)->state++;
+	OBJECT(object)->animations = 0x42F9Au;
 	data_pointer = type_43_parts_ADDRESS;
 	load_object_data_from_table(object, p_count, &ignored, &data_pointer);
-	io_write8(object + 6u, 0x80u);
-	io_write8(object + 0x32u, 0u);
-	io_write8(object + 0x34u, unk_104170);
-	io_write8(object + 0x30u, 0x30u);
-	io_write8(object + 0x29u, 4u);
-	io_write16(object + 0x76u, 0x340u);
-	io_write8(object + 0x26u, 0x60u);
-	set_sprite_direction_from_speed(object, &d5, p_speed);
-	*p_direction = (*p_direction & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	OBJECT(object)->draw_order = 0x80u;
+	OBJECT(object)->countdown_byte = 0u;
+	OBJECT(object)->delay_byte = players_playing;
+	OBJECT(object)->timer = 0x30u;
+	OBJECT(object)->turn_speed = 4u;
+	OBJECT(object)->speed = 0x340u;
+	OBJECT(object)->angle = 0x60u;
+	set_sprite_direction_from_speed(object, &direction_word, p_speed);
+	*p_direction = (*p_direction & 0xFFFF0000u) | (direction_word & 0xFFFFu);
 }
 
 /* Decrements the scenery's direction counter and increments the sub-object index when the direction
    reaches one. */
 void advance_scenery_direction(uint32_t scenery)
 {
-	uint8_t t1 = 0;
+	uint8_t timer = 0;
 
-	t1 = io_read8(scenery + 0x30u);
-	io_write8(scenery + 0x30u, t1 - 1u);
-	if (t1 == 1u)
-		io_write8(scenery + 0x31u, io_read8(scenery + 0x31u) + 1u);
+	timer = OBJECT(scenery)->timer;
+	OBJECT(scenery)->timer = timer - 1u;
+	if (timer == 1u)
+		OBJECT(scenery)->state++;
 }
 
 /* Advances the scenery through its animation phases by checking a bitmask for the current phase, setting
    the facing direction and advancing to the next phase or stopping at the end. */
 void advance_scenery_phase(uint32_t scenery)
 {
-	uint8_t d7 = 0;
+	uint8_t countdown_byte = 0;
 
 	do
 	{
-		d7 = io_read8(scenery + 0x32u);
-		if (d7 >= 4u)
+		countdown_byte = OBJECT(scenery)->countdown_byte;
+		if (countdown_byte >= 4u)
 		{
-			io_write8(scenery + 0x27u, 0x20u);
-			io_write8(scenery + 0x31u, 4u);
+			OBJECT(scenery)->target_angle = 0x20u;
+			OBJECT(scenery)->state = 4u;
 			return;
 		}
-		io_write8(scenery + 0x32u, io_read8(scenery + 0x32u) + 1u);
-	} while ((io_read8(scenery + 0x34u) & shl32(1u, (int)(d7 & 7u))) == 0u);
-	io_write8(scenery + 0x12u, d7 + 1u);
-	io_write8(scenery + 0x31u, io_read8(scenery + 0x31u) + 1u);
+		OBJECT(scenery)->countdown_byte++;
+	} while ((OBJECT(scenery)->delay_byte & shl32(1u, (int)(countdown_byte & 7u))) == 0u);
+	OBJECT(scenery)->mode = countdown_byte + 1u;
+	OBJECT(scenery)->state++;
 }
 
 /* Looks up the turret's target table and, when the target is active, aims the turret at it and computes
@@ -1171,53 +1173,53 @@ void aim_turret_at_target(uint32_t turret, uint32_t *p_direction, uint32_t *p_sp
 	uint8_t direction = (uint8_t)*p_direction;
 	uint16_t speed = (uint16_t)*p_speed;
 	uint32_t zero = 0;
-	uint32_t a4 = 0, d3 = 0, d5 = 0, ignored = 0, lookup_result = 0;
+	uint32_t aim_direction = 0, aim_speed = 0, ignored = 0, lookup_result = 0, turret_object = 0;
 
-	a4 = turret;
-	lookup_sprite_table(a4, &ignored, &lookup_result, &zero);
-	if (unk_104162 != 0u || (mem_read8(lookup_result + 2u) & 1u) == 0u)
+	turret_object = turret;
+	lookup_sprite_table(turret_object, &ignored, &lookup_result, &zero);
+	if (vblank_cleared_hold != 0u || (mem_read8(lookup_result + 2u) & 1u) == 0u)
 	{
-		io_write8(turret + 0x31u, io_read8(turret + 0x31u) - 1u);
+		OBJECT(turret)->state--;
 		return;
 	}
-	aim_turret_at_object(turret, a4, lookup_result);
-	aim_type_43_at_player(turret, a4, &d3, &d5, p_return_value);
-	*p_direction = (*p_direction & 0xFFFFFF00u) | (d3 & 0xFFu);
-	*p_speed = (*p_speed & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	aim_turret_at_object(turret, turret_object, lookup_result);
+	aim_type_43_at_player(turret, turret_object, &aim_direction, &aim_speed, p_return_value);
+	*p_direction = (*p_direction & 0xFFFFFF00u) | (aim_direction & 0xFFu);
+	*p_speed = (*p_speed & 0xFFFF0000u) | (aim_speed & 0xFFFFu);
 }
 
 /* Reads the target's facing and speed, clamps the angle, sets the direction vector, and stores the
    resulting direction and speed. */
 void aim_type_43_at_player(uint32_t object, uint32_t target, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_return_value)
 {
-	uint8_t direction_2 = 0, target_2 = 0;
-	uint16_t d5 = 0;
-	uint32_t d0 = 0, d3 = 0;
+	uint8_t angle_2 = 0, target_angle = 0;
+	uint16_t speed_low = 0;
+	uint32_t angle = 0, facing_direction = 0;
 
-	d0 = io_read8(target + 0x26u);
-	target_2 = io_read8(target + 0x27u);
-	r70 = (r70 & ~0xFFu) | io_read8(target + 0x29u);
-	clamp_sprite_position_zero_range(target_2, &d0, &d3);
-	io_write8(target + 0x26u, d0);
-	io_write8(object + 0x16u, io_read8(object + 0x16u) | 1u);
-	direction_2 = io_read8(target + 0x26u);
-	d5 = io_read16(target + 0x76u);
-	r79 = d5;
-	*p_return_value = set_sprite_direction_vector(direction_2, d5, target);
-	*p_direction = (*p_direction & 0xFFFFFF00u) | (d3 & 0xFFu);
-	*p_speed = (*p_speed & 0xFFFF0000u) | d5;
+	angle = OBJECT(target)->angle;
+	target_angle = OBJECT(target)->target_angle;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | OBJECT(target)->turn_speed;
+	clamp_sprite_position_zero_range(target_angle, &angle, &facing_direction);
+	OBJECT(target)->angle = angle;
+	OBJECT(object)->animation_flags |= 1u;
+	angle_2 = OBJECT(target)->angle;
+	speed_low = OBJECT(target)->speed;
+	ground_distance_0_7 = speed_low;
+	*p_return_value = set_sprite_direction_vector(angle_2, speed_low, target);
+	*p_direction = (*p_direction & 0xFFFFFF00u) | (facing_direction & 0xFFu);
+	*p_speed = (*p_speed & 0xFFFF0000u) | speed_low;
 }
 
 /* Aims the object at itself using aim type 43, checks its group bounds, and merges the resulting
    direction and speed bytes into the outputs. */
 void aim_type_43_at_self(uint32_t object, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_aim_result)
 {
-	uint32_t bounds = 0, d3 = 0, d5 = 0, target = 0;
+	uint32_t aim_direction = 0, aim_speed = 0, bounds = 0, target = 0;
 
 	target = object;
-	aim_type_43_at_player(object, target, &d3, &d5, p_aim_result);
+	aim_type_43_at_player(object, target, &aim_direction, &aim_speed, p_aim_result);
 	bounds = box_014486_ADDRESS;
 	check_group_bounds(object, bounds);
-	*p_direction = (*p_direction & 0xFFFFFF00u) | (d3 & 0xFFu);
-	*p_speed = (*p_speed & 0xFFFF0000u) | (d5 & 0xFFFFu);
+	*p_direction = (*p_direction & 0xFFFFFF00u) | (aim_direction & 0xFFu);
+	*p_speed = (*p_speed & 0xFFFF0000u) | (aim_speed & 0xFFFFu);
 }
