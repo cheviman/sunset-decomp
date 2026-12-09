@@ -11,11 +11,12 @@
  */
 #include "game.h"
 
-/* Writes score digits from a text table into the destination buffer, converting digit characters and
-   handling special control codes. */
-uint32_t render_score_digits(uint16_t text_number)
+/* Job command: draws the game text numbered by the argument from game_texts onto the tile layer, one
+   tile per character in digit_colour, each segment at its own position; a number with bit 7 set blanks
+   that same text instead. Returns the pointer past the text. */
+uint32_t draw_game_text(uint16_t text_number)
 {
-	uint8_t d7 = 0, digit_code = 0, digit_tile_colour = 0;
+	uint8_t character_code = 0, d7 = 0, text_colour = 0;
 	uint32_t text_entry_pointer = 0, tile_buffer_cursor = 0;
 
 	text_number = (uint16_t)((uint32_t)text_number << 2);
@@ -29,15 +30,15 @@ uint32_t render_score_digits(uint16_t text_number)
 			text_entry_pointer += 4u;
 			for (;;)
 			{
-				digit_code = mem_read8(text_entry_pointer);
+				character_code = mem_read8(text_entry_pointer);
 				text_entry_pointer++;
-				if (digit_code == 0x3Fu)
+				if (character_code == 0x3Fu)
 				{
 					tile_ram_cursor = tile_buffer_cursor;
-					fetch_x_offset_0_7 = digit_code;
+					fetch_x_offset_0_7 = character_code;
 					return text_entry_pointer;
 				}
-				if (digit_code == 0x2Fu)
+				if (character_code == 0x2Fu)
 					break;
 				mem_write8(tile_buffer_cursor, d7);
 				tile_buffer_cursor++;
@@ -47,67 +48,69 @@ uint32_t render_score_digits(uint16_t text_number)
 		}
 	}
 	text_entry_pointer = TABLE32(game_texts, text_number);
-	digit_tile_colour = digit_colour;
+	text_colour = digit_colour;
 	for (;;)
 	{
 		tile_buffer_cursor = mem_read32(text_entry_pointer);
 		text_entry_pointer += 4u;
 		for (;;)
 		{
-			digit_code = mem_read8(text_entry_pointer);
+			character_code = mem_read8(text_entry_pointer);
 			text_entry_pointer++;
-			if (digit_code == 0x3Fu)
+			if (character_code == 0x3Fu)
 			{
 				tile_ram_cursor = tile_buffer_cursor;
-				fetch_x_offset_0_7 = digit_code;
+				fetch_x_offset_0_7 = character_code;
 				return text_entry_pointer;
 			}
-			if (digit_code == 0x2Fu)
+			if (character_code == 0x2Fu)
 				break;
-			if (digit_code == 0x5Bu)
+			if (character_code == 0x5Bu)
 			{
-				mem_write8(tile_buffer_cursor, digit_tile_colour | 1u);
+				mem_write8(tile_buffer_cursor, text_colour | 1u);
 				tile_buffer_cursor++;
 				mem_write8(tile_buffer_cursor, 0xEDu);
 				tile_buffer_cursor++;
 				continue;
 			}
-			mem_write8(tile_buffer_cursor, digit_tile_colour);
+			mem_write8(tile_buffer_cursor, text_colour);
 			tile_buffer_cursor++;
-			mem_write8(tile_buffer_cursor, digit_code - 0x30u);
+			mem_write8(tile_buffer_cursor, character_code - 0x30u);
 			tile_buffer_cursor++;
 		}
 	}
 	unreachable();
 }
 
-/* Sets the palette value used when rendering score digits. */
+/* Job command: sets digit_colour, the colour attribute that game texts and score digits are drawn with
+   on the tile layer. */
 void set_score_digit_palette(uint8_t palette_value)
 {
 	digit_colour = palette_value;
 }
 
-/* Sets a secondary value stored alongside the score digit palette. */
-void set_score_extra_value(uint8_t value)
+/* Job command: sets digit_fill, the attribute byte that the number drawing puts on every tile cell it
+   writes. */
+void set_digit_fill(uint8_t value)
 {
 	digit_fill = value;
 }
 
-/* For each active score slot set by the flags in score_flags, selects the slot index and calls the
-   score-adding routine to update the display. */
+/* Awards points to the players picked by the flag bits (one bit per player in the high nibble, the low
+   nibble choosing the points amount) while a game is on, adding to each player's score and redrawing it. */
 void update_bonus_score_display(uint8_t score_flags, uint32_t *p_slot_count, uint32_t *p_next_slot, uint32_t *p_font_table, uint32_t *p_tile_output, uint32_t *p_record_table)
 {
 	uint8_t slot_count = (uint8_t)*p_slot_count;
-	uint16_t d4 = 0, player_slot_index = 0;
+	uint16_t d4 = 0, score_slot = 0;
 	uint32_t ignored = 0;
 
 	if (game_on != 0u)
 	{
 		slot_count = (uint8_t)score_flags;
-		player_slot_index = 0u;
+		score_slot = 0u;
 		if ((slot_count & 0x10u) != 0u)
 		{
-			probe_tile_kind_0_15 = player_slot_index;
+			probe_tile_kind_0_15 = score_slot;
 			add_score_to_display(slot_count, &ignored, p_font_table, p_tile_output, p_record_table);
 		}
 		d4 = 1u;
@@ -130,50 +133,48 @@ void update_bonus_score_display(uint8_t score_flags, uint32_t *p_slot_count, uin
 	*p_slot_count = (*p_slot_count & 0xFFFFFF00u) | slot_count;
 }
 
-/* Adds the BCD score digits from the data table into the display buffer using BCD addition, then redraws
-   the score entry if the running total changed. */
+/* Adds the points amount chosen by the low nibble of the flags, from a table of BCD amounts, to the
+   score of the player in the slot, capping it at its maximum; raises top_score when the new score beats
+   it, then redraws that player's score. */
 void add_score_to_display(uint8_t score_flags, uint32_t *p_slot_index, uint32_t *p_font_table, uint32_t *p_tile_output, uint32_t *p_record_table)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t bcd_digit_count = 0;
-	uint32_t accumulated_score_total = 0, display_digit_pointer = 0, score_data_pointer = 0;
-	uint8_t least_significant_score_digit = 0, least_significant_display_digit = 0, least_significant_display_sum = 0, second_least_significant_score_digit = 0, second_least_significant_display_digit = 0, second_least_significant_display_sum = 0, third_least_significant_score_digit = 0, third_least_significant_display_digit = 0, most_significant_display_digit = 0;
-	uint16_t raw_score_flags = 0;
+	uint32_t extend = 0;
+	uint16_t points_table_index = 0;
+	uint32_t accumulated_score_total = 0, player_score_pointer = 0, points_amount_pointer = 0;
+	uint8_t least_significant_score_digit = 0, least_significant_display_digit = 0, least_significant_display_sum = 0, second_least_significant_score_digit = 0, second_least_significant_display_digit = 0, second_least_significant_display_sum = 0, third_least_significant_score_digit = 0, third_least_significant_display_digit = 0, third_least_significant_display_sum = 0;
+	uint16_t points_nibble = 0;
 
-	raw_score_flags = score_flags & 0xFu;
-	bcd_digit_count = raw_score_flags;
-	if (raw_score_flags == 0u)
+	points_nibble = score_flags & 0xFu;
+	points_table_index = points_nibble;
+	if (points_nibble == 0u)
 		return;
 	extend = 0u;
-	score_data_pointer = data_009b8e[bcd_digit_count & 0x3FFFu] - 1u;
-	least_significant_score_digit = mem_read8(score_data_pointer);
-	display_digit_pointer = TABLE32(data_0087b6, (uint32_t)(int16_t)(probe_tile_kind_0_15 << 2)) + 3u;
-	least_significant_display_digit = mem_read8(display_digit_pointer);
+	points_amount_pointer = data_009b8e[points_table_index & 0x3FFFu] - 1u;
+	least_significant_score_digit = mem_read8(points_amount_pointer);
+	player_score_pointer = TABLE32(data_0087b6, (uint32_t)(int16_t)(probe_tile_kind_0_15 << 2)) + 3u;
+	least_significant_display_digit = mem_read8(player_score_pointer);
 	least_significant_display_sum = m68k_abcd(least_significant_display_digit, least_significant_score_digit, extend);
-	carry = m68k_abcd_cy(least_significant_display_digit, least_significant_score_digit, extend);
-	extend = carry;
-	mem_write8(display_digit_pointer, least_significant_display_sum);
-	score_data_pointer--;
-	second_least_significant_score_digit = mem_read8(score_data_pointer);
-	display_digit_pointer--;
-	second_least_significant_display_digit = mem_read8(display_digit_pointer);
+	extend = m68k_abcd_cy(least_significant_display_digit, least_significant_score_digit, extend);
+	mem_write8(player_score_pointer, least_significant_display_sum);
+	points_amount_pointer--;
+	second_least_significant_score_digit = mem_read8(points_amount_pointer);
+	player_score_pointer--;
+	second_least_significant_display_digit = mem_read8(player_score_pointer);
 	second_least_significant_display_sum = m68k_abcd(second_least_significant_display_digit, second_least_significant_score_digit, extend);
-	carry = m68k_abcd_cy(second_least_significant_display_digit, second_least_significant_score_digit, extend);
-	extend = carry;
-	mem_write8(display_digit_pointer, second_least_significant_display_sum);
-	score_data_pointer--;
-	third_least_significant_score_digit = mem_read8(score_data_pointer);
-	display_digit_pointer--;
-	third_least_significant_display_digit = mem_read8(display_digit_pointer);
-	most_significant_display_digit = m68k_abcd(third_least_significant_display_digit, third_least_significant_score_digit, extend);
-	carry = m68k_abcd_cy(third_least_significant_display_digit, third_least_significant_score_digit, extend);
-	extend = carry;
-	mem_write8(display_digit_pointer, most_significant_display_digit);
-	display_digit_pointer--;
-	mem_write8(display_digit_pointer, m68k_abcd(mem_read8(display_digit_pointer), mem_read8(score_data_pointer - 1u), extend));
-	if (mem_read8(display_digit_pointer) >= 0x10u)
-		mem_write32(display_digit_pointer, 0x9999990u);
-	accumulated_score_total = mem_read32(display_digit_pointer);
+	extend = m68k_abcd_cy(second_least_significant_display_digit, second_least_significant_score_digit, extend);
+	mem_write8(player_score_pointer, second_least_significant_display_sum);
+	points_amount_pointer--;
+	third_least_significant_score_digit = mem_read8(points_amount_pointer);
+	player_score_pointer--;
+	third_least_significant_display_digit = mem_read8(player_score_pointer);
+	third_least_significant_display_sum = m68k_abcd(third_least_significant_display_digit, third_least_significant_score_digit, extend);
+	extend = m68k_abcd_cy(third_least_significant_display_digit, third_least_significant_score_digit, extend);
+	mem_write8(player_score_pointer, third_least_significant_display_sum);
+	player_score_pointer--;
+	mem_write8(player_score_pointer, m68k_abcd(mem_read8(player_score_pointer), mem_read8(points_amount_pointer - 1u), extend));
+	if (mem_read8(player_score_pointer) >= 0x10u)
+		mem_write32(player_score_pointer, 0x9999990u);
+	accumulated_score_total = mem_read32(player_score_pointer);
 	*p_record_table = top_score_ADDRESS;
 	if (accumulated_score_total <= top_score)
 	{
@@ -194,10 +195,10 @@ void draw_score_entry(uint32_t *p_slot_index, uint32_t *p_font_table, uint32_t *
 	switch ((uint8_t)*p_slot_index)
 	{
 	case 0:
-		draw_first_score_entry(p_slot_index, p_font_table, p_tile_output, p_record_table);
+		draw_first_player_score(p_slot_index, p_font_table, p_tile_output, p_record_table);
 		return;
 	case 1:
-		draw_second_score_entry(p_slot_index, p_font_table, p_tile_output, p_record_table);
+		draw_second_player_score(p_slot_index, p_font_table, p_tile_output, p_record_table);
 		return;
 	case 2:
 		draw_third_player_score(p_slot_index, p_font_table, p_tile_output, p_record_table);
@@ -208,8 +209,8 @@ void draw_score_entry(uint32_t *p_slot_index, uint32_t *p_font_table, uint32_t *
 	}
 }
 
-/* Draws the first high-score entry at tile RAM offset 0x19E using the first score record table. */
-void draw_first_score_entry(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_record)
+/* Draws player 1's score (p1_score) at its place on the tile layer. */
+void draw_first_player_score(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_record)
 {
 	uint32_t vram_position = 0;
 
@@ -219,8 +220,8 @@ void draw_first_score_entry(uint32_t *p_glyph_count, uint32_t *p_font_table, uin
 	draw_score_digits_with_glyphs(vram_position, *p_record, p_glyph_count, p_font_table, p_output_slot);
 }
 
-/* Draws the second high-score entry at tile RAM offset 0x1B0 using the second score record table. */
-void draw_second_score_entry(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_record)
+/* Draws player 2's score (p2_score) at its place on the tile layer. */
+void draw_second_player_score(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_record)
 {
 	uint32_t vram_position = 0;
 
@@ -230,8 +231,7 @@ void draw_second_score_entry(uint32_t *p_glyph_count, uint32_t *p_font_table, ui
 	draw_score_digits_with_glyphs(vram_position, *p_record, p_glyph_count, p_font_table, p_output_slot);
 }
 
-/* Draws the third player's score entry using the third player's record at the third player's tile
-   position. */
+/* Draws player 3's score (p3_score) at its place on the tile layer. */
 void draw_third_player_score(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_score_record)
 {
 	uint32_t vram_position = 0;
@@ -242,8 +242,7 @@ void draw_third_player_score(uint32_t *p_glyph_count, uint32_t *p_font_table, ui
 	draw_score_digits_with_glyphs(vram_position, *p_score_record, p_glyph_count, p_font_table, p_output_slot);
 }
 
-/* Draws the fourth player's score entry using the fourth player's record at the fourth player's tile
-   position. */
+/* Draws player 4's score (p4_score) at its place on the tile layer. */
 void draw_fourth_player_score(uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot, uint32_t *p_score_record)
 {
 	uint32_t vram_position = 0;
@@ -254,8 +253,8 @@ void draw_fourth_player_score(uint32_t *p_glyph_count, uint32_t *p_font_table, u
 	draw_score_digits_with_glyphs(vram_position, *p_score_record, p_glyph_count, p_font_table, p_output_slot);
 }
 
-/* Unused: Draws a score entry for the first player's record at the first player's tile position. */
-void unreached_008796(void)
+/* Unused: Draws the top score (top_score) at its place at the top of the tile layer. */
+void draw_top_score_at_its_tile_position(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, record = 0, vram_position = 0;
 
@@ -265,8 +264,8 @@ void unreached_008796(void)
 	draw_score_digits_with_glyphs(vram_position, record, &ignored, &ignored_2, &ignored_3);
 }
 
-/* Writes each digit of the record into the buffer, substituting a blank digit pair for any zero nibble,
-   then appends a terminator. */
+/* Writes a packed BCD score record into a text buffer as digit cells, blanking the leading zeros but
+   always writing the last digit, then appends the end marker. */
 void draw_record_digits_with_blanks(uint32_t buffer, uint32_t record)
 {
 	uint8_t digit = 0;
@@ -274,25 +273,25 @@ void draw_record_digits_with_blanks(uint32_t buffer, uint32_t record)
 	buffer += 2u;
 	if ((mem_read8(record) & 0xFu) != 0u)
 	{
-		draw_boss_score_record(buffer, record);
+		write_five_score_digits(buffer, record);
 		return;
 	}
 	buffer = write_blank_digit_pair(buffer);
 	if (mem_read8(record + 1u) >> 4 != 0u)
 	{
-		draw_boss_score_digits(buffer, record);
+		write_four_score_digits(buffer, record);
 		return;
 	}
 	buffer = write_blank_digit_pair(buffer);
 	if ((mem_read8(record + 1u) & 0xFu) != 0u)
 	{
-		write_score_digit(buffer, record);
+		write_three_score_digits(buffer, record);
 		return;
 	}
 	buffer = write_blank_digit_pair(buffer);
 	if (mem_read8(record + 2u) >> 4 != 0u)
 	{
-		draw_score_digit_pair(buffer, record);
+		write_last_two_score_digits(buffer, record);
 		return;
 	}
 	buffer = write_blank_digit_pair(buffer);
@@ -307,53 +306,52 @@ void draw_record_digits_with_blanks(uint32_t buffer, uint32_t record)
 	mem_write8(buffer + 1u, 0x7Fu);
 }
 
-/* Unused: Writes the high nibble of the record as a digit pair into the buffer, then draws the full boss
-   score record. */
-void unreached_00880c(uint32_t buffer, uint32_t record)
+/* Unused: Writes the high nibble of the record's first byte as a digit cell, then the five digits that
+   follow it. */
+void write_record_digits_as_pairs_into_buffer_with_end_marker(uint32_t buffer, uint32_t record)
 {
 	uint8_t digit = 0;
 
 	digit = mem_read8(record) >> 4;
 	buffer = write_score_digit_pair(digit, buffer);
-	draw_boss_score_record(buffer, record);
+	write_five_score_digits(buffer, record);
 }
 
-/* Writes the low nibble of the record as a score digit pair, then draws the full two-digit boss score
-   from the record. */
-void draw_boss_score_record(uint32_t buffer, uint32_t record)
+/* Writes the low nibble of the record's first byte as a digit cell, then the remaining digits with
+   write_four_score_digits. */
+void write_five_score_digits(uint32_t buffer, uint32_t record)
 {
 	uint8_t digit = 0;
 
 	digit = mem_read8(record) & 0xFu;
 	buffer = write_score_digit_pair(digit, buffer);
-	draw_boss_score_digits(buffer, record);
+	write_four_score_digits(buffer, record);
 }
 
-/* Writes the high nibble of the source byte as a score digit pair into the buffer, then draws the full
-   two-digit score from the source. */
-void draw_boss_score_digits(uint32_t buffer, uint32_t source)
+/* Writes the high nibble of the record's second byte as a digit cell, then the remaining digits with
+   write_three_score_digits. */
+void write_four_score_digits(uint32_t buffer, uint32_t source)
 {
 	uint8_t digit = 0;
 
 	digit = mem_read8(source + 1u) >> 4;
 	buffer = write_score_digit_pair(digit, buffer);
-	write_score_digit(buffer, source);
+	write_three_score_digits(buffer, source);
 }
 
-/* Writes a single score digit from the source into the buffer, then draws a two-digit score pair from
-   the same source. */
-void write_score_digit(uint32_t buffer, uint32_t source)
+/* Writes the low nibble of the record's second byte as a digit cell, then the last two digits with
+   write_last_two_score_digits. */
+void write_three_score_digits(uint32_t buffer, uint32_t source)
 {
 	uint8_t digit = 0;
 
 	digit = mem_read8(source + 1u) & 0xFu;
 	buffer = write_score_digit_pair(digit, buffer);
-	draw_score_digit_pair(buffer, source);
+	write_last_two_score_digits(buffer, source);
 }
 
-/* Reads two nibbles from the source byte and writes them as a two-digit score pair into the buffer, then
-   appends a terminator. */
-void draw_score_digit_pair(uint32_t buffer, uint32_t source)
+/* Writes the two digits of the record's third byte as digit cells, then appends the end marker. */
+void write_last_two_score_digits(uint32_t buffer, uint32_t source)
 {
 	uint8_t digit = 0;
 
@@ -375,7 +373,8 @@ uint32_t write_blank_digit_pair(uint32_t buffer)
 	return write_score_digit_pair(digit, buffer);
 }
 
-/* Writes a two-byte score digit pair into the buffer and advances the buffer pointer. */
+/* Writes one digit cell, a zero attribute byte followed by the digit value, into the buffer and returns
+   the advanced pointer. */
 uint32_t write_score_digit_pair(uint8_t digit, uint32_t buffer)
 {
 	mem_write8(buffer, 0u);
@@ -385,8 +384,9 @@ uint32_t write_score_digit_pair(uint8_t digit, uint32_t buffer)
 	return buffer;
 }
 
-/* Draws a score entry by placing priority glyphs and individual glyph digits from the record at
-   successive VRAM positions until all nibbles are consumed. */
+/* Draws a seven-digit packed BCD score record on the tile layer: every leading zero becomes a blank
+   glyph, then one fixed glyph is drawn and the digits from the first nonzero one onward are drawn as
+   glyphs, the last digit always. */
 void draw_score_digits_with_glyphs(uint32_t vram_position, uint32_t record, uint32_t *p_glyph_count, uint32_t *p_font_table, uint32_t *p_output_slot)
 {
 	uint8_t index = 0;
@@ -395,34 +395,34 @@ void draw_score_digits_with_glyphs(uint32_t vram_position, uint32_t record, uint
 	if ((mem_read8(record) & 0xFu) != 0u)
 	{
 		vram_position = draw_single_glyph(vram_position);
-		draw_score_entry_line(vram_position, record, p_font_table, p_output_slot);
+		draw_seven_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 		return;
 	}
 	if (mem_read8(record + 1u) >> 4 != 0u)
 	{
 		vram_position = draw_single_glyph(vram_position);
-		draw_glyph_and_score_digits(vram_position, record, p_font_table, p_output_slot);
+		draw_six_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 		return;
 	}
 	draw_priority_glyph(p_glyph_count, &vram_position);
 	if ((mem_read8(record + 1u) & 0xFu) != 0u)
 	{
 		vram_position = draw_single_glyph(vram_position);
-		draw_glyph_and_score(vram_position, record, p_font_table, p_output_slot);
+		draw_five_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 		return;
 	}
 	draw_priority_glyph(p_glyph_count, &vram_position);
 	if (mem_read8(record + 2u) >> 4 != 0u)
 	{
 		vram_position = draw_single_glyph(vram_position);
-		draw_score_with_glyph(vram_position, record, p_font_table, p_output_slot);
+		draw_four_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 		return;
 	}
 	draw_priority_glyph(p_glyph_count, &vram_position);
 	if ((mem_read8(record + 2u) & 0xFu) != 0u)
 	{
 		vram_position = draw_single_glyph(vram_position);
-		draw_glyph_digits(vram_position, record, p_font_table, p_output_slot);
+		draw_three_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 		return;
 	}
 	draw_priority_glyph(p_glyph_count, &vram_position);
@@ -441,9 +441,9 @@ void draw_score_digits_with_glyphs(uint32_t vram_position, uint32_t record, uint
 	draw_glyph_with_slot(index, p_font_table, &vram_position, p_output_slot);
 }
 
-/* Unused: Draws a single glyph from the record's high nibble followed by the score entry line at the
-   given VRAM position. */
-void unreached_0088b0(uint32_t vram_position, uint32_t record)
+/* Unused: Draws the fixed glyph, the high nibble of the record's first byte as a glyph, then the rest of
+   the score with draw_seven_glyph_digits. */
+void draw_record_digits_each_preceded_by_a_glyph(uint32_t vram_position, uint32_t record)
 {
 	uint8_t index = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
@@ -451,59 +451,60 @@ void unreached_0088b0(uint32_t vram_position, uint32_t record)
 	vram_position = draw_single_glyph(vram_position);
 	index = mem_read8(record) >> 4;
 	draw_glyph_with_slot(index, &ignored, &vram_position, &ignored_2);
-	draw_score_entry_line(vram_position, record, &ignored, &ignored_2);
+	draw_seven_glyph_digits(vram_position, record, &ignored, &ignored_2);
 }
 
-/* Draws a single glyph from the record's low nibble followed by the score digits at the given VRAM
-   position. */
-void draw_score_entry_line(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot)
+/* Draws the low nibble of the record's first byte as a glyph, then the other six digits with
+   draw_six_glyph_digits. */
+void draw_seven_glyph_digits(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot)
 {
 	uint8_t index = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	index = mem_read8(record) & 0xFu;
 	draw_glyph_with_slot(index, &ignored, &vram_position, &ignored_2);
-	draw_glyph_and_score_digits(vram_position, record, p_font_table, p_output_slot);
+	draw_six_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 }
 
-/* Draws a glyph from the record's high nibble followed by the score digits at the given VRAM position. */
-void draw_glyph_and_score_digits(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot)
+/* Draws the high nibble of the record's second byte as a glyph, then the remaining five digits with
+   draw_five_glyph_digits. */
+void draw_six_glyph_digits(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot)
 {
 	uint8_t index = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	index = mem_read8(record + 1u) >> 4;
 	draw_glyph_with_slot(index, &ignored, &vram_position, &ignored_2);
-	draw_glyph_and_score(vram_position, record, p_font_table, p_output_slot);
+	draw_five_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 }
 
-/* Draws a glyph from the record's low nibble at the VRAM position, then draws the score glyphs using the
-   font table and output slot. */
-void draw_glyph_and_score(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot)
+/* Draws the low nibble of the record's second byte as a glyph, then the remaining four digits with
+   draw_four_glyph_digits. */
+void draw_five_glyph_digits(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot)
 {
 	uint8_t index = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	index = mem_read8(record + 1u) & 0xFu;
 	draw_glyph_with_slot(index, &ignored, &vram_position, &ignored_2);
-	draw_score_with_glyph(vram_position, record, p_font_table, p_output_slot);
+	draw_four_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 }
 
-/* Draws a glyph from the record's high nibble, then draws three glyph digits from the record using the
-   passed font table and output slot. */
-void draw_score_with_glyph(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot)
+/* Draws the high nibble of the record's third byte as a glyph, then the last three digits with
+   draw_three_glyph_digits. */
+void draw_four_glyph_digits(uint32_t vram_position, uint32_t record, uint32_t *p_font_table, uint32_t *p_output_slot)
 {
 	uint8_t index = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	index = mem_read8(record + 2u) >> 4;
 	draw_glyph_with_slot(index, &ignored, &vram_position, &ignored_2);
-	draw_glyph_digits(vram_position, record, p_font_table, p_output_slot);
+	draw_three_glyph_digits(vram_position, record, p_font_table, p_output_slot);
 }
 
-/* Draws three glyph digits from a packed data record at the tile RAM base, passing the slot and font
-   table through to the last glyph. */
-void draw_glyph_digits(uint32_t vram_base, uint32_t digit_data, uint32_t *p_output_slot, uint32_t *p_font_table)
+/* Draws the last three digits of the record (the low nibble of its third byte and its whole fourth byte)
+   as glyphs, passing the output pointers through to the last one. */
+void draw_three_glyph_digits(uint32_t vram_base, uint32_t digit_data, uint32_t *p_output_slot, uint32_t *p_font_table)
 {
 	uint8_t index = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
@@ -516,25 +517,26 @@ void draw_glyph_digits(uint32_t vram_base, uint32_t digit_data, uint32_t *p_outp
 	draw_glyph_with_slot(index, p_output_slot, &vram_base, p_font_table);
 }
 
-/* Draws a single text glyph at the given VRAM base using the first entry of the font table. */
+/* Draws the one fixed glyph that comes before a score's first digit at the tile position, using the
+   first font table, and returns the advanced position. */
 uint32_t draw_single_glyph(uint32_t vram_base)
 {
-	uint8_t glyph_column_offset = 0, glyph_line = 0, glyph_row_offset = 0;
-	uint16_t glyph_index = 0;
+	uint8_t fixed_glyph = 0, glyph_column_offset = 0, glyph_row_offset = 0;
+	uint16_t font_slot = 0;
 	uint32_t data_table = 0;
 
-	glyph_line = 0x2Eu;
+	fixed_glyph = 0x2Eu;
 	glyph_row_offset = 0u;
 	glyph_column_offset = 0u;
-	glyph_index = 0u;
-	data_table = font_table_0090e4[glyph_index / 4u];
+	font_slot = 0u;
+	data_table = font_table_0090e4[font_slot / 4u];
 	probe_tile_kind_0_15 = (uint8_t)((uint32_t)glyph_row_offset << 5);
-	glyph_line = (uint8_t)glyph_line;
-	return draw_sprite_or_glyph((uint8_t)glyph_index, glyph_line, vram_base, data_table);
+	fixed_glyph = (uint8_t)fixed_glyph;
+	return draw_font_glyph((uint8_t)font_slot, fixed_glyph, vram_base, data_table);
 }
 
-/* Draws a single glyph at the VRAM base using the font table, and returns the slot index through the
-   slot pointer. */
+/* Draws the glyph given by index at the tile position using the first font table, advances the position,
+   and returns the font table and a zero through the pointers. */
 void draw_glyph_with_slot(uint8_t index, uint32_t *p_slot, uint32_t *p_vram_base, uint32_t *p_font_table)
 {
 	uint8_t glyph_row = 0, tile_line = 0;
@@ -548,30 +550,31 @@ void draw_glyph_with_slot(uint8_t index, uint32_t *p_slot, uint32_t *p_vram_base
 	probe_tile_kind_0_15 = (uint8_t)((uint32_t)glyph_row << 5);
 	index = (uint8_t)index;
 	ground_distance_0_7 = slot_index;
-	*p_vram_base = draw_sprite_or_glyph((uint8_t)slot_index, index, *p_vram_base, *p_font_table);
+	*p_vram_base = draw_font_glyph((uint8_t)slot_index, index, *p_vram_base, *p_font_table);
 	*p_slot = slot_index;
 }
 
-/* Draws a single glyph with priority 0x10 at the VRAM base, using the first font table entry and the
-   given count. */
+/* Draws one blank glyph at the tile position using the first font table and advances the position; used
+   for the leading zeros of a score. */
 void draw_priority_glyph(uint32_t *p_count, uint32_t *p_vram_base)
 {
-	uint8_t glyph_index = 0, glyph_priority = 0;
-	uint16_t glyph_index_2 = 0;
+	uint8_t blank_glyph = 0, glyph_index = 0;
+	uint16_t font_slot = 0;
 	uint32_t data_table = 0;
 
 	glyph_index = 0u;
-	glyph_priority = 0x10u;
+	blank_glyph = 0x10u;
 	*p_count = 0u;
-	glyph_index_2 = 0u;
-	data_table = font_table_0090e4[glyph_index_2 / 4u];
+	font_slot = 0u;
+	data_table = font_table_0090e4[font_slot / 4u];
 	probe_tile_kind_0_15 = (uint8_t)(*p_count << 5);
-	glyph_priority = (uint8_t)glyph_priority;
-	*p_vram_base = draw_sprite_or_glyph((uint8_t)glyph_index_2, glyph_priority, *p_vram_base, data_table);
+	blank_glyph = (uint8_t)blank_glyph;
+	*p_vram_base = draw_font_glyph((uint8_t)font_slot, blank_glyph, *p_vram_base, data_table);
 }
 
-/* Clears cached score or display state for players selected by the flag bits. */
-void reset_score_caches(uint8_t flags)
+/* Job command: clears the scores of the players whose bits (0 to 3) are set in the argument, and the top
+   score when bit 4 is set. */
+void reset_scores(uint8_t flags)
 {
 	if ((flags & 1u) != 0u)
 		p1_score = 0u;
@@ -585,8 +588,8 @@ void reset_score_caches(uint8_t flags)
 		top_score = 0u;
 }
 
-/* Writes four word-map rows into tile RAM for the scoreboard, then draws the active players' score
-   entries using the font table. */
+/* Job command: draws the scoreboard frame, four rows copied from word maps, then the scores of the
+   players playing, or of all four players when bit 0 of the argument is set. */
 void draw_scoreboard_entries(uint8_t player_flags, uint32_t *p_output_slot, uint32_t *p_score_record)
 {
 	uint8_t active_player_mask = 0;
@@ -619,104 +622,104 @@ void draw_scoreboard_entries(uint8_t player_flags, uint32_t *p_output_slot, uint
 	tile_ram_cursor = TILE_RAM + 0x152u;
 	write_score_display_pairs(buffer, p_output_slot, p_score_record);
 	if ((active_player_mask & 1u) != 0u)
-		draw_first_score_entry(&ignored_2, &ignored_3, p_output_slot, p_score_record);
+		draw_first_player_score(&ignored_2, &ignored_3, p_output_slot, p_score_record);
 	if ((probe_tile_kind_0_15 & 2u) != 0u)
-		draw_second_score_entry(&ignored_2, &ignored_3, p_output_slot, p_score_record);
+		draw_second_player_score(&ignored_2, &ignored_3, p_output_slot, p_score_record);
 	if ((probe_tile_kind_0_15 & 4u) != 0u)
 		draw_third_player_score(&ignored_2, &ignored_3, p_output_slot, p_score_record);
 	if ((probe_tile_kind_0_15 & 8u) != 0u)
 		draw_fourth_player_score(&ignored_2, &ignored_3, p_output_slot, p_score_record);
 }
 
-/* Reads source byte pairs and writes them into the display buffer, advancing to the next row when a
-   marker byte is found. */
+/* Copies attribute and tile byte pairs from a word map into the tile layer cells at the cursor; a pair
+   whose tile byte is the row marker starts the next row, 128 bytes down, and the end marker stops the
+   copy. */
 void write_score_display_pairs(uint32_t buffer, uint32_t *p_source_ptr, uint32_t *p_dest_ptr)
 {
 	uint32_t source_ptr = *p_source_ptr;
-	uint8_t first_byte = 0, second_byte = 0;
+	uint8_t cell_attribute = 0, cell_tile = 0;
 	uint32_t dest_ptr = 0;
-	uint32_t first_tile_address = 0, second_tile_address = 0;
+	uint32_t attribute_address = 0, tile_address = 0;
 
 	dest_ptr = (buffer & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 	for (;;)
 	{
-		first_byte = mem_read8(source_ptr);
+		cell_attribute = mem_read8(source_ptr);
 		source_ptr++;
-		second_byte = mem_read8(source_ptr);
+		cell_tile = mem_read8(source_ptr);
 		source_ptr++;
-		if (second_byte != 0xFEu)
+		if (cell_tile != 0xFEu)
 		{
-			if (second_byte == 0xFFu)
+			if (cell_tile == 0xFFu)
 				break;
-			first_tile_address = (buffer & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			attribute_address = (buffer & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			buffer = ((buffer & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
-			mem_write8(first_tile_address, first_byte);
-			second_tile_address = buffer;
+			mem_write8(attribute_address, cell_attribute);
+			tile_address = buffer;
 			buffer++;
 			tile_ram_cursor = buffer;
-			mem_write8(second_tile_address, second_byte);
+			mem_write8(tile_address, cell_tile);
 			continue;
 		}
 		dest_ptr += 0x80u;
 		buffer = dest_ptr;
 		tile_ram_cursor = buffer;
 	}
-	fetch_x_offset_0_7 = first_byte;
+	fetch_x_offset_0_7 = cell_attribute;
 	*p_source_ptr = source_ptr;
 	*p_dest_ptr = dest_ptr;
 }
 
-/* Converts a 16-bit BCD value to a 4-digit hex number by repeated addition of the value to itself, then
-   writes the BCD result and hex result through the output pointers. */
-void convert_bcd_to_hex(uint16_t value, uint32_t *p_bcd_result, uint32_t *p_hex_result)
+/* Converts a 16-bit binary value into six decimal digits, one per byte, in a buffer on the stack for
+   write_digits_to_vram to read, by adding up the BCD form of the power of two for each set bit. */
+void convert_value_to_decimal_digits(uint16_t value, uint32_t *p_bcd_result, uint32_t *p_hex_result)
 {
-	uint32_t carry = 0, extend = 0;
-	uint8_t unpacked_digit = 0;
-	uint16_t bit_index = 0, count = 0, d6 = 0;
-	uint32_t a6 = 0, bcd_accumulator = 0, bcd_digit_cursor = 0, bcd_result = 0, constant_table_cursor = 0;
+	uint32_t extend = 0;
+	uint8_t packed_digit_pair = 0;
+	uint16_t count = 0, d6 = 0, hex_word = 0;
+	uint32_t a6 = 0, bcd_accumulator = 0, bcd_result = 0, constant_table_cursor = 0, digit_output_pointer = 0;
 	uint8_t constant_byte = 0, bcd_byte = 0, bcd_sum = 0;
-	uint16_t inner_remaining = 0, output_remaining = 0;
+	uint16_t t1 = 0, inner_remaining = 0, output_remaining = 0;
 
 	bcd_accumulator = memory_sp - 8u;
 	mem_write16(bcd_accumulator - 8u, 0u);
 	mem_write16(bcd_accumulator - 0xAu, 0u);
-	bit_index = 0u;
+	hex_word = 0u;
 	fetch_x_offset_16_31 = 0u;
 	do
 	{
-		carry = value & 1u;
-		value = (uint16_t)value >> 1;
-		if (carry)
+		t1 = value;
+		value = t1 >> 1;
+		if (t1 & 1u)
 		{
-			bcd_digit_cursor = bcd_accumulator - 7u;
-			constant_table_cursor = 0x8BC1u + (int16_t)(((uint32_t)bit_index << 1) + bit_index);
+			digit_output_pointer = bcd_accumulator - 7u;
+			constant_table_cursor = 0x8BC1u + (int16_t)(((uint32_t)hex_word << 1) + hex_word);
 			count = 2u;
 			extend = 0u;
 			do
 			{
 				constant_table_cursor--;
 				constant_byte = DATA8(constant_table_cursor);
-				bcd_digit_cursor--;
-				bcd_byte = mem_read8(bcd_digit_cursor);
+				digit_output_pointer--;
+				bcd_byte = mem_read8(digit_output_pointer);
 				bcd_sum = m68k_abcd(bcd_byte, constant_byte, extend);
-				carry = m68k_abcd_cy(bcd_byte, constant_byte, extend);
-				extend = carry;
-				mem_write8(bcd_digit_cursor, bcd_sum);
+				extend = m68k_abcd_cy(bcd_byte, constant_byte, extend);
+				mem_write8(digit_output_pointer, bcd_sum);
 				inner_remaining = count - 1u;
 				count = inner_remaining;
 			} while (inner_remaining != 0xFFFFu);
 		}
-		bit_index++;
-	} while (bit_index <= 0xFu);
+		hex_word++;
+	} while (hex_word <= 0xFu);
 	a6 = bcd_accumulator - 6u;
 	bcd_result = bcd_accumulator - 0xAu;
 	count = 2u;
 	do
 	{
-		unpacked_digit = mem_read8(bcd_result);
-		mem_write8(a6, unpacked_digit >> 4);
+		packed_digit_pair = mem_read8(bcd_result);
+		mem_write8(a6, packed_digit_pair >> 4);
 		a6++;
-		mem_write8(a6, unpacked_digit & 0xFu);
+		mem_write8(a6, packed_digit_pair & 0xFu);
 		output_remaining = count - 1u;
 		count = output_remaining;
 		bcd_result++;
@@ -731,51 +734,54 @@ void convert_bcd_to_hex(uint16_t value, uint32_t *p_bcd_result, uint32_t *p_hex_
 	*p_bcd_result = bcd_result;
 }
 
-/* Converts a BCD score to hex, fills a six-digit buffer with the score digits using a fill character,
-   and writes them to video RAM. */
+/* Draws a number of up to six digits at the given tile position: blanks the six cells with digit_fill as
+   their attribute, converts the value to decimal digits and writes them left-aligned without leading
+   zeros. */
 void draw_six_digit_score(uint16_t score_value, uint32_t buffer, uint32_t *p_bcd_result, uint32_t *p_hex_result)
 {
-	uint8_t fill_char = 0;
+	uint8_t cell_attribute = 0;
 	uint16_t count = 0;
 
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(score_value, p_bcd_result, p_hex_result);
+	convert_value_to_decimal_digits(score_value, p_bcd_result, p_hex_result);
 	mem_write8(buffer + 1u, 0x10u);
 	mem_write8(buffer + 3u, 0x10u);
 	mem_write8(buffer + 5u, 0x10u);
 	mem_write8(buffer + 7u, 0x10u);
 	mem_write8(buffer + 9u, 0x10u);
 	mem_write8(buffer + 0xBu, 0x10u);
-	fill_char = digit_fill;
-	mem_write8(buffer, fill_char);
-	mem_write8(buffer + 2u, fill_char);
-	mem_write8(buffer + 4u, fill_char);
-	mem_write8(buffer + 6u, fill_char);
-	mem_write8(buffer + 8u, fill_char);
-	mem_write8(buffer + 0xAu, fill_char);
+	cell_attribute = digit_fill;
+	mem_write8(buffer, cell_attribute);
+	mem_write8(buffer + 2u, cell_attribute);
+	mem_write8(buffer + 4u, cell_attribute);
+	mem_write8(buffer + 6u, cell_attribute);
+	mem_write8(buffer + 8u, cell_attribute);
+	mem_write8(buffer + 0xAu, cell_attribute);
 	count = 5u;
 	tile_ram_cursor = buffer;
 	ground_distance_0_7 = 5u;
-	fetch_x_offset_0_7 = fill_char;
+	fetch_x_offset_0_7 = cell_attribute;
 	memory_sp = memory_sp + 4u;
-	write_digits_to_vram(count, fill_char, buffer);
+	write_digits_to_vram(count, cell_attribute, buffer);
 }
 
-/* Writes a sequence of BCD-encoded digit pairs from a stack buffer into video RAM at the given base
-   address, substituting digit_value for zero entries. */
+/* Writes the decimal digits waiting in the buffer on the stack (the count plus one of them) into the
+   tile layer at the cursor, each as an attribute byte digit_value and a digit tile; leading zeros are
+   skipped, so the number is left-aligned, but the last digit is always written. Returns the new tile
+   position. */
 uint32_t write_digits_to_vram(uint16_t count, uint8_t digit_value, uint32_t vram_base)
 {
-	uint8_t current_digit_pair = 0;
+	uint8_t current_digit = 0;
 	uint32_t buffer_read_pointer = 0;
-	uint8_t digit_pair_byte = 0;
+	uint8_t buffer_digit = 0;
 	uint16_t remaining_after_decrement = 0, slot_count_remaining = 0;
 
 	buffer_read_pointer = memory_sp - 4u;
 	for (;;)
 	{
-		digit_pair_byte = mem_read8(buffer_read_pointer);
-		current_digit_pair = digit_pair_byte;
-		if (digit_pair_byte != 0u)
+		buffer_digit = mem_read8(buffer_read_pointer);
+		current_digit = buffer_digit;
+		if (buffer_digit != 0u)
 		{
 			do
 			{
@@ -797,7 +803,7 @@ uint32_t write_digits_to_vram(uint16_t count, uint8_t digit_value, uint32_t vram
 		if (slot_count_remaining == 0xFFFFu)
 		{
 			mem_write8((vram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu), digit_value);
-			mem_write8(((vram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u, current_digit_pair);
+			mem_write8(((vram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u, current_digit);
 			vram_base = ((vram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 2u;
 			tile_ram_cursor = vram_base;
 			break;
@@ -808,56 +814,58 @@ uint32_t write_digits_to_vram(uint16_t count, uint8_t digit_value, uint32_t vram
 	return vram_base;
 }
 
-/* Unused: Converts a BCD score and fills a two-digit buffer with the score digits, then writes them to
-   video RAM. */
-void unreached_008c5e(uint16_t score_value, uint32_t buffer)
+/* Unused: Draws a two-digit number at the given tile position like draw_six_digit_score does for six:
+   blanks two cells, converts the value and writes its digits left-aligned. */
+void draw_two_digit_score_value_with_fill_colour(uint16_t score_value, uint32_t buffer)
 {
-	uint8_t digit_color = 0;
+	uint8_t cell_attribute = 0;
 	uint16_t count = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	score_value &= 0xFFu;
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(score_value, &ignored, &ignored_2);
+	convert_value_to_decimal_digits(score_value, &ignored, &ignored_2);
 	mem_write8(buffer + 1u, 0x10u);
 	mem_write8(buffer + 3u, 0x10u);
-	digit_color = digit_fill;
-	mem_write8(buffer, digit_color);
-	mem_write8(buffer + 2u, digit_color);
+	cell_attribute = digit_fill;
+	mem_write8(buffer, cell_attribute);
+	mem_write8(buffer + 2u, cell_attribute);
 	count = 1u;
 	tile_ram_cursor = buffer;
 	ground_distance_0_7 = 1u;
 	memory_sp = memory_sp + 8u;
-	write_digits_to_vram(count, digit_color, buffer);
+	write_digits_to_vram(count, cell_attribute, buffer);
 }
 
-/* Converts a BCD count to hex, writes priority 0x10 and the digit value to alternating bytes in VRAM,
-   and calls write_digits_to_vram to fill the row. */
+/* Draws a number of up to three digits at the tile position: blanks three cells whose attribute is the
+   given value shifted up, converts the value to decimal digits and writes them left-aligned without
+   leading zeros. */
 void draw_digit_row_with_priority(uint8_t digit_value, uint16_t bcd_count, uint32_t vram_base, uint32_t *p_output_count, uint32_t *p_bcd_result, uint32_t *p_hex_result)
 {
-	uint8_t priority_tile = 0;
+	uint8_t cell_attribute = 0;
 
 	bcd_count = (uint16_t)bcd_count;
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(bcd_count, p_bcd_result, p_hex_result);
+	convert_value_to_decimal_digits(bcd_count, p_bcd_result, p_hex_result);
 	io_write8(vram_base + 1u, 0x10u);
 	io_write8(vram_base + 3u, 0x10u);
 	io_write8(vram_base + 5u, 0x10u);
-	priority_tile = (uint8_t)((uint32_t)digit_value << 5);
-	io_write8(vram_base, priority_tile);
-	io_write8(vram_base + 2u, priority_tile);
-	io_write8(vram_base + 4u, priority_tile);
+	cell_attribute = (uint8_t)((uint32_t)digit_value << 5);
+	io_write8(vram_base, cell_attribute);
+	io_write8(vram_base + 2u, cell_attribute);
+	io_write8(vram_base + 4u, cell_attribute);
 	*p_output_count = 2u;
 	tile_ram_cursor = vram_base;
 	ground_distance_0_7 = 2u;
-	fetch_x_offset_0_7 = priority_tile;
+	fetch_x_offset_0_7 = cell_attribute;
 	memory_sp = memory_sp + 7u;
-	write_digits_to_vram((uint16_t)*p_output_count, priority_tile, vram_base);
+	write_digits_to_vram((uint16_t)*p_output_count, cell_attribute, vram_base);
 }
 
-/* Converts a BCD count to hex and writes digit rows to VRAM via write_digits_to_vram, updating the vram
-   pointer in place. */
-void write_digit_row_bcd_only(uint8_t digit_value, uint16_t bcd_count, uint32_t *p_output_count, uint32_t *p_vram_base, uint32_t *p_bcd_result)
+/* Converts the value to decimal digits and writes up to three of them at the tile position, left-aligned
+   without leading zeros, with the given value shifted up as the attribute; the cells are not blanked
+   first. The new tile position goes back through the pointer. */
+void write_digit_row_without_blanking(uint8_t digit_value, uint16_t bcd_count, uint32_t *p_output_count, uint32_t *p_vram_base, uint32_t *p_bcd_result)
 {
 	uint32_t vram_base = *p_vram_base;
 	uint8_t digit_value_2 = 0;
@@ -865,7 +873,7 @@ void write_digit_row_bcd_only(uint8_t digit_value, uint16_t bcd_count, uint32_t 
 
 	bcd_count = (uint16_t)bcd_count;
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(bcd_count, p_bcd_result, &ignored);
+	convert_value_to_decimal_digits(bcd_count, p_bcd_result, &ignored);
 	digit_value_2 = (uint8_t)((uint32_t)digit_value << 5);
 	*p_output_count = 2u;
 	tile_ram_cursor = vram_base;
@@ -875,33 +883,36 @@ void write_digit_row_bcd_only(uint8_t digit_value, uint16_t bcd_count, uint32_t 
 	*p_vram_base = vram_base;
 }
 
-/* Converts a BCD count to hex, writes the digit value and priority 0x10 to the first two VRAM bytes,
-   then calls write_digits_to_vram for one digit. */
-uint32_t write_single_digit_with_priority(uint8_t digit_value, uint16_t bcd_count, uint32_t vram_base)
+/* Draws a number of up to two digits at the tile position: blanks two cells whose attribute is the given
+   value shifted up, converts the value to decimal digits and writes them left-aligned without leading
+   zeros. */
+uint32_t draw_two_digit_row_with_priority(uint8_t digit_value, uint16_t bcd_count, uint32_t vram_base)
 {
-	uint8_t shifted_tile_index = 0;
+	uint8_t cell_attribute = 0;
 	uint16_t count = 0;
 	uint32_t hex_count = 0, ignored = 0;
 
 	bcd_count = (uint16_t)bcd_count;
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(bcd_count, &hex_count, &ignored);
+	convert_value_to_decimal_digits(bcd_count, &hex_count, &ignored);
 	mem_write8(vram_base + 1u, 0x10u);
 	mem_write8(vram_base + 3u, 0x10u);
-	shifted_tile_index = (uint8_t)((uint32_t)digit_value << 5);
-	mem_write8(vram_base, shifted_tile_index);
-	mem_write8(vram_base + 2u, shifted_tile_index);
+	cell_attribute = (uint8_t)((uint32_t)digit_value << 5);
+	mem_write8(vram_base, cell_attribute);
+	mem_write8(vram_base + 2u, cell_attribute);
 	count = 1u;
 	tile_ram_cursor = vram_base;
 	ground_distance_0_7 = 1u;
 	memory_sp = memory_sp + 8u;
-	write_digits_to_vram(count, shifted_tile_index, vram_base);
+	write_digits_to_vram(count, cell_attribute, vram_base);
 	return hex_count;
 }
 
-/* Reads digit glyphs from the data stream and draws them as sprites at the tile RAM position until it
-   reaches the terminator. */
-void draw_sprite_digits(uint32_t data_table, uint32_t *p_vram_position, uint32_t *p_data_stream)
+/* Draws the rest of a multi-record font string: each record gives a tile RAM position and an attribute
+   byte, then characters (each less the digit zero character) drawn one by one with draw_font_glyph in
+   the font the caller chose; a slash character starts the next record and a question mark ends the
+   string, handing back the final position and stream pointer. */
+void draw_font_string_records(uint32_t data_table, uint32_t *p_vram_position, uint32_t *p_data_stream)
 {
 	uint32_t data_stream = *p_data_stream;
 	uint8_t is_sprite = 0, stream_byte = 0;
@@ -929,27 +940,31 @@ void draw_sprite_digits(uint32_t data_table, uint32_t *p_vram_position, uint32_t
 				break;
 			stream_byte -= 0x30u;
 			is_sprite = (uint8_t)(ground_distance_0_7 & 0xFFu);
-			vram_position = draw_sprite_or_glyph(is_sprite, stream_byte, vram_position, data_table);
+			vram_position = draw_font_glyph(is_sprite, stream_byte, vram_position, data_table);
 		}
 	}
 }
 
-/* Dispatches to draw_sprite_quad_row or write_text_glyph depending on whether the is_sprite flag is set. */
-uint32_t draw_sprite_or_glyph(uint8_t is_sprite, uint8_t index, uint32_t vram_base, uint32_t data_table)
+/* Draws one glyph of a font string in the font the flag chooses: draw_big_font_glyph when is_sprite is
+   nonzero, write_text_glyph (the small font) when it is zero, both given the attribute bits the string's
+   record set up. */
+uint32_t draw_font_glyph(uint8_t is_sprite, uint8_t index, uint32_t vram_base, uint32_t data_table)
 {
 	uint8_t flags = 0, priority = 0;
 
 	if (is_sprite != 0u)
 	{
 		priority = (uint8_t)(probe_tile_kind_0_15 & 0xFFu);
-		return draw_sprite_quad_row(priority, index, vram_base, data_table);
+		return draw_big_font_glyph(priority, index, vram_base, data_table);
 	}
 	flags = (uint8_t)(probe_tile_kind_0_15 & 0xFFu);
 	return write_text_glyph(flags, index, vram_base, data_table);
 }
 
-/* Writes a glyph's character and attribute bytes from the glyph table to the text output, offsetting by
-   the glyph index. */
+/* Draws one glyph of the small font into tile RAM at the text cursor: two tiles one above the other,
+   whose code and attribute bytes come from the glyph table entry for the index (the attribute bits
+   passed in are ORed into the code bytes); the cursor moves on one tile, and the blank index draws
+   nothing. */
 uint32_t write_text_glyph(uint8_t flags, uint16_t glyph_index, uint32_t destination, uint32_t glyph_table)
 {
 	uint32_t char_tile_address = 0, attr_tile_address = 0;
@@ -974,11 +989,13 @@ uint32_t write_text_glyph(uint8_t flags, uint16_t glyph_index, uint32_t destinat
 	return destination;
 }
 
-/* Writes sprite data for one or two quads from the tile table into tile RAM at the linked position,
-   applying the priority, and advances the tile pointer. */
-uint32_t draw_sprite_quad_row(uint8_t priority, uint16_t sprite_index, uint32_t tile_ram, uint32_t tile_data)
+/* Draws one glyph of the big font into tile RAM at the text cursor: a block two tiles wide and two tall
+   from the table entry for sprite_index, with priority ORed into each tile's first byte, and moves the
+   cursor on two tiles; one special index draws a one tile wide block from the end of the table and the
+   blank index draws nothing. */
+uint32_t draw_big_font_glyph(uint8_t priority, uint16_t sprite_index, uint32_t tile_ram, uint32_t tile_data)
 {
-	uint32_t linked_row_base_address = 0, linked_row_data_address = 0, quad_row_base_address = 0, quad_row_data_address = 0;
+	uint32_t special_code_byte_address = 0, special_attribute_address = 0, code_byte_address = 0, last_attribute_address = 0;
 
 	sprite_index = (uint16_t)sprite_index;
 	if (sprite_index == 0xFEu)
@@ -990,32 +1007,32 @@ uint32_t draw_sprite_quad_row(uint8_t priority, uint16_t sprite_index, uint32_t 
 	{
 		mem_write8(LINKED(tile_ram, tile_ram_cursor & 0xFFFFu) + 0x80u, mem_read8(tile_data + 0x17Au) | priority);
 		mem_write8(LINKED(tile_ram, tile_ram_cursor & 0xFFFFu) + 0x81u, mem_read8(tile_data + 0x17Bu));
-		linked_row_base_address = LINKED(tile_ram, tile_ram_cursor & 0xFFFFu);
+		special_code_byte_address = LINKED(tile_ram, tile_ram_cursor & 0xFFFFu);
 		tile_ram = LINKED(tile_ram, tile_ram_cursor & 0xFFFFu) + 1u;
-		mem_write8(linked_row_base_address, mem_read8(tile_data + 0x178u) | priority);
-		linked_row_data_address = tile_ram;
+		mem_write8(special_code_byte_address, mem_read8(tile_data + 0x178u) | priority);
+		special_attribute_address = tile_ram;
 		tile_ram++;
 		tile_ram_cursor = tile_ram;
-		mem_write8(linked_row_data_address, mem_read8(tile_data + 0x179u));
+		mem_write8(special_attribute_address, mem_read8(tile_data + 0x179u));
 		fetch_x_offset_0_7 = 0x178u;
 		return tile_ram;
 	}
 	sprite_index = (uint16_t)((uint32_t)sprite_index << 3);
 	mem_write8(LINKED(tile_ram, tile_ram_cursor & 0xFFFFu) + 0x80u, mem_read8(tile_data + 2u + sprite_index) | priority);
 	mem_write8(LINKED(tile_ram, tile_ram_cursor & 0xFFFFu) + 0x81u, mem_read8(tile_data + 3u + sprite_index));
-	quad_row_base_address = LINKED(tile_ram, tile_ram_cursor & 0xFFFFu);
+	code_byte_address = LINKED(tile_ram, tile_ram_cursor & 0xFFFFu);
 	tile_ram = LINKED(tile_ram, tile_ram_cursor & 0xFFFFu) + 1u;
-	mem_write8(quad_row_base_address, mem_read8(tile_data + sprite_index) | priority);
+	mem_write8(code_byte_address, mem_read8(tile_data + sprite_index) | priority);
 	mem_write8(tile_ram, mem_read8(tile_data + 1u + sprite_index));
 	tile_ram++;
 	mem_write8(tile_ram + 0x80u, mem_read8(tile_data + 6u + sprite_index) | priority);
 	mem_write8(tile_ram + 0x81u, mem_read8(tile_data + 7u + sprite_index));
 	mem_write8(tile_ram, mem_read8(tile_data + 4u + sprite_index) | priority);
 	tile_ram++;
-	quad_row_data_address = tile_ram;
+	last_attribute_address = tile_ram;
 	tile_ram++;
 	tile_ram_cursor = tile_ram;
-	mem_write8(quad_row_data_address, mem_read8(tile_data + 5u + sprite_index));
+	mem_write8(last_attribute_address, mem_read8(tile_data + 5u + sprite_index));
 	fetch_x_offset_0_7 = sprite_index;
 	return tile_ram;
 }

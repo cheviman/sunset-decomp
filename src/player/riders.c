@@ -11,8 +11,8 @@
  */
 #include "game.h"
 
-/* Runs the rider direction handler by calling the generic handler with the rider's direction box and
-   code table. */
+/* Runs the object's direction-based movement state machine by handing run_rider_state_dispatch the
+   direction box and its table of handlers, which it indexes by the object's action. */
 void run_rider_direction_handler(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table)
 {
 	uint32_t tile_number = *p_tile_number;
@@ -24,32 +24,33 @@ void run_rider_direction_handler(uint32_t object, uint32_t *p_x_position, uint32
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-/* Checks map and sprite collisions for a rider, then sets the player's state based on the collision
-   result or increments a frame counter when no collision is active. */
+/* Updates the rider's map animations; on step zero it only advances the step and starts animation 2,
+   otherwise it probes the ground with sprite collision checks and sets the rider's action from the tile
+   kind found, or runs the jump check on tile kind 3. */
 void update_rider_map_collisions(uint16_t x_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t jump_x = 0, y_position = 0;
-	uint32_t collision_y = 0, ignored = 0, y_position_2 = 0;
+	uint32_t ignored = 0, updated_x_position = 0, y_position_2 = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations(x_position, y_position, tile_number, player, p_collision_tile, p_tile_line, &collision_y, &ignored, p_target_slot);
+	update_rider_map_animations(x_position, y_position, tile_number, player, p_collision_tile, p_tile_line, &updated_x_position, &ignored, p_target_slot);
 	if (OBJECT(player)->step != 0u)
 	{
-		collision_y = (uint16_t)second_probe_x_0_15;
-		fetch_x_offset_0_7 = collision_y;
+		updated_x_position = (uint16_t)second_probe_x_0_15;
+		fetch_x_offset_0_7 = updated_x_position;
 		y_position_2 = (uint16_t)((tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u));
-		check_sprite_collision(tile_number, player, 0u, p_collision_tile, p_tile_line, &collision_y, &y_position_2, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, player, 0u, p_collision_tile, p_tile_line, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
 		probe_tile_kind_0_15 = *p_collision_tile;
 		if (carry || (uint8_t)probe_tile_kind_0_15 == 1u || (uint8_t)probe_tile_kind_0_15 == 2u)
 		{
 			if ((uint8_t)probe_tile_kind_0_15 != 3u)
 			{
-				collision_y = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-				fetch_x_offset_0_7 = collision_y;
+				updated_x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+				fetch_x_offset_0_7 = updated_x_position;
 				y_position_2 = (uint16_t)probe_y_0_15;
-				check_sprite_collision(tile_number, player, 0u, p_collision_tile, p_tile_line, &collision_y, &y_position_2, p_target_slot, &carry, &extend);
+				check_sprite_collision(tile_number, player, 0u, p_collision_tile, p_tile_line, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
 				probe_tile_kind_0_15 = *p_collision_tile;
 				if (carry == 0u)
 					set_player_state_6(player);
@@ -60,7 +61,7 @@ void update_rider_map_collisions(uint16_t x_position, uint32_t tile_number, uint
 					case 3:
 						jump_x = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
 						tile_number = (tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-						check_player_jump_collision(jump_x, tile_number, player, p_collision_tile, p_tile_line, &collision_y, p_target_slot);
+						check_player_jump_collision(jump_x, tile_number, player, p_collision_tile, p_tile_line, &updated_x_position, p_target_slot);
 						break;
 					case 1:
 						set_player_state_3_or_2(player);
@@ -93,7 +94,7 @@ void update_rider_map_collisions(uint16_t x_position, uint32_t tile_number, uint
 				OBJECT(player)->y += (*p_tile_line & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 				jump_x = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
 				tile_number = (tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-				check_player_jump_collision(jump_x, tile_number, player, p_collision_tile, p_tile_line, &collision_y, p_target_slot);
+				check_player_jump_collision(jump_x, tile_number, player, p_collision_tile, p_tile_line, &updated_x_position, p_target_slot);
 			}
 		}
 		else
@@ -105,7 +106,7 @@ void update_rider_map_collisions(uint16_t x_position, uint32_t tile_number, uint
 		OBJECT(player)->animation = 2u;
 		OBJECT(player)->animation_flags = 0u;
 	}
-	*p_y_distance = (*p_y_distance & 0xFFFF0000u) | (collision_y & 0xFFFFu);
+	*p_y_distance = (*p_y_distance & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
 /* Sets the player's state byte to 5 and clears their state counter and velocities. */
@@ -115,8 +116,8 @@ void set_player_state_5(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Checks for a collision at the player's jumping position and sets their state to four or, on hitting a
-   special tile, toggles a flag and sets state one. */
+/* Probes for a collision at the rider's jump position and sets action 4 unless it hits a tile of kind 3,
+   in which case it flips the rider's mirrored facing and sets action 1. */
 void check_player_jump_collision(uint16_t jump_x, uint32_t jump_y, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_jump_x_result, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -145,8 +146,8 @@ void set_player_state_4(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Sets the player's state to 3 if the flag at offset 0x2B is set, otherwise to 2, then clears state
-   counter and velocities. */
+/* Sets the object's action to 3 when it is mirrored and to 2 otherwise, then clears its step and
+   velocities. */
 void set_player_state_3_or_2(uint32_t player)
 {
 	if (OBJECT(player)->mirrored != 0u)
@@ -159,8 +160,8 @@ void set_player_state_3_or_2(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Sets the player's state to 2 if the flag at offset 0x2B is set, otherwise to 3, then clears state
-   counter and velocities. */
+/* Sets the object's action to 2 when it is mirrored and to 3 otherwise, then clears its step and
+   velocities. */
 void set_player_state_2_or_3(uint32_t player)
 {
 	if (OBJECT(player)->mirrored != 0u)
@@ -187,8 +188,10 @@ void set_player_state_1(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Checks for map and sprite collisions around the player riding and sets their state, applies position
-   offsets, and adjusts the y position. */
+/* Updates the rider's map animations, then on its first step probes the ground, advances the step and
+   aims its sprite, and on later steps probes ahead and below to snap its y to the ground and set its
+   action from the tile kind found (5 or 6 when the ground is missing, 3 or 2 on slopes, or the jump
+   check). */
 void resolve_player_rider_collisions(uint16_t x_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -279,13 +282,14 @@ void resolve_player_rider_collisions(uint16_t x_position, uint32_t tile_number, 
 	}
 }
 
-/* An empty function that does nothing. */
+/* Does nothing: the response resolve_player_rider_collisions gives to the tile kinds that need none. */
 void skip_rider_collision_check(void)
 {
 }
 
-/* Checks map and sprite collisions around a rider and fires a downward shot when one is found, otherwise
-   sets the rider's state from the tile hit. */
+/* Updates the rider's map animations; on its first step it probes the ground and, if found, advances the
+   step and launches the downward shot, and on later steps it probes the ground and sets the rider's
+   action from the tile kind found. */
 void handle_rider_downward_shooting(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -309,7 +313,7 @@ void handle_rider_downward_shooting(uint16_t x_position, uint32_t tile_number, u
 		}
 		OBJECT(rider)->step++;
 		OBJECT(rider)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-		launch_enemy_downward_shot(rider, p_y_distance, p_updated_x_position);
+		start_rider_downward_launch(rider, p_y_distance, p_updated_x_position);
 		return;
 	}
 	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)second_probe_x_0_15;
@@ -357,16 +361,16 @@ void handle_rider_downward_shooting(uint16_t x_position, uint32_t tile_number, u
 		set_player_state_1(rider);
 		return;
 	case 1:
-		begin_state_three_if_active(rider);
+		begin_state_three_if_mirrored(rider);
 		return;
 	case 2:
-		begin_state_three_if_inactive(rider);
+		begin_state_three_if_not_mirrored(rider);
 		return;
 	}
 }
 
-/* If the object's byte at 0x2B is nonzero, sets its state to 3 and clears its velocities. */
-void begin_state_three_if_active(uint32_t object)
+/* If the object is mirrored, sets its action to 3 and clears its step and velocities. */
+void begin_state_three_if_mirrored(uint32_t object)
 {
 	if (OBJECT(object)->mirrored == 0u)
 		return;
@@ -374,8 +378,8 @@ void begin_state_three_if_active(uint32_t object)
 	clear_player_state_and_velocities(object);
 }
 
-/* If the object's byte at 0x2B is zero, sets its state to 3 and clears its velocities. */
-void begin_state_three_if_inactive(uint32_t object)
+/* If the object is not mirrored, sets its action to 3 and clears its step and velocities. */
+void begin_state_three_if_not_mirrored(uint32_t object)
 {
 	if (OBJECT(object)->mirrored == 0u)
 	{
@@ -385,8 +389,9 @@ void begin_state_three_if_inactive(uint32_t object)
 	}
 }
 
-/* Checks map and sprite collisions around a rider and fires an upward shot when one is found, otherwise
-   sets the rider's state from the tile hit. */
+/* Updates the rider's map animations; on its first step it probes the ground and, if found, advances the
+   step and launches the upward shot, and on later steps it probes the ground and sets the rider's action
+   from the tile kind found. */
 void handle_rider_upward_shooting(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -410,7 +415,7 @@ void handle_rider_upward_shooting(uint16_t x_position, uint32_t tile_number, uin
 		}
 		OBJECT(rider)->step++;
 		OBJECT(rider)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-		launch_enemy_upward_shot(rider, p_y_distance, p_updated_x_position);
+		start_rider_upward_launch(rider, p_y_distance, p_updated_x_position);
 		return;
 	}
 	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)second_probe_x_0_15;
@@ -460,16 +465,16 @@ void handle_rider_upward_shooting(uint16_t x_position, uint32_t tile_number, uin
 		set_player_state_1(rider);
 		return;
 	case 1:
-		begin_state_two_if_inactive(rider);
+		begin_state_two_if_not_mirrored(rider);
 		return;
 	case 2:
-		begin_state_two_if_active(rider);
+		begin_state_two_if_mirrored(rider);
 		return;
 	}
 }
 
-/* If the object's byte at 0x2B is zero, sets its state to 2 and clears its velocities. */
-void begin_state_two_if_inactive(uint32_t object)
+/* If the object is not mirrored, sets its action to 2 and clears its step and velocities. */
+void begin_state_two_if_not_mirrored(uint32_t object)
 {
 	if (OBJECT(object)->mirrored != 0u)
 		return;
@@ -477,8 +482,8 @@ void begin_state_two_if_inactive(uint32_t object)
 	clear_player_state_and_velocities(object);
 }
 
-/* If the object's byte at 0x2B is nonzero, sets its state to 2 and clears its velocities. */
-void begin_state_two_if_active(uint32_t object)
+/* If the object is mirrored, sets its action to 2 and clears its step and velocities. */
+void begin_state_two_if_mirrored(uint32_t object)
 {
 	if (OBJECT(object)->mirrored != 0u)
 	{
@@ -488,15 +493,15 @@ void begin_state_two_if_active(uint32_t object)
 	}
 }
 
-/* Updates the rider's map direction, then checks for a ledge bounce, ground, or landing collision based
-   on the object's state. */
+/* Updates the rider's map direction, then by its step runs the ledge bounce check (step 0), the falling
+   ground check (step 1) or the landing check (step 2). */
 void rider_collision_bounce_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t landing_y = 0, y_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
@@ -515,8 +520,8 @@ void rider_collision_bounce_check(uint16_t x_position, uint32_t tile_number, uin
 	}
 }
 
-/* Checks for a sprite collision at the player's jumping position and, on a hit, bounces the player off
-   the ledge. */
+/* Probes the ground at the rider's position and sets action 6 when there is none, otherwise advances the
+   step, snaps y to the ground, starts animation 4 and bounces the rider off the ledge. */
 void player_jump_ledge_bounce(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_jump_x_result, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -541,15 +546,15 @@ void player_jump_ledge_bounce(uint16_t x_position, uint16_t y_position, uint32_t
 	bounce_off_ledge(x_position_2, tile_number, player, p_collision_tile, p_y_distance, p_jump_x_result, p_target_slot);
 }
 
-/* Clamps the enemy's vertical offset, checks the ground beneath when falling, and re-checks above to
-   decide whether to stop or keep height. */
+/* Clamps the enemy's y speed and, while it is falling, checks the ground under it and then re-checks
+   above it with collide_check_above to decide whether to stop it or keep its height. */
 void enemy_fall_ground_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = (uint16_t)*p_y_position;
 	uint16_t distance = 0, x_position_2 = 0;
 	uint32_t collision_y = 0, ignored = 0, ignored_2 = 0;
 
-	clamp_object_y_position(enemy);
+	limit_object_fall_speed(enemy);
 	if (OBJECT(enemy)->y_speed >= 0)
 		return;
 	x_position_2 = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
@@ -561,8 +566,8 @@ void enemy_fall_ground_check(uint16_t x_position, uint32_t tile_number, uint32_t
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (collision_y & 0xFFFFu);
 }
 
-/* Checks for a collision at the player's landing position, adjusts the vertical offset, and sets state
-   six or seven based on the tile type hit. */
+/* Probes the ground at the rider's landing position and snaps its y to it, setting action 6 when nothing
+   or tile kind 5 is hit and action 7 otherwise. */
 void check_player_landing_collision(uint16_t landing_x, uint16_t landing_y, uint32_t jump_y, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_landing_x_result, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -612,15 +617,15 @@ void set_state_seven(uint32_t object)
 	clear_player_state_and_velocities(object);
 }
 
-/* Updates the rider's map direction, then checks for ground, landing, or sets the player's direction
-   away from an obstacle based on state. */
+/* Updates the rider's map direction, then by its step runs the falling ground check (step 1), the
+   landing check (step 2) or the jump check that turns the rider away from the obstacle (step 0). */
 void rider_collision_direction_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t landing_y = 0, y_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 1:
@@ -639,8 +644,9 @@ void rider_collision_direction_check(uint16_t x_position, uint32_t tile_number, 
 	}
 }
 
-/* Checks for a sprite collision at the player's jumping position and, on a hit, sets the player's
-   direction and speed away from the obstacle. */
+/* Probes the ground at the rider's position and sets action 6 when there is none, otherwise advances the
+   step, snaps y to the ground, starts animation 4 and sets its direction and speed away from the
+   obstacle. */
 void player_jump_set_direction(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_jump_x_result, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -665,22 +671,22 @@ void player_jump_set_direction(uint16_t x_position, uint16_t y_position, uint32_
 	collide_and_set_direction(angle, tile_number, player, p_collision_tile, p_y_distance, p_jump_x_result, p_target_slot);
 }
 
-/* Updates the rider's map direction, then checks for landing collision, resets knockback, or checks for
-   ground below based on state. */
+/* Updates the rider's map direction, then by its step runs the landing check (step 2), the knockback
+   reset (step 0) or the check of the ground below (step 1). */
 void rider_collision_knockback_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t distance = 0, landing_y = 0, y_position = 0;
-	uint32_t collision_y = 0;
+	uint32_t x_position_result = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &collision_y, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &x_position_result, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		landing_y = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		check_player_landing_collision(x_position, landing_y, tile_number, object, p_collision_tile, p_y_distance, &collision_y, p_target_slot);
+		check_player_landing_collision(x_position, landing_y, tile_number, object, p_collision_tile, p_y_distance, &x_position_result, p_target_slot);
 		break;
 	case 0:
 		reset_object_knockback(object);
@@ -688,14 +694,14 @@ void rider_collision_knockback_check(uint16_t x_position, uint32_t tile_number, 
 	case 1:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		distance = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		collide_check_below(x_position, distance, tile_number, object, p_collision_tile, p_y_distance, &collision_y, p_target_slot);
+		collide_check_below(x_position, distance, tile_number, object, p_collision_tile, p_y_distance, &x_position_result, p_target_slot);
 		break;
 	}
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_y & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-/* Advances the object's animation frame, sets its state to 5, clears its velocities and sets its
-   vertical speed to fall. */
+/* Advances the object's step, starts animation 5, clears its animation flags and velocities and sets its
+   y acceleration so that it falls. */
 void reset_object_knockback(uint32_t object)
 {
 	OBJECT(object)->step++;
@@ -705,12 +711,12 @@ void reset_object_knockback(uint32_t object)
 	OBJECT(object)->y_acceleration = -0x40;
 }
 
-/* Updates the rider's map animations, then checks for a platform collision or applies a jump collision
-   response based on state. */
+/* Updates the rider's map animations, then by its step runs the platform check (step 0) or the jump
+   collision response (step 1). */
 void rider_platform_jump_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t platform_y = 0, y_position = 0;
-	uint32_t collision_y = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, x_position_result = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
@@ -720,19 +726,20 @@ void rider_platform_jump_collision_check(uint16_t x_position, uint32_t tile_numb
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		platform_y = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		check_player_platform_collision(x_position, platform_y, tile_number, object, p_collision_tile, p_y_distance, &collision_y, p_target_slot);
+		check_player_platform_collision(x_position, platform_y, tile_number, object, p_collision_tile, p_y_distance, &x_position_result, p_target_slot);
 		break;
 	case 1:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		player_jump_collision_response(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &collision_y, p_target_slot);
+		player_jump_collision_response(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &x_position_result, p_target_slot);
 		break;
 	}
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_y & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-/* Clears velocities and checks for a platform collision, applying a positional offset and advancing a
-   counter when a valid platform is found, or setting state six when none is. */
+/* Clears the rider's velocities and probes for a platform; with none, or on tile kind 5, it sets action
+   6, otherwise it applies the platform's offset, advances the step, snaps y to the ground and starts
+   animation 5. */
 void check_player_platform_collision(uint16_t platform_x, uint16_t platform_y, uint32_t platform_y_base, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_platform_x_result, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -760,21 +767,22 @@ void check_player_platform_collision(uint16_t platform_x, uint16_t platform_y, u
 	*p_platform_x_result = (*p_platform_x_result & 0xFFFF0000u) | (platform_x_result & 0xFFFFu);
 }
 
-/* Checks for a collision at the player's jumping position and, on a hit, sets the player's state based
-   on the collision direction. */
+/* Applies the offset of what the rider stands on, then once its animation raises the flag bit it probes
+   the ground and sets its action from the tile kind found (6 when there is none, 3 or 2 on slopes, 1
+   otherwise, or the jump check). */
 void player_jump_collision_response(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_jump_x_result, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t jump_x = 0;
-	uint32_t collision_y = 0, y_position_2 = 0;
+	uint32_t updated_x_position = 0, y_position_2 = 0;
 
-	check_collision_apply_offset(x_position, y_position, tile_number, player, 0u, p_collision_tile, p_y_distance, &collision_y, p_target_slot);
+	check_collision_apply_offset(x_position, y_position, tile_number, player, 0u, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 	if ((OBJECT(player)->animation_flags & 4u) != 0u)
 	{
-		collision_y = (uint16_t)x_position;
-		fetch_x_offset_0_7 = collision_y;
+		updated_x_position = (uint16_t)x_position;
+		fetch_x_offset_0_7 = updated_x_position;
 		y_position_2 = y_position;
-		check_sprite_collision(tile_number, player, 0u, p_collision_tile, p_y_distance, &collision_y, &y_position_2, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, player, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
 		probe_tile_kind_0_15 = *p_collision_tile;
 		if (carry == 0u)
 			set_player_state_6(player);
@@ -786,7 +794,7 @@ void player_jump_collision_response(uint16_t x_position, uint16_t y_position, ui
 			case 3:
 				jump_x = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
 				tile_number = (tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-				check_player_jump_collision(jump_x, tile_number, player, p_collision_tile, p_y_distance, &collision_y, p_target_slot);
+				check_player_jump_collision(jump_x, tile_number, player, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 				break;
 			case 1:
 				set_player_state_3_or_2(player);
@@ -814,11 +822,11 @@ void player_jump_collision_response(uint16_t x_position, uint16_t y_position, ui
 			}
 		}
 	}
-	*p_jump_x_result = (*p_jump_x_result & 0xFFFF0000u) | (collision_y & 0xFFFFu);
+	*p_jump_x_result = (*p_jump_x_result & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's state by advancing its position and dispatching to the correct handler for
-   walking, jumping, landing, or map collision. */
+/* Shifts the probe position down by a fixed amount, then by the object's step runs the start handler
+   (0), the jump launch (1), the landing (2) or the platform contact (3). */
 void process_rider_physics(uint32_t object, uint32_t *p_jump_flag, uint32_t *p_tile_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_flag = *p_jump_flag;
@@ -831,7 +839,7 @@ void process_rider_physics(uint32_t object, uint32_t *p_jump_flag, uint32_t *p_t
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
-		rider_apply_offset_and_reset(tile_position, object, &jump_flag, p_collision_tile, p_y_distance, p_updated_position, p_target_slot);
+		set_rider_facing_by_position(tile_position, object, &jump_flag, p_collision_tile, p_y_distance, p_updated_position, p_target_slot);
 		break;
 	case 1:
 		player_jump_set_vector((uint16_t)jump_flag, tile_position, object, p_collision_tile, p_y_distance, p_updated_position, p_target_slot);
@@ -848,9 +856,9 @@ void process_rider_physics(uint32_t object, uint32_t *p_jump_flag, uint32_t *p_t
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 }
 
-/* Updates the rider's map animations, advances the object's state, applies a positional offset, and
-   resets the object's vertical motion and velocity fields. */
-void rider_apply_offset_and_reset(uint32_t tile_number, uint32_t object, uint32_t *p_jump_flag, uint32_t *p_object_type, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Updates the rider's map animations, advances its step, applies the offset of what it stands on, then
+   faces it by its x position (mirrored when x is under 288) and starts animation 8. */
+void set_rider_facing_by_position(uint32_t tile_number, uint32_t object, uint32_t *p_jump_flag, uint32_t *p_object_type, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t jump_flag = (uint16_t)*p_jump_flag;
 	uint32_t object_type = *p_object_type;
@@ -875,8 +883,9 @@ void rider_apply_offset_and_reset(uint32_t tile_number, uint32_t object, uint32_
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for a collision at the player's jumping position and, on a hit, sets the player's direction
-   vector and upward velocity. */
+/* Applies the offset of what the rider stands on and, once its animation raises the flag bit, advances
+   the step and launches the rider on a jump with a fixed speed, a direction flipped by its facing, and
+   falling acceleration. */
 void player_jump_set_vector(uint16_t x_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_direction, uint32_t *p_collision_speed, uint32_t *p_target_slot, uint32_t *p_target_slot_result)
 {
 	uint32_t collision_direction = *p_collision_direction;
@@ -904,8 +913,9 @@ void player_jump_set_vector(uint16_t x_position, uint32_t tile_number, uint32_t 
 	*p_collision_speed = collision_speed;
 }
 
-/* Resolves the rider's landing by checking collision and map direction, clamping the object's Y position
-   and settling it on the ground tile below. */
+/* Shifts the rider by its sprite offset, applies the ground's offset, updates its map direction and
+   clamps its y speed; while it falls it plays animation 9 and, on reaching the ground, snaps y to it,
+   clears its velocities, advances the step and starts the landing animation. */
 void resolve_physics_landing(uint32_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -921,8 +931,8 @@ void resolve_physics_landing(uint32_t x_position, uint16_t y_position, uint32_t 
 	x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	check_collision_apply_offset((uint16_t)x_position, y_position, tile_number, object, 0u, p_collision_tile, &y_distance, &ignored, p_target_slot);
 	x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
-	update_rider_map_direction((uint16_t)x_position, y_position, tile_number, object, p_collision_tile, &y_distance, &animation, p_target_slot);
-	clamp_object_y_position(object);
+	set_rider_part_priorities_from_map((uint16_t)x_position, y_position, tile_number, object, p_collision_tile, &y_distance, &animation, p_target_slot);
+	limit_object_fall_speed(object);
 	if (OBJECT(object)->y_speed < 0)
 	{
 		OBJECT(object)->animation = 9u;
@@ -1007,12 +1017,13 @@ void resolve_physics_landing(uint32_t x_position, uint16_t y_position, uint32_t 
 	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (animation & 0xFFFFu);
 }
 
-/* Resolves the rider's map collision by checking sprite collision with offset, updating map animations
-   and visibility flags, and advancing a frame counter when a specific flag is set. */
+/* Shifts the rider by its sprite offset, applies the offset of what it stands on and updates its map
+   animations, then once its animation raises the flag bit advances its script position, clears its
+   second step counter and sets its draw order to 8. */
 void resolve_rider_platform_contact(uint32_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint16_t speed = 0, y_position = 0;
-	uint32_t ignored = 0, ignored_2 = 0, resolved_y_position = 0;
+	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0;
 
 	x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	speed = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
@@ -1023,27 +1034,27 @@ void resolve_rider_platform_contact(uint32_t x_position, uint32_t tile_number, u
 	check_collision_apply_offset((uint16_t)x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &ignored, p_target_slot);
 	x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations((uint16_t)x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &resolved_y_position, &ignored_2, p_target_slot);
+	update_rider_map_animations((uint16_t)x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, &ignored_2, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->script_position++;
 		OBJECT(object)->sub_step = 0u;
 		OBJECT(object)->draw_order = 8u;
 	}
-	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (resolved_y_position & 0xFFFFu);
+	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Adjusts the position and speed by a small offset that depends on the object's facing direction, to
-   centre the sprite on the character. */
+/* Moves the first probe x one pixel and the second probe x thirty-one pixels in a direction set by
+   whether the object is mirrored, and returns the moved first x. */
 uint32_t apply_rider_sprite_offset(uint32_t coord, uint16_t speed, uint32_t object)
 {
-	uint16_t d6 = 0, facing_offset = 0;
+	uint16_t centre_offset = 0, d6 = 0;
 
-	facing_offset = 0x10u;
+	centre_offset = 0x10u;
 	if (OBJECT(object)->mirrored != 0u)
-		facing_offset = (uint16_t)(0u - facing_offset);
-	coord = (coord & ~0xFFFFu) | (uint16_t)(coord + facing_offset);
-	speed -= facing_offset;
+		centre_offset = (uint16_t)(0u - centre_offset);
+	coord = (coord & ~0xFFFFu) | (uint16_t)(coord + centre_offset);
+	speed -= centre_offset;
 	d6 = 0xFu;
 	if (OBJECT(object)->mirrored == 0u)
 		d6 = (uint16_t)(0u - d6);
@@ -1052,8 +1063,8 @@ uint32_t apply_rider_sprite_offset(uint32_t coord, uint16_t speed, uint32_t obje
 	return coord;
 }
 
-/* Runs the rider collision handler by calling the generic handler with the rider's collision box and
-   code table. */
+/* Runs the object's collision-based movement state machine by handing run_rider_state_logic the
+   collision box and its table of handlers, which it indexes by the object's action. */
 void run_rider_collision_handler(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table)
 {
 	uint32_t tile_number = *p_tile_number;
@@ -1075,8 +1086,8 @@ void empty_placeholder_two(void)
 {
 }
 
-/* Dispatches a rider direction action by the state byte at offset 0x73: knockback resolve, flag clear,
-   or map step state. */
+/* Runs the direction handler for the object's step: knockback start (0), waiting for the animation flag
+   (1) or the blink-and-remove countdown (2). */
 void dispatch_rider_direction_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table)
 {
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
@@ -1089,39 +1100,39 @@ void dispatch_rider_direction_action(uint8_t x_position, uint32_t tile_number, u
 		return;
 	case 2:
 		*p_target_slot = fetch_x_offset_16_31 & ~0xFFFFu;
-		update_object_map_step_state(x_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_code_table);
+		blink_and_remove_object(x_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_code_table);
 		return;
 	}
 }
 
-/* Resolves the rider's map direction, clears knockback state, and sets the object's animation state
-   based on whether a flag at offset 0x40 is zero or not. */
+/* Updates the rider's map direction, clears its knockback (advancing the step) and starts animation 5,
+   or animation 11 when the first byte of its link is set. */
 void resolve_rider_direction_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t resolved_y_position = 0;
+	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &resolved_y_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 	clear_object_knockback(object);
 	if ((uint8_t)(OBJECT(object)->link >> 24u) == 0u)
 		OBJECT(object)->animation = 5u;
 	else
 		OBJECT(object)->animation = 0xBu;
-	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (resolved_y_position & 0xFFFFu);
+	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Resolves the rider's map direction and clears a flag bit when set, advancing the frame counter and
-   setting a Y-position threshold to 0x3F. */
+/* Updates the rider's map direction and, once its animation raises the flag bit, clears that bit on the
+   rider and its linked part, advances the step and starts a 63 frame countdown in action_time. */
 void resolve_rider_direction_clear_flag(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t resolved_y_position = 0;
+	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &resolved_y_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->animation_flags &= ~4u;
@@ -1132,11 +1143,11 @@ void resolve_rider_direction_clear_flag(uint16_t x_position, uint32_t tile_numbe
 		OBJECT(object)->step++;
 		OBJECT(object)->action_time = 0x3Fu;
 	}
-	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (resolved_y_position & 0xFFFFu);
+	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Dispatches a rider collision action by the state byte at offset 0x73: knockback, bounce, map step
-   collision, or Y collision. */
+/* Runs the collision handler for the object's step: knockback start (0), bounce wait (1), map step
+   collision (2), vertical step collision (3) or the blink-and-remove countdown (4). */
 void dispatch_rider_collision_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table)
 {
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
@@ -1155,22 +1166,23 @@ void dispatch_rider_collision_action(uint8_t x_position, uint32_t tile_number, u
 		return;
 	case 4:
 		*p_target_slot = fetch_x_offset_16_31 & ~0xFFFFu;
-		update_object_map_step_state(x_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_code_table);
+		blink_and_remove_object(x_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_code_table);
 		return;
 	}
 }
 
-/* Checks the map collision for the rider, clears its knockback, and sets its speed with a direction
-   based on the facing flag. */
+/* Updates the rider's map direction, clears its knockback and turns it a quarter turn (the other way
+   when bit 7 of hit is set), copying the angle to its linked part and starting animation 6, or 12 when
+   the first byte of its link is set. */
 void rider_map_step_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint8_t angle = 0;
 	uint16_t y_position = 0;
-	uint32_t resolved_y_position = 0;
+	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &resolved_y_position, p_target_slot_out);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
 	clear_object_knockback(object);
 	angle = 0x40u;
 	if ((OBJECT(object)->hit & 0x80u) != 0u)
@@ -1186,30 +1198,30 @@ void rider_map_step_knockback(uint16_t x_position, uint32_t tile_number, uint32_
 		OBJECT(object + 0x80u)->angle = angle;
 		OBJECT(object)->animation = 0xCu;
 	}
-	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (resolved_y_position & 0xFFFFu);
+	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks the map collision for the rider and, if the bounce flag is set, increments a counter, clears
-   the flag, and reverses the speed. */
+/* Updates the rider's map direction and, once its animation raises the flag bit, advances the step,
+   clears that bit and sets its y acceleration so that it falls. */
 void rider_map_step_bounce(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint16_t y_position = 0;
-	uint32_t resolved_y_position = 0;
+	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &resolved_y_position, p_target_slot_out);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->step++;
 		clear_object_bit_two(object);
 		OBJECT(object)->y_acceleration = -0x40;
 	}
-	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (resolved_y_position & 0xFFFFu);
+	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Clamps the object's Y position and checks map and sprite collisions along its direction, stopping it
-   and incrementing its counter when a collision is found. */
+/* Clamps the object's y speed and steps it along the map direction; while it is falling it also checks
+   the ground below and on landing stops it, advances the step and bounces it back up with a fixed speed. */
 void check_object_map_step_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -1219,7 +1231,7 @@ void check_object_map_step_collision(uint8_t direction, uint32_t tile_number, ui
 	uint32_t ignored = 0, object_2 = 0, y_position = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
 
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) >= 0)
 		map_step_direction(direction, tile_number, object, &collision_tile, &y_distance, &target_slot, p_carry_extend);
 	else
@@ -1272,15 +1284,16 @@ void check_object_map_step_collision(uint8_t direction, uint32_t tile_number, ui
    target slot result. */
 void map_step_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
-	uint32_t resolved_y_position = 0;
+	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	check_map_collision_direction(x_position, tile_number, object, p_collision_tile, p_y_distance, &resolved_y_position, p_target_slot_out);
-	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (resolved_y_position & 0xFFFFu);
+	check_map_collision_direction(x_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
+	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks map and sprite collisions along the object's direction and stops it with a timer when a
-   collision tile is found. */
+/* Steps the object along the map direction and clamps its y speed; when it is falling and reaches the
+   ground it snaps y to it, clears its velocities, advances the step and starts a 63 frame countdown in
+   action_time. */
 void check_object_step_collision_y(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -1289,7 +1302,7 @@ void check_object_step_collision_y(uint8_t direction, uint32_t tile_number, uint
 	uint16_t stack = 0;
 
 	map_step_direction(direction, tile_number, object, p_collision_tile, &y_distance, &target_slot, p_carry_extend);
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) < 0)
 	{
 		target_slot = (uint16_t)((direction & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -1337,9 +1350,10 @@ void check_object_step_collision_y(uint8_t direction, uint32_t tile_number, uint
 	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (target_slot & 0xFFFFu);
 }
 
-/* Steps the object along its map direction, updates its visibility flags from a bit-mask table, and
-   clears its fields when the step timer expires. */
-void update_object_map_step_state(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend)
+/* Steps the object along its map direction, then blinks it and its linked part by setting or clearing
+   bit 7 of their flags from a bit mask table indexed by action_time, and counts action_time down; when
+   it expires it clears the object's flags, contact mask and draw fields to remove it. */
+void blink_and_remove_object(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend)
 {
 	uint32_t target_slot = *p_target_slot;
 	uint8_t visibility_bit_index = 0;
@@ -1382,8 +1396,8 @@ void update_object_map_step_state(uint8_t direction, uint32_t tile_number, uint3
 	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (target_slot & 0xFFFFu);
 }
 
-/* Dispatches a rider step action by the state byte at offset 0x73: knockback speed, launch up,
-   horizontal or vertical collision, or face and decay. */
+/* Runs the step handler for the object's step: knockback speed (0), launch upward (1), horizontal map
+   collision (2), vertical map collision (3) or the blink-and-remove countdown of its parts (4). */
 void dispatch_rider_step_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table)
 {
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
@@ -1402,26 +1416,27 @@ void dispatch_rider_step_action(uint8_t x_position, uint32_t tile_number, uint32
 		return;
 	case 4:
 		*p_target_slot = fetch_x_offset_16_31 & ~0xFFFFu;
-		rider_step_face_and_decay(x_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_code_table);
+		blink_parts_and_remove_object(x_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_code_table);
 		return;
 	}
 }
 
-/* Checks the map collision for the rider and sets its knockback speed to push it away from the obstacle. */
+/* Updates the rider's map direction, then clears its knockback and sets the angle of its two linked
+   blocks for the side it was hit from. */
 void rider_map_step_knockback_speed(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint16_t y_position = 0;
-	uint32_t resolved_y_position = 0;
+	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &resolved_y_position, p_target_slot_out);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
 	set_knockback_speed(object);
-	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (resolved_y_position & 0xFFFFu);
+	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Clears the object's knockback, sets its speed to 0x40 (reversed if a direction bit is set), and writes
-   the speed to offsets 0xA6, 0x126, and 0x13. */
+/* Clears the object's knockback, sets the angle of the two blocks after it to a quarter turn (the other
+   way when bit 7 of hit is set) and starts animation 20. */
 void set_knockback_speed(uint32_t object)
 {
 	uint8_t angle = 0;
@@ -1435,20 +1450,20 @@ void set_knockback_speed(uint32_t object)
 	OBJECT(object)->animation = 0x14u;
 }
 
-/* Checks the map collision for the rider and, if the upward-launch flag is set, fires the object upward
-   and returns the direction. */
+/* Updates the rider's map direction, then lets fire_object_upward launch it. */
 void rider_map_step_launch_up(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_target_slot_out)
 {
 	uint16_t y_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_speed, p_direction, p_target_slot_out);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_speed, p_direction, p_target_slot_out);
 	fire_object_upward(object, p_speed, p_direction);
 }
 
-/* Launches an object upward at a fixed speed when its upward-launch flag is set, clearing the flag and
-   returning the direction. */
+/* Once the next block's animation raises the flag bit, advances the step, clears that bit on the two
+   blocks after the object and launches it upward with a fixed speed, leaning to the side its angle
+   gives, with falling acceleration. */
 void fire_object_upward(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint16_t speed = (uint16_t)*p_speed;
@@ -1472,8 +1487,9 @@ void fire_object_upward(uint32_t object, uint32_t *p_speed, uint32_t *p_directio
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Resolves horizontal map and sprite collisions for an object, pushing it out of walls and clearing its
-   velocities and state flags when blocked. */
+/* Clamps the object's y speed and steps it along the map direction; at rest it clears the animation flag
+   bit of its two linked blocks, and while it is falling it checks the ground and on landing stops it,
+   advances the step and bounces it up with a fixed speed. */
 void resolve_horizontal_map_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -1483,7 +1499,7 @@ void resolve_horizontal_map_collision(uint8_t direction, uint32_t tile_number, u
 	uint32_t ignored = 0, object_2 = 0, y_position = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
 
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if (OBJECT(object)->y_speed >= 0)
 	{
 		if ((uint16_t)OBJECT(object)->y_speed == 0u)
@@ -1558,8 +1574,9 @@ void resolve_horizontal_map_collision(uint8_t direction, uint32_t tile_number, u
 	*p_target_slot = target_slot;
 }
 
-/* Resolves vertical map and sprite collisions for an object, pushing it out of walls and clearing its
-   velocities and state flags when blocked. */
+/* Steps the object along the map direction and clamps its y speed; when it is falling and reaches the
+   ground it snaps y to it, clears its velocities and the animation flag bit of its two linked blocks,
+   advances the step and starts a 63 frame countdown in action_time. */
 void resolve_vertical_map_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -1568,7 +1585,7 @@ void resolve_vertical_map_collision(uint8_t direction, uint32_t tile_number, uin
 	uint16_t stack = 0;
 
 	map_step_direction(direction, tile_number, object, p_collision_tile, &y_distance, &target_slot, p_target_slot_out);
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) < 0)
 	{
 		target_slot = (uint16_t)((direction & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -1618,9 +1635,10 @@ void resolve_vertical_map_collision(uint8_t direction, uint32_t tile_number, uin
 	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (target_slot & 0xFFFFu);
 }
 
-/* Updates the rider's facing direction, sets a facing flag from a bitmask table, and decrements a
-   countdown, zeroing all velocities when it reaches zero. */
-void rider_step_face_and_decay(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
+/* Steps the rider along the map direction, blinks its two linked blocks by setting or clearing bit 7 of
+   their flags from a bit mask table indexed by action_time, and counts action_time down; when it expires
+   it clears the rider's own flags, contact mask and draw fields to remove it. */
+void blink_parts_and_remove_object(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint32_t target_slot = *p_target_slot;
 	uint8_t visibility_bit_index = 0;
@@ -1657,58 +1675,57 @@ void rider_step_face_and_decay(uint8_t direction, uint32_t tile_number, uint32_t
 	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (target_slot & 0xFFFFu);
 }
 
-/* Dispatches the rider's map step by its sub-state, either setting state sixteen or stopping on
-   collision. */
+/* Runs the rider's map step by its step: clears its knockback and starts animation 16 (step 0), or
+   removes it once its animation ends (step 1). */
 void rider_step_normal(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
-	uint32_t step_output_slot = 0;
+	uint32_t updated_x_position = 0;
 
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
-		rider_map_step_set_state(direction, tile_number, object, p_collision_tile, p_y_distance, &step_output_slot, p_target_slot_out);
+		rider_map_step_set_state(direction, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
 		break;
 	case 1:
-		rider_step_stop_on_collision(direction, tile_number, object, p_collision_tile, p_y_distance, &step_output_slot, p_target_slot_out);
+		remove_rider_after_animation(direction, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
 		break;
 	}
-	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (step_output_slot & 0xFFFFu);
+	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks the map collision for the rider, clears its knockback, and sets the object's state byte to
-   sixteen. */
+/* Updates the rider's map direction, clears its knockback (advancing the step) and starts animation 16. */
 void rider_map_step_set_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint16_t y_position = 0;
-	uint32_t step_output_slot = 0;
+	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &step_output_slot, p_target_slot_out);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
 	clear_object_knockback(object);
 	OBJECT(object)->animation = 0x10u;
-	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (step_output_slot & 0xFFFFu);
+	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Dispatches the rider's knockback step by its sub-state, either clearing knockback and setting state
-   twenty-eight or stopping on collision. */
+/* Runs the rider's knockback step by its step: clears its knockback and starts animation 28 (step 0), or
+   removes it once its animation ends (step 1). */
 void rider_step_knockback_check(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
-	uint32_t step_output_slot = 0;
+	uint32_t updated_x_position = 0;
 
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
-		rider_step_clear_knockback(direction, tile_number, object, p_collision_tile, p_y_distance, &step_output_slot, p_target_slot_out);
+		rider_step_clear_knockback(direction, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
 		break;
 	case 1:
-		rider_step_stop_on_collision(direction, tile_number, object, p_collision_tile, p_y_distance, &step_output_slot, p_target_slot_out);
+		remove_rider_after_animation(direction, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot_out);
 		break;
 	}
-	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (step_output_slot & 0xFFFFu);
+	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks the rider's map collision, clears the object's knockback, and sets its state to 28. */
+/* Updates the rider's map direction, clears its knockback (advancing the step) and starts animation 28. */
 void rider_step_clear_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -1716,22 +1733,22 @@ void rider_step_clear_knockback(uint16_t x_position, uint32_t tile_number, uint3
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 	clear_object_knockback(object);
 	OBJECT(object)->animation = 0x1Cu;
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks the rider's map collision and zeroes all velocities and movement when the object's flag bit is
-   set. */
-void rider_step_stop_on_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Updates the rider's map direction and, once its animation raises the flag bit, removes it by clearing
+   its flags, contact mask, rest_y, sprite control, draw order and frame_extra. */
+void remove_rider_after_animation(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->flags = 0u;
@@ -1744,8 +1761,8 @@ void rider_step_stop_on_collision(uint16_t x_position, uint32_t tile_number, uin
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Clears bit 2 of the object's byte at offset 0x16 and clears the matching bit at offset 0x96 or 0x116
-   depending on the flag at offset 0x40. */
+/* Clears bit 2 of the object's animation_flags and of its linked part's: the block two ahead when the
+   first byte of its link is zero, otherwise the next block. */
 void clear_object_bit_two(uint32_t object)
 {
 	OBJECT(object)->animation_flags &= ~4u;
@@ -1755,8 +1772,8 @@ void clear_object_bit_two(uint32_t object)
 		OBJECT(object + 0x80u)->animation_flags &= ~4u;
 }
 
-/* Advances the object's animation frame, clears its knockback flag, zeroes a field, and clears its
-   velocities and movement. */
+/* Advances the object's step, clears bit 3 of its flags and its mirrored flag, and clears its velocities
+   and animation flags. */
 void clear_object_knockback(uint32_t object)
 {
 	OBJECT(object)->step++;
@@ -1766,8 +1783,8 @@ void clear_object_knockback(uint32_t object)
 	OBJECT(object)->animation_flags = 0u;
 }
 
-/* Dispatches the player's recovery walk by sub-state, starting recovery, walking right, walking left, or
-   handling knockback. */
+/* Runs the player's recovery by its step: knockback start (0), the fall after its animation (1), the hop
+   at the ground line (2), the landing (3) or nothing (4). */
 void rider_step_recovery(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint32_t target_slot = *p_target_slot;
@@ -1778,13 +1795,13 @@ void rider_step_recovery(uint8_t direction, uint32_t tile_number, uint32_t objec
 		rider_map_step_knockback(direction, tile_number, object, p_collision_tile, p_y_distance, &target_slot, p_target_slot_out);
 		break;
 	case 1:
-		start_player_recovery_walk(object);
+		start_player_fall_after_animation(object);
 		break;
 	case 2:
-		player_recovery_walk_right(object);
+		hop_player_at_ground_line(object);
 		break;
 	case 3:
-		player_recovery_walk_left(object);
+		land_player_at_ground_line(object);
 		break;
 	case 4:
 		empty_placeholder_three();
@@ -1793,9 +1810,9 @@ void rider_step_recovery(uint8_t direction, uint32_t tile_number, uint32_t objec
 	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (target_slot & 0xFFFFu);
 }
 
-/* Starts the player's recovery walk after being hit, setting the state counter and clearing the hit
-   flag. */
-void start_player_recovery_walk(uint32_t player)
+/* Once the player's animation raises the flag bit, advances the step, clears that bit, sets the draw
+   order of the player and its next block to 2 and sets its y acceleration so that it falls. */
+void start_player_fall_after_animation(uint32_t player)
 {
 	if ((OBJECT(player)->animation_flags & 4u) != 0u)
 	{
@@ -1807,20 +1824,21 @@ void start_player_recovery_walk(uint32_t player)
 	}
 }
 
-/* Moves the player right during recovery, flipping the sprite and clearing velocities when the walk
-   target is reached. */
-void player_recovery_walk_right(uint32_t player)
+/* While the player is falling, checks whether it has reached the stage's ground line; on reaching it,
+   snaps y to the line, flips bit 5 of its flags, stops its horizontal motion, advances the step and
+   gives it a small upward hop. */
+void hop_player_at_ground_line(uint32_t player)
 {
-	uint16_t target_y_position = 0;
+	uint16_t ground_check_y = 0;
 	uint32_t y = 0;
 
-	clamp_object_y_position(player);
+	limit_object_fall_speed(player);
 	if ((int8_t)(uint8_t)(OBJECT(player)->y_speed >> 8u) >= 0)
 		return;
-	target_y_position = (uint16_t)(OBJECT(player)->y - 0x10u);
-	y = build_word_value(0u);
+	ground_check_y = (uint16_t)(OBJECT(player)->y - 0x10u);
+	y = get_stage_ground_line(0u);
 	probe_x_8_15 = y;
-	if ((int16_t)target_y_position <= (int16_t)y)
+	if ((int16_t)ground_check_y <= (int16_t)y)
 	{
 		y = (uint16_t)(y + 0x10u);
 		probe_x_8_15 = y;
@@ -1835,19 +1853,20 @@ void player_recovery_walk_right(uint32_t player)
 	}
 }
 
-/* Moves the player left during recovery, clearing velocities when the walk target is reached. */
-void player_recovery_walk_left(uint32_t player)
+/* While the player is falling, checks whether it has reached the stage's ground line; on reaching it,
+   snaps y to the line, clears its velocities and the animation flag bit, and advances the step. */
+void land_player_at_ground_line(uint32_t player)
 {
-	uint16_t target_y_position = 0;
+	uint16_t ground_check_y = 0;
 	uint32_t y = 0;
 
-	clamp_object_y_position(player);
+	limit_object_fall_speed(player);
 	if ((int8_t)(uint8_t)(OBJECT(player)->y_speed >> 8u) >= 0)
 		return;
-	target_y_position = (uint16_t)(OBJECT(player)->y - 0x10u);
-	y = build_word_value(0u);
+	ground_check_y = (uint16_t)(OBJECT(player)->y - 0x10u);
+	y = get_stage_ground_line(0u);
 	probe_x_8_15 = y;
-	if ((int16_t)y < (int16_t)target_y_position)
+	if ((int16_t)y < (int16_t)ground_check_y)
 	{
 		empty_placeholder_three();
 		return;
@@ -1866,9 +1885,9 @@ void empty_placeholder_three(void)
 {
 }
 
-/* Builds a word value in the low bits of the input, using 0x68 or 8 depending on whether a global flag
-   equals 1. */
-uint32_t build_word_value(uint32_t value)
+/* Returns the stage's ground line y in the low word of its argument: 104 on stage number 1 and 8 on
+   every other stage. */
+uint32_t get_stage_ground_line(uint32_t value)
 {
 	value = (value & ~0xFFFFu) | 0x68u;
 	if (stage_number != 1u)
@@ -1876,8 +1895,8 @@ uint32_t build_word_value(uint32_t value)
 	return value;
 }
 
-/* Dispatches a rider post-step action by the state byte at offset 0x73: knockback speed, launch up,
-   clamp to ground, recovery walk stop, or face and decay. */
+/* Runs the post-step handler for the object's step: knockback speed (0), launch upward (1), bounce off
+   the ground (2), landing with a countdown (3) or the blink-and-remove countdown of its parts (4). */
 void dispatch_rider_post_step_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table)
 {
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
@@ -1890,26 +1909,27 @@ void dispatch_rider_post_step_action(uint8_t x_position, uint32_t tile_number, u
 		return;
 	case 4:
 		*p_target_slot = fetch_x_offset_16_31 & ~0xFFFFu;
-		rider_step_face_and_decay(x_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_code_table);
+		blink_parts_and_remove_object(x_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_code_table);
 		return;
 	case 2:
 		clamp_object_to_ground(object, p_y_distance, p_target_slot);
 		return;
 	case 3:
-		player_recovery_walk_stop(object);
+		land_player_and_start_countdown(object);
 		return;
 	}
 }
 
-/* Clamps the object's vertical position to the ground and, if it has fallen below, resets it to a fixed
-   height with zero velocity and launches it upward. */
+/* Clamps the object's y speed; once it is falling and has reached the ground it snaps y to it, clears
+   its velocities and the animation flag bit of its two linked blocks, advances the step and bounces it
+   upward with a fixed speed, and at rest it only clears those flag bits. */
 void clamp_object_to_ground(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint16_t speed = (uint16_t)*p_speed;
 	uint8_t direction = 0;
 	uint32_t object_2 = 0;
 
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if (OBJECT(object)->y_speed >= 0)
 	{
 		if ((uint16_t)OBJECT(object)->y_speed != 0u)
@@ -1934,10 +1954,12 @@ void clamp_object_to_ground(uint32_t object, uint32_t *p_speed, uint32_t *p_dire
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Stops the player's recovery walk when it reaches the walk limit, clearing velocities and the hit flag. */
-void player_recovery_walk_stop(uint32_t player)
+/* When the player is falling and reaches the ground it snaps y to it, clears its velocities and the
+   animation flag bit of its two linked blocks, advances the step and starts a 63 frame countdown in
+   action_time. */
+void land_player_and_start_countdown(uint32_t player)
 {
-	clamp_object_y_position(player);
+	limit_object_fall_speed(player);
 	if ((int8_t)(uint8_t)(OBJECT(player)->y_speed >> 8u) < 0 && (int16_t)(OBJECT(player)->y - 0x10u) <= 0x88)
 	{
 		OBJECT(player)->y = 0x98u;
@@ -1949,9 +1971,9 @@ void player_recovery_walk_stop(uint32_t player)
 	}
 }
 
-/* Clamps the signed 16-bit value at offset 0x7C of the object to a floor of -0x700, resetting it to
-   0xF900 and zeroing offset 0x7E when it goes below. */
-void clamp_object_y_position(uint32_t object)
+/* Limits the object's fall speed: when y_speed is more negative than the terminal fall speed it is set
+   to that speed and y_acceleration is cleared. */
+void limit_object_fall_speed(uint32_t object)
 {
 	if (OBJECT(object)->y_speed < -0x700)
 	{
@@ -1960,9 +1982,10 @@ void clamp_object_y_position(uint32_t object)
 	}
 }
 
-/* Decrements the object's frame timer and draws one frame of a boxed message through the shared text
-   display routine. */
-void run_box_message_frame(uint32_t object, uint32_t *p_text_number, uint32_t *p_box_flags, uint32_t *p_colour, uint32_t *p_text_position, uint32_t *p_extra_flags, uint32_t *p_code_table)
+/* Step handler for one kind of rider object: counts down the action_time of the object in the next slot,
+   then runs run_rider_state_dispatch with this kind's probe box and handler table, which pick the
+   handler by the object's action. */
+void step_rider_with_probe_box(uint32_t object, uint32_t *p_text_number, uint32_t *p_box_flags, uint32_t *p_colour, uint32_t *p_text_position, uint32_t *p_extra_flags, uint32_t *p_code_table)
 {
 	uint32_t box_flags = *p_box_flags;
 	uint32_t position_data = 0;
@@ -1975,13 +1998,14 @@ void run_box_message_frame(uint32_t object, uint32_t *p_text_number, uint32_t *p
 	*p_box_flags = (*p_box_flags & 0xFFFF0000u) | (box_flags & 0xFFFFu);
 }
 
-/* Loads the rider's position and speed, then dispatches to the correct collision or movement handler
-   based on the rider's state byte at offset 0x2A. */
+/* Loads the probe offsets and tile number from the box data into the probe variables (negating the
+   second x offset when the object's angle is negative), then calls the handler its table lists for the
+   object's action. */
 void run_rider_state_logic(uint32_t rider, uint32_t position_data, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t x_position = *p_x_position;
 	uint32_t tile_number = *p_tile_number;
-	uint16_t speed_x = 0;
+	uint16_t second_x_offset = 0;
 	uint32_t jump_target = 0;
 
 	x_position = (x_position & ~0xFFFFu) | mem_read16(position_data);
@@ -1989,12 +2013,12 @@ void run_rider_state_logic(uint32_t rider, uint32_t position_data, uint32_t *p_x
 	position_data += 2u;
 	probe_y_0_15 = mem_read16(position_data);
 	position_data += 2u;
-	speed_x = mem_read16(position_data);
-	second_probe_x_0_15 = speed_x;
+	second_x_offset = mem_read16(position_data);
+	second_probe_x_0_15 = second_x_offset;
 	tile_number = (tile_number & ~0xFFFFu) | mem_read16(position_data + 2u);
 	probe_tile_number_8_15 = tile_number;
 	if ((int8_t)OBJECT(rider)->angle < 0)
-		second_probe_x_0_15 = (uint16_t)(0u - speed_x);
+		second_probe_x_0_15 = (uint16_t)(0u - second_x_offset);
 	jump_target = mem_read32(*p_target_slot + (uint16_t)((uint32_t)OBJECT(rider)->action << 2));
 	switch (jump_target)
 	{
@@ -2157,8 +2181,8 @@ void run_rider_state_logic(uint32_t rider, uint32_t position_data, uint32_t *p_x
 	case rider_movement_state_dispatch_ADDRESS:
 		rider_movement_state_dispatch((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
-	case check_rider_mounted_hit_ADDRESS:
-		check_rider_mounted_hit((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
+	case rider_jump_up_to_surface_ADDRESS:
+		rider_jump_up_to_surface((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
 	case rider_dismount_on_platform_ADDRESS:
 		rider_dismount_on_platform((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -2213,15 +2237,17 @@ void run_rider_state_logic(uint32_t rider, uint32_t position_data, uint32_t *p_x
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-/* Checks the rider for map and sprite collisions and sets the object's state accordingly, falling back
-   to double-jump checks or zone proximity when no sprite is hit. */
+/* Per-frame rider handler unless enter_state_20 takes over: it updates the map animations, then on step
+   zero it picks a random wait and starts animation 2, and on later steps it probes the map ahead and
+   chooses the next action from the tile kind (double jump check, state toggles, resets, or a move toward
+   the nearby player). */
 void resolve_rider_map_sprite_hit(uint16_t x_position, uint32_t y_position, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t updated_x_position = *p_updated_x_position;
 	uint32_t carry = 0, extend = 0;
 	uint16_t first_y = 0, second_x = 0, y_position_2 = 0;
-	uint32_t left_caller = 0, map_sprite_flags = 0, y_position_3 = 0;
+	uint32_t left_caller = 0, random_roll = 0, y_position_3 = 0;
 
 	left_caller = 0u;
 	left_caller = enter_state_20(object, left_caller);
@@ -2229,7 +2255,7 @@ void resolve_rider_map_sprite_hit(uint16_t x_position, uint32_t y_position, uint
 	{
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position_2 = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_animations(x_position, y_position_2, y_position, object, &collision_tile, p_y_distance, &updated_x_position, &map_sprite_flags, p_target_slot);
+		update_rider_map_animations(x_position, y_position_2, y_position, object, &collision_tile, p_y_distance, &updated_x_position, &random_roll, p_target_slot);
 		if (OBJECT(object)->step != 0u)
 		{
 			updated_x_position = (uint16_t)second_probe_x_0_15;
@@ -2278,7 +2304,7 @@ void resolve_rider_map_sprite_hit(uint16_t x_position, uint32_t y_position, uint
 								reset_player_state_for_rider(object);
 								break;
 							case 6:
-								clear_rider_state_fields();
+								leave_rider_state_unchanged();
 								break;
 							case 0:
 							case 7:
@@ -2292,7 +2318,7 @@ void resolve_rider_map_sprite_hit(uint16_t x_position, uint32_t y_position, uint
 								reset_rider_state_and_velocities(object);
 								break;
 							case 8:
-								set_player_state_forty_six(object);
+								set_player_state_thirty_eight_copy(object);
 								break;
 							}
 						}
@@ -2336,7 +2362,7 @@ void resolve_rider_map_sprite_hit(uint16_t x_position, uint32_t y_position, uint
 									reset_player_state_for_rider(object);
 									break;
 								case 6:
-									clear_rider_state_fields();
+									leave_rider_state_unchanged();
 									break;
 								case 0:
 								case 7:
@@ -2350,7 +2376,7 @@ void resolve_rider_map_sprite_hit(uint16_t x_position, uint32_t y_position, uint
 									reset_rider_state_and_velocities(object);
 									break;
 								case 8:
-									set_player_state_forty_six(object);
+									set_player_state_thirty_eight_copy(object);
 									break;
 								}
 							}
@@ -2375,12 +2401,12 @@ void resolve_rider_map_sprite_hit(uint16_t x_position, uint32_t y_position, uint
 		}
 		else
 		{
-			map_sprite_flags = randomize_sprite_attribute(map_sprite_flags, object);
+			random_roll = set_random_wait(random_roll, object);
 			OBJECT(object)->step++;
 			OBJECT(object)->animation = 2u;
 			OBJECT(object)->animation_flags = 0u;
-			map_sprite_flags = generate_random_seed(map_sprite_flags);
-			OBJECT(object)->wait = ((uint8_t)map_sprite_flags >> 4) + 8u;
+			random_roll = generate_random_seed(random_roll);
+			OBJECT(object)->wait = ((uint8_t)random_roll >> 4) + 8u;
 		}
 	}
 	*p_collision_tile = collision_tile;
@@ -2401,7 +2427,7 @@ void clear_player_state_and_velocities(uint32_t player)
 	clear_object_velocities(player);
 }
 
-/* Clears the object's velocity and movement fields at offsets 0x78 to 0x7E to zero. */
+/* Clears the object's x_acceleration, x_speed, y_acceleration and y_speed. */
 void clear_object_velocities(uint32_t object)
 {
 	OBJECT(object)->x_acceleration = 0;
@@ -2477,8 +2503,7 @@ void set_object_state_by_bit(uint16_t flags, uint32_t object)
 	clear_player_state_and_velocities(object);
 }
 
-/* Sets the object's state to four if its secondary state byte is nonzero, otherwise to three, clearing
-   velocities each time. */
+/* Sets the object's action to 4 if it is mirrored, otherwise to 3, then clears its step and velocities. */
 void toggle_object_state_four_three(uint32_t object)
 {
 	if (OBJECT(object)->mirrored != 0u)
@@ -2491,8 +2516,7 @@ void toggle_object_state_four_three(uint32_t object)
 	clear_player_state_and_velocities(object);
 }
 
-/* Sets the object's state to three if its secondary state byte is nonzero, otherwise to four, clearing
-   velocities each time. */
+/* Sets the object's action to 3 if it is mirrored, otherwise to 4, then clears its step and velocities. */
 void toggle_object_state_three_four(uint32_t object)
 {
 	if (OBJECT(object)->mirrored != 0u)
@@ -2512,8 +2536,9 @@ void reset_player_state_for_rider(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Clears the object's unused state fields to zero. */
-void clear_rider_state_fields(void)
+/* Does nothing: an empty handler the rider routines call for the tile kind that must leave the rider's
+   state as it is. */
+void leave_rider_state_unchanged(void)
 {
 }
 
@@ -2525,14 +2550,16 @@ void reset_rider_state_and_velocities(uint32_t player)
 }
 
 /* Sets the player's state byte to 38 and resets the state counter and all velocities. */
-void set_player_state_forty_six(uint32_t player)
+void set_player_state_thirty_eight_copy(uint32_t player)
 {
 	OBJECT(player)->action = 0x26u;
 	clear_player_state_and_velocities(player);
 }
 
-/* Updates a rider's state each frame by checking map and sprite collisions, adjusting the vertical
-   position, and transitioning to the appropriate state based on what the rider lands on or near. */
+/* Per-frame rider handler unless enter_state_20 takes over: it updates the map animations; on step zero
+   it faces the rider by screen position, probes the ground, advances step and aims with
+   aim_sprite_with_direction, and on later steps it probes the map ahead and chooses the next action from
+   the tile kind or the nearby player's zones. */
 void resolve_rider_collision_state(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -2619,7 +2646,7 @@ void resolve_rider_collision_state(uint32_t tile_number, uint32_t rider, uint32_
 				reset_player_state_for_rider(rider);
 				break;
 			case 24:
-				clear_rider_state_fields();
+				leave_rider_state_unchanged();
 				break;
 			case 28:
 			case 32:
@@ -2713,8 +2740,8 @@ void resolve_rider_collision_state(uint32_t tile_number, uint32_t rider, uint32_
 	}
 }
 
-/* Resets the aim flags, reads the facing and speed, sets the sprite direction vector, and writes the
-   speed into the upper half of the speed result. */
+/* Sets the object's animation to 3 with its animation flags cleared, then gives it a velocity at its own
+   angle (negated when mirrored) and speed through set_sprite_direction_vector. */
 void aim_sprite_with_direction(uint32_t player, uint32_t *p_speed, uint32_t *p_direction_vector)
 {
 	uint8_t facing_angle = 0;
@@ -2733,8 +2760,9 @@ void aim_sprite_with_direction(uint32_t player, uint32_t *p_speed, uint32_t *p_d
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed_low;
 }
 
-/* Decides whether the player stays onscreen or goes offscreen based on sprite position and state, and
-   sets state 8 or 9 with a reset when the player must be repositioned. */
+/* Decides whether a rider changes layer: only when the low five bits of its x are 30 or more does it
+   roll a random number, which can send it to action 8 (tile flag bit 9) or action 9 (bit 10, with a
+   stage 2 exception), otherwise it calls resolve_player_layer_priority. */
 void check_player_layer_and_face(uint16_t layer_flags, uint32_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	sprite_attribute = (sprite_attribute & ~0xFFu) | (uint8_t)(OBJECT(player)->x_fixed >> 16u);
@@ -2773,8 +2801,10 @@ void check_player_layer_and_face(uint16_t layer_flags, uint32_t sprite_attribute
 	}
 }
 
-/* Finds a free sprite slot for the player, then resolves its layer priority against the reference player
-   to move it on or offscreen. */
+/* Without a free sprite slot, or while the wait countdown runs, it only sets the facing by screen
+   position. Otherwise it compares the object's layer (bits 4 and 5 of contact_mask) with
+   nearby_player's: a lower layer goes to action 8 if tile flag bit 9 allows, a higher one to action 9 if
+   bit 10 allows, else it turns toward the player. */
 void resolve_player_layer_priority(uint16_t layer_flags, uint32_t slot_index, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	uint32_t carry = 0;
@@ -2782,10 +2812,10 @@ void resolve_player_layer_priority(uint16_t layer_flags, uint32_t slot_index, ui
 	uint32_t other_player = 0;
 	uint8_t wait = 0;
 
-	find_free_sprite_slot(player, p_slot_offset, &slot_index, &carry);
+	select_target_player(player, p_slot_offset, &slot_index, &carry);
 	if (carry == 0u)
 	{
-		*p_offscreen_flag = set_object_offscreen_by_position(player);
+		*p_offscreen_flag = set_rider_facing_by_edges(player);
 		return;
 	}
 	if (OBJECT(player)->wait != 0u)
@@ -2794,11 +2824,11 @@ void resolve_player_layer_priority(uint16_t layer_flags, uint32_t slot_index, ui
 		OBJECT(player)->wait = wait - 1u;
 		if (wait != 1u)
 		{
-			*p_offscreen_flag = set_object_offscreen_by_position(player);
+			*p_offscreen_flag = set_rider_facing_by_edges(player);
 			return;
 		}
 	}
-	randomize_sprite_attribute(slot_index, player);
+	set_random_wait(slot_index, player);
 	*p_slot_offset = (*p_slot_offset & ~0xFFu) | OBJECT(nearby_player)->contact_mask;
 	*p_slot_offset = (*p_slot_offset & ~0xFFu) | ((uint8_t)*p_slot_offset >> 4);
 	*p_slot_offset = *p_slot_offset & ~0xFCu;
@@ -2807,7 +2837,7 @@ void resolve_player_layer_priority(uint16_t layer_flags, uint32_t slot_index, ui
 	{
 		other_player = nearby_player;
 		fetch_x_offset_0_7 = *p_slot_offset;
-		update_player_offscreen_flag(player, other_player, p_offscreen_flag, p_slot_offset);
+		set_rider_facing_toward_player(player, other_player, p_offscreen_flag, p_slot_offset);
 		return;
 	}
 	if (layer_priority <= (uint8_t)*p_slot_offset)
@@ -2821,14 +2851,14 @@ void resolve_player_layer_priority(uint16_t layer_flags, uint32_t slot_index, ui
 		}
 		other_player = nearby_player;
 		fetch_x_offset_0_7 = *p_slot_offset;
-		update_player_offscreen_flag(player, other_player, p_offscreen_flag, p_slot_offset);
+		set_rider_facing_toward_player(player, other_player, p_offscreen_flag, p_slot_offset);
 		return;
 	}
 	if ((layer_flags & 0x400u) == 0u)
 	{
 		other_player = nearby_player;
 		fetch_x_offset_0_7 = *p_slot_offset;
-		update_player_offscreen_flag(player, other_player, p_offscreen_flag, p_slot_offset);
+		set_rider_facing_toward_player(player, other_player, p_offscreen_flag, p_slot_offset);
 		return;
 	}
 	OBJECT(player)->action = 9u;
@@ -2836,9 +2866,10 @@ void resolve_player_layer_priority(uint16_t layer_flags, uint32_t slot_index, ui
 	clear_player_state_and_velocities(player);
 }
 
-/* Updates the player's offscreen flag based on screen scroll and position relative to another player,
-   resetting the state counter. */
-void update_player_offscreen_flag(uint32_t player, uint32_t other_player, uint32_t *p_offscreen_flag, uint32_t *p_scroll_position)
+/* Sets the object's mirrored flag and clears its step: 1 when section_flags bit 7 is set, by x position
+   when the next slot object's action_time is zero, otherwise 1 when the object is right of the other
+   player and 0 when not. Does nothing but clear step when the next slot object's step is set. */
+void set_rider_facing_toward_player(uint32_t player, uint32_t other_player, uint32_t *p_offscreen_flag, uint32_t *p_scroll_position)
 {
 	uint32_t offscreen_flag = *p_offscreen_flag;
 	uint16_t scroll_position = (uint16_t)*p_scroll_position;
@@ -2856,7 +2887,7 @@ void update_player_offscreen_flag(uint32_t player, uint32_t other_player, uint32
 			OBJECT(player)->step = 0u;
 		}
 		else if (OBJECT(player + 0x80u)->action_time == 0u)
-			offscreen_flag = set_player_offscreen_flag(player);
+			offscreen_flag = set_rider_facing_by_x(player);
 		else
 		{
 			scroll_position = OBJECT(other_player)->x;
@@ -2878,9 +2909,10 @@ void update_player_offscreen_flag(uint32_t player, uint32_t other_player, uint32
 	*p_scroll_position = (*p_scroll_position & 0xFFFF0000u) | scroll_position;
 }
 
-/* Sets the object's offscreen flag at offset 0x2B based on its horizontal position and a global
-   screen-scroll flag, and clears the state counter at offset 0x73. */
-uint32_t set_player_offscreen_flag(uint32_t object)
+/* Sets the object's mirrored flag to 1 when section_flags bit 7 is set or its x is below 256, otherwise
+   to 0, sets the next slot object's step to 1, clears the object's step and probe_x_8_15, and returns
+   mirrored. */
+uint32_t set_rider_facing_by_x(uint32_t object)
 {
 	uint32_t mirrored = 0;
 
@@ -2894,44 +2926,48 @@ uint32_t set_player_offscreen_flag(uint32_t object)
 	return mirrored;
 }
 
-/* Sets the object's offscreen flag and resets its state counter based on its horizontal screen position. */
-uint32_t set_object_offscreen_by_position(uint32_t object)
+/* Sets the object's mirrored flag from where it is on screen and clears its step: 1 when section_flags
+   bit 7 is set or near the left edge or in a zone near the right edge, 0 in the zones beside them, and
+   by set_rider_facing_by_x when the next slot object's action_time is zero. */
+uint32_t set_rider_facing_by_edges(uint32_t object)
 {
-	uint32_t offscreen_flag = 0;
+	uint32_t facing_result = 0;
 
-	offscreen_flag = 0u;
+	facing_result = 0u;
 	probe_x_8_15 = 0u;
 	if ((section_flags & 0x80u) != 0u)
 	{
 		OBJECT(object)->mirrored = 1u;
 		OBJECT(object)->step = 0u;
-		return offscreen_flag;
+		return facing_result;
 	}
 	if (OBJECT(object + 0x80u)->action_time == 0u)
-		return set_player_offscreen_flag(object);
+		return set_rider_facing_by_x(object);
 	if ((int16_t)OBJECT(object)->x < 0 || OBJECT(object)->x < 0x58u)
 	{
 		OBJECT(object)->mirrored = 1u;
 		OBJECT(object)->step = 0u;
-		return offscreen_flag;
+		return facing_result;
 	}
 	if (OBJECT(object)->x < 0x70u || OBJECT(object)->x >= 0x1C0u)
 	{
 		OBJECT(object)->mirrored = 0u;
 		OBJECT(object)->step = 0u;
-		return offscreen_flag;
+		return facing_result;
 	}
 	if (OBJECT(object)->x >= 0x190u)
 	{
 		OBJECT(object)->mirrored = 1u;
 		OBJECT(object)->step = 0u;
-		return offscreen_flag;
+		return facing_result;
 	}
-	return offscreen_flag;
+	return facing_result;
 }
 
-/* Updates the rider's mounted state each frame by checking map and sprite collisions, then transitions
-   the state based on the collision type and zone. */
+/* Per-frame rider handler unless enter_state_20 takes over: it updates the map animations; on step zero
+   it faces the rider by screen position, probes the ground, advances step and starts animation 4 with
+   aim_sprite_no_flag_reset, and on later steps it probes the map ahead and chooses the next action from
+   the tile kind or the nearby player's zones. */
 void update_rider_mounted_state(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -3125,7 +3161,7 @@ void update_rider_mounted_state(uint32_t tile_number, uint32_t rider, uint32_t *
 		toggle_object_state_three_four(rider);
 		return;
 	case 24:
-		clear_rider_state_fields();
+		leave_rider_state_unchanged();
 		return;
 	case 0:
 	case 28:
@@ -3139,7 +3175,7 @@ void update_rider_mounted_state(uint32_t tile_number, uint32_t rider, uint32_t *
 		reset_rider_state_and_velocities(rider);
 		return;
 	case 32:
-		set_player_state_forty_six(rider);
+		set_player_state_thirty_eight_copy(rider);
 		return;
 	case 12:
 		*p_collision_tile = (*p_collision_tile & ~0xFF00u) | (probe_tile_kind_0_15 & 0xFF00u);
@@ -3152,7 +3188,8 @@ void update_rider_mounted_state(uint32_t tile_number, uint32_t rider, uint32_t *
 	}
 }
 
-/* Reads the facing and speed and sets the sprite direction vector without resetting the aim flags first. */
+/* Like aim_sprite_with_direction but leaves the animation and its flags alone: gives the object a
+   velocity at its own angle (negated when mirrored) and speed through set_sprite_direction_vector. */
 void aim_sprite_no_flag_reset(uint32_t player, uint32_t *p_speed, uint32_t *p_direction_vector)
 {
 	uint8_t facing_angle = 0;
@@ -3189,8 +3226,10 @@ void set_state_from_action_flags(uint16_t action_flags, uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Checks whether the enemy should change layers or go offscreen, comparing its layer to the player's and
-   using random chance to decide whether to switch to a different state. */
+/* Decides whether a rider changes layer: only when the low five bits of its x are 30 or more does it
+   roll a random number that can send it to action 23 (tile flag bit 9) or action 9 (bit 10); then, like
+   resolve_player_layer_priority, it compares its layer (bits 4 and 5 of contact_mask) with
+   nearby_player's and moves toward it or turns toward the player. */
 void check_enemy_layer_transition(uint16_t spawn_flags, uint32_t object_data, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_sprite_attribute)
 {
 	uint32_t carry = 0;
@@ -3222,10 +3261,10 @@ void check_enemy_layer_transition(uint16_t spawn_flags, uint32_t object_data, ui
 			}
 		}
 	}
-	find_free_sprite_slot(enemy, p_sprite_attribute, &object_data, &carry);
+	select_target_player(enemy, p_sprite_attribute, &object_data, &carry);
 	if (carry == 0u)
 	{
-		*p_offscreen_flag = set_object_offscreen_by_position(enemy);
+		*p_offscreen_flag = set_rider_facing_by_edges(enemy);
 		return;
 	}
 	if (OBJECT(enemy)->wait != 0u)
@@ -3234,11 +3273,11 @@ void check_enemy_layer_transition(uint16_t spawn_flags, uint32_t object_data, ui
 		OBJECT(enemy)->wait = wait - 1u;
 		if (wait != 1u)
 		{
-			*p_offscreen_flag = set_object_offscreen_by_position(enemy);
+			*p_offscreen_flag = set_rider_facing_by_edges(enemy);
 			return;
 		}
 	}
-	randomize_sprite_attribute(object_data, enemy);
+	set_random_wait(object_data, enemy);
 	*p_sprite_attribute = (*p_sprite_attribute & ~0xFFu) | OBJECT(nearby_player)->contact_mask;
 	*p_sprite_attribute = (*p_sprite_attribute & ~0xFFu) | ((uint8_t)*p_sprite_attribute >> 4);
 	*p_sprite_attribute = *p_sprite_attribute & ~0xFCu;
@@ -3247,7 +3286,7 @@ void check_enemy_layer_transition(uint16_t spawn_flags, uint32_t object_data, ui
 	if ((uint8_t)*p_sprite_attribute == layer_priority)
 	{
 		other_player = nearby_player;
-		update_player_offscreen_flag(enemy, other_player, p_offscreen_flag, p_sprite_attribute);
+		set_rider_facing_toward_player(enemy, other_player, p_offscreen_flag, p_sprite_attribute);
 		return;
 	}
 	if (layer_priority <= (uint8_t)*p_sprite_attribute)
@@ -3259,21 +3298,23 @@ void check_enemy_layer_transition(uint16_t spawn_flags, uint32_t object_data, ui
 			return;
 		}
 		other_player = nearby_player;
-		update_player_offscreen_flag(enemy, other_player, p_offscreen_flag, p_sprite_attribute);
+		set_rider_facing_toward_player(enemy, other_player, p_offscreen_flag, p_sprite_attribute);
 		return;
 	}
 	if ((spawn_flags & 0x400u) == 0u)
 	{
 		other_player = nearby_player;
-		update_player_offscreen_flag(enemy, other_player, p_offscreen_flag, p_sprite_attribute);
+		set_rider_facing_toward_player(enemy, other_player, p_offscreen_flag, p_sprite_attribute);
 		return;
 	}
 	OBJECT(enemy)->action = 9u;
 	clear_player_state_and_velocities(enemy);
 }
 
-/* Checks the rider's platform and sprite collisions each frame, transitions to falling, jumping, or
-   landing state, and launches a downward shot when the rider is on a platform. */
+/* Per-frame rider handler unless enter_state_20 takes over: it updates the map animations; on step zero
+   it faces the rider by screen position, probes the ground, advances step and starts the downward
+   launch, and on later steps it probes the map ahead and chooses the next action from the tile kind, the
+   nearby player's zones or the layer rules. */
 void update_rider_platform_state(uint32_t tile_number, uint32_t object, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -3310,10 +3351,10 @@ void update_rider_platform_state(uint32_t tile_number, uint32_t object, uint32_t
 				OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 				if (OBJECT(object)->animation == 3u)
 				{
-					launch_downward_projectile(object, p_y_distance, p_y_position);
+					aim_rider_downward(object, p_y_distance, p_y_position);
 					return;
 				}
-				launch_enemy_downward_shot(object, p_y_distance, p_y_position);
+				start_rider_downward_launch(object, p_y_distance, p_y_position);
 				return;
 			}
 			if (OBJECT(object)->x < 0x70u)
@@ -3337,10 +3378,10 @@ void update_rider_platform_state(uint32_t tile_number, uint32_t object, uint32_t
 					OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 					if (OBJECT(object)->animation == 3u)
 					{
-						launch_downward_projectile(object, p_y_distance, p_y_position);
+						aim_rider_downward(object, p_y_distance, p_y_position);
 						return;
 					}
-					launch_enemy_downward_shot(object, p_y_distance, p_y_position);
+					start_rider_downward_launch(object, p_y_distance, p_y_position);
 					return;
 				}
 				OBJECT(object)->mirrored = 0u;
@@ -3360,10 +3401,10 @@ void update_rider_platform_state(uint32_t tile_number, uint32_t object, uint32_t
 		OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 		if (OBJECT(object)->animation == 3u)
 		{
-			launch_downward_projectile(object, p_y_distance, p_y_position);
+			aim_rider_downward(object, p_y_distance, p_y_position);
 			return;
 		}
-		launch_enemy_downward_shot(object, p_y_distance, p_y_position);
+		start_rider_downward_launch(object, p_y_distance, p_y_position);
 		return;
 	}
 	*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)second_probe_x_0_15;
@@ -3425,7 +3466,7 @@ void update_rider_platform_state(uint32_t tile_number, uint32_t object, uint32_t
 		reset_player_state_for_rider(object);
 		return;
 	case 24:
-		clear_rider_state_fields();
+		leave_rider_state_unchanged();
 		return;
 	case 0:
 	case 28:
@@ -3439,7 +3480,7 @@ void update_rider_platform_state(uint32_t tile_number, uint32_t object, uint32_t
 		reset_rider_state_and_velocities(object);
 		return;
 	case 32:
-		set_player_state_forty_six(object);
+		set_player_state_thirty_eight_copy(object);
 		return;
 	case 4:
 		resolve_layer_priority_or_reset(collision_tile_kind_shifted, object, p_x_position, p_y_position);
@@ -3450,21 +3491,21 @@ void update_rider_platform_state(uint32_t tile_number, uint32_t object, uint32_t
 	}
 }
 
-/* Sets the enemy's animation and launches a projectile downward, storing the resulting speed and
-   direction. */
-void launch_enemy_downward_shot(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction)
+/* Sets the object's animation to 3 with its animation flags cleared, then gives it the fixed downward
+   launch velocity with aim_rider_downward and stores the resulting speed. */
+void start_rider_downward_launch(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction)
 {
-	uint32_t projectile_speed = 0;
+	uint32_t launch_speed = 0;
 
 	OBJECT(enemy)->animation = 3u;
 	OBJECT(enemy)->animation_flags = 0u;
-	launch_downward_projectile(enemy, &projectile_speed, p_direction);
-	*p_speed_result = (*p_speed_result & 0xFFFF0000u) | (projectile_speed & 0xFFFFu);
+	aim_rider_downward(enemy, &launch_speed, p_direction);
+	*p_speed_result = (*p_speed_result & 0xFFFF0000u) | (launch_speed & 0xFFFFu);
 }
 
-/* Launches a projectile downward at 0x20 degrees (mirrored when the object faces left), sets the
-   object's speed and calls set_sprite_direction_vector. */
-void launch_downward_projectile(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
+/* Gives the object a velocity through set_sprite_direction_vector at a fixed angle of one eighth of a
+   turn (negated when mirrored) using the object's own speed, and stores that speed. */
+void aim_rider_downward(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint8_t launch_angle = 0;
 	uint16_t speed_low = 0;
@@ -3480,22 +3521,22 @@ void launch_downward_projectile(uint32_t object, uint32_t *p_speed, uint32_t *p_
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed_low;
 }
 
-/* Applies the layer priority from the reference player when the player's state byte is zero, otherwise
-   resets the player's state to 4 and clears its velocities. */
+/* When the object is not mirrored it runs the layer decision with the tile flags kept in
+   probe_tile_kind_0_15, otherwise it sets action 4 and clears its step and velocities. */
 void resolve_layer_priority_or_reset(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	if (OBJECT(player)->mirrored == 0u)
 	{
-		apply_layer_priority_from_r44(sprite_attribute, player, p_offscreen_flag, p_slot_offset);
+		resolve_layer_priority_by_probe_flags(sprite_attribute, player, p_offscreen_flag, p_slot_offset);
 		return;
 	}
 	OBJECT(player)->action = 4u;
 	clear_player_state_and_velocities(player);
 }
 
-/* Resolves the player's layer priority against the reference player using the current layer flags from
-   the global state. */
-void apply_layer_priority_from_r44(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
+/* Takes the tile flags from the high byte of probe_tile_kind_0_15 and runs resolve_player_layer_priority
+   with them. */
+void resolve_layer_priority_by_probe_flags(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	uint16_t layer_flags = 0;
 
@@ -3503,21 +3544,23 @@ void apply_layer_priority_from_r44(uint16_t sprite_attribute, uint32_t player, u
 	resolve_player_layer_priority(layer_flags, sprite_attribute, player, p_offscreen_flag, p_slot_offset);
 }
 
-/* Applies the layer priority from the reference player when the player's state byte is nonzero,
-   otherwise resets the player's state to 4 and clears its velocities. */
+/* When the object is mirrored it runs the layer decision with the tile flags kept in
+   probe_tile_kind_0_15, otherwise it sets action 4 and clears its step and velocities. */
 void resolve_layer_priority_or_reset_alt(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	if (OBJECT(player)->mirrored != 0u)
 	{
-		apply_layer_priority_from_r44(sprite_attribute, player, p_offscreen_flag, p_slot_offset);
+		resolve_layer_priority_by_probe_flags(sprite_attribute, player, p_offscreen_flag, p_slot_offset);
 		return;
 	}
 	OBJECT(player)->action = 4u;
 	clear_player_state_and_velocities(player);
 }
 
-/* Checks the rider's map collision, then checks for a sprite below or beside it and either resets to
-   state seven or increments the jump counter and launches an upward shot. */
+/* Per-frame rider handler unless enter_state_20 takes over: it updates the map animations; on step zero
+   it faces the rider by screen position, probes the ground, advances step and starts the upward launch,
+   and on later steps it probes the map ahead and chooses the next action from the tile kind, the nearby
+   player's zones or the layer rules. */
 void check_rider_map_and_shoot(uint32_t tile_number, uint32_t object, uint32_t *p_screen_x, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_screen_y, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -3596,7 +3639,7 @@ void check_rider_map_and_shoot(uint32_t tile_number, uint32_t object, uint32_t *
 					reset_player_state_for_rider(object);
 					break;
 				case 24:
-					clear_rider_state_fields();
+					leave_rider_state_unchanged();
 					break;
 				case 0:
 				case 28:
@@ -3610,7 +3653,7 @@ void check_rider_map_and_shoot(uint32_t tile_number, uint32_t object, uint32_t *
 					reset_rider_state_and_velocities(object);
 					break;
 				case 32:
-					set_player_state_forty_six(object);
+					set_player_state_thirty_eight_copy(object);
 					break;
 				case 4:
 					resolve_priority_alt_or_reset(collision_kind_shifted, object, p_screen_x, p_screen_y);
@@ -3644,7 +3687,7 @@ void check_rider_map_and_shoot(uint32_t tile_number, uint32_t object, uint32_t *
 						if (OBJECT(object)->animation == 3u)
 							aim_rider_upward(object, p_tile_line, p_screen_y);
 						else
-							launch_enemy_upward_shot(object, p_tile_line, p_screen_y);
+							start_rider_upward_launch(object, p_tile_line, p_screen_y);
 					}
 					return;
 				}
@@ -3669,7 +3712,7 @@ void check_rider_map_and_shoot(uint32_t tile_number, uint32_t object, uint32_t *
 							if (OBJECT(object)->animation == 3u)
 								aim_rider_upward(object, p_tile_line, p_screen_y);
 							else
-								launch_enemy_upward_shot(object, p_tile_line, p_screen_y);
+								start_rider_upward_launch(object, p_tile_line, p_screen_y);
 						}
 						return;
 					}
@@ -3691,25 +3734,25 @@ void check_rider_map_and_shoot(uint32_t tile_number, uint32_t object, uint32_t *
 			if (OBJECT(object)->animation == 3u)
 				aim_rider_upward(object, p_tile_line, p_screen_y);
 			else
-				launch_enemy_upward_shot(object, p_tile_line, p_screen_y);
+				start_rider_upward_launch(object, p_tile_line, p_screen_y);
 		}
 	}
 }
 
-/* Sets the enemy's animation and launches a projectile upward, storing the resulting speed and
-   direction. */
-void launch_enemy_upward_shot(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction)
+/* Sets the object's animation to 3 with its animation flags cleared, then gives it the fixed upward
+   launch velocity with aim_rider_upward and stores the resulting speed. */
+void start_rider_upward_launch(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction)
 {
-	uint32_t projectile_speed = 0;
+	uint32_t launch_speed = 0;
 
 	OBJECT(enemy)->animation = 3u;
 	OBJECT(enemy)->animation_flags = 0u;
-	aim_rider_upward(enemy, &projectile_speed, p_direction);
-	*p_speed_result = (*p_speed_result & 0xFFFF0000u) | (projectile_speed & 0xFFFFu);
+	aim_rider_upward(enemy, &launch_speed, p_direction);
+	*p_speed_result = (*p_speed_result & 0xFFFF0000u) | (launch_speed & 0xFFFFu);
 }
 
-/* Launches a projectile upward at 0x60 degrees (mirrored when the object faces left), sets the object's
-   speed and calls set_sprite_direction_vector. */
+/* Gives the object a velocity through set_sprite_direction_vector at a fixed angle of three eighths of a
+   turn (negated when mirrored) using the object's own speed, and stores that speed. */
 void aim_rider_upward(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint8_t launch_angle = 0;
@@ -3726,21 +3769,21 @@ void aim_rider_upward(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed_low;
 }
 
-/* Applies the alternate layer priority resolution when the player's state byte is nonzero, otherwise
-   sets the player's state to 3 and clears its velocities. */
+/* When the object is mirrored it runs the second layer decision with the tile flags kept in
+   probe_tile_kind_0_15, otherwise it sets action 3 and clears its step and velocities. */
 void resolve_priority_alt_or_reset(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	if (OBJECT(player)->mirrored != 0u)
 	{
-		apply_layer_priority_from_r44_alt(sprite_attribute, player, p_offscreen_flag, p_slot_offset);
+		resolve_layer_priority_by_probe_flags_alt(sprite_attribute, player, p_offscreen_flag, p_slot_offset);
 		return;
 	}
 	OBJECT(player)->action = 3u;
 	clear_player_state_and_velocities(player);
 }
 
-/* Sets the player's state to 3 and clears velocities when the state byte is nonzero, otherwise applies
-   the alternate layer priority resolution. */
+/* When the object is mirrored it sets action 3 and clears its step and velocities, otherwise it runs the
+   second layer decision with the tile flags kept in probe_tile_kind_0_15. */
 void resolve_layer_priority_alt_inverted(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	if (OBJECT(player)->mirrored != 0u)
@@ -3749,12 +3792,12 @@ void resolve_layer_priority_alt_inverted(uint16_t sprite_attribute, uint32_t pla
 		clear_player_state_and_velocities(player);
 		return;
 	}
-	apply_layer_priority_from_r44_alt(sprite_attribute, player, p_offscreen_flag, p_slot_offset);
+	resolve_layer_priority_by_probe_flags_alt(sprite_attribute, player, p_offscreen_flag, p_slot_offset);
 }
 
-/* Resolves the player's layer priority against the reference player using the current layer flags from
-   the global state. */
-void apply_layer_priority_from_r44_alt(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
+/* Takes the tile flags from the high byte of probe_tile_kind_0_15 and runs resolve_player_layer_priority
+   with them, as the other copy does. */
+void resolve_layer_priority_by_probe_flags_alt(uint16_t sprite_attribute, uint32_t player, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	uint16_t layer_flags = 0;
 
@@ -3762,8 +3805,8 @@ void apply_layer_priority_from_r44_alt(uint16_t sprite_attribute, uint32_t playe
 	resolve_player_layer_priority(layer_flags, sprite_attribute, player, p_offscreen_flag, p_slot_offset);
 }
 
-/* Tries to enter state thirty-two, then updates the rider's map direction and dispatches to ledge
-   bounce, forward landing, or collision handling by sub-state. */
+/* Unless enter_state_20 takes the object over, it updates the map direction and then acts by step: 0
+   starts the ledge bounce, 1 and 2 check the forward landing, 3 collides and changes state. */
 void rider_step_jump_and_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint16_t distance = 0, y_position = 0;
@@ -3775,7 +3818,7 @@ void rider_step_jump_and_landing(uint16_t x_position, uint32_t tile_number, uint
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
@@ -3825,72 +3868,71 @@ void enemy_jump_ledge_bounce(uint16_t x_position, uint16_t y_position, uint32_t 
 
 /* Unused: Sets the object's launch velocity using a direction vector computed from its facing sign, with
    a higher speed when a collision is detected at the launch position. */
-void unreached_01d508(uint16_t launch_x, uint32_t launch_y, uint32_t unused_param_d4, uint32_t unused_param_d5, uint32_t object, uint8_t sr_system)
+void launch_object_forward_at_speed_chosen_by_collision_probe(uint16_t launch_x, uint32_t launch_y, uint32_t unused_param_d4, uint32_t unused_param_d5, uint32_t object, uint8_t sr_system)
 {
 	uint32_t carry = 0, extend = 0;
-	uint8_t facing_sign = 0;
+	uint8_t launch_angle = 0;
 	uint16_t speed = 0;
 	uint32_t ignored = 0, launch_x_truncated = 0, object_2 = 0, y_position = 0;
 
-	mem_write8(object + 0x16u, 0u);
+	OBJECT(object)->animation_flags = 0u;
 	launch_x_truncated = (uint16_t)launch_x;
 	fetch_x_offset_0_7 = launch_x_truncated;
 	y_position = (uint16_t)(launch_y + 0x28u);
 	check_sprite_collision(launch_y, object, sr_system, &unused_param_d4, &unused_param_d5, &launch_x_truncated, &y_position, &ignored, &carry, &extend);
 	if (carry)
 	{
-		facing_sign = 8u;
-		if ((int8_t)mem_read8(object + 0x26u) < 0)
-			facing_sign = (uint8_t)(0u - facing_sign);
+		launch_angle = 8u;
+		if ((int8_t)OBJECT(object)->angle < 0)
+			launch_angle = (uint8_t)(0u - launch_angle);
 		speed = 0x640u;
 		ground_distance_0_7 = 0x640u;
 	}
 	else
 	{
-		facing_sign = 8u;
-		if ((int8_t)mem_read8(object + 0x26u) < 0)
-			facing_sign = (uint8_t)(0u - facing_sign);
+		launch_angle = 8u;
+		if ((int8_t)OBJECT(object)->angle < 0)
+			launch_angle = (uint8_t)(0u - launch_angle);
 		speed = 0x540u;
 		ground_distance_0_7 = 0x540u;
 	}
-	mem_write16(object + 0x7Au, 0u);
-	mem_write16(object + 0x7Eu, 0xFFC0u);
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->y_acceleration = -0x40;
 	object_2 = object;
-	set_sprite_direction_vector(facing_sign, speed, object_2);
+	set_sprite_direction_vector(launch_angle, speed, object_2);
 }
 
-/* Checks vertical proximity with a timer, then checks for a forward landing surface and stores the
-   resulting vertical distance. */
+/* Runs check_vertical_proximity_with_timer, which can switch the object to animation 27 and counts its
+   step, then check_forward_landing with the probe point. */
 void check_forward_landing_with_timer(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint32_t result_y = *p_result_y;
-	uint32_t extend = 0;
 	uint16_t x_offset = 0;
 
-	check_vertical_proximity_with_timer(object, &result_y, &extend);
+	result_y = check_vertical_proximity_with_timer(result_y, object);
 	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	x_offset = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	check_forward_landing(y_position, x_offset, tile_number, object, p_collision_tile, p_y_distance, &result_y, p_target_slot);
 	*p_result_y = (*p_result_y & 0xFFFF0000u) | (result_y & 0xFFFFu);
 }
 
-/* Checks vertical proximity entry, then checks for a forward landing surface and stores the resulting
-   vertical distance. */
+/* Runs check_vertical_proximity_entry, which can switch the object to animation 27, then
+   check_forward_landing with the probe point. */
 void check_forward_landing_entry(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint32_t result_y = *p_result_y;
-	uint32_t extend = 0;
 	uint16_t x_offset = 0;
 
-	check_vertical_proximity_entry(object, &result_y, &extend);
+	result_y = check_vertical_proximity_entry(result_y, object);
 	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	x_offset = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	check_forward_landing(y_position, x_offset, tile_number, object, p_collision_tile, p_y_distance, &result_y, p_target_slot);
 	*p_result_y = (*p_result_y & 0xFFFF0000u) | (result_y & 0xFFFFu);
 }
 
-/* Checks ground below the falling enemy, then looks for a surface ahead and stops the enemy on it, or
-   sets its state to 32 when the stage is not ready. */
+/* While the object is falling it limits the fall speed, checks the ground below and probes the point
+   ahead: on a landing surface it stands the object on it, clears its velocities, advances step and sets
+   a flag bit on the object two slots on; on stage number 4 with y below 16 it sets state 32 instead. */
 void check_forward_landing(uint16_t y_position, uint16_t x_offset, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -3900,7 +3942,7 @@ void check_forward_landing(uint16_t y_position, uint16_t x_offset, uint32_t tile
 	uint32_t y_position_2 = 0;
 	uint16_t stack = 0;
 
-	clamp_object_y_position(enemy);
+	limit_object_fall_speed(enemy);
 	if (OBJECT(enemy)->y_speed < 0)
 	{
 		x_position = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
@@ -3954,14 +3996,15 @@ void check_forward_landing(uint16_t y_position, uint16_t x_offset, uint32_t tile
 	*p_result_y = (*p_result_y & 0xFFFF0000u) | (result_y & 0xFFFFu);
 }
 
-/* Sets the enemy's state to 32 by clearing its facing, animation, and velocities. */
+/* Sets the object's action to 32 by calling set_player_state_32. */
 void set_enemy_state_32(uint32_t enemy)
 {
 	set_player_state_32(enemy);
 }
 
-/* Checks for a sprite collision and, on a hit, adjusts the scroll position and changes the object's
-   state according to the tile type. */
+/* Probes the map at the given point: with no ground it resets to state 7, otherwise it stands the object
+   on the ground and chooses by tile kind between action 38, action 15, action 14, or (kind 5) undoing
+   the ground adjustment of y. */
 void collide_and_change_state(uint16_t angle, uint16_t distance, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -3981,7 +4024,7 @@ void collide_and_change_state(uint16_t angle, uint16_t distance, uint32_t tile_n
 		switch ((uint32_t)(int8_t)probe_tile_kind_0_15)
 		{
 		case 8:
-			set_player_state_forty_six(object);
+			set_player_state_thirty_eight_copy(object);
 			break;
 		case 0:
 		case 1:
@@ -4003,7 +4046,7 @@ void collide_and_change_state(uint16_t angle, uint16_t distance, uint32_t tile_n
 			break;
 		case 5:
 			y_distance = (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-			subtract_object_scroll_x((uint16_t)y_distance, object);
+			subtract_from_object_y((uint16_t)y_distance, object);
 			break;
 		}
 	}
@@ -4011,28 +4054,29 @@ void collide_and_change_state(uint16_t angle, uint16_t distance, uint32_t tile_n
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Sets the object's type byte to 14 and resets its state counter and velocities. */
+/* Sets the object's action to 14 and clears its step and velocities. */
 void set_object_state_fourteen(uint32_t object)
 {
 	OBJECT(object)->action = 0xEu;
 	clear_player_state_and_velocities(object);
 }
 
-/* Sets the object's type byte to 15 and resets its state counter and velocities. */
+/* Sets the object's action to 15 and clears its step and velocities. */
 void set_object_state_fifteen(uint32_t object)
 {
 	OBJECT(object)->action = 0xFu;
 	clear_player_state_and_velocities(object);
 }
 
-/* Subtracts the given amount from the object's horizontal scroll position at offset 0x54. */
-void subtract_object_scroll_x(uint16_t amount, uint32_t object)
+/* Subtracts the given amount from the object's y position. */
+void subtract_from_object_y(uint16_t amount, uint32_t object)
 {
 	OBJECT(object)->y -= amount;
 }
 
-/* Checks state twenty, updates the rider's map direction, then dispatches to a collision or landing
-   check based on the rider's sub-state. */
+/* Unless enter_state_20 has just put the rider into state 32, updates the rider's map direction and then
+   dispatches on its step to collide_and_change_state, check_forward_bounce or the two screen-offset
+   landing checks. */
 void rider_dispatch_collision_substates(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t distance = 0, x_offset = 0, y_position = 0;
@@ -4044,7 +4088,7 @@ void rider_dispatch_collision_substates(uint16_t x_position, uint32_t tile_numbe
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
 	case 3:
@@ -4103,8 +4147,9 @@ void rider_step_screen_offset_landing(uint8_t direction, uint32_t tile_number, u
 	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (target_slot & 0xFFFFu);
 }
 
-/* Updates the object's screen offset at offsets 0x108 and 0x10C by adding a velocity pair, choosing
-   between two velocity sets based on a facing-direction bit. */
+/* Unless bit 6 of the third sprite part's flags is set, moves that part's sprite_x and sprite_y with the
+   scroll of layer A or layer B (chosen by bit 5 of the object's contact_mask), the horizontal scroll
+   subtracted. */
 void update_object_screen_offset(uint32_t object)
 {
 	if ((OBJECT(object + 0x100u)->flags & 0x40u) != 0u)
@@ -4130,8 +4175,9 @@ void update_screen_and_check_forward_landing(uint8_t y_position, uint32_t tile_n
 	*p_result_y = (*p_result_y & 0xFFFF0000u) | (result_y & 0xFFFFu);
 }
 
-/* Dispatches enemy collision handling by sub-state, performing map direction update, state change,
-   forward redirect, or overhead checks. */
+/* Unless enter_state_20 has put the object into state 32, updates its map direction and dispatches on
+   its step to collide_and_change_state, check_forward_redirect, check_overhead_with_timer or
+   check_overhead_entry. */
 void enemy_state_collision_dispatch(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint16_t distance = 0, x_offset = 0, y_position_2 = 0;
@@ -4143,7 +4189,7 @@ void enemy_state_collision_dispatch(uint16_t y_position, uint32_t tile_number, u
 		return;
 	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position_2 = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(y_position, y_position_2, tile_number, object, p_collision_tile, p_y_distance, p_result_y, p_target_slot);
+	set_rider_part_priorities_from_map(y_position, y_position_2, tile_number, object, p_collision_tile, p_y_distance, p_result_y, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 3:
@@ -4198,7 +4244,7 @@ void collide_and_set_direction(uint16_t angle, uint32_t tile_number, uint32_t ob
 	uint32_t direction = *p_direction;
 	uint32_t speed = *p_speed;
 	uint32_t carry = 0, extend = 0;
-	uint32_t d6 = 0, direction_vector = 0, y_position = 0;
+	uint32_t d6 = 0, probe_x_position = 0, y_position = 0;
 
 	OBJECT(object)->animation_flags = 0u;
 	if (stage_number != 4u || layer_a_progress < 0x520u || (layer_a_progress < 0x680u && layer_a_progress >= 0x5C0u))
@@ -4212,10 +4258,10 @@ void collide_and_set_direction(uint16_t angle, uint32_t tile_number, uint32_t ob
 	}
 	else
 	{
-		direction_vector = angle;
-		fetch_x_offset_0_7 = direction_vector;
+		probe_x_position = angle;
+		fetch_x_offset_0_7 = probe_x_position;
 		y_position = (uint16_t)(tile_number - 0x20u);
-		check_sprite_collision(tile_number, object, 0u, &direction, &speed, &direction_vector, &y_position, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, object, 0u, &direction, &speed, &probe_x_position, &y_position, p_target_slot, &carry, &extend);
 		if (carry == 0u)
 		{
 			direction = (direction & ~0xFFu) | 0x20u;
@@ -4245,9 +4291,8 @@ void collide_and_set_direction(uint16_t angle, uint32_t tile_number, uint32_t ob
 void check_overhead_with_timer(uint8_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint32_t result_y = *p_result_y;
-	uint32_t extend = 0;
 
-	check_vertical_proximity_with_timer(object, &result_y, &extend);
+	result_y = check_vertical_proximity_with_timer(result_y, object);
 	check_overhead_clearance(y_position, tile_number, object, p_collision_tile, p_y_distance, &result_y, p_target_slot);
 	*p_result_y = (*p_result_y & 0xFFFF0000u) | (result_y & 0xFFFFu);
 }
@@ -4257,21 +4302,21 @@ void check_overhead_with_timer(uint8_t y_position, uint32_t tile_number, uint32_
 void check_overhead_entry(uint8_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint32_t result_y = *p_result_y;
-	uint32_t extend = 0;
 
-	check_vertical_proximity_entry(object, &result_y, &extend);
+	result_y = check_vertical_proximity_entry(result_y, object);
 	check_overhead_clearance(y_position, tile_number, object, p_collision_tile, p_y_distance, &result_y, p_target_slot);
 	*p_result_y = (*p_result_y & 0xFFFF0000u) | (result_y & 0xFFFFu);
 }
 
-/* Checks ground below the falling enemy, then checks for a ceiling above and adjusts the enemy's
-   vertical position accordingly. */
+/* Clamps the enemy's vertical position, gives it downward acceleration when it has no vertical speed,
+   and once it is falling checks the ground with check_enemy_ground_collision and then
+   collide_check_above (or, in stage 4 near the top, puts it in state 32). */
 void check_overhead_clearance(uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint32_t result_y = *p_result_y;
 	uint16_t distance = 0, x_position = 0;
 
-	clamp_object_y_position(enemy);
+	limit_object_fall_speed(enemy);
 	if ((uint16_t)OBJECT(enemy)->y_speed == 0u)
 	{
 		if ((uint16_t)OBJECT(enemy)->y_acceleration == 0u)
@@ -4343,8 +4388,8 @@ void collide_check_above(uint16_t angle, uint16_t distance, uint32_t tile_number
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Tries to enter state 20, otherwise updates the rider's map direction and branches on the object's
-   sub-state to collide, bounce downward, or stop on ground below. */
+/* Unless enter_state_20 put the rider into state 32, updates its map direction and dispatches on its
+   step to collide_and_change_state, bounce_object_downward or check_below_and_stop. */
 void rider_movement_and_bounce(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint32_t result_y = *p_result_y;
@@ -4357,7 +4402,7 @@ void rider_movement_and_bounce(uint16_t y_position, uint32_t tile_number, uint32
 	{
 		y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position_2 = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_direction(y_position, y_position_2, tile_number, object, p_collision_tile, p_y_distance, &result_y, p_target_slot);
+		set_rider_part_priorities_from_map(y_position, y_position_2, tile_number, object, p_collision_tile, p_y_distance, &result_y, p_target_slot);
 		switch ((uint32_t)(int8_t)OBJECT(object)->step)
 		{
 		case 2:
@@ -4376,14 +4421,14 @@ void rider_movement_and_bounce(uint16_t y_position, uint32_t tile_number, uint32
 	*p_result_y = (*p_result_y & 0xFFFF0000u) | (result_y & 0xFFFFu);
 }
 
-/* Increments the object's bounce counter, checks vertical proximity, sets the object's facing direction
-   based on whether it carries, clears its velocities and sets a downward speed. */
+/* Steps the object on, picks animation 9 or 27 from the vertical proximity check's carry, clears its
+   animation flags and velocities, and sets its downward acceleration. */
 uint32_t bounce_object_downward(uint32_t vertical_distance, uint32_t object)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t carry = 0;
 
 	OBJECT(object)->step++;
-	check_vertical_proximity_four_zones(object, &vertical_distance, &carry, &extend);
+	check_vertical_proximity_four_zones(object, &vertical_distance, &carry);
 	if (carry == 0u)
 		OBJECT(object)->animation = 9u;
 	else
@@ -4398,15 +4443,14 @@ uint32_t bounce_object_downward(uint32_t vertical_distance, uint32_t object)
    ground. */
 void check_below_and_stop(uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
-	uint32_t extend = 0;
 	uint16_t distance = 0;
-	uint32_t collision_tile = 0;
+	uint32_t probe_x_position = 0, result_y = 0;
 
-	check_vertical_proximity_entry(enemy, &collision_tile, &extend);
+	check_vertical_proximity_entry(result_y, enemy);
 	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	distance = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	collide_check_below(y_position, distance, tile_number, enemy, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
-	*p_result_y = (*p_result_y & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	collide_check_below(y_position, distance, tile_number, enemy, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
+	*p_result_y = (*p_result_y & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
 /* Clamps the object's vertical position, checks for a collision with a non-floor tile, and stops the
@@ -4416,7 +4460,7 @@ void collide_check_below(uint16_t angle, uint16_t distance, uint32_t tile_number
 	uint32_t carry = 0, extend = 0;
 	uint32_t y_position = 0, y_position_2 = 0;
 
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	y_position = (uint16_t)angle;
 	fetch_x_offset_0_7 = y_position;
 	y_position_2 = distance;
@@ -4459,14 +4503,14 @@ void rider_collision_dispatch(uint16_t y_position, uint32_t tile_number, uint32_
 		check_rider_platform_overhead(y_position, tile_number, object, p_collision_tile, p_y_distance, p_result_y, p_target_slot);
 		return;
 	case 3:
-		*p_result_y = update_object_facing_direction(*p_result_y, object);
+		*p_result_y = step_on_when_falling(*p_result_y, object);
 		return;
 	case 4:
 		y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		check_platform_landing(y_position, tile_number, object, p_collision_tile, p_y_distance, p_result_y, p_target_slot);
 		return;
 	case 5:
-		launch_horizontal_projectile(object, p_y_distance, p_result_y);
+		launch_object_horizontally(object, p_y_distance, p_result_y);
 		return;
 	case 6:
 		y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -4481,14 +4525,15 @@ void rider_collision_dispatch(uint16_t y_position, uint32_t tile_number, uint32_
 	}
 }
 
-/* Updates the rider's map direction, checks for a sprite collision, and either resets the object to
-   state seven or advances its sub-state and applies upward velocity offsets. */
+/* Updates the rider's map direction and checks for a sprite collision; a miss or a tile of kind five
+   resets it to state 7, otherwise it steps on, snaps its y to the surface, starts animation 10 and sets
+   the draw order of its three parts. */
 void rider_sprite_collision_check(uint16_t y_position, uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, result_y = 0, y_position_2 = 0;
 
-	update_rider_map_direction(y_position, x_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(y_position, x_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	result_y = (uint16_t)y_position;
 	fetch_x_offset_0_7 = result_y;
 	y_position_2 = x_position;
@@ -4509,14 +4554,15 @@ void rider_sprite_collision_check(uint16_t y_position, uint16_t x_position, uint
 	*p_result_y = (*p_result_y & 0xFFFF0000u) | (result_y & 0xFFFFu);
 }
 
-/* Checks the rider's map and sprite collision and sets state seven on a miss, or lands the rider on the
-   platform with a bounce when the landing flag is set. */
+/* Updates the map direction and checks for a sprite collision; a miss flags the third part and sets
+   action 7, a hit snaps the rider's y to the surface and, once its animation flag bit 2 is set, steps it
+   on and launches it with set_sprite_direction_vector at speed 0x480. */
 void check_rider_platform_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_flag)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, object_2 = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
 	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)x_position;
 	fetch_x_offset_0_7 = *p_updated_x_position;
 	y_position_2 = y_position;
@@ -4554,7 +4600,7 @@ void check_rider_platform_overhead(uint16_t x_position, uint32_t tile_number, ui
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = 0x38u;
@@ -4581,11 +4627,11 @@ void check_rider_platform_overhead(uint16_t x_position, uint32_t tile_number, ui
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the sprite frame counter and increments the state counter while clearing the facing-direction
-   flag when the object is moving left. */
-uint32_t update_object_facing_direction(uint32_t count, uint32_t object)
+/* Runs reset_part_priorities and, once the object's vertical speed has turned negative (it is falling),
+   steps it on and clears animation flag bit 2 on its first two parts. */
+uint32_t step_on_when_falling(uint32_t count, uint32_t object)
 {
-	count = update_sprite_frame_counter(count, object);
+	count = reset_part_priorities(count, object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) < 0)
 	{
 		OBJECT(object)->step++;
@@ -4595,8 +4641,8 @@ uint32_t update_object_facing_direction(uint32_t count, uint32_t object)
 	return count;
 }
 
-/* Checks for a platform or surface under the object and, on a hit, increments its landing counter and
-   adjusts its vertical position. */
+/* Checks for a surface at a fixed depth below the object; on a hit it steps on, snaps its y to the
+   surface, clears its velocities and clears animation flag bit 2 on its first two parts. */
 void check_platform_landing(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -4618,9 +4664,10 @@ void check_platform_landing(uint16_t y_position, uint32_t tile_number, uint32_t 
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-/* If the object's flag bit is set, increments the bounce counter, clears the flag, and launches a
-   projectile horizontally at speed 0x4C0 using set_sprite_direction_vector. */
-void launch_horizontal_projectile(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
+/* Once the object's animation flag bit 2 is set, steps it on, clears that flag on its first two parts,
+   zeroes its horizontal acceleration, sets its downward acceleration and launches the object itself
+   horizontally (angle zero, speed 0x4C0) with set_sprite_direction_vector. */
+void launch_object_horizontally(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint16_t speed = (uint16_t)*p_speed;
 	uint8_t direction = 0;
@@ -4641,19 +4688,20 @@ void launch_horizontal_projectile(uint32_t object, uint32_t *p_speed, uint32_t *
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Clamps the rider's vertical offset and checks for a platform below, landing on it and clearing
-   velocities when the collision is valid. */
+/* Clamps the rider's vertical speed; while it is still rising only runs reset_part_priorities, and once
+   falling updates the map direction, sets the draw order and, on a sprite collision with a tile other
+   than kind five, snaps y to the surface, clears velocities and steps on. */
 void check_rider_platform_below(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_carry_flag)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) >= 0)
-		updated_x_position = update_sprite_frame_counter(updated_x_position, object);
+		updated_x_position = reset_part_priorities(updated_x_position, object);
 	else
 	{
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		OBJECT(object)->draw_order = 8u;
 		OBJECT(object + 0x80u)->draw_order = 8u;
 		OBJECT(object + 0x100u)->draw_order = 8u;
@@ -4682,7 +4730,7 @@ void check_rider_platform_transition(uint16_t x_position, uint16_t y_position, u
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -4712,7 +4760,7 @@ void check_rider_platform_transition(uint16_t x_position, uint16_t y_position, u
 			reset_player_state_for_rider(object);
 			break;
 		case 6:
-			clear_rider_state_fields();
+			leave_rider_state_unchanged();
 			break;
 		case 0:
 		case 7:
@@ -4726,7 +4774,7 @@ void check_rider_platform_transition(uint16_t x_position, uint16_t y_position, u
 			reset_rider_state_and_velocities(object);
 			break;
 		case 8:
-			set_player_state_forty_six(object);
+			set_player_state_thirty_eight_copy(object);
 			break;
 		}
 	}
@@ -4734,8 +4782,9 @@ void check_rider_platform_transition(uint16_t x_position, uint16_t y_position, u
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks state twenty, then dispatches the rider's platform-related sub-state to the appropriate
-   collision, landing, or surface check. */
+/* Unless enter_state_20 put the rider into state 32, dispatches on its step to the platform checks:
+   starting the descent, landing, overhead, falling, surface below, launch, and the two platform-below
+   transitions. */
 void rider_dispatch_platform_states(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint16_t y_position = 0;
@@ -4769,25 +4818,26 @@ void rider_dispatch_platform_states(uint16_t x_position, uint32_t tile_number, u
 		update_screen_and_check_rider_overhead(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 		return;
 	case 3:
-		*p_target_slot = update_object_position_and_facing(*p_target_slot, rider);
+		*p_target_slot = offset_and_step_on_when_falling(*p_target_slot, rider);
 		return;
 	case 4:
 		check_surface_below(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 		return;
 	case 5:
-		launch_enemy_horizontal_shot(rider, p_y_distance, p_target_slot);
+		scroll_and_launch_horizontally(rider, p_y_distance, p_target_slot);
 		return;
 	}
 }
 
-/* Checks for a map and sprite collision at the rider's position and sets state seven on no hit or a
-   state change with a specific timer value on a hit. */
+/* Updates the rider's map direction and checks for a sprite collision; a miss or a tile of kind five
+   resets it to state 7, otherwise it steps on, snaps y to the surface, starts animation 16 and sets the
+   draw order of its three parts. */
 void rider_check_and_set_state_ten(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -4822,90 +4872,88 @@ void update_screen_and_check_rider_landing(uint16_t y_position, uint32_t tile_nu
 /* Updates the object's screen offset and then checks for a rider platform overhead ceiling. */
 void update_screen_and_check_rider_overhead(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
-	uint32_t collision_tile = 0;
+	uint32_t probe_x_position = 0;
 
 	update_object_screen_offset(object);
 	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	check_rider_platform_overhead(y_position, tile_number, object, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
-	*p_result_y = (*p_result_y & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	check_rider_platform_overhead(y_position, tile_number, object, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
+	*p_result_y = (*p_result_y & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
-/* Updates the object's screen offset and then its facing direction and state counter. */
-uint32_t update_object_position_and_facing(uint32_t count, uint32_t object)
+/* Moves the third sprite part with the layer scroll via update_object_screen_offset, then runs
+   step_on_when_falling. */
+uint32_t offset_and_step_on_when_falling(uint32_t count, uint32_t object)
 {
 	update_object_screen_offset(object);
-	return update_object_facing_direction(count, object);
+	return step_on_when_falling(count, object);
 }
 
 /* Updates the object's screen offset and checks for a platform or surface beneath it to land on. */
 void check_surface_below(uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
-	uint32_t collision_tile = 0;
+	uint32_t probe_x_position = 0;
 
 	update_object_screen_offset(enemy);
 	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	check_platform_landing(y_position, tile_number, enemy, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
-	*p_result_y = (*p_result_y & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	check_platform_landing(y_position, tile_number, enemy, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
+	*p_result_y = (*p_result_y & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
-/* Updates the enemy's screen offset and launches a horizontal projectile, storing the resulting speed
-   and direction. */
-void launch_enemy_horizontal_shot(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction)
+/* Moves the third sprite part with the layer scroll via update_object_screen_offset, then runs
+   launch_object_horizontally on the enemy. */
+void scroll_and_launch_horizontally(uint32_t enemy, uint32_t *p_speed_result, uint32_t *p_direction)
 {
 	uint32_t speed_result = *p_speed_result;
 
 	update_object_screen_offset(enemy);
-	launch_horizontal_projectile(enemy, &speed_result, p_direction);
+	launch_object_horizontally(enemy, &speed_result, p_direction);
 	*p_speed_result = (*p_speed_result & 0xFFFF0000u) | (speed_result & 0xFFFFu);
 }
 
-/* Checks state twenty, then dispatches the rider's jump-related sub-state to the appropriate proximity,
-   collision, or map check. */
+/* Unless enter_state_20 put the rider into state 32, dispatches on its step to the jump phases: the
+   start (animation 11), the launch, the two proximity-checked flights and the landing collision. */
 void rider_dispatch_jump_states(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
 	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	step = (uint16_t)(int8_t)OBJECT(rider)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		rider_check_and_set_state_eleven(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 		return;
-	case 4:
+	case 1:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		rider_collide_and_launch(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 		return;
-	case 8:
-		update_rider_position_with_proximity(x_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
+	case 2:
+		update_rider_position_with_proximity(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 		return;
-	case 12:
-		rider_check_vertical_proximity_jump(x_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
+	case 3:
+		rider_check_vertical_proximity_jump(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 		return;
-	case 16:
+	case 4:
 		rider_map_collide_and_change_state(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 		return;
 	}
 }
 
-/* Checks for a map and sprite collision at the rider's position and sets state seven on no hit or a
-   state change with a different timer value on a hit. */
+/* Updates the rider's map direction and checks for a sprite collision; a miss or a tile of kind five
+   resets it to state 7, otherwise it steps on, snaps y to the surface, starts animation 11 and sets the
+   draw order of its three parts. */
 void rider_check_and_set_state_eleven(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -4926,15 +4974,15 @@ void rider_check_and_set_state_eleven(uint16_t x_position, uint16_t y_position, 
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for a collision at the rider's position, and on a hit adjusts the scroll, clears velocities,
-   and launches the object in a new direction. */
+/* Updates the map direction and checks for a sprite collision; a miss resets the rider to state 7, a hit
+   snaps y and, once its animation flag bit 2 is set, steps on, stores a height timer in action_time_byte
+   and launches it with set_sprite_direction_vector at speed 0x480. */
 void rider_collide_and_launch(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t y = 0;
 	uint32_t ignored = 0, object_2 = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
 	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)x_position;
 	fetch_x_offset_0_7 = *p_updated_x_position;
 	y_position_2 = y_position;
@@ -4953,10 +5001,7 @@ void rider_collide_and_launch(uint16_t x_position, uint16_t y_position, uint32_t
 	OBJECT(object)->step++;
 	OBJECT(object)->animation_flags &= ~4u;
 	OBJECT(object + 0x80u)->animation_flags &= ~4u;
-	y = OBJECT(object)->y;
-	carry = y < 0x10u;
-	extend = carry;
-	OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x10u), 4u, extend, 16);
+	OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(object)->y - 0x10u), 4u, 0u, 16);
 	*p_collision_tile &= ~0xFFu;
 	*p_y_distance = (*p_y_distance & ~0xFFFFu) | 0x480u;
 	ground_distance_0_7 = *p_y_distance;
@@ -4968,47 +5013,47 @@ void rider_collide_and_launch(uint16_t x_position, uint16_t y_position, uint32_t
 
 /* Checks vertical proximity with a timer, then updates the rider's position and checks for map or sprite
    collisions. */
-void update_rider_position_with_proximity(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
+void update_rider_position_with_proximity(uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_y, uint32_t *p_target_slot)
 {
 	uint16_t y_position_2 = 0;
-	uint32_t collision_tile = 0, ignored = 0;
+	uint32_t probe_x_position = 0, result_y = 0;
 
-	check_vertical_proximity_with_timer(object, &ignored, &extend);
+	check_vertical_proximity_with_timer(result_y, object);
 	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position_2 = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	rider_update_position_and_collide(y_position, y_position_2, tile_number, object, extend, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
-	*p_result_y = (*p_result_y & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	rider_update_position_and_collide(y_position, y_position_2, tile_number, object, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
+	*p_result_y = (*p_result_y & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
 /* Checks vertical proximity for entry, then updates the rider's position and collision for the jump
    state. */
-void rider_check_vertical_proximity_jump(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
+void rider_check_vertical_proximity_jump(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t collision_tile = 0;
+	uint32_t probe_x_position = 0, x_position_result = 0;
 
-	check_vertical_proximity_entry(rider, &collision_tile, &extend);
+	check_vertical_proximity_entry(x_position_result, rider);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	rider_update_position_and_collide(x_position, y_position, tile_number, rider, extend, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
-	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	rider_update_position_and_collide(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
 /* Clamps the object's vertical position, then updates map direction or checks sprite collision depending
    on the vertical state, adjusting the scroll and clearing velocities on a hit. */
-void rider_update_position_and_collide(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+void rider_update_position_and_collide(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0;
+	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) >= 0)
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
-	else if (OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, extend, 16))
-		updated_x_position = update_sprite_frame_counter(updated_x_position, object);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	else if (OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, 0u, 16))
+		updated_x_position = reset_part_priorities(updated_x_position, object);
 	else
 	{
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		updated_x_position = (uint16_t)x_position;
 		fetch_x_offset_0_7 = updated_x_position;
 		y_position_2 = y_position;
@@ -5027,24 +5072,25 @@ void rider_update_position_and_collide(uint16_t x_position, uint16_t y_position,
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Combines the high byte of the x position with globals, then checks for a map collision and changes the
-   object's state accordingly. */
+/* Updates the rider's map direction at the probe position, then runs collide_and_change_state and passes
+   the resulting position back to the caller. */
 void rider_map_collide_and_change_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t distance = 0, y_position = 0;
-	uint32_t collision_tile = 0, ignored = 0, ignored_2 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, probe_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	distance = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	collide_and_change_state(x_position, distance, tile_number, object, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	collide_and_change_state(x_position, distance, tile_number, object, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
-/* Checks vertical proximity and map animations for the walking state, then checks platform landing or
-   sprite collision. */
+/* Unless enter_state_20 put the rider into state 32, runs update_rider_map_animations and dispatches on
+   its step to check_platform_landing_jump (landing) or rider_collide_with_offset_and_state (waiting on
+   the animation). */
 void rider_check_vertical_proximity_walk(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t x_position_result = *p_x_position_result;
@@ -5073,8 +5119,9 @@ void rider_check_vertical_proximity_walk(uint16_t x_position, uint32_t tile_numb
 	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-/* Checks for a platform under the object after a jump, applying a position offset and setting the
-   object's animation state on a hit, or resetting it to state seven on a miss. */
+/* Clears the object's velocities and checks for a sprite collision; a miss or a tile of kind five resets
+   it to state 7, otherwise it applies the platform's offset, steps on, snaps y, clears bit 7 of combat
+   (it can no longer be hit) and starts animation 12. */
 void check_platform_landing_jump(uint16_t y_position, uint16_t jump_height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_result = *p_tile_result;
@@ -5103,23 +5150,23 @@ void check_platform_landing_jump(uint16_t y_position, uint16_t jump_height, uint
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-/* Combines the high byte of the x position with globals, checks for a collision with offset, and sets
-   the object's state on a hit when a flag is active. */
+/* Runs check_collision_apply_offset at the probe position and, once the object's animation flag bit 2 is
+   set, runs check_sprite_and_set_state. */
 void rider_collide_with_offset_and_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t collision_tile = 0;
+	uint32_t probe_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
+	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		check_sprite_and_set_state(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
+		check_sprite_and_set_state(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
 	}
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
 /* Checks for a sprite collision and sets the object's state according to the collision type, or state
@@ -5128,12 +5175,12 @@ void check_sprite_and_set_state(uint16_t x_position, uint16_t y_position, uint32
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t second_x = 0;
-	uint32_t collision_tile = 0, y_position_2 = 0;
+	uint32_t probe_x_position = 0, y_position_2 = 0;
 
-	collision_tile = (uint16_t)x_position;
-	fetch_x_offset_0_7 = collision_tile;
+	probe_x_position = (uint16_t)x_position;
+	fetch_x_offset_0_7 = probe_x_position;
 	y_position_2 = y_position;
-	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &collision_tile, &y_position_2, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, &probe_x_position, &y_position_2, p_target_slot, &carry, &extend);
 	probe_tile_kind_0_15 = *p_collision_tile;
 	if (carry == 0u)
 		reset_rider_state_to_seven(object);
@@ -5148,7 +5195,7 @@ void check_sprite_and_set_state(uint16_t x_position, uint16_t y_position, uint32
 		case 3:
 			second_x = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
 			tile_number = (tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-			check_player_double_jump_collision(x_position, y_position, second_x, tile_number, object, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
+			check_player_double_jump_collision(x_position, y_position, second_x, tile_number, object, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
 			break;
 		case 1:
 			toggle_object_state_four_three(object);
@@ -5160,7 +5207,7 @@ void check_sprite_and_set_state(uint16_t x_position, uint16_t y_position, uint32
 			reset_player_state_for_rider(object);
 			break;
 		case 6:
-			clear_rider_state_fields();
+			leave_rider_state_unchanged();
 			break;
 		case 0:
 		case 7:
@@ -5174,15 +5221,16 @@ void check_sprite_and_set_state(uint16_t x_position, uint16_t y_position, uint32
 			reset_rider_state_and_velocities(object);
 			break;
 		case 8:
-			set_player_state_forty_six(object);
+			set_player_state_thirty_eight_copy(object);
 			break;
 		}
 	}
-	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
-/* Checks vertical proximity and map animations for the falling state, then checks platform landing or
-   sprite landing. */
+/* Unless enter_state_20 put the rider into state 32, runs update_rider_map_animations and dispatches on
+   its step to check_platform_landing_walk (landing) or check_rider_landing_sprite (waiting on the
+   animation). */
 void rider_check_vertical_proximity_fall(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t x_position_result = *p_x_position_result;
@@ -5211,8 +5259,9 @@ void rider_check_vertical_proximity_fall(uint16_t x_position, uint32_t tile_numb
 	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-/* Checks for a platform under the object while walking, incrementing the landing counter and setting the
-   object's animation state on a hit, or resetting it to state seven on a miss. */
+/* Clears the object's velocities and checks for a sprite collision; a miss or a tile of kind five resets
+   it to state 7, otherwise it steps on, snaps y, clears bit 7 of combat (it can no longer be hit) and
+   starts animation 13. */
 void check_platform_landing_walk(uint16_t y_position, uint16_t walk_height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -5237,24 +5286,25 @@ void check_platform_landing_walk(uint16_t y_position, uint16_t walk_height, uint
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-/* Checks for a sprite collision and sets the rider's state according to the collision type, or state
-   seven if nothing was hit. */
+/* Once animation flag bit 2 of the rider's third sprite part is set, runs check_sprite_and_set_state at
+   the probe position. */
 void check_rider_landing_sprite(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint16_t x_position_result = (uint16_t)*p_x_position_result;
 	uint16_t y_position = 0;
-	uint32_t collision_tile = 0;
+	uint32_t probe_x_position = 0;
 
 	if ((OBJECT(rider + 0x100u)->animation_flags & 4u) == 0u)
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	check_sprite_and_set_state(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &collision_tile, p_target_slot);
-	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (collision_tile & 0xFFFFu);
+	check_sprite_and_set_state(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &probe_x_position, p_target_slot);
+	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (probe_x_position & 0xFFFFu);
 }
 
-/* Checks state twenty, then dispatches the rider's platform-fall sub-state to the appropriate jump,
-   landing, or fall check. */
+/* Unless enter_state_20 put the rider into state 32, dispatches on its step to the platform-fall phases:
+   jumping off, waiting for the target column, the two timed or entry fall checks and the landing
+   collision. */
 void rider_dispatch_platform_fall(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint16_t fall_state_index = 0;
@@ -5285,8 +5335,8 @@ void rider_dispatch_platform_fall(uint8_t x_position, uint32_t tile_number, uint
 	}
 }
 
-/* Generates a random direction, updates the rider's map direction, increments the jump counter, and sets
-   the rider's animation states for a jump from a platform. */
+/* Picks a random target column into action_time_byte from the random seed, updates the rider's map
+   direction, steps on and starts animation 14 with draw order 4 on its three parts. */
 void rider_jump_from_platform(uint16_t x_position, uint32_t tile_number, uint32_t seed, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -5296,7 +5346,7 @@ void rider_jump_from_platform(uint16_t x_position, uint32_t tile_number, uint32_
 	OBJECT(rider)->action_time_byte = (uint16_t)((seed & 0xF0u) + 0x80u) >> 4;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &map_direction_result, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &map_direction_result, p_target_slot);
 	OBJECT(rider)->step++;
 	OBJECT(rider)->animation = 0xEu;
 	OBJECT(rider)->animation_flags = 0u;
@@ -5306,8 +5356,10 @@ void rider_jump_from_platform(uint16_t x_position, uint32_t tile_number, uint32_
 	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (map_direction_result & 0xFFFFu);
 }
 
-/* Handles the rider's platform landing state, clearing the landing flag and resetting velocity when the
-   platform is reached or the landing times out. */
+/* Updates the rider's map direction; once it has reached the target column in action_time_byte (or none
+   is set) and its animation flag bit 2 is set, steps on and launches it with set_sprite_direction_vector
+   at speed 0x640. Reaching the column also clears it and mirrors the rider by which half of the screen
+   it is in. */
 void rider_handle_platform_landing(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint8_t mirrored = 0;
@@ -5316,7 +5368,7 @@ void rider_handle_platform_landing(uint16_t x_position, uint32_t tile_number, ui
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
 	if (OBJECT(rider)->action_time_byte == 0u)
 	{
 		if ((OBJECT(rider)->animation_flags & 4u) == 0u)
@@ -5365,11 +5417,10 @@ void rider_handle_platform_landing(uint16_t x_position, uint32_t tile_number, ui
 /* Checks vertical proximity with a timer, then checks for a platform fall collision for the rider. */
 void rider_check_platform_fall_timed(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint32_t extend = 0;
 	uint16_t y_position = 0;
-	uint32_t ignored = 0, map_direction_result = 0;
+	uint32_t map_direction_result = 0, x_position_result = 0;
 
-	check_vertical_proximity_with_timer(rider, &ignored, &extend);
+	check_vertical_proximity_with_timer(x_position_result, rider);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	rider_check_platform_fall(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &map_direction_result, p_target_slot);
@@ -5379,11 +5430,10 @@ void rider_check_platform_fall_timed(uint16_t x_position, uint32_t tile_number, 
 /* Checks vertical proximity for entry, then checks for a platform fall collision for the rider. */
 void rider_check_platform_fall_entry(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
-	uint32_t extend = 0;
 	uint16_t y_position = 0;
-	uint32_t map_direction_result = 0;
+	uint32_t map_direction_result = 0, x_position_result = 0;
 
-	check_vertical_proximity_entry(rider, &map_direction_result, &extend);
+	check_vertical_proximity_entry(x_position_result, rider);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	rider_check_platform_fall(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &map_direction_result, p_target_slot);
@@ -5397,8 +5447,8 @@ void rider_check_platform_fall(uint16_t x_position, uint16_t y_position, uint32_
 	uint32_t carry = 0, extend = 0;
 	uint32_t map_direction_result = 0, y_position_2 = 0;
 
-	clamp_object_y_position(rider);
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &map_direction_result, p_target_slot);
+	limit_object_fall_speed(rider);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &map_direction_result, p_target_slot);
 	if ((int8_t)(uint8_t)(OBJECT(rider)->y_speed >> 8u) < 0)
 	{
 		map_direction_result = (uint16_t)x_position;
@@ -5419,8 +5469,8 @@ void rider_check_platform_fall(uint16_t x_position, uint16_t y_position, uint32_
 	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (map_direction_result & 0xFFFFu);
 }
 
-/* Checks for a state twenty transition, and otherwise updates the rider's map direction and handles
-   platform landing or collision based on the jump counter. */
+/* Unless enter_state_20 put the rider into state 32, updates its map direction and dispatches on its
+   step to check_platform_landing_type18 (landing) or check_collision_and_clear_state. */
 void rider_update_state_transitions(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t x_position_result = *p_x_position_result;
@@ -5433,7 +5483,7 @@ void rider_update_state_transitions(uint16_t x_position, uint32_t tile_number, u
 	{
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 		{
 		case 0:
@@ -5449,8 +5499,8 @@ void rider_update_state_transitions(uint16_t x_position, uint32_t tile_number, u
 	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-/* Checks for a platform under the object, applying a position offset and playing a sound on a hit, or
-   resetting the object to state seven on a miss. */
+/* Checks for a sprite collision; a miss or a tile of kind five sets action 7, otherwise it applies the
+   platform's offset, steps on, snaps y, starts animation 18 and queues sound 0x40. */
 void check_platform_landing_type18(uint16_t y_position, uint16_t height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_result = *p_tile_result;
@@ -5483,8 +5533,8 @@ void check_platform_landing_type18(uint16_t y_position, uint16_t height, uint32_
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-/* Checks for a sprite collision with an offset, and if the object has a flag at offset 0x16, clears its
-   state and velocities. */
+/* Runs check_collision_apply_offset at the probe position and, once the object's animation flag bit 2 is
+   set, sets its action to 0 and clears its player state and velocities. */
 void check_collision_and_clear_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -5501,8 +5551,8 @@ void check_collision_and_clear_state(uint16_t x_position, uint32_t tile_number, 
 	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (map_direction_result & 0xFFFFu);
 }
 
-/* Checks vertical proximity, updates map animations, then dispatches the rider's state transition or
-   behaviour. */
+/* Unless enter_state_20 put the rider into state 32, runs update_rider_map_animations and dispatches on
+   its step to start_object_state_transition or rider_dispatch_state. */
 void rider_dispatch_state_with_animations(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t x_position = *p_x_position;
@@ -5531,8 +5581,7 @@ void rider_dispatch_state_with_animations(uint32_t rider, uint32_t *p_x_position
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-/* Increments the object's state counter at offset 0x73, clears the sub-state at offset 0x75, and sets
-   the action flags at offsets 0x13 and 0x16. */
+/* Steps the object on, clears its sub-step and starts animation 1 with its animation flags cleared. */
 void start_object_state_transition(uint32_t object)
 {
 	OBJECT(object)->step++;
@@ -5541,8 +5590,8 @@ void start_object_state_transition(uint32_t object)
 	OBJECT(object)->animation_flags = 0u;
 }
 
-/* Dispatches the rider's behaviour based on its state byte, checking for collisions, resetting if
-   offscreen, or starting a wave batch. */
+/* Dispatches on the rider's sub-step to start_animation_when_on_screen (waiting to come on screen),
+   start_wave_batch or check_collision_and_clear_state. */
 void rider_dispatch_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
@@ -5553,7 +5602,7 @@ void rider_dispatch_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_ti
 		check_collision_and_clear_state((uint16_t)*p_x_position, tile_number, rider, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
 		break;
 	case 0:
-		reset_object_if_offscreen(rider);
+		start_animation_when_on_screen(rider);
 		break;
 	case 1:
 		start_wave_batch(rider, p_x_position, &tile_number, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
@@ -5562,9 +5611,9 @@ void rider_dispatch_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_ti
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-/* Checks whether the object is within the visible screen area and resets its state and clears a movement
-   flag if it is offscreen. */
-void reset_object_if_offscreen(uint32_t object)
+/* When check_object_screen_position says the object is inside the visible area, starts animation 26 with
+   its flags cleared and advances its sub-step. */
+void start_animation_when_on_screen(uint32_t object)
 {
 	uint32_t on_screen = 0;
 
@@ -5576,32 +5625,33 @@ void reset_object_if_offscreen(uint32_t object)
 	OBJECT(object)->sub_step++;
 }
 
-/* Checks whether the object's screen position falls within the visible range and sets a status flag. */
+/* Returns nonzero when the object's y is inside the visible rows and its x inside the visible columns,
+   leaving the last offset computed in probe_x_8_15. */
 uint32_t check_object_screen_position(uint32_t object)
 {
 	uint32_t on_screen = 0;
-	uint16_t adjusted_screen_y = 0;
+	uint16_t view_offset = 0;
 	uint16_t x = 0;
 
-	adjusted_screen_y = (uint16_t)(OBJECT(object)->y - 0x10u);
-	if (adjusted_screen_y < 0xD0u)
+	view_offset = (uint16_t)(OBJECT(object)->y - 0x10u);
+	if (view_offset < 0xD0u)
 	{
 		x = OBJECT(object)->x;
-		adjusted_screen_y = (uint16_t)(x - 0x60u);
+		view_offset = (uint16_t)(x - 0x60u);
 		if (x >= 0x60u)
 		{
-			on_screen = adjusted_screen_y < 0x148u;
-			probe_x_8_15 = adjusted_screen_y;
+			on_screen = view_offset < 0x148u;
+			probe_x_8_15 = view_offset;
 			return on_screen;
 		}
 	}
 	on_screen = 0u;
-	probe_x_8_15 = adjusted_screen_y;
+	probe_x_8_15 = view_offset;
 	return on_screen;
 }
 
-/* If the player's wave-pending flag is set, initialises the next wave batch of enemies with their speeds
-   and wave data, then clears the flag and increments the wave counter. */
+/* Once the object's animation flag bit 2 is set, runs initialise_wave_batch_for_player, clears the
+   second byte of its link, clears that flag on its three parts and advances its sub-step. */
 void start_wave_batch(uint32_t player, uint32_t *p_entity_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend)
 {
 	uint32_t y_position = *p_y_position;
@@ -5617,8 +5667,8 @@ void start_wave_batch(uint32_t player, uint32_t *p_entity_result, uint32_t *p_y_
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Checks state twenty on the rider, then updates map direction and dispatches a platform or ground
-   landing check by the rider's sub-state. */
+/* Unless enter_state_20 put the rider into state 32, updates its map direction and dispatches on its
+   step to check_platform_landing_type17 (landing) or check_rider_landing_from_dispatch. */
 void dispatch_rider_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t updated_x_position = *p_updated_x_position;
@@ -5631,7 +5681,7 @@ void dispatch_rider_collision_check(uint16_t x_position, uint32_t tile_number, u
 	{
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 		{
 		case 0:
@@ -5647,8 +5697,8 @@ void dispatch_rider_collision_check(uint16_t x_position, uint32_t tile_number, u
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for a platform under the object, applying a position offset and playing a sound on a hit, or
-   resetting the object to state seven on a miss. */
+/* Checks for a sprite collision; a miss or a tile of kind five sets action 7, otherwise it applies the
+   platform's offset, steps on, snaps y, starts animation 17 and queues sound 0x40. */
 void check_platform_landing_type17(uint16_t y_position, uint16_t height, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_result = *p_tile_result;
@@ -5681,8 +5731,9 @@ void check_platform_landing_type17(uint16_t y_position, uint16_t height, uint32_
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-/* Checks for a ground collision under the rider and sets state seven when no solid ground is found,
-   otherwise applies the vertical offset. */
+/* Applies the collision offset at the probe position and checks for a sprite collision; a miss or a tile
+   of kind five sets action 7, otherwise it snaps y to the surface and runs
+   check_collision_and_clear_state. */
 void check_rider_landing_from_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -5710,8 +5761,9 @@ void check_rider_landing_from_dispatch(uint16_t x_position, uint32_t tile_number
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (map_direction_result & 0xFFFFu);
 }
 
-/* Handles the rider's mounted physics by checking map and sprite collisions, applying vertical offsets,
-   and transitioning between ground and dismounted states based on the tile hit. */
+/* Unless enter_state_20 put the rider into state 32, updates its map direction. At step zero it lands
+   the rider, starts animation 3 and launches it along the surface angle; later it checks the tile below
+   and either sets action 6, runs check_player_double_jump_collision or acts on the tile kind. */
 void handle_rider_mounted_physics(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -5724,7 +5776,7 @@ void handle_rider_mounted_physics(uint16_t x_position, uint32_t tile_number, uin
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
 	if (OBJECT(object)->step == 0u)
 	{
 		*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -5808,7 +5860,7 @@ void handle_rider_mounted_physics(uint16_t x_position, uint32_t tile_number, uin
 		reset_player_state_for_rider(object);
 		return;
 	case 6:
-		clear_rider_state_fields();
+		leave_rider_state_unchanged();
 		return;
 	case 0:
 	case 7:
@@ -5827,7 +5879,8 @@ void handle_rider_mounted_physics(uint16_t x_position, uint32_t tile_number, uin
 	}
 }
 
-/* Resets the state of the object to its initial values. */
+/* Empty stub that handle_rider_mounted_physics calls for a tile of kind eight; it does nothing in the C
+   and sits directly before dispatch_rider_main_state's code, which it falls into. */
 void skip_rider_physics_step(void)
 {
 }
@@ -5838,31 +5891,27 @@ void dispatch_rider_main_state(uint32_t rider, uint32_t *p_x_position, uint32_t 
 {
 	uint32_t x_position = *p_x_position;
 	uint32_t tile_number = *p_tile_number;
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 
-	step = (uint16_t)(int8_t)OBJECT(rider)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
 	case 0:
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		process_rider_object_state(y_position, rider, &x_position, &tile_number, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
-	case 4:
+	case 1:
 		update_rider_after_hit((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
-	case 8:
+	case 2:
 		x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
-		resolve_object_map_collision((uint16_t)x_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+		resolve_object_map_collision((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
-	case 12:
+	case 3:
 		x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 		resolve_rider_landing_offset((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
-	case 16:
-		check_rider_fire_collision((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	case 4:
+		check_rider_collision_blink_out((uint16_t)x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		break;
 	}
 	*p_x_position = x_position;
@@ -5879,11 +5928,10 @@ void process_rider_object_state(uint16_t y_position, uint32_t object, uint32_t *
 	uint32_t updated_x_position = *p_updated_x_position;
 	uint32_t carry = 0, extend = 0;
 	uint8_t hit_state = 0, mirrored = 0, sound_byte = 0;
-	uint16_t y = 0;
 	uint32_t collision_y_position = 0, ignored = 0, y_position_2 = 0;
 
 	x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
-	update_rider_map_direction((uint16_t)x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &updated_x_position, &ignored);
+	set_rider_part_priorities_from_map((uint16_t)x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &updated_x_position, &ignored);
 	updated_x_position = (updated_x_position & ~0xFFFFu) | (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -5937,10 +5985,7 @@ void process_rider_object_state(uint16_t y_position, uint32_t object, uint32_t *
 					collision_tile = (collision_tile & ~0xFFFFu) | ((uint16_t)collision_tile >> 8);
 					probe_tile_kind_0_15 = collision_tile;
 					OBJECT(object)->sub_step = collision_tile;
-					y = OBJECT(object)->y;
-					carry = y < 0x18u;
-					extend = carry;
-					OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x18u), 4u, extend, 16);
+					OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(object)->y - 0x18u), 4u, 0u, 16);
 				}
 			}
 			sound_byte = 0x3Fu;
@@ -5962,8 +6007,9 @@ void process_rider_object_state(uint16_t y_position, uint32_t object, uint32_t *
 	*p_updated_x_position = updated_x_position;
 }
 
-/* Updates the rider's map direction and, when the hit flag is set, clears it and either launches the
-   object toward a direction or sets up a knockback velocity. */
+/* Updates the rider's map direction; once its animation end flag is set it advances step and either
+   launches the object toward its facing direction (hit kind 5) or gives it a knockback direction vector
+   with the standard gravity acceleration. */
 void update_rider_after_hit(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -5971,7 +6017,7 @@ void update_rider_after_hit(uint16_t x_position, uint32_t tile_number, uint32_t 
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 	{
 		return;
@@ -5995,8 +6041,9 @@ void update_rider_after_hit(uint16_t x_position, uint32_t tile_number, uint32_t 
 	*p_updated_x_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, object_2);
 }
 
-/* Clears the object's state, computes a direction vector from its facing flag at speed, and stores the
-   result. */
+/* Launches the object upward and forward: resets its sub-step counter, picks a fixed launch angle
+   (reversed when mirrored), sets the standard gravity acceleration and stores the direction vector for a
+   fixed launch speed. */
 void launch_object_toward_direction(uint32_t object, uint32_t *p_speed, uint32_t *p_direction_vector)
 {
 	uint8_t facing_angle = 0;
@@ -6016,23 +6063,24 @@ void launch_object_toward_direction(uint32_t object, uint32_t *p_speed, uint32_t
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Resolves the object's collision with the map and sprites, clamping its position and bouncing it off
-   walls when it hits a solid tile. */
-void resolve_object_map_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_distance, uint32_t *p_target_slot)
+/* Resolves a falling object's contact with the ground: while it rises only the map collision is checked,
+   while it falls a landing on a solid or platform tile adds the ground distance to its y, clears its
+   velocities, advances its step, picks the landing animation and gives it a small upward bounce vector. */
+void resolve_object_map_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_distance, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0;
+	uint32_t carry = 0, extend = 0;
 	uint32_t object_2 = 0, y_position = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
 
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) >= 0)
 	{
 		check_map_collision_direction(direction, tile_number, object, p_collision_tile, p_speed, p_distance, p_target_slot);
 		return;
 	}
-	if (OBJECT(object)->sub_step != 0u && OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, extend, 16))
+	if (OBJECT(object)->sub_step != 0u && OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, 0u, 16))
 	{
-		*p_distance = update_sprite_frame_counter(*p_distance, object);
+		*p_distance = reset_part_priorities(*p_distance, object);
 		return;
 	}
 	check_map_collision_direction(direction, tile_number, object, p_collision_tile, p_speed, p_distance, p_target_slot);
@@ -6129,12 +6177,13 @@ void check_map_collision_direction(uint16_t x_position, uint32_t tile_number, ui
 	map_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = map_x_position;
 	sprite_flags = 0xFFF0u;
-	update_map_collision_direction(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, &map_x_position, p_target_slot);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, &map_x_position, p_target_slot);
 	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (map_x_position & 0xFFFFu);
 }
 
-/* Checks the map collision, clamps the rider's height, and when the rider is below ground resolves a
-   platform collision to adjust the landing offset and clear its velocities. */
+/* Checks the map collision and clamps the rider's y; while the rider is falling and touches ground or a
+   platform it adds the ground distance to its y, clears its velocities, advances step and sets
+   action_time for the blink-out. */
 void resolve_rider_landing_offset(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -6143,7 +6192,7 @@ void resolve_rider_landing_offset(uint16_t x_position, uint32_t tile_number, uin
 	uint16_t stack = 0;
 
 	check_map_collision_direction(x_position, tile_number, rider, p_collision_tile, &y_distance, &landing_x_position, p_target_slot);
-	clamp_object_y_position(rider);
+	limit_object_fall_speed(rider);
 	if ((int8_t)(uint8_t)(OBJECT(rider)->y_speed >> 8u) < 0)
 	{
 		if (stage_number != 4u || (int16_t)OBJECT(rider)->y >= 0x10)
@@ -6217,21 +6266,22 @@ void resolve_rider_landing_offset(uint16_t x_position, uint32_t tile_number, uin
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (landing_x_position & 0xFFFFu);
 }
 
-/* Merges the high byte of the x position from a saved register, checks the map collision for direction,
-   then runs a fire-timer collision check to detect hits and decrement the fire countdown. */
-void check_rider_fire_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Checks the rider's map collision, then runs blink_out_rider to flicker the rider by its action_time
+   and remove it when the countdown ends. */
+void check_rider_collision_blink_out(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	check_map_collision_direction(x_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	*p_updated_x_position = fetch_x_offset_16_31 & ~0xFFFFu;
-	check_collision_update_fire_timer(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	blink_out_rider(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 }
 
-/* Checks for a collision, sets a visibility bit from a lookup table, decrements a timer, and clears the
-   object when the timer reaches zero. */
-void check_collision_update_fire_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
+/* Applies the collision offset, then flickers the rider (and its second part) by toggling the hidden
+   flag from a bit mask indexed by action_time, counts action_time down and clears the object's flags and
+   sprite fields when it runs out. */
+void blink_out_rider(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t x_position_result = *p_x_position_result;
 	uint8_t visibility_bit_index = 0;
@@ -6273,8 +6323,8 @@ void check_collision_update_fire_timer(uint16_t x_position, uint32_t tile_number
 	*p_x_position_result = (*p_x_position_result & 0xFFFF0000u) | (x_position_result & 0xFFFFu);
 }
 
-/* Dispatches a sprite-hit, ground-landing, fall-sound, animation-offset or fire-timer handler based on
-   the rider's sub-state byte. */
+/* Dispatches a hit-reaction handler by the rider's step: facing hit, landing, fall sound, animation
+   offset or blink-out. */
 void dispatch_rider_hit_type_a(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -6298,22 +6348,24 @@ void dispatch_rider_hit_type_a(uint16_t x_position, uint32_t tile_number, uint32
 		update_rider_animations_apply_offset(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 4:
-		update_rider_animations_fire_timer(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+		update_rider_animations_blink_out(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-/* Checks the map collision to update facing direction, clears a movement bit, enqueues a wave command,
-   then resolves a sprite hit by applying its offset and adjusting the animation frame. */
+/* Updates the rider's map direction, clears the flag bit 8 and pushes a wave command, then checks the
+   sprite collision: on a hit it applies the hit offset, advances step (by two unless the tile kind is
+   eleven), adds the ground distance to y and clears velocities; with no hit it advances step and sets
+   the gravity acceleration. */
 void resolve_rider_hit_with_facing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, rider, &collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, &collision_tile, p_y_distance, &ignored, &ignored_2);
 	OBJECT(rider)->flags &= ~8u;
-	push_wave_command(0u, rider);
+	queue_score_for_hit(0u, rider);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -6337,15 +6389,15 @@ void resolve_rider_hit_with_facing(uint16_t x_position, uint16_t y_position, uin
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's map direction, clamps the vertical position, and when the rider is below ground
-   checks a sprite collision to adjust the landing offset and clear velocities. */
+/* Updates the rider's map direction and clamps its y; while the rider is falling and a sprite collision
+   is found it adds the ground distance to y, clears its velocities and advances step. */
 void resolve_hit_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
-	clamp_object_y_position(rider);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	limit_object_fall_speed(rider);
 	if (OBJECT(rider)->y_speed < 0)
 	{
 		updated_x_position = (uint16_t)x_position;
@@ -6363,13 +6415,13 @@ void resolve_hit_landing(uint16_t x_position, uint16_t y_position, uint32_t tile
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Sets the rider's state to falling, clears movement flags, advances the animation frame, plays a sound,
-   then checks for a sprite collision and applies any positional offset from the hit. */
+/* Updates the rider's map animations, switches it to its fall animation, advances step, plays the fall
+   sound, then checks the collision and applies the hit offset. */
 void trigger_rider_fall_sound(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint8_t sound_byte = 0;
 	uint16_t y_position = 0;
-	uint32_t collision_hit_flags = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, target_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
@@ -6381,16 +6433,16 @@ void trigger_rider_fall_sound(uint16_t x_position, uint32_t tile_number, uint32_
 	queue_or_play_sound(sound_byte, 0u);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	check_collision_apply_offset(x_position, y_position, tile_number, rider, 0u, p_collision_tile, p_y_distance, &collision_hit_flags, p_target_slot);
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_hit_flags & 0xFFFFu);
+	check_collision_apply_offset(x_position, y_position, tile_number, rider, 0u, p_collision_tile, p_y_distance, &target_x_position, p_target_slot);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (target_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's map animations, advances the animation timer when a flag is set, and applies a
-   collision offset. */
+/* Updates the rider's map animations; once the animation end flag is set it advances step and sets
+   action_time for the blink-out, then applies the collision offset. */
 void update_rider_animations_apply_offset(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t collision_hit_flags = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, target_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
@@ -6402,13 +6454,13 @@ void update_rider_animations_apply_offset(uint16_t x_position, uint32_t tile_num
 	}
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &collision_hit_flags, p_target_slot);
-	*p_result_flags = (*p_result_flags & 0xFFFF0000u) | (collision_hit_flags & 0xFFFFu);
+	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &target_x_position, p_target_slot);
+	*p_result_flags = (*p_result_flags & 0xFFFF0000u) | (target_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's map animations and checks for a collision to update a fire timer, clearing the
-   object when the timer expires. */
-void update_rider_animations_fire_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
+/* Updates the rider's map animations, then runs blink_out_rider to flicker the rider by its action_time
+   and remove it when the countdown ends. */
+void update_rider_animations_blink_out(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
@@ -6417,7 +6469,7 @@ void update_rider_animations_fire_timer(uint16_t x_position, uint32_t tile_numbe
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	update_rider_map_animations(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2, &ignored_3);
 	*p_result_flags = fetch_x_offset_16_31 & ~0xFFFFu;
-	check_collision_update_fire_timer(x_position, tile_number, object, p_collision_tile, p_y_distance, p_result_flags, p_target_slot);
+	blink_out_rider(x_position, tile_number, object, p_collision_tile, p_y_distance, p_result_flags, p_target_slot);
 }
 
 /* Like the sprite-hit dispatch but routes sub-state two to the animation set-state handler instead of
@@ -6442,7 +6494,7 @@ void dispatch_rider_hit_type_b(uint16_t x_position, uint32_t tile_number, uint32
 		update_rider_animations_apply_offset(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 4:
-		update_rider_animations_fire_timer(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+		update_rider_animations_blink_out(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 2:
 		update_rider_animations_set_state(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
@@ -6450,72 +6502,69 @@ void dispatch_rider_hit_type_b(uint16_t x_position, uint32_t tile_number, uint32
 	}
 }
 
-/* Updates the rider's map animations and sets the object's state bytes to a fixed value, advancing the
-   animation timer. */
+/* Updates the rider's map animations, switches it to its next animation, advances step and sets the
+   draw_order of its three sprite parts to 2. */
 void update_rider_animations_set_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t collision_hit_flags = 0, ignored = 0;
+	uint32_t ignored = 0, updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &collision_hit_flags, &ignored, p_target_slot);
+	update_rider_map_animations(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, &ignored, p_target_slot);
 	OBJECT(object)->animation = 0x16u;
 	OBJECT(object)->animation_flags = 0u;
 	OBJECT(object)->step++;
 	OBJECT(object)->draw_order = 2u;
 	OBJECT(object + 0x80u)->draw_order = 2u;
 	OBJECT(object + 0x100u)->draw_order = 2u;
-	*p_result_flags = (*p_result_flags & 0xFFFF0000u) | (collision_hit_flags & 0xFFFFu);
+	*p_result_flags = (*p_result_flags & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Dispatches map collision, platform landing, fire collision, enemy shot response or direction launch
-   based on the rider's sub-state byte. */
+/* Dispatches by the rider's step to knockback after a shot, direction launch, map collision, landing
+   offset or blink-out collision. */
 void dispatch_rider_shot_hit_types(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 
-	step = (uint16_t)(int8_t)OBJECT(rider)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
-	case 8:
+	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		resolve_object_map_collision(x_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+		resolve_object_map_collision(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 12:
+	case 3:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		resolve_rider_landing_offset(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 16:
-		check_rider_fire_collision(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	case 4:
+		check_rider_collision_blink_out(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		apply_rider_shot_knockback(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 4:
+	case 1:
 		update_rider_direction_launch_object(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-/* Checks whether the enemy's shot hits something, and if so randomly assigns a knockback direction and
-   speed to the enemy. */
+/* Starts the knockback after a shot hit: advances step, pushes a wave command, clears the velocities,
+   sets mirrored from the hit direction bit and resets the sub-step counter; when a sprite collision is
+   found and a random roll is high enough it records a bounce limit from the tile kind and y; then starts
+   the knockback animation. */
 void apply_rider_shot_knockback(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_hit_y, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint8_t mirrored = 0;
-	uint16_t y = 0;
 	uint32_t collision_y_probe = 0, hit_y = 0;
 
 	OBJECT(enemy)->step++;
 	OBJECT(enemy)->flags &= ~8u;
-	push_wave_command(0u, enemy);
+	queue_score_for_hit(0u, enemy);
 	clear_object_velocities(enemy);
 	mirrored = 0u;
 	if ((OBJECT(enemy)->hit & 0x80u) == 0u)
@@ -6536,10 +6585,7 @@ void apply_rider_shot_knockback(uint16_t x_position, uint16_t y_position, uint32
 			collision_tile = (collision_tile & ~0xFFFFu) | ((uint16_t)collision_tile >> 8);
 			probe_tile_kind_0_15 = collision_tile;
 			OBJECT(enemy)->sub_step = collision_tile;
-			y = OBJECT(enemy)->y;
-			carry = y < 0x18u;
-			extend = carry;
-			OBJECT(enemy)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x18u), 4u, extend, 16);
+			OBJECT(enemy)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(enemy)->y - 0x18u), 4u, 0u, 16);
 		}
 	}
 	OBJECT(enemy)->animation = 0x17u;
@@ -6548,15 +6594,15 @@ void apply_rider_shot_knockback(uint16_t x_position, uint16_t y_position, uint32
 	*p_hit_y = (*p_hit_y & 0xFFFF0000u) | (hit_y & 0xFFFFu);
 }
 
-/* Updates the rider's map direction and, when a flag is set, clears it and launches the object toward
-   its facing direction. */
+/* Updates the rider's map direction; once its animation end flag is set it advances step and launches
+   the object toward its facing direction. */
 void update_rider_direction_launch_object(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_flags, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_result_flags, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_result_flags, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->step++;
@@ -6566,60 +6612,57 @@ void update_rider_direction_launch_object(uint16_t x_position, uint32_t tile_num
 	}
 }
 
-/* Checks for a collision at the rider's position and applies a state-dependent action. */
+/* Checks the collision at the rider's position and runs the action that depends on the object's action,
+   returning the updated x position. */
 void rider_collision_apply_state(uint8_t tile_number, uint32_t speed, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_target_slot)
 {
-	uint32_t collision_hit_flags = 0;
+	uint32_t updated_x_position = 0;
 
-	check_collision_apply_state(tile_number, speed, object, p_collision_tile, p_y_distance, &collision_hit_flags, p_output_target_slot);
-	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (collision_hit_flags & 0xFFFFu);
+	check_collision_apply_state(tile_number, speed, object, p_collision_tile, p_y_distance, &updated_x_position, p_output_target_slot);
+	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
 /* Dispatches to dismount landing, projectile launch, object landing, platform landing, or direction map
    check based on the rider's state byte shifted left by two. */
 void rider_multi_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 
-	step = (uint16_t)(int8_t)OBJECT(rider)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		rider_dismount_landing(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 4:
+	case 1:
 		rider_state_projectile_launch(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 8:
+	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		check_object_landing_collision(x_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+		check_object_landing_collision(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 12:
+	case 3:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		check_rider_negative_y_landing(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 16:
-		check_object_direction_map(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	case 4:
+		check_object_collision_blink_out(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-/* Checks map and sprite collisions at the rider's position, then either forces a dismount or sets the
-   landing state, plays a sound, and optionally spawns a child. */
+/* Updates the rider's map direction and checks the sprite collision; when the hit kind is 3 it switches
+   the rider to its dismount action, otherwise it advances step, sets mirrored from the hit direction
+   bit, may record a bounce limit, plays the hit sound and starts the fall animation. */
 void rider_dismount_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint8_t mirrored = 0, sound_byte = 0;
-	uint16_t y = 0;
 	uint32_t collision_y_probe = 0, ignored = 0, ignored_2 = 0, target_slot = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
 	target_slot = (uint16_t)x_position;
 	fetch_x_offset_0_7 = target_slot;
 	y_position_2 = y_position;
@@ -6656,10 +6699,7 @@ void rider_dismount_landing(uint16_t x_position, uint16_t y_position, uint32_t t
 				collision_tile = (collision_tile & ~0xFFFFu) | ((uint16_t)collision_tile >> 8);
 				probe_tile_kind_0_15 = collision_tile;
 				OBJECT(object)->sub_step = collision_tile;
-				y = OBJECT(object)->y;
-				carry = y < 0x18u;
-				extend = carry;
-				OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x18u), 4u, extend, 16);
+				OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(object)->y - 0x18u), 4u, 0u, 16);
 			}
 		}
 		sound_byte = 0x3Fu;
@@ -6671,22 +6711,25 @@ void rider_dismount_landing(uint16_t x_position, uint16_t y_position, uint32_t t
 	*p_target_slot = (*p_target_slot & 0xFFFF0000u) | (target_slot & 0xFFFFu);
 }
 
-/* Unused: Sets the object's state byte to 0x23 and resets its timer to zero. */
-void unreached_020100(uint32_t object)
+/* Unused: Puts the object in the action that process_rider_object_state selects for hit kind 4 and
+   resets its step to zero. */
+void rider_set_action_35_reset_step(uint32_t object)
 {
 	mem_write8(object + 0x2Au, 0x23u);
 	mem_write8(object + 0x73u, 0u);
 }
 
-/* Unused: Sets the object's state byte to 0x24 and resets its timer to zero. */
-void unreached_02010c(uint32_t object)
+/* Unused: Puts the object in the action that process_rider_object_state selects for hit kind 5 and
+   resets its step to zero. */
+void rider_set_action_36_reset_step(uint32_t object)
 {
 	mem_write8(object + 0x2Au, 0x24u);
 	mem_write8(object + 0x73u, 0u);
 }
 
-/* Updates map collisions for the rider, and when a launch flag is set, clears it and sets a direction
-   vector to throw the rider's projectile. */
+/* Updates the rider's map direction; once its animation end flag is set it advances step and launches
+   the object by its mirrored flag: the fast launch after pushing a wave command when the hit kind is 5,
+   otherwise a slower knockback. */
 void rider_state_projectile_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -6695,7 +6738,7 @@ void rider_state_projectile_launch(uint16_t x_position, uint32_t tile_number, ui
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_speed, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_speed, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->step++;
@@ -6703,7 +6746,7 @@ void rider_state_projectile_launch(uint16_t x_position, uint32_t tile_number, ui
 		OBJECT(object + 0x80u)->animation_flags &= ~4u;
 		if ((OBJECT(object)->hit & 0xFu) == 5u)
 		{
-			push_wave_command(0u, object);
+			queue_score_for_hit(0u, object);
 			OBJECT(object)->sub_step = 0u;
 			collision_tile = (collision_tile & ~0xFFu) | 0xE0u;
 			if (OBJECT(object)->mirrored != 0u)
@@ -6726,7 +6769,8 @@ void rider_state_projectile_launch(uint16_t x_position, uint32_t tile_number, ui
 	*p_y_distance = y_distance;
 }
 
-/* Clears the object's velocity fields and sets its direction vector from the given angle and speed. */
+/* Sets the object's x acceleration to zero and its y acceleration to the standard gravity value, then
+   sets its direction vector from the given angle and speed with set_sprite_direction_vector. */
 uint32_t set_object_direction_vector(uint8_t direction, uint16_t speed, uint32_t object)
 {
 	uint32_t object_2 = 0;
@@ -6737,23 +6781,25 @@ uint32_t set_object_direction_vector(uint8_t direction, uint16_t speed, uint32_t
 	return set_sprite_direction_vector(direction, speed, object_2);
 }
 
-/* Clamps the object's vertical position, checks for map and sprite collisions, and when it lands stops
-   the object, clears its velocities, and sets its facing direction. */
-void check_object_landing_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_collision_speed, uint32_t *p_facing_direction, uint32_t *p_target_slot)
+/* Resolves a falling object's contact with the ground: while it rises only the map facing direction is
+   updated, while it falls a landing on a solid or platform tile adds the ground distance to its y,
+   clears its velocities, advances its step, picks the landing animation and gives it a small upward
+   bounce vector. */
+void check_object_landing_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_speed, uint32_t *p_facing_direction, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0;
+	uint32_t carry = 0, extend = 0;
 	uint32_t object_2 = 0, y_position = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
 
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) >= 0)
 	{
 		update_map_facing_direction(direction, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
 		return;
 	}
-	if (OBJECT(object)->sub_step != 0u && OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, extend, 16))
+	if (OBJECT(object)->sub_step != 0u && OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, 0u, 16))
 	{
-		*p_facing_direction = update_sprite_frame_counter(*p_facing_direction, object);
+		*p_facing_direction = reset_part_priorities(*p_facing_direction, object);
 		return;
 	}
 	update_map_facing_direction(direction, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
@@ -6840,22 +6886,23 @@ void check_object_landing_collision(uint16_t direction, uint32_t tile_number, ui
 	*p_facing_direction = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_collision_speed, object_2);
 }
 
-/* Checks for a map collision at the object's position and updates the facing direction bits of the
+/* Checks the map collision at the object's position and updates the facing direction bits of the
    object's sprite group members. */
 void update_map_facing_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x, uint32_t *p_target_slot)
 {
 	uint16_t sprite_flags = 0;
-	uint32_t collision_hit_flags = 0;
+	uint32_t map_x_position = 0;
 
-	collision_hit_flags = (uint16_t)x_position;
-	fetch_x_offset_0_7 = collision_hit_flags;
+	map_x_position = (uint16_t)x_position;
+	fetch_x_offset_0_7 = map_x_position;
 	sprite_flags = 0xFFF0u;
-	update_map_collision_direction(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, &collision_hit_flags, p_target_slot);
-	*p_updated_x = (*p_updated_x & 0xFFFF0000u) | (collision_hit_flags & 0xFFFFu);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, &map_x_position, p_target_slot);
+	*p_updated_x = (*p_updated_x & 0xFFFF0000u) | (map_x_position & 0xFFFFu);
 }
 
-/* Checks for a sprite collision below a rider whose y position is negative, and when one is found
-   applies the offset, clears the object's velocities, and increments its counter. */
+/* Checks the map facing direction; while the rider is falling and touches ground or a platform it adds
+   the ground distance to its y, clears its velocities, advances step and sets action_time for the
+   blink-out. */
 void check_rider_negative_y_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -6864,7 +6911,7 @@ void check_rider_negative_y_landing(uint16_t x_position, uint32_t tile_number, u
 	uint16_t stack = 0;
 
 	update_map_facing_direction(x_position, tile_number, object, p_collision_tile, &y_distance, &collision_probe_x, p_target_slot);
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) < 0)
 	{
 		if (stage_number != 4u || (int16_t)OBJECT(object)->y >= 0x10)
@@ -6938,24 +6985,25 @@ void check_rider_negative_y_landing(uint16_t x_position, uint32_t tile_number, u
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_probe_x & 0xFFFFu);
 }
 
-/* Updates the map facing direction and then checks for a collision to set or clear the object's
-   direction mask. */
-void check_object_direction_map(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Updates the map facing direction, then runs blink_out_object to flicker the object by its action_time
+   and clear it when the countdown ends. */
+void check_object_collision_blink_out(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	update_map_facing_direction(x_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	*p_updated_x_position = fetch_x_offset_16_31 & ~0xFFFFu;
-	update_object_direction_mask(x_position, tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	blink_out_object(x_position, tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 }
 
-/* Checks for a collision, updates the object's direction mask from a lookup table to set or clear a
-   facing bit, and decrements a timer that clears the object's position fields when it reaches zero. */
-void update_object_direction_mask(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x, uint32_t *p_target_slot)
+/* Applies the collision offset, then flickers the object and its next part by toggling the hidden flag
+   from a bit mask indexed by action_time, counts action_time down and clears the object's flags and
+   sprite fields when it runs out. */
+void blink_out_object(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x, uint32_t *p_target_slot)
 {
 	uint32_t updated_x = *p_updated_x;
-	uint8_t facing_bit_index = 0;
+	uint8_t visibility_bit_index = 0;
 	uint16_t y_position = 0;
 	uint16_t action_time = 0;
 
@@ -6963,11 +7011,11 @@ void update_object_direction_mask(uint16_t x_position, uint32_t tile_number, uin
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	check_collision_apply_offset(x_position, y_position, tile_number, object, sr_system, p_collision_tile, p_y_distance, &updated_x, p_target_slot);
 	updated_x = LINKED(updated_x, OBJECT(object)->action_time);
-	facing_bit_index = (uint8_t)(uint16_t)updated_x;
+	visibility_bit_index = (uint8_t)(uint16_t)updated_x;
 	updated_x = LINKED(updated_x, (uint16_t)updated_x >> 4);
 	updated_x = LINKED(updated_x, (uint16_t)(updated_x << 1));
 	updated_x = LINKED(updated_x, data_0203a2[(uint16_t)updated_x / 2u]);
-	if ((updated_x & shl32(1u, (int)(facing_bit_index & 0xFu))) != 0u)
+	if ((updated_x & shl32(1u, (int)(visibility_bit_index & 0xFu))) != 0u)
 	{
 		OBJECT(object)->flags |= 0x80u;
 		OBJECT(object + 0x80u)->flags |= 0x80u;
@@ -6992,8 +7040,8 @@ void update_object_direction_mask(uint16_t x_position, uint32_t tile_number, uin
 	*p_updated_x = (*p_updated_x & 0xFFFF0000u) | (updated_x & 0xFFFFu);
 }
 
-/* Dispatches a rider's collision routine based on the state byte at offset 0x73, handling sprite
-   collision, platform checks, and map animation updates. */
+/* Dispatches a rider's collision routine by its step: wave sprite check, check below the platform,
+   landing with sound, animation offset or blink-out. */
 void dispatch_rider_collision_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -7017,22 +7065,24 @@ void dispatch_rider_collision_state(uint16_t x_position, uint32_t tile_number, u
 		rider_map_anim_collision_offset(x_position, tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 4:
-		rider_map_anim_direction_mask(x_position, tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+		rider_map_anim_blink_out(x_position, tile_number, object, 0u, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-/* Checks for a sprite collision at the rider's position, applies an offset and clears velocities on a
-   hit, or increments the object's counter and resets its y velocity on a miss. */
+/* Updates the rider's map direction, clears the flag bit 8 and pushes a wave command, then checks the
+   sprite collision: on a hit it applies the hit offset, advances step (by two unless the tile kind is
+   eleven), adds the ground distance to y and clears velocities; with no hit it advances step and sets
+   the gravity acceleration. */
 void check_rider_sprite_for_wave(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
 	OBJECT(object)->flags &= ~8u;
-	push_wave_command(0u, object);
+	queue_score_for_hit(0u, object);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -7056,15 +7106,15 @@ void check_rider_sprite_for_wave(uint16_t x_position, uint16_t y_position, uint3
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* When the rider's y position is negative, checks for a sprite collision and applies the offset and
-   clears velocities if one is found. */
+/* Updates the rider's map direction and clamps its y; while the rider is falling and a sprite collision
+   is found it adds the ground distance to y, clears its velocities and advances step. */
 void check_rider_below_platform(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
-	clamp_object_y_position(object);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	limit_object_fall_speed(object);
 	if (OBJECT(object)->y_speed < 0)
 	{
 		updated_x_position = (uint16_t)x_position;
@@ -7082,8 +7132,8 @@ void check_rider_below_platform(uint16_t x_position, uint16_t y_position, uint32
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates rider map animations, sets the object's state and animation fields, plays a sound, and checks
-   for a collision to apply an offset. */
+/* Updates the rider's map animations, switches it to its fall animation, advances step, plays the fall
+   sound, then checks the collision and applies the hit offset. */
 void check_rider_landing_with_sound(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint8_t sound_byte = 0;
@@ -7104,8 +7154,8 @@ void check_rider_landing_with_sound(uint16_t x_position, uint32_t tile_number, u
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (post_sound_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's map animations and sprite visibility, then applies a collision offset and returns
-   the updated x position. */
+/* Updates the rider's map animations; once the animation end flag is set it advances step and sets
+   action_time for the blink-out, then applies the collision offset. */
 void rider_map_anim_collision_offset(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -7125,9 +7175,9 @@ void rider_map_anim_collision_offset(uint16_t x_position, uint32_t tile_number, 
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (post_anim_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's map animations and sprite visibility, then updates the object's direction mask
-   from the collision result. */
-void rider_map_anim_direction_mask(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Updates the rider's map animations, then runs blink_out_object to flicker the rider by its action_time
+   and clear it when the countdown ends. */
+void rider_map_anim_blink_out(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
@@ -7136,17 +7186,17 @@ void rider_map_anim_direction_mask(uint16_t x_position, uint32_t tile_number, ui
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	update_rider_map_animations(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2, &ignored_3);
 	*p_updated_x_position = fetch_x_offset_16_31 & ~0xFFFFu;
-	update_object_direction_mask(x_position, tile_number, object, sr_system, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	blink_out_object(x_position, tile_number, object, sr_system, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 }
 
-/* Unused: Dispatches rider collision logic based on the state at offset 0x73, handling sprite checks,
-   platform landing, and map animation updates. */
-void unreached_020494(uint16_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object, uint8_t sr_system)
+/* Unused: Dispatches rider collision logic by its step: wave sprite check, check below the platform,
+   animation offset, blink-out or animation reset. */
+void rider_collision_dispatch_by_step(uint16_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object, uint8_t sr_system)
 {
 	uint16_t y_position = 0;
 	uint32_t ignored = 0, ignored_2 = 0;
 
-	switch ((uint32_t)(int8_t)mem_read8(object + 0x73u))
+	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -7162,7 +7212,7 @@ void unreached_020494(uint16_t x_position, uint32_t tile_number, uint32_t collis
 		rider_map_anim_collision_offset(x_position, tile_number, object, sr_system, &collision_tile, &y_distance, &ignored, &ignored_2);
 		return;
 	case 4:
-		rider_map_anim_direction_mask(x_position, tile_number, object, sr_system, &collision_tile, &y_distance, &ignored, &ignored_2);
+		rider_map_anim_blink_out(x_position, tile_number, object, sr_system, &collision_tile, &y_distance, &ignored, &ignored_2);
 		return;
 	case 2:
 		rider_map_anim_reset_state(x_position, tile_number, collision_tile, y_distance, object);
@@ -7170,8 +7220,8 @@ void unreached_020494(uint16_t x_position, uint32_t tile_number, uint32_t collis
 	}
 }
 
-/* Updates the rider's map animations then writes fixed values to several object fields and increments
-   the counter at offset 0x73. */
+/* Updates the rider's map animations, switches it to its next animation, advances step and sets the
+   draw_order of its three sprite parts to 2. */
 void rider_map_anim_reset_state(uint16_t x_position, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object)
 {
 	uint16_t y_position = 0;
@@ -7180,63 +7230,60 @@ void rider_map_anim_reset_state(uint16_t x_position, uint32_t tile_number, uint3
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	update_rider_map_animations(x_position, y_position, tile_number, object, &collision_tile, &y_distance, &ignored, &ignored_2, &ignored_3);
-	mem_write8(object + 0x13u, 0x16u);
-	mem_write8(object + 0x16u, 0u);
-	mem_write8(object + 0x73u, mem_read8(object + 0x73u) + 1u);
-	mem_write8(object + 6u, 2u);
-	mem_write8(object + 0x86u, 2u);
-	mem_write8(object + 0x106u, 2u);
+	OBJECT(object)->animation = 0x16u;
+	OBJECT(object)->animation_flags = 0u;
+	OBJECT(object)->step++;
+	OBJECT(object)->draw_order = 2u;
+	OBJECT(object + 0x80u)->draw_order = 2u;
+	OBJECT(object + 0x100u)->draw_order = 2u;
 }
 
-/* Dispatches rider landing and collision logic based on the state at offset 0x73, handling platform
-   landing, direction map updates, and effect spawning. */
+/* Dispatches rider landing logic by its step: landing collision, falling landing, blink-out collision,
+   knockback after a hit or direction launch. */
 void dispatch_rider_landing_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_speed, uint32_t *p_facing_direction, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 
-	step = (uint16_t)(int8_t)OBJECT(object)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
-	case 8:
+	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		check_object_landing_collision(x_position, tile_number, object, extend, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
+		check_object_landing_collision(x_position, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
 		return;
-	case 12:
+	case 3:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		check_rider_negative_y_landing(x_position, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
 		return;
-	case 16:
-		check_object_direction_map(x_position, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
+	case 4:
+		check_object_collision_blink_out(x_position, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
 		return;
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		spawn_effect_at_sprite(x_position, y_position, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
+		start_rider_hit_knockback(x_position, y_position, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
 		return;
-	case 4:
+	case 1:
 		rider_map_direction_launch(x_position, tile_number, object, p_collision_tile, p_collision_speed, p_facing_direction, p_target_slot);
 		return;
 	}
 }
 
-/* Checks for a sprite collision at the object's position and, when found, sets the object's effect state
-   and spawns a random effect variant. */
-void spawn_effect_at_sprite(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_output_y_position, uint32_t *p_target_slot)
+/* Starts the knockback after a hit: advances step, clears the velocities, pushes a wave command, sets
+   mirrored from the hit direction bit and resets the sub-step counter; when a sprite collision is found
+   and a random roll is high enough it records a bounce limit from the tile kind and y; then starts the
+   knockback animation. */
+void start_rider_hit_knockback(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_output_y_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint8_t mirrored = 0;
-	uint16_t y = 0;
 	uint32_t collision_probe_y = 0, output_y_position = 0;
 
 	OBJECT(object)->step++;
 	OBJECT(object)->flags &= ~8u;
 	OBJECT(object)->mirrored = 0u;
 	clear_object_velocities(object);
-	push_wave_command(0u, object);
+	queue_score_for_hit(0u, object);
 	mirrored = 0u;
 	if ((OBJECT(object)->hit & 0x80u) == 0u)
 		mirrored ^= 1u;
@@ -7256,10 +7303,7 @@ void spawn_effect_at_sprite(uint16_t x_position, uint16_t y_position, uint32_t t
 			collision_tile = (collision_tile & ~0xFFFFu) | ((uint16_t)collision_tile >> 8);
 			probe_tile_kind_0_15 = collision_tile;
 			OBJECT(object)->sub_step = collision_tile;
-			y = OBJECT(object)->y;
-			carry = y < 0x18u;
-			extend = carry;
-			OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x18u), 4u, extend, 16);
+			OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(object)->y - 0x18u), 4u, 0u, 16);
 		}
 	}
 	OBJECT(object)->animation = 0x17u;
@@ -7268,8 +7312,8 @@ void spawn_effect_at_sprite(uint16_t x_position, uint16_t y_position, uint32_t t
 	*p_output_y_position = (*p_output_y_position & 0xFFFF0000u) | (output_y_position & 0xFFFFu);
 }
 
-/* Updates the rider's map direction, and when the object's flag is set, launches it with a fixed
-   direction vector and enqueues a wave command. */
+/* Updates the rider's map direction; once its animation end flag is set it advances step, pushes a wave
+   command and launches the object with the fast launch vector (reversed when mirrored). */
 void rider_map_direction_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -7278,13 +7322,13 @@ void rider_map_direction_launch(uint16_t x_position, uint32_t tile_number, uint3
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_updated_x_position, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->step++;
 		OBJECT(object)->animation_flags &= ~4u;
 		OBJECT(object + 0x80u)->animation_flags &= ~4u;
-		push_wave_command(0u, object);
+		queue_score_for_hit(0u, object);
 		OBJECT(object)->sub_step = 0u;
 		collision_tile = (collision_tile & ~0xFFu) | 0xE0u;
 		if (OBJECT(object)->mirrored != 0u)
@@ -7297,18 +7341,17 @@ void rider_map_direction_launch(uint16_t x_position, uint32_t tile_number, uint3
 	*p_y_distance = y_distance;
 }
 
-/* Selects a wave script based on the layer flag, then calls initialise_wave_batch to spawn the next
-   batch of enemies with their speeds and positions. */
+/* Selects a child script table by the object's mirrored flag, then calls initialise_wave_batch to spawn
+   the next batch of enemies with their speeds and positions. */
 void initialise_wave_enemies(uint32_t wave_data, uint32_t *p_entity_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_out)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
 	table_address = child_script_0205b6_ADDRESS;
 	if (OBJECT(wave_data)->mirrored != 0u)
-		table_address = 0x205BEu;
-	initialise_wave_batch(wave_data, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data_out, &extend);
+		table_address = wave_enemies_child_type_minus_64_mirrored_ADDRESS;
+	initialise_wave_batch(wave_data, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data_out);
 	*p_entity_count = probe_x_0_7 & 0xFFu;
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
@@ -7486,7 +7529,7 @@ void check_rider_mounted_platform(uint16_t x_position, uint32_t tile_number, uin
 		return;
 	case 5:
 		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-		adjust_object_timer((uint16_t)*p_y_distance, rider);
+		subtract_object_y_offset((uint16_t)*p_y_distance, rider);
 		return;
 	case 0:
 	case 4:
@@ -7505,21 +7548,23 @@ void check_rider_mounted_platform(uint16_t x_position, uint32_t tile_number, uin
 	}
 }
 
-/* Subtracts a value from the object's timer field at offset 0x54. */
-void adjust_object_timer(uint16_t amount, uint32_t object)
+/* Subtracts the given amount from the object's y, undoing the ground offset the platform collision
+   handlers just added. */
+void subtract_object_y_offset(uint16_t amount, uint32_t object)
 {
 	OBJECT(object)->y -= amount;
 	skip_platform_collision_step();
 }
 
-/* An empty function that does nothing, likely a placeholder or unused handler in the object's state
-   table. */
+/* Does nothing: it is the shared return point of the rider platform collision handlers. */
 void skip_platform_collision_step(void)
 {
 }
 
-/* Checks map and sprite collisions for a rider in an alternate mode, stopping it when no platform is
-   found or applying the platform offset and adjusting its state. */
+/* Moves a rider along a platform: on its first step it snaps the rider to the ground it touches,
+   advances step and sets a direction vector from the object's speed and angle (reversed when the angle
+   is negative); on later steps it keeps the collision check and sets the action by tile kind (stop,
+   ground, or a facing-dependent action). */
 void check_rider_platform_collision_alt(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -7584,7 +7629,7 @@ void check_rider_platform_collision_alt(uint16_t x_position, uint32_t tile_numbe
 		return;
 	case 5:
 		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-		adjust_object_timer((uint16_t)*p_y_distance, rider);
+		subtract_object_y_offset((uint16_t)*p_y_distance, rider);
 		return;
 	case 1:
 		set_state_three_if_facing_neg(rider);
@@ -7615,8 +7660,10 @@ void set_state_three_if_facing_pos(uint32_t player)
 	}
 }
 
-/* Updates the rider's map animations, checks for a sprite collision, and either stops the object or
-   bounces it off the hit sprite's surface direction. */
+/* Moves a rider along a surface after a hit: on its first step it snaps the rider to the ground it
+   touches, advances step and sets a direction vector from the object's speed and angle (reversed when
+   the angle is negative); on later steps it keeps the collision check and sets the action by tile kind
+   (stop, ground, or a facing-dependent action). */
 void resolve_rider_hit_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -7681,13 +7728,13 @@ void resolve_rider_hit_dispatch(uint16_t x_position, uint32_t tile_number, uint3
 		return;
 	case 5:
 		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-		adjust_object_timer((uint16_t)*p_y_distance, object);
+		subtract_object_y_offset((uint16_t)*p_y_distance, object);
 		return;
 	case 1:
 		set_state_two_if_facing_pos(object);
 		return;
 	case 2:
-		check_object_facing_reverse(object);
+		set_state_two_if_facing_neg(object);
 		return;
 	}
 }
@@ -7701,9 +7748,8 @@ void set_state_two_if_facing_pos(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* If the object's byte at 0x26 is negative (facing the wrong way), sets its state at 0x2A to 2 and
-   clears its velocities. */
-void check_object_facing_reverse(uint32_t object)
+/* Sets the object's action to 2 and clears its velocities only when its angle byte is negative. */
+void set_state_two_if_facing_neg(uint32_t object)
 {
 	if ((int8_t)OBJECT(object)->angle < 0)
 	{
@@ -7722,7 +7768,7 @@ void rider_map_movement_response(uint16_t x_position, uint32_t tile_number, uint
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &movement_result_x, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &movement_result_x, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 1:
@@ -7742,8 +7788,8 @@ void rider_map_movement_response(uint16_t x_position, uint32_t tile_number, uint
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (movement_result_x & 0xFFFFu);
 }
 
-/* Resets the object's frame counter, clears its velocities, and sets a negative vertical speed to make
-   it fall. */
+/* Advances the object's step, clears its velocities and sets the standard gravity acceleration so it
+   starts to fall. */
 void reset_object_fall(uint32_t object)
 {
 	OBJECT(object)->step++;
@@ -7751,8 +7797,9 @@ void reset_object_fall(uint32_t object)
 	OBJECT(object)->y_acceleration = -0x40;
 }
 
-/* Checks for a sprite collision and adjusts the object's timer or resets its state and velocities
-   depending on the collision result. */
+/* Checks the sprite collision at the object's position: with no hit it sets action 4 and clears
+   velocities; otherwise it adds the ground distance to y and, unless the tile kind is 5 (which takes the
+   offset back off), sets action 0 and clears velocities. */
 void check_sprite_hit_response(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_output_y_position, uint32_t *p_target_slot)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -7773,7 +7820,7 @@ void check_sprite_hit_response(uint16_t x_position, uint16_t y_position, uint32_
 		{
 		case 5:
 			y_distance = (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-			adjust_object_timer((uint16_t)y_distance, object);
+			subtract_object_y_offset((uint16_t)y_distance, object);
 			break;
 		case 0:
 		case 1:
@@ -7798,23 +7845,27 @@ void check_sprite_hit_response(uint16_t x_position, uint16_t y_position, uint32_
 	*p_output_y_position = (*p_output_y_position & 0xFFFF0000u) | (output_y_position & 0xFFFFu);
 }
 
-/* Resets the object's state at 0x2A to zero and clears all its velocity fields. */
+/* Sets the object's action to zero and clears its velocities. */
 void reset_object_state_and_velocities(uint32_t object)
 {
 	OBJECT(object)->action = 0u;
 	clear_player_state_and_velocities(object);
 }
 
-/* Checks whether a rider has fallen below the ground level and triggers an explosion and death if so. */
+/* Falling object that blows up on landing: runs check_rider_facing_update, caps the fall speed, and
+   while it moves downward probes the tile just above its position; on touching ground (not on a kind 11
+   tile or a blocked line, unless the top byte of link is 0x20) it snaps to the ground, zeroes its
+   accelerations and speeds, sets contact_mask bits 4 and 5, plays sound 3 and starts
+   set_explosion_sequence. */
 void check_rider_fall_death(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint8_t sound_byte = 0;
 	uint32_t y_position = 0;
-	uint16_t tile_kind_flag = 0;
+	uint16_t line_blocked_flag = 0;
 
 	check_rider_facing_update(tile_number, object, p_collision_tile, p_y_distance, p_x_position, p_target_slot);
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	if (OBJECT(object)->y_speed >= 0)
 	{
 		return;
@@ -7849,9 +7900,9 @@ void check_rider_fall_death(uint32_t tile_number, uint32_t object, uint32_t *p_c
 	{
 		return;
 	}
-	tile_kind_flag = probe_tile_kind_0_15 & 0x800u;
-	probe_tile_kind_0_15 = tile_kind_flag;
-	if (tile_kind_flag != 0u)
+	line_blocked_flag = probe_tile_kind_0_15 & 0x800u;
+	probe_tile_kind_0_15 = line_blocked_flag;
+	if (line_blocked_flag != 0u)
 	{
 		return;
 	}
@@ -7867,11 +7918,12 @@ void check_rider_fall_death(uint32_t tile_number, uint32_t object, uint32_t *p_c
 	set_explosion_sequence(object);
 }
 
-/* Sets the object's animation to a 56-frame sequence, resets two sub-timers, increments the frame
-   counter, and restarts the global explosion timer. */
+/* Starts an explosion on the object: loads the explosion animation list, restarts at animation 0, steps
+   its state on, sets screen_flash_timer and starts a screen shake (shake_timer and shake_phase) unless
+   an endless shake is already running. */
 void set_explosion_sequence(uint32_t object)
 {
-	OBJECT(object)->animations = 0x38014u;
+	OBJECT(object)->animations = type_minus_44_first_animation_ADDRESS;
 	OBJECT(object)->animation = 0u;
 	OBJECT(object)->animation_flags = 0u;
 	OBJECT(object)->state++;
@@ -7883,8 +7935,9 @@ void set_explosion_sequence(uint32_t object)
 	}
 }
 
-/* If the rider's state byte at 0x40 is 0x20, sets a facing bit and updates the map collision direction
-   flags. */
+/* When the top byte of the object's link is 0x20, sets bit 2 of its flags and runs
+   set_part_priorities_from_map_tile with a probe 8 above its position, which sets the draw priority bits
+   of each part's colour from the tile under it. */
 void check_rider_facing_update(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_flags, uint32_t *p_sprite_flags)
 {
 	uint16_t sprite_flags = 0;
@@ -7896,20 +7949,21 @@ void check_rider_facing_update(uint32_t tile_number, uint32_t rider, uint32_t *p
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	sprite_flags = 0xFFF8u;
-	update_map_collision_direction(tile_number, sprite_flags, rider, p_collision_tile, p_y_distance, p_collision_flags, p_sprite_flags);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, rider, p_collision_tile, p_y_distance, p_collision_flags, p_sprite_flags);
 }
 
-/* Clears the object's motion fields (speeds and position) only when bit 2 of the action-state byte at
-   offset 0x16 is set. */
+/* Clears the object's motion fields (deactivate_object) only once bit 2 of its animation_flags has been
+   raised by its animation script. */
 void clear_motion_on_flag(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 		return;
-	clear_object_motion_fields(object);
+	deactivate_object(object);
 }
 
-/* Dispatches the rider's state from its byte at offset 0x2A to the matching handler for slide, group
-   movement, phases, entity state, or jump. */
+/* Object script command: runs the handler for the object's action: 0 run_object_slide_state (the
+   jump-in), 1 update_rider_group_movement, 2 process_slide_phases, 3 dispatch_rider_phase_state, 4
+   run_enemy_jump_state. */
 void dispatch_rider_phase(uint32_t object, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_angle, uint32_t *p_facing_offset)
 {
 	uint32_t angle = *p_angle;
@@ -7937,14 +7991,15 @@ void dispatch_rider_phase(uint32_t object, uint32_t *p_speed_x, uint32_t *p_spee
 	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
 }
 
-/* Dispatches the object's slide state to the matching handler: face left, check landing, check special
-   state, or start slide. */
+/* Action 0, the object's entry: the object jumps toward the left, lands, plays an animation and moves on
+   to action 1. Runs the handler for its step: 0 launch_enemy_jump_left, 1 update_slide_landing, 2
+   enemy_check_special_state, 3 enter_group_movement. */
 void run_object_slide_state(uint32_t object)
 {
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
-		enemy_set_direction_left(object);
+		launch_enemy_jump_left(object);
 		return;
 	case 1:
 		update_slide_landing(object);
@@ -7953,13 +8008,14 @@ void run_object_slide_state(uint32_t object)
 		enemy_check_special_state(object);
 		return;
 	case 3:
-		player_start_slide(object);
+		enter_group_movement(object);
 		return;
 	}
 }
 
-/* Sets the enemy's direction to face left, resets its state flags, and increments its step counter. */
-void enemy_set_direction_left(uint32_t enemy)
+/* Launches the enemy's jump toward the left: a negative x_speed, a positive (upward) y_speed with a
+   negative y_acceleration as gravity, animation 5, and steps on. */
+void launch_enemy_jump_left(uint32_t enemy)
 {
 	OBJECT(enemy)->x_speed = -0x200;
 	OBJECT(enemy)->y_speed = 0x400;
@@ -7969,11 +8025,12 @@ void enemy_set_direction_left(uint32_t enemy)
 	OBJECT(enemy)->step++;
 }
 
-/* Checks if the player has landed during a slide and stops the slide if they are moving upward or have
-   not reached the target height. */
+/* Action 0 step 1, the jump in flight: caps the fall speed; when y_speed is 0 it clears bit 2 of
+   animation_flags on the object and the two blocks after it; once it is falling below y 0x39 it lands at
+   y 0x38, clears its velocities, restarts animation 0 and steps on. */
 void update_slide_landing(uint32_t player)
 {
-	clamp_object_y_position(player);
+	limit_object_fall_speed(player);
 	if ((uint16_t)OBJECT(player)->y_speed == 0u)
 	{
 		OBJECT(player)->animation_flags &= ~4u;
@@ -7991,8 +8048,8 @@ void update_slide_landing(uint32_t player)
 	}
 }
 
-/* If the enemy's special state flag is set, resets its direction and state and increments its step
-   counter. */
+/* Action 0 step 2: once bit 2 of animation_flags is set on the object two blocks after it, starts
+   animation 15 and steps on. */
 void enemy_check_special_state(uint32_t enemy)
 {
 	if ((OBJECT(enemy + 0x100u)->animation_flags & 4u) != 0u)
@@ -8003,15 +8060,16 @@ void enemy_check_special_state(uint32_t enemy)
 	}
 }
 
-/* Starts a slide when the slide button is held: sets the slide timer, animation frame, and clears the
-   slide flag. */
-void player_start_slide(uint32_t player)
+/* Action 0 step 3: once bit 2 of animation_flags is set on the object two blocks after it, clears
+   boss_active, sets combat bit 6 (it can hit), loads its table pointer and switches to action 1 (group
+   movement) at step 0 with animation 2. */
+void enter_group_movement(uint32_t player)
 {
 	if ((OBJECT(player + 0x100u)->animation_flags & 4u) != 0u)
 	{
 		boss_active = 0u;
 		OBJECT(player)->combat |= 0x40u;
-		OBJECT(player)->table = 0x152E4u;
+		OBJECT(player)->table = rider_slide_start_part_record_ADDRESS;
 		OBJECT(player)->action = 1u;
 		OBJECT(player)->step = 0u;
 		OBJECT(player)->animation = 2u;
@@ -8019,8 +8077,8 @@ void player_start_slide(uint32_t player)
 	}
 }
 
-/* Updates the rider's group movement by decrementing the slide timer and moving the group forward or in
-   reverse depending on the rider's state. */
+/* Action 1, the group movement: counts the wait timer down, then runs the handler for its step: 0
+   update_object_group_position, 1 update_object_group_reverse. */
 void update_rider_group_movement(uint32_t rider, uint32_t *p_position_x, uint32_t *p_position_y, uint32_t *p_spacing, uint32_t *p_group_offset)
 {
 	uint32_t spacing = *p_spacing;
@@ -8040,8 +8098,10 @@ void update_rider_group_movement(uint32_t rider, uint32_t *p_position_x, uint32_
 	*p_group_offset = (*p_group_offset & 0xFFFF0000u) | (group_offset & 0xFFFFu);
 }
 
-/* Updates the object's position each frame: initialises the group spacing when the group is not yet
-   active, otherwise finds a nearby sprite slot and adjusts the facing and slide state accordingly. */
+/* Group movement step 0: when wait has run out it sets up the next wait and action with
+   initialise_object_group; otherwise, if find_nearby_object_and_set_facing finds a sprite near it, it
+   steps on, sets combat bits 6 and 7 on the next block and starts animation 3 (animation 4 when y is
+   under 0x58), else if face_nearby_player finds a player in range it switches to action 2. */
 void update_object_group_position(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spacing, uint32_t *p_group_offset)
 {
 	uint32_t x_position = *p_x_position;
@@ -8053,7 +8113,7 @@ void update_object_group_position(uint32_t object, uint32_t *p_x_position, uint3
 		initialise_object_group(object, &spacing, &group_offset);
 	else
 	{
-		find_closest_sprite_slot(object, &x_position, p_y_position, &carry);
+		find_nearby_object_and_set_facing(object, &x_position, p_y_position, &carry);
 		if (carry)
 		{
 			OBJECT(object)->step++;
@@ -8066,7 +8126,7 @@ void update_object_group_position(uint32_t object, uint32_t *p_x_position, uint3
 		}
 		else
 		{
-			find_nearby_sprite_frame(object, p_y_position, &carry);
+			face_nearby_player(object, p_y_position, &carry);
 			if (carry)
 			{
 				OBJECT(object)->action = 2u;
@@ -8079,21 +8139,22 @@ void update_object_group_position(uint32_t object, uint32_t *p_x_position, uint3
 	*p_group_offset = (*p_group_offset & 0xFFFF0000u) | (group_offset & 0xFFFFu);
 }
 
-/* Reads the global group index to compute a randomised spacing and offset, sets the object's slide
-   state, and writes the results back. */
+/* Sets the object's next wait and action: takes difficulty_rank (at most 7) to build a spacing and a
+   base offset, lets randomise_group_spacing draw a random wait from them, stores it in wait and switches
+   the object to action 3 at step 0. */
 void initialise_object_group(uint32_t object, uint32_t *p_spacing, uint32_t *p_group_offset)
 {
-	uint16_t d6 = 0, difficulty_index = 0;
+	uint16_t d6 = 0, group_offset_word = 0;
 	uint32_t spacing = 0, wait = 0;
 
-	difficulty_index = difficulty_rank;
-	if (difficulty_index >= 8u)
-		difficulty_index = 7u;
-	difficulty_index &= 7u;
-	wait = difficulty_index;
-	difficulty_index = (uint8_t)((uint32_t)difficulty_index << 1);
-	difficulty_index = (uint8_t)(difficulty_index - 0x14u);
-	fetch_x_offset_0_7 = (uint8_t)(0u - difficulty_index);
+	group_offset_word = difficulty_rank;
+	if (group_offset_word >= 8u)
+		group_offset_word = 7u;
+	group_offset_word &= 7u;
+	wait = group_offset_word;
+	group_offset_word = (uint8_t)((uint32_t)group_offset_word << 1);
+	group_offset_word = (uint8_t)(group_offset_word - 0x14u);
+	fetch_x_offset_0_7 = (uint8_t)(0u - group_offset_word);
 	wait = (uint8_t)(wait << 3);
 	wait = (uint8_t)(wait - 0x60u);
 	wait = (uint8_t)(0u - wait);
@@ -8106,15 +8167,16 @@ void initialise_object_group(uint32_t object, uint32_t *p_spacing, uint32_t *p_g
 	*p_group_offset = (*p_group_offset & 0xFFFF0000u) | d6;
 }
 
-/* Decrements the slide timer by one each frame while it is above zero. */
+/* Counts the object's wait timer down by one until it reaches zero. */
 void decrement_slide_timer(uint32_t player)
 {
 	if (OBJECT(player)->wait != 0u)
 		OBJECT(player)->wait--;
 }
 
-/* Updates the object's position in reverse: initialises the group spacing when inactive, otherwise finds
-   a nearby sprite slot and resets the facing and clears the slide flag when none is found. */
+/* Group movement step 1: when wait has run out it calls initialise_object_group; otherwise, if
+   find_nearby_object_and_set_facing finds no sprite near it, it clears combat bits 6 and 7 on the next
+   block, goes back to animation 2 and steps back to step 0. */
 void update_object_group_reverse(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spacing, uint32_t *p_group_offset)
 {
 	uint32_t spacing = *p_spacing;
@@ -8125,7 +8187,7 @@ void update_object_group_reverse(uint32_t object, uint32_t *p_x_position, uint32
 		initialise_object_group(object, &spacing, &group_offset);
 	else
 	{
-		find_closest_sprite_slot(object, p_x_position, p_y_position, &slot_found);
+		find_nearby_object_and_set_facing(object, p_x_position, p_y_position, &slot_found);
 		if (slot_found == 0u)
 		{
 			OBJECT(object + 0x80u)->combat &= 0x3Fu;
@@ -8138,8 +8200,8 @@ void update_object_group_reverse(uint32_t object, uint32_t *p_x_position, uint32
 	*p_group_offset = (*p_group_offset & 0xFFFF0000u) | (group_offset & 0xFFFFu);
 }
 
-/* Processes the player's slide state, transitioning between phases: ending the slide, calculating
-   direction, or resetting. */
+/* Action 2: counts the wait timer down, then runs the handler for its step: 0 player_end_slide, 1
+   player_slide_direction, 2 player_reset_slide. */
 uint32_t process_slide_phases(uint32_t speed, uint32_t player)
 {
 	decrement_slide_timer(player);
@@ -8157,8 +8219,7 @@ uint32_t process_slide_phases(uint32_t speed, uint32_t player)
 	unreachable();
 }
 
-/* Ends the slide by incrementing the slide counter and setting the animation frame and state for
-   standing up. */
+/* Action 2 step 0: steps on and starts animation 6. */
 void player_end_slide(uint32_t player)
 {
 	OBJECT(player)->step++;
@@ -8166,7 +8227,8 @@ void player_end_slide(uint32_t player)
 	OBJECT(player)->animation_flags = 0u;
 }
 
-/* Returns the slide speed (reversed if the player faces left) and clears the slide flags on the player. */
+/* Action 2 step 1: once bit 2 of animation_flags is set it moves x by 1 (minus 1 when mirrored), clears
+   that bit on the four blocks of the object, steps on and returns the x change. */
 uint32_t player_slide_direction(uint32_t speed, uint32_t player)
 {
 	if ((OBJECT(player)->animation_flags & 4u) == 0u)
@@ -8187,8 +8249,8 @@ uint32_t player_slide_direction(uint32_t speed, uint32_t player)
 	return speed;
 }
 
-/* Resets the slide state by clearing the slide timer and setting the animation frame and state when the
-   slide flag is set. */
+/* Action 2 step 2: once bit 2 of animation_flags is set, goes back to action 1 (group movement) at step
+   0 with animation 2. */
 void player_reset_slide(uint32_t player)
 {
 	if ((OBJECT(player)->animation_flags & 4u) == 0u)
@@ -8199,8 +8261,9 @@ void player_reset_slide(uint32_t player)
 	OBJECT(player)->animation_flags = 0u;
 }
 
-/* Dispatches the entity's state from the byte at offset 0x73, calling the matching update routine and
-   passing back the modified angle and facing offset. */
+/* Action 3: runs the handler for the object's step: 0 update_brother_sprite_speeds, 1
+   calculate_object_approach, 2 copy_jump_speeds_from_next_object, 3 start_aiming_near_jump_peak, 4
+   update_enemy_aim_and_clamp_y, 5 resume_enemy_pursuit_on_animation_end. */
 void dispatch_rider_phase_state(uint32_t entity, uint32_t *p_speed_x, uint32_t *p_frame_offset, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_angle, uint32_t *p_facing_offset)
 {
 	uint32_t angle = *p_angle;
@@ -8217,50 +8280,52 @@ void dispatch_rider_phase_state(uint32_t entity, uint32_t *p_speed_x, uint32_t *
 		calculate_object_approach(entity, p_speed_x, p_frame_offset, p_screen_x, p_screen_y, &angle, &facing_offset);
 		break;
 	case 8:
-		player_slide_save_position(entity);
+		copy_jump_speeds_from_next_object(entity);
 		break;
 	case 12:
-		check_slide_height(entity);
+		start_aiming_near_jump_peak(entity);
 		break;
 	case 16:
 		update_enemy_aim_and_clamp_y(entity, &angle, &facing_offset);
 		break;
 	case 20:
-		enemy_enter_jump_state(entity);
+		resume_enemy_pursuit_on_animation_end(entity);
 		break;
 	}
 	*p_angle = (*p_angle & 0xFFFF0000u) | (angle & 0xFFFFu);
 	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
 }
 
-/* Computes the brothers' sprite speeds for four slots and advances the sub-state by one. */
+/* Runs update_nearest_player, which works out which of the four players is closest and stores it in the
+   object's mode, then advances the object's step. */
 void update_brother_sprite_speeds(uint32_t speed_x, uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x_low, uint32_t *p_speed_y)
 {
 	uint32_t speed_x_low = *p_speed_x_low;
 	uint32_t speed_y = *p_speed_y;
 	uint32_t ignored = 0;
 
-	compute_entity_sprite_speeds(brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x_low, &speed_y, &speed_x, &ignored);
+	update_nearest_player(brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x_low, &speed_y, &speed_x, &ignored);
 	OBJECT(brother)->step++;
 	*p_speed_x_low = (*p_speed_x_low & 0xFFFF0000u) | (speed_x_low & 0xFFFFu);
 	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
 }
 
-/* When the rider's state is 1, checks the tile ahead with a simple fetch and transitions to state 2 or 3
-   on solid terrain. */
+/* While the object is in animation 1 (in flight), probes for a platform sprite and then for a map tile
+   at its position; on a hit it clears combat bit 7 (it can no longer be hit) and switches to animation
+   2, or to animation 3 on a kind 4 tile (a kind 3 tile leaves it as it is). */
 void check_simple_rider_transition(uint32_t rider, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_number, uint32_t *p_tile_index, uint32_t *p_y_distance, uint32_t *p_tile_data_table)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
-	uint16_t screen_offset = 0;
-	uint32_t tile_index = 0;
+	uint16_t probe_offset_y = 0;
+	uint32_t probe_offset_x = 0;
 
 	if (OBJECT(rider)->animation == 1u)
 	{
 		*p_scroll_flags = 0u;
 		probe_x_8_15 = 0u;
-		tile_index = 0u;
-		screen_offset = 0u;
-		find_nearest_active_sprite((uint16_t)tile_index, screen_offset, rider, p_tile_number, p_y_distance, p_tile_data_table, &zero, &negative, &overflow, &carry, &extend);
+		probe_offset_x = 0u;
+		probe_offset_y = 0u;
+		find_object_box_at_point((uint16_t)probe_offset_x, probe_offset_y, rider, p_tile_number, p_y_distance, p_tile_data_table, &zero, &negative, &overflow, &carry, &extend);
 		if (carry && (uint8_t)*p_tile_number != 0xBu)
 		{
 			OBJECT(rider)->combat &= 0x7Fu;
@@ -8268,7 +8333,7 @@ void check_simple_rider_transition(uint32_t rider, uint32_t *p_scroll_flags, uin
 			OBJECT(rider)->animation_flags = 0u;
 			return;
 		}
-		fetch_scroll_line_simple((uint8_t)*p_scroll_flags, screen_offset, rider, p_map_base, p_tile_number, p_tile_index, p_y_distance, &tile_index, p_tile_data_table, &carry);
+		fetch_scroll_line_simple((uint8_t)*p_scroll_flags, probe_offset_y, rider, p_map_base, p_tile_number, p_tile_index, p_y_distance, &probe_offset_x, p_tile_data_table, &carry);
 		if (carry)
 		{
 			if ((uint8_t)*p_tile_number == 4u)
@@ -8294,11 +8359,11 @@ void dispatch_type_51_state_handler(uint16_t state, uint32_t object, uint32_t *p
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_044b74, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(last_blocks_kind_2_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case advance_object_phase_ADDRESS:
-		advance_object_phase(object);
+	case start_animation_4_and_step_back_ADDRESS:
+		start_animation_4_and_step_back(object);
 		return;
 	case skip_object_state_step_ADDRESS:
 		skip_object_state_step();
@@ -8312,27 +8377,30 @@ void dispatch_type_51_state_handler(uint16_t state, uint32_t object, uint32_t *p
 	}
 }
 
-/* Initializes a type 51 object by setting its position, direction, animation data and state, then plays
+/* Starts a type 51 object: loads its animation list and animation 1, sets draw_order, advances its
+   state, sets timer to 26, takes flags, contact_mask, rest_y and attack from its start values and plays
    sound 0x51. */
 void init_type_51_object(uint32_t object)
 {
 	uint8_t sound_byte = 0;
 
-	OBJECT(object)->animations = 0x45518u;
+	OBJECT(object)->animations = projectile_type_2_first_animation_ADDRESS;
 	OBJECT(object)->animation = 1u;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->state++;
 	OBJECT(object)->timer = 0x1Au;
 	OBJECT(object)->flags = (uint8_t)(start_values_044a2e >> 8u);
 	OBJECT(object)->contact_mask = (uint8_t)start_values_044a2e;
-	OBJECT(object)->rest_y = rom_044A30;
-	OBJECT(object)->attack = rom_044A32;
+	OBJECT(object)->rest_y = object_start_rest_y[0];
+	OBJECT(object)->attack = object_start_attack[0];
 	sound_byte = 0x51u;
 	queue_or_play_sound(sound_byte, 0u);
 }
 
-/* When the rider's state is 1 and within the height range, checks the tile with a full map layer fetch
-   and transitions to state 2, 3, or 5 on solid terrain. */
+/* While the object is in animation 1 (in flight): unless its angle is between 0x48 and 0xB7 and y is
+   under 0x80 (then it only runs update_sprite_facing_timer), probes a platform sprite and then the map
+   at its box offset; on a hit it moves by that offset, clears combat bit 7 and switches to animation 2,
+   3 (kind 4 tile) or 5 (kind 3 tile); with no hit it runs update_sprite_facing_timer. */
 void check_full_rider_transition(uint32_t rider, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_number, uint32_t *p_tile_index, uint32_t *p_y_distance, uint32_t *p_tile_data_table)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
@@ -8353,7 +8421,7 @@ void check_full_rider_transition(uint32_t rider, uint32_t *p_scroll_flags, uint3
 	fetch_x_offset_0_7 = collision_x;
 	collision_y = (uint16_t)OBJECT(rider)->box_offset_y;
 	collision_x = (collision_x & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-	find_nearest_active_sprite((uint16_t)collision_x, (uint16_t)collision_y, rider, p_tile_number, p_y_distance, p_tile_data_table, &zero, &negative, &overflow, &carry, &extend);
+	find_object_box_at_point((uint16_t)collision_x, (uint16_t)collision_y, rider, p_tile_number, p_y_distance, p_tile_data_table, &zero, &negative, &overflow, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_tile_number == 0xAu || (uint8_t)*p_tile_number == 3u)
 	{
 		fetch_scroll_line_full_map_layer(*p_scroll_flags, rider, p_map_base, p_tile_number, p_tile_index, p_y_distance, &collision_x, &collision_y, p_tile_data_table, &zero, &negative, &overflow, &carry, &extend);
@@ -8394,8 +8462,9 @@ void check_full_rider_transition(uint32_t rider, uint32_t *p_scroll_flags, uint3
 	OBJECT(rider)->animation_flags = 0u;
 }
 
-/* Counts down the sprite's facing timer and, when it expires, nudges the facing angle toward a target
-   and updates the sprite's direction. */
+/* Counts the object's timer down and each time it runs out turns its angle one step toward 0x80
+   (restarting the animation when the angle enters another 16-step direction), recomputes its speeds with
+   set_sprite_direction_from_speed and re-arms the timer to 2 (1 for kind 4). */
 uint32_t update_sprite_facing_timer(uint32_t speed, uint32_t sprite)
 {
 	uint8_t angle = 0, facing_step = 0;
@@ -8431,17 +8500,17 @@ void dispatch_projectile_state_handler(uint16_t state, uint32_t object, uint32_t
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_044ce0, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(last_blocks_kind_3_and_4_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case advance_object_phase_ADDRESS:
-		advance_object_phase(object);
+	case start_animation_4_and_step_back_ADDRESS:
+		start_animation_4_and_step_back(object);
 		return;
 	case skip_object_state_step_ADDRESS:
 		skip_object_state_step();
 		return;
-	case setup_sprite_animation_ADDRESS:
-		setup_sprite_animation(object);
+	case init_projectile_object_ADDRESS:
+		init_projectile_object(object);
 		return;
 	case update_projectile_flight_ADDRESS:
 		update_projectile_flight(object, p_sub_state, p_tile_number, p_target_tile, p_y_distance, p_facing_timer, p_target_slot);
@@ -8449,13 +8518,14 @@ void dispatch_projectile_state_handler(uint16_t state, uint32_t object, uint32_t
 	}
 }
 
-/* Initializes a sprite's animation state, sets its action type, assigns its graphics table pointers, and
-   plays a sound. */
-void setup_sprite_animation(uint32_t sprite)
+/* Starts a projectile: loads its animation list and animation 1, sets draw_order, advances its state,
+   sets timer to 26 (1 for kind 4), takes flags, contact_mask, rest_y and attack from its start values
+   and plays sound 0x51. */
+void init_projectile_object(uint32_t sprite)
 {
 	uint8_t sound_byte = 0;
 
-	OBJECT(sprite)->animations = 0x4553Cu;
+	OBJECT(sprite)->animations = projectile_types_3_4_first_animation_ADDRESS;
 	OBJECT(sprite)->animation = 1u;
 	OBJECT(sprite)->draw_order = 0x40u;
 	OBJECT(sprite)->state++;
@@ -8464,21 +8534,22 @@ void setup_sprite_animation(uint32_t sprite)
 		OBJECT(sprite)->timer = 1u;
 	OBJECT(sprite)->flags = (uint8_t)(data_044d3a >> 8u);
 	OBJECT(sprite)->contact_mask = (uint8_t)data_044d3a;
-	OBJECT(sprite)->rest_y = rom_044D3C;
-	OBJECT(sprite)->attack = rom_044D3E;
+	OBJECT(sprite)->rest_y = projectile_rest_y[0];
+	OBJECT(sprite)->attack = projectile_attack[0];
 	sound_byte = 0x51u;
 	queue_or_play_sound(sound_byte, 0u);
 }
 
-/* Moves the projectile along its speed, checks for a nearby active sprite or a map hit, and transitions
-   it to a new state or spawns a child wave. */
+/* While the projectile is in animation 1: unless its angle is between 0x48 and 0xB7 and y is under 0x80
+   (then it only runs update_sprite_facing_timer), probes a platform sprite and then the map at its box
+   offset; with no hit it runs update_sprite_facing_timer; on a hit it moves by that offset, clears
+   combat bit 7 and switches to animation 3 (kind 4 tile) or to animation 2 and starts a child wave batch
+   with initialise_wave_batch. */
 void update_projectile_flight(uint32_t projectile, uint32_t *p_sub_state, uint32_t *p_tile_number, uint32_t *p_target_tile, uint32_t *p_y_distance, uint32_t *p_facing_timer, uint32_t *p_target_slot)
 {
 	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
 	uint8_t angle = 0;
-	uint16_t box_offset_y = 0;
-	uint32_t d6 = 0, ignored = 0, ignored_2 = 0, table_address = 0, velocity_x = 0, velocity_y = 0;
-	uint16_t y = 0;
+	uint32_t d6 = 0, ignored = 0, ignored_2 = 0, probe_offset_x = 0, probe_offset_y = 0, table_address = 0;
 
 	if (OBJECT(projectile)->animation != 1u)
 		return;
@@ -8490,14 +8561,14 @@ void update_projectile_flight(uint32_t projectile, uint32_t *p_sub_state, uint32
 	}
 	*p_sub_state = 0u;
 	probe_x_8_15 = 0u;
-	velocity_x = (uint16_t)OBJECT(projectile)->box_offset_x;
-	fetch_x_offset_0_7 = velocity_x;
-	velocity_y = (uint16_t)OBJECT(projectile)->box_offset_y;
-	velocity_x = (velocity_x & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-	find_nearest_active_sprite((uint16_t)velocity_x, (uint16_t)velocity_y, projectile, p_target_tile, p_facing_timer, p_target_slot, &zero, &negative, &overflow, &carry, &extend);
+	probe_offset_x = (uint16_t)OBJECT(projectile)->box_offset_x;
+	fetch_x_offset_0_7 = probe_offset_x;
+	probe_offset_y = (uint16_t)OBJECT(projectile)->box_offset_y;
+	probe_offset_x = (probe_offset_x & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	find_object_box_at_point((uint16_t)probe_offset_x, (uint16_t)probe_offset_y, projectile, p_target_tile, p_facing_timer, p_target_slot, &zero, &negative, &overflow, &carry, &extend);
 	if (carry == 0u || (uint8_t)*p_target_tile == 0xAu || (uint8_t)*p_target_tile == 3u)
 	{
-		fetch_scroll_line_full_map_layer(*p_sub_state, projectile, p_tile_number, p_target_tile, p_y_distance, p_facing_timer, &velocity_x, &velocity_y, p_target_slot, &zero, &negative, &overflow, &carry, &extend);
+		fetch_scroll_line_full_map_layer(*p_sub_state, projectile, p_tile_number, p_target_tile, p_y_distance, p_facing_timer, &probe_offset_x, &probe_offset_y, p_target_slot, &zero, &negative, &overflow, &carry, &extend);
 		if (carry == 0u)
 		{
 			*p_facing_timer = update_sprite_facing_timer(*p_facing_timer, projectile);
@@ -8514,49 +8585,43 @@ void update_projectile_flight(uint32_t projectile, uint32_t *p_sub_state, uint32
 		}
 		d6 = (uint16_t)OBJECT(projectile)->box_offset_x;
 		OBJECT(projectile)->x += d6;
-		box_offset_y = (uint16_t)OBJECT(projectile)->box_offset_y;
-		y = OBJECT(projectile)->y;
-		carry = (uint16_t)(y + box_offset_y) < y;
-		extend = carry;
-		OBJECT(projectile)->y = y + box_offset_y;
+		OBJECT(projectile)->y += OBJECT(projectile)->box_offset_y;
 		OBJECT(projectile)->combat &= 0x7Fu;
 		OBJECT(projectile)->animation = 2u;
 		OBJECT(projectile)->animation_flags = 0u;
 		table_address = child_script_044de4_ADDRESS;
-		initialise_wave_batch(projectile, table_address, p_sub_state, p_target_tile, p_y_distance, p_facing_timer, &d6, &ignored, &ignored_2, p_target_slot, &extend);
+		initialise_wave_batch(projectile, table_address, p_sub_state, p_target_tile, p_y_distance, p_facing_timer, &d6, &ignored, &ignored_2, p_target_slot);
 		return;
 	}
 	d6 = (uint16_t)OBJECT(projectile)->box_offset_x;
 	OBJECT(projectile)->x += d6;
-	box_offset_y = (uint16_t)OBJECT(projectile)->box_offset_y;
-	y = OBJECT(projectile)->y;
-	carry = (uint16_t)(y + box_offset_y) < y;
-	extend = carry;
-	OBJECT(projectile)->y = y + box_offset_y;
+	OBJECT(projectile)->y += OBJECT(projectile)->box_offset_y;
 	OBJECT(projectile)->combat &= 0x7Fu;
 	OBJECT(projectile)->animation = 2u;
 	OBJECT(projectile)->animation_flags = 0u;
 	table_address = child_script_044de4_ADDRESS;
-	initialise_wave_batch(projectile, table_address, p_sub_state, p_target_tile, p_y_distance, p_facing_timer, &d6, &ignored, &ignored_2, p_target_slot, &extend);
+	initialise_wave_batch(projectile, table_address, p_sub_state, p_target_tile, p_y_distance, p_facing_timer, &d6, &ignored, &ignored_2, p_target_slot);
 }
 
-/* Reads the object's state byte and dispatches to the matching rider, mounted enemy, or horse handler,
-   passing the position and collision pointers through. */
+/* Object script command: loads the collision probe points (first x and y, second x and y; the second x
+   is negated when the angle faces left) from a small table, then runs the handler for the object's
+   action, 0 to 43: the walking, jumping and landing handlers, the mounted enemy handlers and the horse
+   handlers. */
 void dispatch_rider_physics_state(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t x_position = *p_x_position;
 	uint32_t tile_number = *p_tile_number;
-	uint16_t tile_number_low = 0;
+	uint16_t second_probe_offset_x = 0;
 
 	x_position = (x_position & ~0xFFFFu) | box_0459d6;
 	probe_x_8_15 = x_position;
-	probe_y_0_15 = rom_0459D8;
-	tile_number_low = rom_0459DA;
-	second_probe_x_0_15 = tile_number_low;
-	tile_number = (tile_number & ~0xFFFFu) | rom_0459DC;
+	probe_y_0_15 = rider_physics_probe_offsets[0];
+	second_probe_offset_x = rider_physics_probe_offsets[1];
+	second_probe_x_0_15 = second_probe_offset_x;
+	tile_number = (tile_number & ~0xFFFFu) | rider_physics_probe_offsets[2];
 	probe_tile_number_8_15 = tile_number;
 	if ((int8_t)OBJECT(object)->angle < 0)
-		second_probe_x_0_15 = (uint16_t)(0u - tile_number_low);
+		second_probe_x_0_15 = (uint16_t)(0u - second_probe_offset_x);
 	switch (OBJECT(object)->action)
 	{
 	case 0:
@@ -8678,8 +8743,11 @@ void dispatch_rider_physics_state(uint32_t object, uint32_t *p_x_position, uint3
 	*p_tile_number = tile_number;
 }
 
-/* Updates the rider object's map and sprite collisions each frame, transitioning it to landing, falling,
-   or walking state based on the surface and contact type found. */
+/* Actions 0, 11, 12 and 13. Takes action 32 when the object's health has run out. At step 0 it refreshes
+   its parts' draw priority, steps on, restarts animation 0 and sets a random wait. At later steps it
+   probes the sprites and map: a kind 5 tile at the first probe gives action 17, no ground at the second
+   point action 6, otherwise the tile kind picks the action (landing check, action 1, 2, 18, 38 or a
+   reset to 7). */
 void update_rider_landing_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -8744,7 +8812,7 @@ void update_rider_landing_state(uint16_t x_position, uint32_t tile_number, uint3
 							set_object_state_two(object);
 							break;
 						case 6:
-							clear_object_data();
+							keep_object_action();
 							break;
 						case 0:
 						case 7:
@@ -8794,8 +8862,7 @@ void update_rider_landing_state(uint16_t x_position, uint32_t tile_number, uint3
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Resets the object to a fresh state by setting the state byte to seven and zeroing the script cursor,
-   delay counter, and associated timers. */
+/* Sets the object's action to 7 at step 0 and zeroes its accelerations and speeds. */
 void reset_object_script_state(uint32_t object)
 {
 	OBJECT(object)->action = 7u;
@@ -8806,7 +8873,7 @@ void reset_object_script_state(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's state to 6 and clears its sub-state and four speed or position fields to zero. */
+/* Sets the object's action to 6 at step 0 and zeroes its accelerations and speeds. */
 void set_object_state_six(uint32_t object)
 {
 	OBJECT(object)->action = 6u;
@@ -8817,8 +8884,10 @@ void set_object_state_six(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Checks the tile surface under a rider object at two positions and transitions it to landing, falling,
-   or walking state based on the collision result. */
+/* Landing check: probes the point 0x48 below the second probe point; unless it is a kind 3 tile the
+   object takes action 5. Otherwise it probes the first point: no hit resets it to action 7, tile flag
+   0x200 gives action 8, flag 0x400 gives action 9, and anything else turns it around (angle negated on
+   its three blocks) into action 1. */
 void check_rider_landing_surface(uint16_t x_low, uint16_t x_high, uint16_t y_low, uint32_t y_high, uint32_t object, uint32_t *p_tile_result, uint32_t *p_tile_line, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -8885,8 +8954,8 @@ void check_rider_landing_surface(uint16_t x_low, uint16_t x_high, uint16_t y_low
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-/* Sets the object's state to 8, 9, or 5 depending on the direction flags, and clears its sub-state and
-   speed fields. */
+/* Sets the object's action to 8 when bit 0x200 of the flags is set, 9 when bit 0x400 is set, else 5, at
+   step 0 with its accelerations and speeds cleared. */
 void set_object_state_from_direction(uint16_t direction_flags, uint32_t object)
 {
 	if ((direction_flags & 0x200u) == 0u)
@@ -8961,7 +9030,7 @@ void set_object_state_facing_left(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's state to 2 and clears its sub-state and speed fields to zero. */
+/* Sets the object's action to 2 at step 0 and zeroes its accelerations and speeds. */
 void set_object_state_two(uint32_t object)
 {
 	OBJECT(object)->action = 2u;
@@ -8972,7 +9041,7 @@ void set_object_state_two(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's state to 17 and clears its sub-state and speed fields to zero. */
+/* Sets the object's action to 17 at step 0 and zeroes its accelerations and speeds. */
 void set_object_state_seventeen(uint32_t object)
 {
 	OBJECT(object)->action = 0x11u;
@@ -8983,13 +9052,12 @@ void set_object_state_seventeen(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Clears the object's four 16-bit fields and the byte at offset 0x73 to zero. */
-void clear_object_data(void)
+/* Empty handler that just returns: the tile kinds that lead to it leave the object's action as it is. */
+void keep_object_action(void)
 {
 }
 
-/* Sets the object's state byte to 1 and clears its four 16-bit fields and the byte at offset 0x73 to
-   zero. */
+/* Sets the object's action to 1 at step 0 and zeroes its accelerations and speeds. */
 void set_object_state_one(uint32_t object)
 {
 	OBJECT(object)->action = 1u;
@@ -9000,8 +9068,7 @@ void set_object_state_one(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's state byte to 38 and clears its four 16-bit fields and the byte at offset 0x73 to
-   zero. */
+/* Sets the object's action to 38 at step 0 and zeroes its accelerations and speeds. */
 void set_object_state_38(uint32_t object)
 {
 	OBJECT(object)->action = 0x26u;
@@ -9012,8 +9079,7 @@ void set_object_state_38(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's state byte to 18 and clears its four 16-bit fields and the byte at offset 0x73 to
-   zero. */
+/* Sets the object's action to 18 at step 0 and zeroes its accelerations and speeds. */
 void set_object_state_18(uint32_t object)
 {
 	OBJECT(object)->action = 0x12u;
@@ -9024,8 +9090,10 @@ void set_object_state_18(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Checks the map and sprite surfaces under a rider, then sets the rider's state to land, walk, fall, or
-   carry based on the collision tile type. */
+/* Action 1, walking along its angle at its speed. Takes action 32 when its health has run out. At step 0
+   it probes the ground, snaps y, starts animation 1 and sets its velocity from angle and speed. Later
+   steps keep probing the sprites and map, move with platform tiles of kinds 11 and 12, and switch the
+   action by tile kind (turning, falling, landing check, enemy_group_window_check or another action). */
 void check_rider_mounting_surface(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -9115,7 +9183,7 @@ void check_rider_mounting_surface(uint16_t x_position, uint32_t tile_number, uin
 		set_object_state_two(object);
 		return;
 	case 24:
-		clear_object_data();
+		keep_object_action();
 		return;
 	case 28:
 	case 32:
@@ -9137,8 +9205,10 @@ void check_rider_mounting_surface(uint16_t x_position, uint32_t tile_number, uin
 	}
 }
 
-/* Checks whether the enemy group is inside a window; if so, rolls random state to decide whether to
-   enter a special action state or fall back to window facing. */
+/* Picks a group member's next action on a tile of kind 0, 11 or 12: when the low five bits of x are 0x1E
+   or more it rolls generate_random_seed; 0x20 to 0x3F gives action 8 if tile flag 0x200 is set, under
+   0x20 gives action 9 if flag 0x400 is set (action 8 on stage 2 once timed_spawns_halted is set), and
+   every other case runs update_group_window_facing. */
 uint32_t enemy_group_window_check(uint16_t flags, uint32_t x_position, uint32_t timer, uint32_t group)
 {
 	timer = (timer & ~0xFFu) | (uint8_t)(OBJECT(group)->x_fixed >> 16u);
@@ -9183,8 +9253,10 @@ uint32_t enemy_group_window_check(uint16_t flags, uint32_t x_position, uint32_t 
 	return x_position;
 }
 
-/* Checks whether the group object is inside a window, counts down its window timer, and sets its facing
-   direction and animation state accordingly. */
+/* Inside the window region with no boss out, counts wait down and at zero takes action 24. Otherwise,
+   once timed_spawns_halted is set and no boss is active, it herds the object back into view: under x
+   0x50 it faces right (angle 0x40), from x 0x1B0 on it faces left (angle 0xC0), setting that angle on
+   its three blocks and restarting action 1. */
 uint32_t update_group_window_facing(uint32_t x_position, uint32_t group_object)
 {
 	uint32_t inside_window = 0;
@@ -9290,8 +9362,11 @@ uint32_t update_group_window_facing(uint32_t x_position, uint32_t group_object)
 	return x_position;
 }
 
-/* Checks map and sprite collisions for a rider object, landing on the surface or bouncing off walls and
-   obstacles, and sets the object's state and direction accordingly. */
+/* Action 2, like action 1 but with animation 2. Takes action 32 when its health has run out. At step 0
+   it probes the ground, snaps y, starts animation 2 and sets its velocity from angle and speed. Later
+   steps probe the map and sprites: no ground gives action 6, a kind 3 platform edge gives action 22 or
+   23 or a turn-around, and other tile kinds pick action 1, 38, a facing action or
+   enemy_group_window_check_alt. */
 void check_rider_map_sprite_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -9430,7 +9505,7 @@ void check_rider_map_sprite_landing(uint16_t x_position, uint32_t tile_number, u
 		set_object_state_facing_left(object);
 		return;
 	case 24:
-		clear_object_data();
+		keep_object_action();
 		return;
 	case 0:
 	case 28:
@@ -9457,8 +9532,8 @@ void check_rider_map_sprite_landing(uint16_t x_position, uint32_t tile_number, u
 	}
 }
 
-/* Sets the object's state byte to 9, 22 or 23 depending on bits 9 and 10 of the flags, and clears its
-   four 16-bit fields and the byte at offset 0x73. */
+/* Sets the object's action to 23 when bit 0x200 of the flags is set, 9 when bit 0x400 is set, else 22,
+   at step 0 with its accelerations and speeds cleared. */
 void set_object_state_from_flags(uint16_t flags, uint32_t object)
 {
 	if ((flags & 0x200u) == 0u)
@@ -9489,8 +9564,9 @@ void set_object_state_from_flags(uint16_t flags, uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Similar to the window check but sets a different action state on the enemy group when the random roll
-   selects the special action path. */
+/* The action 2 version of enemy_group_window_check: when the low five bits of x are 0x1E or more it
+   rolls generate_random_seed; 0x20 to 0x3F gives action 23 if tile flag 0x200 is set, under 0x20 gives
+   action 9 if flag 0x400 is set, and every other case runs update_group_window_facing. */
 uint32_t enemy_group_window_check_alt(uint16_t flags, uint32_t x_position, uint32_t timer, uint32_t group)
 {
 	timer = (timer & ~0xFFu) | (uint8_t)(OBJECT(group)->x_fixed >> 16u);
@@ -9523,8 +9599,10 @@ uint32_t enemy_group_window_check_alt(uint16_t flags, uint32_t x_position, uint3
 	return x_position;
 }
 
-/* Checks the map and sprites under a rider for a landing surface, transitions to the appropriate state,
-   or resets the script when no surface is found. */
+/* Action 3, like action 1 but with animation 3 and a heading of 0x20 (negated when facing left). Takes
+   action 32 when its health has run out. At step 0 it probes the ground, snaps y and starts moving;
+   later steps probe below (retrying 8 higher) and switch the action by tile kind: reset to 7, the flag
+   based actions, action 2, 38, or the facing refreshes for kinds 1 and 2. */
 void rider_check_landing_target(uint16_t x_position, uint32_t y_position, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -9611,7 +9689,7 @@ void rider_check_landing_target(uint16_t x_position, uint32_t y_position, uint32
 		set_object_state_two(object);
 		return;
 	case 6:
-		clear_object_data();
+		keep_object_action();
 		return;
 	case 0:
 	case 7:
@@ -9636,8 +9714,8 @@ void rider_check_landing_target(uint16_t x_position, uint32_t y_position, uint32
 	}
 }
 
-/* Refreshes the group's facing and animation when it faces right, otherwise sets its state to four and
-   clears its motion and position fields. */
+/* When the object faces right it runs refresh_group_window_facing; when it faces left it takes action 4
+   at step 0 with its accelerations and speeds cleared. */
 uint32_t refresh_group_facing_right(uint32_t x_position, uint32_t group)
 {
 	if ((int8_t)OBJECT(group)->angle >= 0)
@@ -9651,15 +9729,14 @@ uint32_t refresh_group_facing_right(uint32_t x_position, uint32_t group)
 	return x_position;
 }
 
-/* Delegates to update_group_window_facing to set the group object's facing and animation from its
-   position. */
+/* Just calls update_group_window_facing and returns its result. */
 uint32_t refresh_group_window_facing(uint32_t x_position, uint32_t group_object)
 {
 	return update_group_window_facing(x_position, group_object);
 }
 
-/* Refreshes the group's facing and animation when it faces left, otherwise sets its state to four and
-   clears its motion and position fields. */
+/* When the object faces left it runs refresh_group_window_facing; when it faces right it takes action 4
+   at step 0 with its accelerations and speeds cleared. */
 uint32_t refresh_group_facing_left(uint32_t x_position, uint32_t group)
 {
 	if ((int8_t)OBJECT(group)->angle < 0)
@@ -9673,8 +9750,10 @@ uint32_t refresh_group_facing_left(uint32_t x_position, uint32_t group)
 	return x_position;
 }
 
-/* Checks map and sprite collisions for a rider, updates animations, and transitions the object's state
-   based on the collision tile type. */
+/* Action 4, like action 3 but with animation 4 and a heading of 0x60 (negated when facing left). Takes
+   action 32 when its health has run out. At step 0 it probes the ground, snaps y and starts moving;
+   later steps probe below (retrying 8 higher) and switch the action by tile kind: reset to 7, landing
+   check, action 2, 1, 38, or the facing responses for kinds 1 and 2. */
 void check_rider_map_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -9764,7 +9843,7 @@ void check_rider_map_collision(uint16_t x_position, uint32_t tile_number, uint32
 		set_object_state_two(object);
 		return;
 	case 6:
-		clear_object_data();
+		keep_object_action();
 		return;
 	case 0:
 	case 7:
@@ -9781,17 +9860,17 @@ void check_rider_map_collision(uint16_t x_position, uint32_t tile_number, uint32
 		set_object_state_38(object);
 		return;
 	case 1:
-		*p_updated_position = stop_facing_left_window_enemy(*p_updated_position, object);
+		*p_updated_position = enter_action_three_if_facing_right(*p_updated_position, object);
 		return;
 	case 2:
-		*p_updated_position = stop_facing_right_window_enemy(*p_updated_position, object);
+		*p_updated_position = enter_action_three_if_facing_left(*p_updated_position, object);
 		return;
 	}
 }
 
-/* Stops the enemy facing left by clearing its state and animation fields, or refreshes its facing if it
-   is not facing left. */
-uint32_t stop_facing_left_window_enemy(uint32_t speed_data, uint32_t enemy)
+/* When the enemy faces left it runs the window facing refresh; when it faces right it takes action 3 at
+   step 0 with its accelerations and speeds cleared. */
+uint32_t enter_action_three_if_facing_right(uint32_t speed_data, uint32_t enemy)
 {
 	if ((int8_t)OBJECT(enemy)->angle < 0)
 		return refresh_group_window_facing_alias(speed_data, enemy);
@@ -9804,9 +9883,9 @@ uint32_t stop_facing_left_window_enemy(uint32_t speed_data, uint32_t enemy)
 	return speed_data;
 }
 
-/* Stops the enemy facing right by clearing its state and animation fields, or refreshes its facing if it
-   is not facing right. */
-uint32_t stop_facing_right_window_enemy(uint32_t speed_data, uint32_t enemy)
+/* When the enemy faces right it runs the window facing refresh; when it faces left it takes action 3 at
+   step 0 with its accelerations and speeds cleared. */
+uint32_t enter_action_three_if_facing_left(uint32_t speed_data, uint32_t enemy)
 {
 	if ((int8_t)OBJECT(enemy)->angle >= 0)
 		return refresh_group_window_facing_alias(speed_data, enemy);
@@ -9819,15 +9898,16 @@ uint32_t stop_facing_right_window_enemy(uint32_t speed_data, uint32_t enemy)
 	return speed_data;
 }
 
-/* Delegates to update_group_window_facing to set the group object's facing and animation from its
-   position. */
+/* Just calls update_group_window_facing and returns its result. */
 uint32_t refresh_group_window_facing_alias(uint32_t x_position, uint32_t group_object)
 {
 	return update_group_window_facing(x_position, group_object);
 }
 
-/* Updates map direction for a rider and dispatches to shot, window, or generic collision checks based on
-   the object's current collision state. */
+/* Action 5, a jump. Takes action 32 when its health has run out, updates its parts' draw priority from
+   the map with set_rider_part_priorities_from_map, then runs the handler for its step: 0
+   launch_object_jump (the take-off), 1 check_group_window_response (the flight), 2
+   check_collision_set_state (the landing). */
 void check_rider_direction_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
 	uint16_t distance = 0, speed = 0, tile_high = 0, y_position = 0;
@@ -9839,7 +9919,7 @@ void check_rider_direction_collision(uint16_t x_position, uint32_t tile_number, 
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
@@ -9847,7 +9927,7 @@ void check_rider_direction_collision(uint16_t x_position, uint32_t tile_number, 
 		distance = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		tile_high = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
 		tile_number = (tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-		check_rider_direction_hit(x_position, distance, tile_high, tile_number, object, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
+		launch_object_jump(x_position, distance, tile_high, tile_number, object, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
 		return;
 	case 1:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -9864,15 +9944,17 @@ void check_rider_direction_collision(uint16_t x_position, uint32_t tile_number, 
 	}
 }
 
-/* Checks sprite collisions at the object's position and at a spot ahead, and when hit, sets a direction
-   vector and speed to move the object away. */
-void check_rider_direction_hit(uint16_t tile_low, uint16_t distance, uint16_t tile_high, uint32_t screen_x, uint32_t object, uint32_t *p_tile_result, uint32_t *p_distance_result, uint32_t *p_tile_high_result, uint32_t *p_target_slot)
+/* Action 5 step 0, the take-off: probes the ground at its position (none resets it to action 7); on
+   ground it steps on, snaps y, starts animation 5 and launches a jump with heading 8 (negated when
+   facing left), y_acceleration -0x40 and an initial vertical speed of 0x640 when a second point 0x28
+   further also hits ground, 0x540 when it does not. */
+void launch_object_jump(uint16_t tile_low, uint16_t distance, uint16_t tile_high, uint32_t screen_x, uint32_t object, uint32_t *p_tile_result, uint32_t *p_distance_result, uint32_t *p_tile_high_result, uint32_t *p_target_slot)
 {
 	uint32_t tile_result = *p_tile_result;
 	uint32_t distance_result = *p_distance_result;
 	uint32_t tile_high_result = *p_tile_high_result;
 	uint32_t carry = 0, extend = 0;
-	uint32_t collision_angle_offset = 0, object_2 = 0, y_position = 0;
+	uint32_t ahead_probe_x = 0, object_2 = 0, y_position = 0;
 
 	tile_high_result = (tile_high_result & ~0xFFFFu) | (uint16_t)tile_low;
 	fetch_x_offset_0_7 = tile_high_result;
@@ -9888,10 +9970,10 @@ void check_rider_direction_hit(uint16_t tile_low, uint16_t distance, uint16_t ti
 		OBJECT(object)->y += (distance_result & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 		OBJECT(object)->animation = 5u;
 		OBJECT(object)->animation_flags = 0u;
-		collision_angle_offset = tile_high;
-		fetch_x_offset_0_7 = collision_angle_offset;
+		ahead_probe_x = tile_high;
+		fetch_x_offset_0_7 = ahead_probe_x;
 		y_position = (uint16_t)(screen_x + 0x28u);
-		check_sprite_collision(screen_x, object, 0u, &tile_result, &distance_result, &collision_angle_offset, &y_position, p_target_slot, &carry, &extend);
+		check_sprite_collision(screen_x, object, 0u, &tile_result, &distance_result, &ahead_probe_x, &y_position, p_target_slot, &carry, &extend);
 		if (carry)
 		{
 			tile_result = (tile_result & ~0xFFu) | 8u;
@@ -9922,8 +10004,10 @@ void check_rider_direction_hit(uint16_t tile_low, uint16_t distance, uint16_t ti
 	*p_tile_high_result = tile_high_result;
 }
 
-/* Tests whether the group object is inside a window region, decrements a counter, clamps a vertical
-   coordinate, and runs sprite collision checks to advance the object's state or set it to state 32. */
+/* Action 5 step 1, the jump in flight: while the group is inside the window region it counts wait down,
+   caps the fall speed, and while falling probes for ground: a kind 5 tile gives action 17, solid ground
+   below lands it (y snapped, speeds cleared, steps on, bit 6 of flags set on the block two parts on),
+   and on stage 4 under y 0x10 it takes set_object_state_32. */
 void check_group_window_response(uint16_t tile_low, uint16_t distance, uint16_t tile_high, uint32_t screen_x, uint32_t object, uint32_t *p_tile_result, uint32_t *p_distance_result, uint32_t *p_tile_high_result, uint32_t *p_target_slot)
 {
 	uint32_t tile_result = *p_tile_result;
@@ -10022,8 +10106,9 @@ void check_group_window_response(uint16_t tile_low, uint16_t distance, uint16_t 
 	*p_tile_high_result = (*p_tile_high_result & 0xFFFF0000u) | (tile_high_result & 0xFFFFu);
 }
 
-/* Sets the object's state byte to 32, sets a word field to 16, applies several bit-masking operations on
-   its flags and colours, and clears its four 16-bit fields and the byte at offset 0x73. */
+/* Puts the object into action 32, the one an object takes when its health has run out: sets y to 0x10
+   and bit 5 of flags, clears combat bits 6 and 7 and the hit kind nibble of combat_detail, stores a hit
+   value built from its angle, and clears step, accelerations and speeds. */
 void set_object_state_32(uint32_t object)
 {
 	OBJECT(object)->y = 0x10u;
@@ -10039,8 +10124,9 @@ void set_object_state_32(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Checks a sprite collision for the object and, on a hit, advances its timer and sets its state by the
-   collision tile's low byte, resetting the script state on a miss. */
+/* Action 5 step 2, the landing: probes the ground; none resets the object to action 7, otherwise y is
+   snapped to it and the tile kind picks the action: kind 5 resets to 7, kind 8 gives action 38, kind 4
+   gives set_object_state_f, any other kind gives action 14. */
 void check_collision_set_state(uint16_t angle, uint16_t speed, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -10087,7 +10173,7 @@ void check_collision_set_state(uint16_t angle, uint16_t speed, uint32_t tile_num
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
-/* Sets the object's state byte to 14 and clears its timer, animation counter and speed fields. */
+/* Sets the object's action to 14 at step 0 and zeroes its accelerations and speeds. */
 void set_object_state_e(uint32_t object)
 {
 	OBJECT(object)->action = 0xEu;
@@ -10098,7 +10184,7 @@ void set_object_state_e(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's state byte to 15 and clears its timer, animation counter and speed fields. */
+/* Sets the object's action to 15 and restarts its step, zeroing its speeds and accelerations. */
 void set_object_state_f(uint32_t object)
 {
 	OBJECT(object)->action = 0xFu;
@@ -10109,8 +10195,9 @@ void set_object_state_f(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Checks rider map direction, then dispatches on the object's sub-state to check knock-back collision,
-   window collision, or sprite collision. */
+/* Action 22 handler: unless enter_state_20 takes the object over, refreshes its map direction, then by
+   step runs the knock-back ground probe (0), the window check with the layer scroll shift (1) or the
+   plain ground probe (2). */
 void rider_map_knock_move(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t speed = 0, y_position = 0;
@@ -10122,7 +10209,7 @@ void rider_map_knock_move(uint16_t x_position, uint32_t tile_number, uint32_t ob
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
@@ -10139,8 +10226,9 @@ void rider_map_knock_move(uint16_t x_position, uint32_t tile_number, uint32_t ob
 	}
 }
 
-/* Checks a sprite collision for the object and on a hit launches it backwards at speed 100 in the
-   collision direction, mirroring the angle when the object faces left. */
+/* Probes the ground at the given offsets: a miss resets the object's script state; a hit snaps it to the
+   ground, advances its step, starts animation 22 and throws it up at speed 1600, tilted slightly toward
+   the way it faces. */
 void check_collision_knock_back(uint16_t angle, uint16_t speed, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -10177,14 +10265,14 @@ void check_collision_knock_back(uint16_t angle, uint16_t speed, uint32_t tile_nu
 	*p_x_position = x_position;
 }
 
-/* Moves the object by its velocity, then tests whether it is inside a window region and runs sprite
-   collision checks to advance its state. */
+/* Shifts the group with the layer scroll, then runs check_group_window_response: wait counts down inside
+   the window and the ground probes land the object, set action 17 or set action 32. */
 void move_and_check_window_collision(uint16_t tile_low, uint32_t tile_high, uint32_t object, uint32_t *p_tile_result, uint32_t *p_distance_result, uint32_t *p_tile_high_result, uint32_t *p_target_slot)
 {
 	uint32_t tile_high_result = *p_tile_high_result;
 	uint16_t distance = 0, tile_high_2 = 0;
 
-	advance_position_from_speed_table(object);
+	shift_group_sprite_with_layer_scroll(object);
 	tile_low = (uint16_t)((tile_low & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	distance = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	tile_high_2 = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
@@ -10193,9 +10281,9 @@ void move_and_check_window_collision(uint16_t tile_low, uint32_t tile_high, uint
 	*p_tile_high_result = (*p_tile_high_result & 0xFFFF0000u) | (tile_high_result & 0xFFFFu);
 }
 
-/* Adds the object's velocity values from a speed table to its position, choosing one table or another
-   based on a direction flag. */
-void advance_position_from_speed_table(uint32_t object)
+/* Unless flags bit 6 is set on the group's third block, shifts that block's sprite position by this
+   frame's scroll of the object's layer: layer A, or layer B when contact_mask bit 5 is set. */
+void shift_group_sprite_with_layer_scroll(uint32_t object)
 {
 	if ((OBJECT(object + 0x100u)->flags & 0x40u) != 0u)
 		return;
@@ -10209,8 +10297,8 @@ void advance_position_from_speed_table(uint32_t object)
 	OBJECT(object + 0x100u)->sprite_x += 0u - layer_b_moved_x;
 }
 
-/* Checks a sprite collision for the object using the tile bounds and advances its timer and state on a
-   hit or resets the script state on a miss. */
+/* Runs the ground probe of check_collision_set_state with the offsets the caller left: a miss resets the
+   object's script state, a hit sets its action by the kind of tile found. */
 void move_and_check_sprite_collision(uint16_t tile_low, uint32_t tile_high, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint16_t speed = 0;
@@ -10222,8 +10310,8 @@ void move_and_check_sprite_collision(uint16_t tile_low, uint32_t tile_high, uint
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks rider map direction, then dispatches on the object's sub-state to check aimed knock-back,
-   ground ahead, or front collision. */
+/* Action 6 handler: unless enter_state_20 takes the object over, refreshes its map direction, then by
+   step runs the aimed knock probe (0), the ground-ahead fall check (1) or the front probe (2). */
 void rider_aimed_knock_ground(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t alternate_angle = 0, center_x_offset = 0, right_x_offset = 0, speed = 0, y_offset = 0, y_position = 0;
@@ -10235,7 +10323,7 @@ void rider_aimed_knock_ground(uint16_t x_position, uint32_t tile_number, uint32_
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
@@ -10260,8 +10348,9 @@ void rider_aimed_knock_ground(uint16_t x_position, uint32_t tile_number, uint32_
 	}
 }
 
-/* Checks a sprite collision for the object and on a hit either launches it backwards or, in a specific
-   screen region, re-checks at an alternate angle to pick the knock-back direction. */
+/* Probes the ground: a miss resets the object's script state; a hit snaps it to the ground, advances its
+   step, starts animation 6 and throws it up tilted toward its facing. On stage 4, in some ranges of
+   layer_a_progress, a second probe picks a wider, faster throw when it finds no ground. */
 void check_collision_aimed_knock(uint16_t angle, uint16_t speed, uint16_t alternate_angle, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -10333,8 +10422,9 @@ void check_collision_aimed_knock(uint16_t angle, uint16_t speed, uint16_t altern
 	*p_x_position = x_position;
 }
 
-/* Checks sprite collision ahead of the enemy to find safe ground, resets speed fields when no ground is
-   found, and advances the object's counter on solid footing. */
+/* Counts wait down while the object is inside the window and clamps its fall speed; while it falls it
+   probes below: a kind 5 floor gives action 17, another floor lands it (snaps y, zeroes speeds, advances
+   step), and on stage 4 dropping below y 16 gives action 32. */
 void check_enemy_ground_ahead(uint16_t left_x_offset, uint16_t right_x_offset, uint16_t center_x_offset, uint32_t map_tile_base, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -10431,8 +10521,9 @@ void check_enemy_ground_ahead(uint16_t left_x_offset, uint16_t right_x_offset, u
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Checks for a sprite collision directly in front of the enemy and transitions the object to the
-   appropriate state based on the collision tile type. */
+/* Probes the ground at the given offsets: a miss resets the object's script state; a hit snaps it to the
+   ground and sets its action by tile kind: kind 5 resets the script state, 8 gives action 38, 4 action
+   15 and any other kind action 14. */
 void check_enemy_front_collision(uint16_t x_offset, uint16_t y_offset, uint32_t map_tile_base, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_tile_line, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -10479,8 +10570,9 @@ void check_enemy_front_collision(uint16_t x_offset, uint16_t y_offset, uint32_t 
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Checks rider map direction, then dispatches on the object's sub-state to set left-facing, check
-   landing from above, or check head collision. */
+/* Action 7 handler, the fall after a script reset: unless enter_state_20 takes the object over,
+   refreshes its map direction, then by step runs start_object_fall (0), check_landing_from_above (1) or
+   check_object_head_collision (2). */
 void rider_landing_head_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t updated_x_position = *p_updated_x_position;
@@ -10493,11 +10585,11 @@ void rider_landing_head_check(uint16_t x_position, uint32_t tile_number, uint32_
 	{
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 		switch ((uint32_t)(int8_t)OBJECT(object)->step)
 		{
 		case 0:
-			init_object_facing_left(object);
+			start_object_fall_with_animation_seven(object);
 			break;
 		case 1:
 			x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -10514,9 +10606,9 @@ void rider_landing_head_check(uint16_t x_position, uint32_t tile_number, uint32_
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Increments the object's timer, sets its facing direction and animation frame, and sets its vertical
-   speed to negative for a leftward launch. */
-void init_object_facing_left(uint32_t object)
+/* Advances the object's step, starts animation 7, zeroes its x speed, x acceleration and y speed and
+   turns gravity on through y_acceleration. */
+void start_object_fall_with_animation_seven(uint32_t object)
 {
 	OBJECT(object)->step++;
 	OBJECT(object)->animation = 7u;
@@ -10527,8 +10619,8 @@ void init_object_facing_left(uint32_t object)
 	OBJECT(object)->y_acceleration = -0x40;
 }
 
-/* Checks for a sprite below the object, and on landing bumps the counter, clears the fall timers, and
-   sets state seventeen. */
+/* Clamps the fall speed, then probes below the object: a kind 5 tile snaps it to the ground and gives
+   action 17; any other floor snaps it, stops it and advances its step. */
 void check_landing_from_above(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -10569,8 +10661,9 @@ void check_landing_from_above(uint16_t x_position, uint16_t y_position, uint32_t
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x & 0xFFFFu);
 }
 
-/* Checks for a sprite at the object's position and sets a new state based on the tile type hit, or
-   resets the script if nothing is found. */
+/* Probes the ground at the given offsets: a miss resets the object's script state; a hit snaps it to the
+   ground and sets its action by tile kind: kind 5 resets the script state, 8 gives action 38, 4 action
+   15 and any other kind action 14. */
 void check_object_head_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -10617,8 +10710,9 @@ void check_object_head_collision(uint16_t x_position, uint16_t y_position, uint3
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x & 0xFFFFu);
 }
 
-/* Steps through the rider's script states zero to seven, checking collisions at each step, updating the
-   sprite frame, launching upward, and checking dismount and ground landing. */
+/* Action 8 handler: unless enter_state_20 takes the object over, runs the routine for its step: ground
+   probe with animation 8 (0), directional probe (1), landing check (2), group colour update (3), low
+   probe (4), upward launch (5), fall check (6) or landing action switch (7). */
 void run_rider_script_state_machine(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction_vector, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -10667,14 +10761,14 @@ void run_rider_script_state_machine(uint16_t x_position, uint32_t tile_number, u
 	}
 }
 
-/* Checks a sprite collision for the rider object, resets the script state on a miss, or advances the
-   sub-state and launches it on a hit. */
+/* Refreshes the map direction and probes the ground: a miss resets the object's script state; a hit
+   advances its step, snaps y, starts animation 8 and sets draw_order 16 on its three blocks. */
 void rider_script_collision_step(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -10695,14 +10789,15 @@ void rider_script_collision_step(uint16_t x_position, uint16_t y_position, uint3
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks a sprite collision for the rider, advances the sub-state and redirects on a hit with the right
-   flag, or resets the object on a miss. */
+/* Refreshes the map direction and probes the ground. On a hit it snaps y and, once animation_flags bit 2
+   is set, clears it, advances step and launches the object straight up at speed 1152 with no gravity; on
+   a miss it sets flags bit 6 on the third block and drops the object into action 7. */
 void rider_directional_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, object_2 = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
 	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)x_position;
 	fetch_x_offset_0_7 = *p_updated_x_position;
 	y_position_2 = y_position;
@@ -10736,8 +10831,8 @@ void rider_directional_collision(uint16_t x_position, uint16_t y_position, uint3
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Checks for a rider map collision and then a sprite collision at two vertical offsets, advancing the
-   object's sub-state when one is found. */
+/* Refreshes the map direction and probes the ground at two heights (56, then 24); a floor that is not
+   kind 3 at either advances the object's step and turns gravity on through y_acceleration. */
 void check_rider_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -10745,7 +10840,7 @@ void check_rider_landing(uint16_t x_position, uint32_t tile_number, uint32_t obj
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = 0x38u;
@@ -10772,11 +10867,12 @@ void check_rider_landing(uint16_t x_position, uint32_t tile_number, uint32_t obj
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the group's sprite frame counter and advances the animation timer when the sprite is facing
-   left. */
+/* Sets colour bit 5 and clears bit 6 on the group's flagged blocks through reset_part_priorities, and
+   once the object is falling (negative y_speed) advances its step and clears animation_flags bit 2 on
+   its first two blocks. */
 uint32_t update_group_sprite_frame(uint32_t count, uint32_t group_object)
 {
-	count = update_sprite_frame_counter(count, group_object);
+	count = reset_part_priorities(count, group_object);
 	if ((int8_t)(uint8_t)(OBJECT(group_object)->y_speed >> 8u) < 0)
 	{
 		OBJECT(group_object)->step++;
@@ -10786,8 +10882,9 @@ uint32_t update_group_sprite_frame(uint32_t count, uint32_t group_object)
 	return count;
 }
 
-/* Checks for a sprite at a low offset from the object and bumps the counter or sets state seventeen on
-   hit. */
+/* Probes the ground at height 24: on a hit it snaps y, then a kind 5 tile gives action 17, while any
+   other floor zeroes the speeds, clears animation_flags bit 2 on the first two blocks and advances the
+   step. */
 void check_object_low_collision(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -10817,8 +10914,8 @@ void check_object_low_collision(uint16_t x_position, uint32_t tile_number, uint3
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x & 0xFFFFu);
 }
 
-/* If the group object has the upward-launch flag set, increments its frame counter, sets a fast upward
-   speed, and computes its direction vector. */
+/* Once animation_flags bit 2 is set, advances the object's step, turns gravity on through y_acceleration
+   and launches it straight up at speed 1216. */
 void launch_group_upward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_result)
 {
 	uint16_t speed = (uint16_t)*p_speed;
@@ -10838,8 +10935,9 @@ void launch_group_upward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_r
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Checks whether the rider has fallen off the platform or collided with a surface, resetting the
-   object's movement and clearing the mounted flag when landing. */
+/* Clamps the fall speed. While the object rises it only sets the group's colour bits; once it falls it
+   sets draw_order 8 on its three blocks and probes the ground: a hit snaps y, stops the object, advances
+   its step and clears animation_flags bit 2. */
 void check_rider_dismount(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -10851,10 +10949,10 @@ void check_rider_dismount(uint16_t x_position, uint16_t y_position, uint32_t til
 		OBJECT(object)->y_acceleration = 0;
 	}
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) >= 0)
-		updated_x_position = update_sprite_frame_counter(updated_x_position, object);
+		updated_x_position = reset_part_priorities(updated_x_position, object);
 	else
 	{
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		OBJECT(object)->draw_order = 8u;
 		OBJECT(object + 0x80u)->draw_order = 8u;
 		OBJECT(object + 0x100u)->draw_order = 8u;
@@ -10878,15 +10976,16 @@ void check_rider_dismount(uint16_t x_position, uint16_t y_position, uint32_t til
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for a rider ground collision and transitions the object to the appropriate state based on the
-   collision tile type when the mounted flag is set. */
+/* Probes the ground: a miss resets the object's script state; a hit waits for animation_flags bit 2,
+   snaps y and sets the action by tile kind: 5 resets the script state, 3 uses the direction, 1 and 2
+   face right or left, 4 gives action 2, 8 action 38, 6 changes nothing and others action 1. */
 void check_rider_landing_on_mount(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -10916,7 +11015,7 @@ void check_rider_landing_on_mount(uint16_t x_position, uint16_t y_position, uint
 			set_object_state_two(object);
 			break;
 		case 6:
-			clear_object_data();
+			keep_object_action();
 			break;
 		case 0:
 		case 7:
@@ -10938,7 +11037,10 @@ void check_rider_landing_on_mount(uint16_t x_position, uint16_t y_position, uint
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Dispatches the rider object's phase-a sub-state to move, check collision, or animate the group. */
+/* Action 23 handler: unless enter_state_20 takes the object over, runs the routine for its step: ground
+   probe with animation 23 (0), then with the layer scroll shift the directional probe (1), landing check
+   (2), colour update (3), low probe (4) or upward launch (5), and the fall check (6) or landing action
+   switch (7). */
 void dispatch_rider_phase_a(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -10983,14 +11085,14 @@ void dispatch_rider_phase_a(uint16_t x_position, uint32_t tile_number, uint32_t 
 	}
 }
 
-/* Checks for a rider platform collision, resetting the object on no collision or advancing its sub-state
-   and clearing the mounted flag on contact. */
+/* Refreshes the map direction and probes the ground: a miss resets the object's script state; a hit
+   advances its step, snaps y, starts animation 23 and sets draw_order 16 on its three blocks. */
 void check_rider_phase_platform(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -11011,92 +11113,85 @@ void check_rider_phase_platform(uint16_t x_position, uint16_t y_position, uint32
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Moves the rider by its current velocity and then checks for a directional collision. */
+/* Shifts the group with the layer scroll, then runs the ground probe of rider_directional_collision. */
 void move_rider_and_check_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction_vector, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 
-	advance_position_from_speed_table(rider);
+	shift_group_sprite_with_layer_scroll(rider);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	rider_directional_collision(x_position, y_position, tile_number, rider, p_collision_tile, p_speed, p_direction_vector, p_target_slot);
 }
 
-/* Moves the rider by its velocity and checks for landing, merging the resulting y position back into the
-   caller's value. */
+/* Shifts the group with the layer scroll, then runs the two-height ground probe of check_rider_landing. */
 void update_rider_movement_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t updated_y_position = 0;
+	uint32_t landing_probe_x = 0;
 
-	advance_position_from_speed_table(rider);
+	shift_group_sprite_with_layer_scroll(rider);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	check_rider_landing(x_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_y_position, p_target_slot);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (updated_y_position & 0xFFFFu);
+	check_rider_landing(x_position, tile_number, rider, p_collision_tile, p_y_distance, &landing_probe_x, p_target_slot);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (landing_probe_x & 0xFFFFu);
 }
 
-/* Moves the group object by its current velocity and then updates its sprite animation frame. */
+/* Shifts the group with the layer scroll, then runs update_group_sprite_frame and returns its result. */
 uint32_t move_and_animate_group(uint32_t count, uint32_t group_object)
 {
-	advance_position_from_speed_table(group_object);
+	shift_group_sprite_with_layer_scroll(group_object);
 	return update_group_sprite_frame(count, group_object);
 }
 
-/* Moves the object by its velocity, then checks for a sprite at a low offset and bumps the counter or
-   sets state seventeen on hit. */
+/* Shifts the group with the layer scroll, then runs the low ground probe of check_object_low_collision. */
 void move_and_check_low_collision(uint16_t tile_low, uint32_t tile_high, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t updated_collision_x = 0;
 
-	advance_position_from_speed_table(object);
+	shift_group_sprite_with_layer_scroll(object);
 	tile_low = (uint16_t)((tile_low & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	check_object_low_collision(tile_low, tile_high, object, p_collision_tile, p_y_distance, &updated_collision_x, p_target_slot);
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (updated_collision_x & 0xFFFFu);
 }
 
-/* Moves the group object by its velocity and attempts to launch it upward, writing back the updated
-   speed. */
+/* Shifts the group with the layer scroll, then runs launch_group_upward. */
 void move_group_launching_upward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction_result)
 {
 	uint32_t speed = *p_speed;
 
-	advance_position_from_speed_table(group_object);
+	shift_group_sprite_with_layer_scroll(group_object);
 	launch_group_upward(group_object, &speed, p_direction_result);
 	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
 }
 
-/* Checks whether the rider has transitioned to a new state and dispatches to the appropriate handler
-   (map-and-sprite hit, direction set, climb progress, or state switch). */
+/* Action 9 handler: unless enter_state_20 takes the object over, runs the routine for its step: ground
+   probe with animation 9 (0), launch wait (1), jump fall check (2) or landing action switch (3). */
 void dispatch_rider_contact_state(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
 	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	step = (uint16_t)(int8_t)OBJECT(rider)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		check_rider_map_and_sprite_hit(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
-	case 4:
+	case 1:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		check_rider_hit_and_set_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
-	case 8:
+	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		check_rider_climb_progress(x_position, y_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
+		check_rider_climb_progress(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
-	case 12:
+	case 3:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		check_rider_hit_and_switch_state(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -11104,14 +11199,14 @@ void dispatch_rider_contact_state(uint16_t x_position, uint32_t tile_number, uin
 	}
 }
 
-/* Checks the map and sprites at the rider's position, resets the object's script when nothing is hit, or
-   advances its step and sets its animation when a collision is found. */
+/* Refreshes the map direction and probes the ground: a miss resets the object's script state; a hit
+   advances its step, snaps y, starts animation 9 and sets draw_order 16 on its three blocks. */
 void check_rider_map_and_sprite_hit(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -11132,15 +11227,15 @@ void check_rider_map_and_sprite_hit(uint16_t x_position, uint16_t y_position, ui
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for a collision at the rider's position and when a flag is set, sets the object's direction
-   vector and clears its speed fields. */
+/* Refreshes the map direction and probes the ground: a miss resets the script state; a hit snaps y and,
+   once animation_flags bit 2 is set, advances step, keeps its starting height in action_time_byte and
+   launches the object straight up at speed 1152 with gravity. */
 void check_rider_hit_and_set_direction(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t y = 0;
 	uint32_t ignored = 0, object_2 = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
 	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)x_position;
 	fetch_x_offset_0_7 = *p_updated_x_position;
 	y_position_2 = y_position;
@@ -11159,10 +11254,7 @@ void check_rider_hit_and_set_direction(uint16_t x_position, uint16_t y_position,
 	OBJECT(object)->step++;
 	OBJECT(object)->animation_flags &= ~4u;
 	OBJECT(object + 0x80u)->animation_flags &= ~4u;
-	y = OBJECT(object)->y;
-	carry = y < 0x10u;
-	extend = carry;
-	OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x10u), 4u, extend, 16);
+	OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(object)->y - 0x10u), 4u, 0u, 16);
 	*p_collision_tile &= ~0xFFu;
 	OBJECT(object)->x_acceleration = 0;
 	OBJECT(object)->y_acceleration = -0x40;
@@ -11172,11 +11264,12 @@ void check_rider_hit_and_set_direction(uint16_t x_position, uint16_t y_position,
 	*p_updated_x_position = set_sprite_direction_vector((uint8_t)*p_collision_tile, (uint16_t)*p_y_distance, object_2);
 }
 
-/* Checks the rider's vertical speed and climb progress, advancing the animation frame counter or
-   checking for a map collision to advance the step counter and set the animation. */
-void check_rider_climb_progress(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Clamps the fall speed. While the object rises it only refreshes the map direction; while it falls
+   above its starting height it sets the group's colour bits; below it, it probes the ground and a floor
+   that is not kind 5 stops it, advances its step and sets draw_order 32 on its three blocks. */
+void check_rider_climb_progress(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0;
+	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
 	if (OBJECT(object)->y_speed < -0x700)
@@ -11185,12 +11278,12 @@ void check_rider_climb_progress(uint16_t x_position, uint16_t y_position, uint32
 		OBJECT(object)->y_acceleration = 0;
 	}
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) >= 0)
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
-	else if (OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, extend, 16))
-		updated_x_position = update_sprite_frame_counter(updated_x_position, object);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	else if (OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, 0u, 16))
+		updated_x_position = reset_part_priorities(updated_x_position, object);
 	else
 	{
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		updated_x_position = (uint16_t)x_position;
 		fetch_x_offset_0_7 = updated_x_position;
 		y_position_2 = y_position;
@@ -11212,14 +11305,15 @@ void check_rider_climb_progress(uint16_t x_position, uint16_t y_position, uint32
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for a collision at the rider's position and transitions the object to a new state based on the
-   collision tile type. */
+/* Probes the ground at the given offsets: a miss resets the object's script state; a hit snaps it to the
+   ground and sets its action by tile kind: kind 5 resets the script state, 8 gives action 38, 4 action
+   15 and any other kind action 14. */
 void check_rider_hit_and_switch_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -11261,8 +11355,8 @@ void check_rider_hit_and_switch_state(uint16_t x_position, uint16_t y_position, 
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks map animations and ground or script collisions for a rider, advancing the collision counter on
-   hit. */
+/* Action 14 handler: unless enter_state_20 takes the object over, refreshes the map animations, then by
+   step runs the stationary ground probe with animation 14 (0) or the animation-gated landing check (1). */
 void update_rider_ground_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t collision_x = *p_collision_x;
@@ -11293,8 +11387,9 @@ void update_rider_ground_check(uint16_t x_position, uint32_t tile_number, uint32
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x & 0xFFFFu);
 }
 
-/* Clears fall timers, checks for a sprite at the object's position, and on hit applies an offset to the
-   position and resets the animation. */
+/* Zeroes the object's speeds and accelerations and probes the ground: a miss resets its script state; a
+   hit carries it with a moving platform (apply_offset_to_position), advances its step, snaps y and
+   starts animation 14. */
 void check_object_ground_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -11325,8 +11420,10 @@ void check_object_ground_collision(uint16_t x_position, uint16_t y_position, uin
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x & 0xFFFFu);
 }
 
-/* Checks for a collision at the rider's position when the script flag is set, applies the offset, and
-   transitions the object to the state given by the collision result. */
+/* Probes the ground with the platform offset applied, then once animation_flags bit 2 is set probes
+   again: a miss resets the script state; a hit snaps y and sets the action by tile kind (5 resets, 3
+   runs check_rider_landing_surface, 1 and 2 face right or left, 4 gives action 2, 8 action 38, 6
+   nothing, others action 1). */
 void check_rider_script_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -11366,7 +11463,7 @@ void check_rider_script_collision(uint16_t x_position, uint16_t y_position, uint
 				set_object_state_two(object);
 				break;
 			case 6:
-				clear_object_data();
+				keep_object_action();
 				break;
 			case 0:
 			case 7:
@@ -11388,8 +11485,9 @@ void check_rider_script_collision(uint16_t x_position, uint16_t y_position, uint
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks map animations and ground ahead or secondary script collisions for a rider, advancing the
-   collision counter on hit. */
+/* Action 15 handler: unless enter_state_20 takes the object over, refreshes the map animations, then by
+   step runs the stationary ground probe with animation 15 (0) or the third block's animation-gated
+   landing check (1). */
 void update_rider_ground_ahead(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t collision_x = *p_collision_x;
@@ -11420,8 +11518,8 @@ void update_rider_ground_ahead(uint16_t x_position, uint32_t tile_number, uint32
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x & 0xFFFFu);
 }
 
-/* Checks for ground ahead of an enemy using a sprite collision check, resets the enemy's script state
-   when no ground is found or advances its position and animation counter when ground exists. */
+/* Zeroes the object's speeds and accelerations and probes the ground: a miss resets its script state; a
+   hit advances its step, snaps y and starts animation 15. */
 void check_ground_ahead_for_enemy(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -11448,8 +11546,10 @@ void check_ground_ahead_for_enemy(uint16_t x_position, uint16_t y_position, uint
 	*p_target_x_position = (*p_target_x_position & 0xFFFF0000u) | (target_x_position & 0xFFFFu);
 }
 
-/* Checks for a collision at the rider's position using the secondary script flag at offset 0x116, and
-   transitions the object to the state given by the collision result. */
+/* Once animation_flags bit 2 is set on the group's third block, probes the ground: a miss resets the
+   script state; a hit snaps y and sets the action by tile kind (5 resets, 3 runs
+   check_rider_landing_surface, 1 and 2 face right or left, 4 gives action 2, 8 action 38, 6 nothing,
+   others action 1). */
 void check_rider_secondary_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t updated_x_position = *p_updated_x_position;
@@ -11489,7 +11589,7 @@ void check_rider_secondary_collision(uint16_t x_position, uint16_t y_position, u
 				set_object_state_two(object);
 				break;
 			case 6:
-				clear_object_data();
+				keep_object_action();
 				break;
 			case 0:
 			case 7:
@@ -11511,7 +11611,9 @@ void check_rider_secondary_collision(uint16_t x_position, uint16_t y_position, u
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Dispatches the rider object's phase-b sub-state to randomize direction, launch, or resolve landing. */
+/* Action 16 handler: unless enter_state_20 takes the object over, runs the routine for its step:
+   choosing a random target column (0), waiting for its x to reach that column and launching (1), the
+   airborne landing check (2) or the landing action switch (3). */
 void dispatch_rider_phase_b(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot)
 {
 	uint16_t step_shifted_index = 0, y_position = 0;
@@ -11525,7 +11627,7 @@ void dispatch_rider_phase_b(uint16_t x_position, uint32_t tile_number, uint32_t 
 	switch ((uint32_t)(int16_t)step_shifted_index)
 	{
 	case 0:
-		randomize_rider_direction((uint8_t)x_position, tile_number, step_shifted_index, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
+		pick_random_launch_column((uint8_t)x_position, tile_number, step_shifted_index, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
 	case 4:
 		update_rider_direction_launch_check(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
@@ -11543,20 +11645,20 @@ void dispatch_rider_phase_b(uint16_t x_position, uint32_t tile_number, uint32_t 
 	}
 }
 
-/* Generates a random seed, writes a direction value to the rider, and updates the map direction and
-   step. */
-void randomize_rider_direction(uint8_t x_position, uint32_t tile_number, uint32_t random_seed, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
+/* Picks a random target column from 12 to 19 into action_time_byte, then runs
+   update_rider_map_direction_step. */
+void pick_random_launch_column(uint8_t x_position, uint32_t tile_number, uint32_t random_seed, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t direction_step = 0;
+	uint32_t map_probe_x = 0;
 
 	random_seed = generate_random_seed(random_seed);
 	OBJECT(rider)->action_time_byte = (uint16_t)((random_seed & 0x70u) + 0xC0u) >> 4;
-	update_rider_map_direction_step(x_position, tile_number, rider, p_collision_tile, p_y_distance, &direction_step, p_target_slot);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (direction_step & 0xFFFFu);
+	update_rider_map_direction_step(x_position, tile_number, rider, p_collision_tile, p_y_distance, &map_probe_x, p_target_slot);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (map_probe_x & 0xFFFFu);
 }
 
-/* Updates the rider's map direction, increments the collision counter, and resets several animation and
-   speed fields. */
+/* Refreshes the map direction, advances the object's step, starts animation 16 and sets draw_order 4 on
+   its three blocks. */
 void update_rider_map_direction_step(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -11564,7 +11666,7 @@ void update_rider_map_direction_step(uint16_t x_position, uint32_t tile_number, 
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &collision_x_offset, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &collision_x_offset, p_target_slot);
 	OBJECT(object)->step++;
 	OBJECT(object)->animation = 0x10u;
 	OBJECT(object)->animation_flags = 0u;
@@ -11574,23 +11676,26 @@ void update_rider_map_direction_step(uint16_t x_position, uint32_t tile_number, 
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x_offset & 0xFFFFu);
 }
 
-/* Updates the rider's map direction and attempts to launch the group downward when the launch condition
-   is met. */
+/* Refreshes the map direction; with action_time_byte 0 it launches the high jump, otherwise it waits
+   until the object's x divided by 16 equals action_time_byte and then turns the group toward the screen
+   center. */
 void update_rider_direction_launch_check(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_speed, p_collision_x, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_speed, p_collision_x, p_target_slot);
 	if (OBJECT(object)->action_time_byte == 0u)
-		launch_group_downward(object, p_speed, p_collision_x);
+		launch_group_high_jump(object, p_speed, p_collision_x);
 	else if ((uint8_t)(OBJECT(object)->x >> 4) == OBJECT(object)->action_time_byte)
-		move_group_launching_downward(object, p_speed, p_collision_x);
+		turn_group_toward_center_and_launch(object, p_speed, p_collision_x);
 }
 
-/* Resets the group object's facing flags, clears its facing bit, and attempts to launch it downward. */
-void move_group_launching_downward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction_result)
+/* Clears action_time_byte, turns all three blocks toward the middle of the screen (right when x is under
+   256, else left), clears animation_flags bit 2 on the first two and runs launch_group_high_jump, which
+   waits until the animation sets that bit again. */
+void turn_group_toward_center_and_launch(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction_result)
 {
 	uint32_t speed = *p_speed;
 	uint8_t angle = 0;
@@ -11604,13 +11709,13 @@ void move_group_launching_downward(uint32_t group_object, uint32_t *p_speed, uin
 	OBJECT(group_object + 0x100u)->angle = angle;
 	OBJECT(group_object)->animation_flags &= ~4u;
 	OBJECT(group_object + 0x80u)->animation_flags &= ~4u;
-	launch_group_downward(group_object, &speed, p_direction_result);
+	launch_group_high_jump(group_object, &speed, p_direction_result);
 	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
 }
 
-/* If the group object has the downward-launch flag set, clears the flag, increments its frame counter,
-   sets a fast downward speed, and computes its direction vector. */
-void launch_group_downward(uint32_t group_object, uint32_t *p_speed, uint32_t *p_result)
+/* Once animation_flags bit 2 is set, clears it on the first two blocks, advances the object's step,
+   turns gravity on through y_acceleration and launches it straight up at speed 1600. */
+void launch_group_high_jump(uint32_t group_object, uint32_t *p_speed, uint32_t *p_result)
 {
 	uint16_t speed = (uint16_t)*p_speed;
 	uint8_t direction = 0;
@@ -11631,8 +11736,9 @@ void launch_group_downward(uint32_t group_object, uint32_t *p_speed, uint32_t *p
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Clamps the rider's speed, updates map direction, and checks for ground contact to advance the
-   collision counter and reset speeds on landing. */
+/* Clamps the fall speed and refreshes the map direction; while the object falls at y 208 or lower it
+   probes the ground and a hit snaps y, stops it, advances its step and sets draw_order 8 on its three
+   blocks. */
 void update_rider_speed_and_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -11643,7 +11749,7 @@ void update_rider_speed_and_landing(uint16_t x_position, uint16_t y_position, ui
 		OBJECT(object)->y_speed = -0x700;
 		OBJECT(object)->y_acceleration = 0;
 	}
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_speed, &collision_x_offset, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_speed, &collision_x_offset, p_target_slot);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) < 0 && OBJECT(object)->y <= 0xD0u)
 	{
 		collision_x_offset = (uint16_t)x_position;
@@ -11667,14 +11773,15 @@ void update_rider_speed_and_landing(uint16_t x_position, uint16_t y_position, ui
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x_offset & 0xFFFFu);
 }
 
-/* Checks for a sprite collision at the rider's position and transitions the object to the appropriate
-   state based on the collision tile type. */
+/* Probes the ground at the given offsets: a miss resets the object's script state; a hit snaps it to the
+   ground and sets its action by tile kind: kind 5 resets the script state, 8 gives action 38, 4 action
+   15 and any other kind action 14. */
 void update_rider_collision_transition(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_collision_x, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t collision_x = 0, ignored = 0, ignored_2 = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_speed, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_speed, &ignored, &ignored_2);
 	collision_x = (uint16_t)x_position;
 	fetch_x_offset_0_7 = collision_x;
 	y_position_2 = y_position;
@@ -11716,7 +11823,9 @@ void update_rider_collision_transition(uint16_t x_position, uint16_t y_position,
 	*p_collision_x = (*p_collision_x & 0xFFFF0000u) | (collision_x & 0xFFFFu);
 }
 
-/* Dispatches the rider object's phase-c sub-state to force direction, launch, or resolve collision. */
+/* Action 19 handler: unless enter_state_20 takes the object over, runs the routine for its step: arming
+   the turn toward the center (0), launching (1), the airborne landing check (2) or the landing action
+   switch (3). */
 void dispatch_rider_phase_c(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -11739,7 +11848,7 @@ void dispatch_rider_phase_c(uint16_t x_position, uint32_t tile_number, uint32_t 
 		update_rider_collision_transition(x_position, y_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
 	case 0:
-		force_rider_direction_reset((uint8_t)x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
+		arm_center_facing_launch((uint8_t)x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
 	case 1:
 		update_rider_map_and_launch(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
@@ -11747,32 +11856,35 @@ void dispatch_rider_phase_c(uint16_t x_position, uint32_t tile_number, uint32_t 
 	}
 }
 
-/* Forces the rider's direction field to a fixed value and updates the map direction and step. */
-void force_rider_direction_reset(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
+/* Sets action_time_byte to 1, so the launch that follows turns the group toward the screen center first,
+   then runs update_rider_map_direction_step. */
+void arm_center_facing_launch(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t direction_step = 0;
+	uint32_t map_probe_x = 0;
 
 	OBJECT(rider)->action_time_byte = 1u;
-	update_rider_map_direction_step(x_position, tile_number, rider, p_collision_tile, p_y_distance, &direction_step, p_target_slot);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (direction_step & 0xFFFFu);
+	update_rider_map_direction_step(x_position, tile_number, rider, p_collision_tile, p_y_distance, &map_probe_x, p_target_slot);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (map_probe_x & 0xFFFFu);
 }
 
-/* Checks the map at the rider's position for a collision and then launches the group downward. */
+/* Refreshes the map direction, then launches the high jump directly when action_time_byte is 0, or turns
+   the group toward the screen center first (turn_group_toward_center_and_launch) otherwise. */
 void update_rider_map_and_launch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	if (OBJECT(object)->action_time_byte == 0u)
-		launch_group_downward(object, p_y_distance, p_updated_x_position);
+		launch_group_high_jump(object, p_y_distance, p_updated_x_position);
 	else
-		move_group_launching_downward(object, p_y_distance, p_updated_x_position);
+		turn_group_toward_center_and_launch(object, p_y_distance, p_updated_x_position);
 }
 
-/* Steps the rider's map collision and animation, resetting the script state or advancing the group when
-   a collision is found. */
+/* Action 17 handler, walking on a kind 5 floor: step 0 starts animation 17 and sets the object's speed
+   from its angle; later steps probe the ground ahead and below, drop the object into action 7 when the
+   floor is missing, and inside the window count wait down to switch it to action 43. */
 void update_rider_map_animations_step(uint16_t x_position, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
@@ -11906,8 +12018,8 @@ void update_rider_map_animations_step(uint16_t x_position, uint32_t object, uint
 	*p_updated_x_position = updated_x_position;
 }
 
-/* Checks for a sprite collision at the object's position and applies a positional offset from the
-   colliding target when a hit is detected. */
+/* Probes the ground at the given offsets and, on a hit, calls apply_offset_to_position with the tile
+   kind so that an object on a moving platform is carried with it. */
 void check_collision_apply_offset(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -11944,8 +12056,9 @@ void apply_offset_to_position(uint8_t type, uint32_t object, uint32_t source)
 	OBJECT(object)->y = adjusted_y_fixed >> 16;
 }
 
-/* If the object's flag bit is set, transitions it to state 32, clears its timer and speed fields, sets
-   activation flags, and returns true. */
+/* If the object's flags bit 3 (its health ran out) is set, puts it in action 32 with its steps restarted
+   and speeds zeroed, sets flags bit 6 on its three blocks and returns 1; otherwise returns the value it
+   was given. */
 uint32_t enter_state_20(uint32_t object, uint32_t left_caller)
 {
 	uint32_t left_caller_2 = 0;
@@ -11966,16 +12079,16 @@ uint32_t enter_state_20(uint32_t object, uint32_t left_caller)
 	return left_caller_2;
 }
 
-/* Clears a sprite flag and restores the visible bit when the sprite's attribute byte says so. */
-void refresh_sprite_visibility(uint32_t object)
+/* Refreshes the object's layer bit: clears flags bit 5 and sets it again when contact_mask bit 6 is set. */
+void refresh_object_layer_flag(uint32_t object)
 {
 	OBJECT(object)->flags &= 0xDFu;
 	if ((OBJECT(object)->contact_mask & 0x40u) != 0u)
 		OBJECT(object)->flags |= 0x20u;
 }
 
-/* Checks for a map collision at the rider's position and updates the animation and visibility flags of
-   the object's sprite group members. */
+/* Loads the x and y probe offsets and runs update_map_collision_animations on the object, handing back
+   the offsets it left. */
 void update_rider_map_animations(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_sprite_flags, uint32_t *p_target_slot)
 {
 	uint32_t collision_x_offset = 0, sprite_flags = 0;
@@ -11988,18 +12101,19 @@ void update_rider_map_animations(uint16_t x_position, uint16_t y_position, uint3
 	*p_sprite_flags = (*p_sprite_flags & 0xFFFF0000u) | (sprite_flags & 0xFFFFu);
 }
 
-/* Checks for a map collision and updates the animation and visibility flags of the object's sprite group
-   members based on the collision result. */
-void update_map_collision_animations(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_sprite_group_count, uint32_t *p_sprite_flags, uint32_t *p_target_slot)
+/* Probes the map and, for each block of the group, sets colour bit 6 or 5 by the tile's facing flag on
+   each block whose flags bit 2 is set, then sets its draw_order and the layer bits of its contact_mask
+   from the tile flags and the object's layer. */
+void update_map_collision_animations(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_group_member_counter, uint32_t *p_sprite_flags, uint32_t *p_target_slot)
 {
 	uint32_t y_distance = *p_y_distance;
-	uint32_t sprite_group_count = *p_sprite_group_count;
+	uint32_t group_member_counter = *p_group_member_counter;
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint16_t d6 = 0;
 	uint32_t object_2 = 0;
 	uint16_t group_count_cursor = 0;
 
-	check_map_collision(tile_number, object, p_collision_tile, &y_distance, &sprite_group_count, &sprite_flags, p_target_slot);
+	check_map_collision(tile_number, object, p_collision_tile, &y_distance, &group_member_counter, &sprite_flags, p_target_slot);
 	probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFF00u) | (*p_collision_tile & 0xFF00u);
 	d6 = (uint16_t)((int8_t)OBJECT(object)->parts - 1u);
 	object_2 = object;
@@ -12037,35 +12151,36 @@ void update_map_collision_animations(uint32_t tile_number, uint32_t object, uint
 	ground_distance_0_7 = y_distance;
 	fetch_x_offset_0_7 = d6;
 	*p_y_distance = y_distance;
-	*p_sprite_group_count = (*p_sprite_group_count & 0xFFFF0000u) | d6;
+	*p_group_member_counter = (*p_group_member_counter & 0xFFFF0000u) | d6;
 	*p_sprite_flags = (*p_sprite_flags & 0xFFFF0000u) | (sprite_flags & 0xFFFFu);
 }
 
-/* Checks for a map collision at the rider's position and updates the facing direction bits of the
-   object's sprite group members. */
-void update_rider_map_direction(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Loads the probe x offset for the tile fetch and calls the map tile check that sets the draw priority
+   of each of the object's parts, passing the y offset through, then returns the x offset in the result
+   word. */
+void set_rider_part_priorities_from_map(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t sprite_flags = 0;
-	uint32_t facing_direction = 0;
+	uint32_t probe_x_offset = 0;
 
-	facing_direction = (uint16_t)x_position;
-	fetch_x_offset_0_7 = facing_direction;
+	probe_x_offset = (uint16_t)x_position;
+	fetch_x_offset_0_7 = probe_x_offset;
 	sprite_flags = (uint16_t)y_position;
-	update_map_collision_direction(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, &facing_direction, p_target_slot);
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (facing_direction & 0xFFFFu);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, &probe_x_offset, p_target_slot);
+	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (probe_x_offset & 0xFFFFu);
 }
 
-/* Checks for a map collision and updates the facing direction bits of the object's sprite group members
-   based on the collision result. */
-void update_map_collision_direction(uint32_t tile_number, uint32_t sprite_flags, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_sprite_group_count, uint32_t *p_target_slot)
+/* Probes the map tile under the object and, for each of its parts that keeps its colour priority (flags
+   bit 2), sets the colour byte's priority bits to 1, or to 2 when the tile's flag bit 8 is set. */
+void set_part_priorities_from_map_tile(uint32_t tile_number, uint32_t sprite_flags, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_probe_x_offset, uint32_t *p_target_slot)
 {
-	uint32_t sprite_group_count = *p_sprite_group_count;
+	uint32_t probe_x_offset = *p_probe_x_offset;
 	uint8_t colour = 0;
 	uint16_t d6 = 0;
 	uint32_t object_2 = 0;
 	uint16_t group_count_cursor = 0;
 
-	check_map_collision(tile_number, object, p_collision_tile, p_y_distance, &sprite_group_count, &sprite_flags, p_target_slot);
+	check_map_collision(tile_number, object, p_collision_tile, p_y_distance, &probe_x_offset, &sprite_flags, p_target_slot);
 	probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFF00u) | (*p_collision_tile & 0xFF00u);
 	d6 = (uint16_t)((int8_t)OBJECT(object)->parts - 1u);
 	object_2 = object;
@@ -12085,12 +12200,13 @@ void update_map_collision_direction(uint32_t tile_number, uint32_t sprite_flags,
 		d6 = group_count_cursor;
 	} while (group_count_cursor != 0xFFFFu);
 	fetch_x_offset_0_7 = d6;
-	*p_sprite_group_count = (*p_sprite_group_count & 0xFFFF0000u) | d6;
+	*p_probe_x_offset = (*p_probe_x_offset & 0xFFFF0000u) | d6;
 }
 
-/* Counts frames down from the object's frame number and flips a sprite flag when the object's attribute
-   byte has the animation bit set. */
-uint32_t update_sprite_frame_counter(uint32_t count, uint32_t object)
+/* Sets the colour byte's priority bits to 1 for each of the object's parts that keeps its colour
+   priority (flags bit 2), with no map check; the count of parts goes in and a left over count comes
+   back. */
+uint32_t reset_part_priorities(uint32_t count, uint32_t object)
 {
 	uint32_t object_2 = 0;
 	uint16_t group_count_cursor = 0;
@@ -12111,50 +12227,48 @@ uint32_t update_sprite_frame_counter(uint32_t count, uint32_t object)
 	return count;
 }
 
-/* Reads the object's state byte and dispatches to the matching rider handler for movement, knockback,
-   collision or ground snapping. */
+/* Dispatches on the object's step to the handlers of the sequence for actions 32 and 33: first hit
+   reaction, launch, fall and landing, ground snap and flicker-out timer. */
 void rider_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 
-	step = (uint16_t)(int8_t)OBJECT(object)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		handle_rider_movement(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 4:
+	case 1:
 		handle_rider_knockback(x_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 8:
+	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		resolve_sprite_movement_collision(x_position, tile_number, object, extend, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
+		resolve_sprite_movement_collision(x_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 12:
+	case 3:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		check_ground_and_snap_object(x_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
-	case 16:
+	case 4:
 		rider_flip_and_timer((uint8_t)x_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	}
 }
 
-/* Checks the rider's map and sprite collisions each frame and changes the rider's movement state,
-   playing a sound and bouncing it off obstacles when it hits something. */
+/* Step 0 of the action 32 and 33 sequence: for two special status values, or on other stages than the
+   one tested when flags bit 5 is set, it switches to another action; otherwise it sets part priorities
+   from the map and picks the next action from the hit kind, or for other hits stops the object, turns it
+   away from the side it was hit from, plays a sound and starts its hit animation. */
 void handle_rider_movement(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_offset, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t y_offset = *p_y_offset;
 	uint32_t carry = 0, extend = 0;
-	uint8_t angle = 0, hit_state = 0, sound_byte = 0;
-	uint16_t status = 0, y = 0;
-	uint32_t ignored = 0, ignored_2 = 0, secondary_y_position = 0, y_position_2 = 0;
+	uint8_t angle = 0, hit_kind = 0, sound_byte = 0;
+	uint16_t status = 0;
+	uint32_t ignored = 0, ignored_2 = 0, second_probe_y = 0, y_position_2 = 0;
 
 	status = OBJECT(object)->status;
 	if (status == 0x15u || status == 0x16u)
@@ -12164,23 +12278,23 @@ void handle_rider_movement(uint16_t x_position, uint16_t y_position, uint32_t ti
 	}
 	else if (stage_number == 4u || (OBJECT(object)->flags & 0x20u) == 0u)
 	{
-		update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
 		y_offset = (uint16_t)x_position;
 		fetch_x_offset_0_7 = y_offset;
 		y_position_2 = y_position;
 		check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_offset, &y_position_2, p_target_slot, &carry, &extend);
 		probe_tile_kind_0_15 = collision_tile;
 		y_offset = (y_offset & ~0xFFu) | m68k_shift(M68K_ROXR, (uint8_t)fetch_x_offset_0_7, 1u, extend, 8);
-		hit_state = OBJECT(object)->hit & 0xFu;
-		if (hit_state == 3u)
+		hit_kind = OBJECT(object)->hit & 0xFu;
+		if (hit_kind == 3u)
 		{
 			OBJECT(object)->action = 0x22u;
 			OBJECT(object)->step = 0u;
 			fetch_x_offset_0_7 = y_offset;
 		}
-		else if ((uint8_t)y_offset == 0u || hit_state != 4u)
+		else if ((uint8_t)y_offset == 0u || hit_kind != 4u)
 		{
-			if (hit_state == 5u)
+			if (hit_kind == 5u)
 			{
 				OBJECT(object)->action = 0x24u;
 				OBJECT(object)->step = 0u;
@@ -12204,22 +12318,19 @@ void handle_rider_movement(uint16_t x_position, uint16_t y_position, uint32_t ti
 				OBJECT(object)->sub_step = 0u;
 				y_offset = (uint16_t)x_position;
 				fetch_x_offset_0_7 = y_offset;
-				secondary_y_position = y_position;
-				check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_offset, &secondary_y_position, p_target_slot, &carry, &extend);
+				second_probe_y = y_position;
+				check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_offset, &second_probe_y, p_target_slot, &carry, &extend);
 				probe_tile_kind_0_15 = collision_tile;
 				if (carry)
 				{
-					secondary_y_position = generate_random_seed(secondary_y_position);
-					if ((uint8_t)secondary_y_position >= 0x60u)
+					second_probe_y = generate_random_seed(second_probe_y);
+					if ((uint8_t)second_probe_y >= 0x60u)
 					{
 						collision_tile = (collision_tile & ~0xFFFFu) | (probe_tile_kind_0_15 & 0x400u);
 						collision_tile = (collision_tile & ~0xFFFFu) | ((uint16_t)collision_tile >> 8);
 						probe_tile_kind_0_15 = collision_tile;
 						OBJECT(object)->sub_step = collision_tile;
-						y = OBJECT(object)->y;
-						carry = y < 0x18u;
-						extend = carry;
-						OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x18u), 4u, extend, 16);
+						OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(object)->y - 0x18u), 4u, 0u, 16);
 					}
 				}
 				sound_byte = 0x67u;
@@ -12244,8 +12355,9 @@ void handle_rider_movement(uint16_t x_position, uint16_t y_position, uint32_t ti
 	*p_y_offset = (*p_y_offset & 0xFFFF0000u) | (y_offset & 0xFFFFu);
 }
 
-/* Checks the rider's map collision and, when the knockback flag is set, launches the rider upward or
-   forward at a fixed angle and speed. */
+/* Step 1 of the sequence: sets part priorities from the map and, when the animation has ended, advances
+   the step and launches the object along a fixed angle mirrored by its facing, faster for hit kind 5
+   than for the others, with an upward acceleration. */
 void handle_rider_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_speed, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -12255,7 +12367,7 @@ void handle_rider_knockback(uint16_t x_position, uint32_t tile_number, uint32_t 
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_result_speed, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_result_speed, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->step++;
@@ -12291,12 +12403,14 @@ void handle_rider_knockback(uint16_t x_position, uint32_t tile_number, uint32_t 
 	*p_y_distance = y_distance;
 }
 
-/* Resolves the object's movement by checking map and sprite collisions, updating direction and speed,
-   and stopping movement when blocked. */
-void resolve_sprite_movement_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_direction, uint32_t *p_speed, uint32_t *p_frame_counter, uint32_t *p_target_slot)
+/* Step 2, the fall: while the object is not falling it only refreshes the parts' priorities; when it is
+   falling (speed capped) it probes the ground and on contact snaps y onto the surface, stops it,
+   advances the step and bounces it up with a small fixed speed, with a floor at a fixed height on one
+   stage. */
+void resolve_sprite_movement_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_direction, uint32_t *p_speed, uint32_t *p_frame_counter, uint32_t *p_target_slot)
 {
 	uint32_t speed = *p_speed;
-	uint32_t carry = 0;
+	uint32_t carry = 0, extend = 0;
 	uint16_t sprite_flags = 0;
 	uint32_t object_2 = 0, y_position = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
@@ -12312,19 +12426,19 @@ void resolve_sprite_movement_collision(uint16_t direction, uint32_t tile_number,
 		fetch_x_offset_0_7 = *p_frame_counter;
 		sprite_flags = 0xFFF0u;
 		*p_speed = speed;
-		update_map_collision_direction(tile_number, sprite_flags, object, p_collision_direction, p_speed, p_frame_counter, p_target_slot);
+		set_part_priorities_from_map_tile(tile_number, sprite_flags, object, p_collision_direction, p_speed, p_frame_counter, p_target_slot);
 		return;
 	}
-	if (OBJECT(object)->sub_step != 0u && OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, extend, 16))
+	if (OBJECT(object)->sub_step != 0u && OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, 0u, 16))
 	{
-		*p_frame_counter = update_sprite_frame_counter(*p_frame_counter, object);
+		*p_frame_counter = reset_part_priorities(*p_frame_counter, object);
 		*p_speed = speed;
 		return;
 	}
 	*p_frame_counter = (*p_frame_counter & ~0xFFFFu) | (uint16_t)direction;
 	fetch_x_offset_0_7 = *p_frame_counter;
 	sprite_flags = 0xFFF0u;
-	update_map_collision_direction(tile_number, sprite_flags, object, p_collision_direction, &speed, p_frame_counter, p_target_slot);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, object, p_collision_direction, &speed, p_frame_counter, p_target_slot);
 	if (stage_number == 4u && (int16_t)OBJECT(object)->y < 0x10)
 	{
 		OBJECT(object)->y = 0x10u;
@@ -12458,8 +12572,9 @@ void resolve_sprite_movement_collision(uint16_t direction, uint32_t tile_number,
 	*p_speed = speed;
 }
 
-/* Checks for a map collision below the object and snaps it onto the ground, resetting its vertical
-   state, when it is falling or close enough to the surface. */
+/* Step 3: sets part priorities from the map, caps the fall speed and, while the object is falling,
+   probes the ground; on contact (or at a fixed height floor on one stage) it snaps the object onto the
+   surface, stops it, advances the step and sets its action timer to a fixed value. */
 void check_ground_and_snap_object(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot)
 {
 	uint32_t y_distance = *p_y_distance;
@@ -12471,7 +12586,7 @@ void check_ground_and_snap_object(uint16_t x_position, uint32_t tile_number, uin
 	count = (uint16_t)x_position;
 	fetch_x_offset_0_7 = count;
 	sprite_flags = 0xFFF0u;
-	update_map_collision_direction(tile_number, sprite_flags, object, p_collision_tile, &y_distance, &count, p_target_slot);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, object, p_collision_tile, &y_distance, &count, p_target_slot);
 	if (OBJECT(object)->y_speed < -0x700)
 	{
 		OBJECT(object)->y_speed = -0x700;
@@ -12562,27 +12677,28 @@ void check_ground_and_snap_object(uint16_t x_position, uint32_t tile_number, uin
 	*p_count = (*p_count & 0xFFFF0000u) | (count & 0xFFFFu);
 }
 
-/* Updates the rider's map collision animation flags and then checks for a sprite collision to flip the
-   rider's facing direction and decrement its timer. */
+/* Step 4: sets the parts' draw order and contact masks from the map tile under the object, then runs the
+   flip and timer routine that flickers the object and frees it when its action timer runs out. */
 void rider_flip_and_timer(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot)
 {
-	uint32_t ignored = 0, sprite_flags = 0, sprite_group_count = 0;
+	uint32_t ignored = 0, probe_x_offset = 0, sprite_flags = 0;
 
-	sprite_group_count = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	fetch_x_offset_0_7 = sprite_group_count;
+	probe_x_offset = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+	fetch_x_offset_0_7 = probe_x_offset;
 	sprite_flags = palettes_00fff0_ADDRESS;
-	update_map_collision_animations(tile_number, object, p_collision_tile, p_y_distance, &sprite_group_count, &sprite_flags, &ignored);
+	update_map_collision_animations(tile_number, object, p_collision_tile, p_y_distance, &probe_x_offset, &sprite_flags, &ignored);
 	*p_tile_flags = fetch_x_offset_16_31 & ~0xFFFFu;
 	probe_y_0_15 = palettes_00fff0_ADDRESS;
 	update_object_flip_and_timer(x_position, tile_number, object, p_collision_tile, p_y_distance, p_tile_flags, p_target_slot);
 }
 
-/* Checks for a sprite collision at the object's position, updates the facing-direction bit from the
-   collision result, and decrements the object's timer at offset 0x74, resetting it when it reaches zero. */
+/* Probes the sprite collision at the object, then uses its action timer to pick a bit from a pattern
+   table that sets or clears flags bit 7 on the object and its next block (a flicker), counts the timer
+   down and, when it was already zero, clears the object's flags and drawing fields so it disappears. */
 void update_object_flip_and_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot)
 {
 	uint32_t tile_flags = *p_tile_flags;
-	uint8_t facing_bit_index = 0;
+	uint8_t blink_bit_index = 0;
 	uint16_t y_position = 0;
 	uint16_t action_time = 0;
 
@@ -12590,11 +12706,11 @@ void update_object_flip_and_timer(uint16_t x_position, uint32_t tile_number, uin
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 	check_collision_apply_offset(x_position, y_position, tile_number, object, 0u, p_collision_tile, p_y_distance, &tile_flags, p_target_slot);
 	tile_flags = LINKED(tile_flags, OBJECT(object)->action_time);
-	facing_bit_index = (uint8_t)(uint16_t)tile_flags;
+	blink_bit_index = (uint8_t)(uint16_t)tile_flags;
 	tile_flags = LINKED(tile_flags, (uint16_t)tile_flags >> 4);
 	tile_flags = LINKED(tile_flags, (uint16_t)(tile_flags << 1));
 	tile_flags = LINKED(tile_flags, bit_masks_0489b2[(uint16_t)tile_flags / 2u]);
-	if ((tile_flags & shl32(1u, (int)(facing_bit_index & 0xFu))) != 0u)
+	if ((tile_flags & shl32(1u, (int)(blink_bit_index & 0xFu))) != 0u)
 	{
 		OBJECT(object)->flags |= 0x80u;
 		OBJECT(object + 0x80u)->flags |= 0x80u;
@@ -12619,8 +12735,8 @@ void update_object_flip_and_timer(uint16_t x_position, uint32_t tile_number, uin
 	*p_tile_flags = (*p_tile_flags & 0xFFFF0000u) | (tile_flags & 0xFFFFu);
 }
 
-/* Reads the object's state byte and dispatches to the matching rider handler for direction, facing,
-   shooting, flag or flip-timer updates. */
+/* Action 34: dispatches on the object's step to the first fall or landing check, the landing after a
+   fall, the start of the next animation, the wait for that animation to end and the flicker-out timer. */
 void rider_direction_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -12630,15 +12746,15 @@ void rider_direction_state_dispatch(uint16_t x_position, uint32_t tile_number, u
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_direction_collision(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
+		start_rider_fall_or_landing(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 1:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_facing_clamp(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
+		land_falling_rider(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 2:
-		rider_shoot_and_collide(x_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
+		start_rider_animation_and_probe(x_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 3:
 		rider_check_flag_collide(x_position, tile_number, object, p_tile_line, p_y_distance, p_updated_x_position, p_target_slot);
@@ -12649,15 +12765,16 @@ void rider_direction_state_dispatch(uint16_t x_position, uint32_t tile_number, u
 	}
 }
 
-/* Updates the rider's facing direction from a map check, then checks for a sprite collision and applies
-   a positional offset and wave command when one is found. */
-void update_rider_direction_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Sets part priorities from the map, clears flags bit 3 and probes the sprite collision: on contact it
+   applies the surface's offset, snaps y, stops the object and skips two steps; otherwise it advances one
+   step with an upward acceleration set. Either way it pushes a wave command. */
+void start_rider_fall_or_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_copy = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, p_y_distance, &ignored, &ignored_2);
 	OBJECT(object)->flags &= ~8u;
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
@@ -12675,26 +12792,26 @@ void update_rider_direction_collision(uint16_t x_position, uint16_t y_position, 
 		OBJECT(object)->x_speed = 0;
 		OBJECT(object)->y_acceleration = 0;
 		OBJECT(object)->y_speed = 0;
-		push_wave_command(y_position_copy, object);
+		queue_score_for_hit(y_position_copy, object);
 	}
 	else
 	{
 		OBJECT(object)->step++;
 		OBJECT(object)->y_acceleration = -0x40;
-		push_wave_command(y_position_copy, object);
+		queue_score_for_hit(y_position_copy, object);
 	}
 	*p_collision_tile = collision_tile;
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's facing direction from a map check, clamps a negative offset at 0x7C, and checks
-   for a sprite collision when moving backward. */
-void update_rider_facing_clamp(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Sets part priorities from the map, caps the fall speed and, while the object is falling, probes the
+   sprite collision; on contact it snaps y onto the surface, stops the object and advances the step. */
+void land_falling_rider(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 	if (OBJECT(object)->y_speed < -0x700)
 	{
 		OBJECT(object)->y_speed = -0x700;
@@ -12720,9 +12837,10 @@ void update_rider_facing_clamp(uint16_t x_position, uint16_t y_position, uint32_
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's animations, sets its state, plays a sound command, then checks for a sprite
-   collision and applies a positional offset. */
-void rider_shoot_and_collide(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Sets the parts' draw order and contact masks from the map, switches the object to a fixed animation,
+   advances the step, plays a sound and then probes the sprite collision and applies the offset of what
+   it found. */
+void start_rider_animation_and_probe(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint8_t sound_byte = 0;
 	uint16_t y_position = 0;
@@ -12742,8 +12860,9 @@ void rider_shoot_and_collide(uint16_t x_position, uint32_t tile_number, uint32_t
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's animations, resets a timer when a flag bit is set at offset 0x16, then checks for
-   a sprite collision and applies an offset. */
+/* Sets the parts' draw order and contact masks from the map; when the animation has ended it advances
+   the step and sets the action timer to a fixed value; then probes the sprite collision and applies the
+   offset of what it found. */
 void rider_check_flag_collide(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -12763,8 +12882,8 @@ void rider_check_flag_collide(uint16_t x_position, uint32_t tile_number, uint32_
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's animations and then updates the facing-direction flip bit and decrements the
-   object's timer at offset 0x74. */
+/* Sets the parts' draw order and contact masks from the map, then runs the flip and timer routine that
+   flickers the object and frees it when its action timer runs out. */
 void rider_update_flip_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -12777,58 +12896,60 @@ void rider_update_flip_timer(uint16_t x_position, uint32_t tile_number, uint32_t
 	update_object_flip_and_timer(x_position, tile_number, object, p_collision_tile, p_y_distance, p_tile_flags, p_target_slot);
 }
 
-/* Dispatches the mount object's sub-state to update rider facing, enter dismount, or mount the rider. */
+/* Action 35: dispatches on the object's step to the fall or landing check, the landing after a fall, the
+   start of an animation with draw order set, the wait for that animation to end and the flicker-out
+   timer. */
 void dispatch_rider_mount_state(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot)
 {
 	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
-		rider_direction_collision_update(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
+		rider_fall_or_landing_step(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
 	case 1:
-		rider_facing_clamp_update(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
+		rider_land_falling_step(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
 	case 2:
-		rider_enter_dismount_state(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
+		start_rider_animation_and_set_draw_order(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
 	case 3:
-		set_mount_state_mounting_rider(object);
+		advance_step_when_animation_ends(object);
 		return;
 	case 4:
-		update_object_direction_and_timer(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
+		run_object_flip_and_timer(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
 	}
 }
 
-/* Updates the rider's facing direction from a map check, then checks for a sprite collision and applies
-   an offset. */
-void rider_direction_collision_update(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Loads the probe offsets and runs the first fall or landing check of the sequence, returning its x
+   result in the low word. */
+void rider_fall_or_landing_step(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 	uint32_t collision_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_direction_collision(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, &collision_x_position, p_target_slot);
+	start_rider_fall_or_landing(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, &collision_x_position, p_target_slot);
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's facing direction from a map check, clamps a negative offset, and checks for a
-   sprite collision when moving backward. */
-void rider_facing_clamp_update(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Loads the probe offsets and runs the landing check for a falling object, returning its x result in the
+   low word. */
+void rider_land_falling_step(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 	uint32_t collision_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_facing_clamp(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, &collision_x_position, p_target_slot);
+	land_falling_rider(x_position, y_position, tile_number, object, p_tile_line, p_y_distance, &collision_x_position, p_target_slot);
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's animations, sets the sprite mode to 0x23, resets movement flags, and marks the
-   object's state fields for a dismount transition. */
-void rider_enter_dismount_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Sets the parts' draw order and contact masks from the map, starts a fixed animation, advances the step
+   and sets the draw order of the object and its next two blocks. */
+void start_rider_animation_and_set_draw_order(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 	uint32_t ignored = 0, updated_x_position = 0;
@@ -12845,9 +12966,8 @@ void rider_enter_dismount_state(uint16_t x_position, uint32_t tile_number, uint3
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* When the mount is mounting, advances the rider's animation frame and sets the rider's facing to a
-   fixed value. */
-void set_mount_state_mounting_rider(uint32_t object)
+/* When the animation has ended, advances the step and sets the action timer to a fixed value. */
+void advance_step_when_animation_ends(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
@@ -12856,56 +12976,54 @@ void set_mount_state_mounting_rider(uint32_t object)
 	}
 }
 
-/* Sets the tile flags to the upper half of the global position register and updates the object's facing
-   direction and timer. */
-void update_object_direction_and_timer(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot)
+/* Clears the low word of the tile flags result and runs the flip and timer routine that flickers the
+   object and frees it when its action timer runs out. */
+void run_object_flip_and_timer(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot)
 {
 	*p_tile_flags = fetch_x_offset_16_31 & ~0xFFFFu;
 	update_object_flip_and_timer(direction, tile_number, object, p_collision_tile, p_y_distance, p_tile_flags, p_target_slot);
 }
 
-/* Dispatches the rider object's spawn-phase sub-state to spawn the horse, resolve landing, or check
-   ground. */
+/* Actions 36 and 37: dispatches on the object's step to spawn_horse_rider,
+   launch_rider_on_animation_end, resolve_enemy_platform_landing, check_ground_and_update_flags and
+   rider_collision_state_update. */
 void dispatch_rider_spawn_phase(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_animation_frame, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 
-	step = (uint16_t)(int8_t)OBJECT(object)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(object)->step)
 	{
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		spawn_horse_rider(x_position, y_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
-	case 4:
-		update_rider_direction_and_dismount(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
+	case 1:
+		launch_rider_on_animation_end(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
-	case 8:
+	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		resolve_enemy_platform_landing(x_position, tile_number, object, extend, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
+		resolve_enemy_platform_landing(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
-	case 12:
+	case 3:
 		check_ground_and_update_flags(x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
-	case 16:
+	case 4:
 		rider_collision_state_update((uint8_t)x_position, tile_number, object, p_collision_tile, p_speed, p_animation_frame, p_target_slot);
 		return;
 	}
 }
 
-/* Resets the horse's state and facing, checks for a sprite collision, plays a sound, enqueues a wave
-   command, and optionally sets a rider animation state on the horse. */
+/* Advances the step, stops the object and turns its three blocks away from the side it was hit from,
+   probes the sprite collision and, with a random chance, records the ground tile flag and height in its
+   second step byte and action_time_byte, then plays a sound, starts an animation and pushes a wave
+   command. */
 void spawn_horse_rider(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t horse, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_result = *p_tile_result;
 	uint32_t carry = 0, extend = 0;
 	uint8_t angle = 0;
-	uint16_t y = 0;
-	uint32_t collision_x_position = 0, collision_y_position = 0, d7 = 0;
+	uint32_t collision_x_position = 0, d7 = 0, sound_number = 0;
 
 	OBJECT(horse)->step++;
 	OBJECT(horse)->flags &= ~8u;
@@ -12923,36 +13041,34 @@ void spawn_horse_rider(uint16_t x_position, uint16_t y_position, uint32_t tile_n
 	OBJECT(horse)->sub_step = 0u;
 	collision_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = collision_x_position;
-	collision_y_position = y_position;
-	check_sprite_collision(tile_number, horse, 0u, &tile_result, p_y_distance, &collision_x_position, &collision_y_position, p_target_slot, &carry, &extend);
+	sound_number = y_position;
+	check_sprite_collision(tile_number, horse, 0u, &tile_result, p_y_distance, &collision_x_position, &sound_number, p_target_slot, &carry, &extend);
 	probe_tile_kind_0_15 = tile_result;
 	if (carry)
 	{
-		collision_y_position = generate_random_seed(collision_y_position);
-		if ((uint8_t)collision_y_position >= 0x60u)
+		sound_number = generate_random_seed(sound_number);
+		if ((uint8_t)sound_number >= 0x60u)
 		{
 			tile_result = (tile_result & ~0xFFFFu) | (probe_tile_kind_0_15 & 0x400u);
 			tile_result = (tile_result & ~0xFFFFu) | ((uint16_t)tile_result >> 8);
 			probe_tile_kind_0_15 = tile_result;
 			OBJECT(horse)->sub_step = tile_result;
-			y = OBJECT(horse)->y;
-			carry = y < 0x18u;
-			extend = carry;
-			OBJECT(horse)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x18u), 4u, extend, 16);
+			OBJECT(horse)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(horse)->y - 0x18u), 4u, 0u, 16);
 		}
 	}
 	d7 = 6u;
 	queue_or_play_sound((uint8_t)d7, 0u);
 	OBJECT(horse)->animation = 0x24u;
 	OBJECT(horse)->animation_flags = 0u;
-	push_wave_command(d7, horse);
+	queue_score_for_hit(d7, horse);
 	*p_tile_result = tile_result;
 	*p_new_y_position = (*p_new_y_position & 0xFFFF0000u) | (collision_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's facing direction from the map, and when the dismount flag is set, clears the rider
-   state and launches the object as a projectile. */
-void update_rider_direction_and_dismount(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot)
+/* Sets part priorities from the map and, when the animation has ended, advances the step, clears the
+   second step byte and launches the object along a fixed angle (mirrored by its facing) at a high fixed
+   speed with an upward acceleration. */
+void launch_rider_on_animation_end(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t y_distance = *p_y_distance;
@@ -12961,7 +13077,7 @@ void update_rider_direction_and_dismount(uint16_t x_position, uint32_t tile_numb
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_tile_flags, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_tile_flags, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->step++;
@@ -12982,12 +13098,14 @@ void update_rider_direction_and_dismount(uint16_t x_position, uint32_t tile_numb
 	*p_y_distance = y_distance;
 }
 
-/* Resolves an enemy's landing on a platform or map tile, resetting its fall state and bouncing it upward
-   when it hits a solid surface. */
-void resolve_enemy_platform_landing(uint16_t direction, uint32_t tile_number, uint32_t enemy, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_frame_counter, uint32_t *p_target_slot)
+/* The fall step for actions 36 and 37: while the object is not falling it only refreshes part
+   priorities; when falling (speed capped) it probes the ground and on contact snaps y onto the surface,
+   stops it, picks the landing animation by tile kind, advances the step and bounces it up with a small
+   fixed speed. */
+void resolve_enemy_platform_landing(uint16_t direction, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_frame_counter, uint32_t *p_target_slot)
 {
 	uint32_t collision_distance = *p_collision_distance;
-	uint32_t carry = 0;
+	uint32_t carry = 0, extend = 0;
 	uint16_t sprite_flags = 0;
 	uint32_t ignored = 0, object = 0, y_position = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
@@ -13003,19 +13121,19 @@ void resolve_enemy_platform_landing(uint16_t direction, uint32_t tile_number, ui
 		fetch_x_offset_0_7 = *p_frame_counter;
 		sprite_flags = 0xFFF0u;
 		*p_collision_distance = collision_distance;
-		update_map_collision_direction(tile_number, sprite_flags, enemy, p_collision_tile, p_collision_distance, p_frame_counter, p_target_slot);
+		set_part_priorities_from_map_tile(tile_number, sprite_flags, enemy, p_collision_tile, p_collision_distance, p_frame_counter, p_target_slot);
 		return;
 	}
-	if (OBJECT(enemy)->sub_step != 0u && OBJECT(enemy)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(enemy)->y, 4u, extend, 16))
+	if (OBJECT(enemy)->sub_step != 0u && OBJECT(enemy)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(enemy)->y, 4u, 0u, 16))
 	{
-		*p_frame_counter = update_sprite_frame_counter(*p_frame_counter, enemy);
+		*p_frame_counter = reset_part_priorities(*p_frame_counter, enemy);
 		*p_collision_distance = collision_distance;
 		return;
 	}
 	*p_frame_counter = (*p_frame_counter & ~0xFFFFu) | (uint16_t)direction;
 	fetch_x_offset_0_7 = *p_frame_counter;
 	sprite_flags = 0xFFF0u;
-	update_map_collision_direction(tile_number, sprite_flags, enemy, p_collision_tile, &collision_distance, p_frame_counter, &ignored);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, enemy, p_collision_tile, &collision_distance, p_frame_counter, &ignored);
 	*p_frame_counter = (*p_frame_counter & ~0xFFFFu) | (uint16_t)direction;
 	fetch_x_offset_0_7 = *p_frame_counter;
 	y_position = palettes_00fff0_ADDRESS;
@@ -13134,15 +13252,14 @@ void check_ground_and_update_flags(uint16_t x_position, uint32_t tile_number, ui
 	*p_tile_flags = (*p_tile_flags & 0xFFFF0000u) | (ground_result_flags & 0xFFFFu);
 }
 
-/* Updates the rider's map collision animation flags and then checks for a sprite collision to flip
-   facing and decrement the timer. */
+/* Plain wrapper that runs rider_flip_and_timer, the draw order and flicker-out timer step. */
 void rider_collision_state_update(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot)
 {
 	rider_flip_and_timer(x_position, tile_number, object, p_tile_line, p_y_distance, p_tile_flags, p_target_slot);
 }
 
-/* Dispatches the horse's mounted movement state to dismount, jump physics, landing check, or vertical
-   speed clear. */
+/* Action 40: dispatches on the horse's step to enemy_dismount_player, handle_enemy_jump_physics,
+   horse_landing_check and stop_horse_when_x_speed_negative, passing the speed data through. */
 uint32_t horse_mounted_movement_handler(uint32_t speed_data, uint32_t horse)
 {
 	switch ((uint32_t)(int8_t)OBJECT(horse)->step)
@@ -13155,14 +13272,14 @@ uint32_t horse_mounted_movement_handler(uint32_t speed_data, uint32_t horse)
 		horse_landing_check(horse);
 		return speed_data;
 	case 3:
-		horse_clear_vertical_speed(horse);
+		stop_horse_when_x_speed_negative(horse);
 		return speed_data;
 	}
 	unreachable();
 }
 
-/* Reads the enemy's position and direction from its linked sprite, resets the facing to right, sets the
-   dismount animation, and plays the dismount sound. */
+/* Copies the position and facing from the linked object, advances the step, clears flags bit 3 and the
+   mirror flag, sets a fixed angle on its three blocks, starts a fixed animation and plays a sound. */
 uint32_t enemy_dismount_player(uint32_t speed_data, uint32_t enemy)
 {
 	uint8_t sound_byte = 0;
@@ -13184,8 +13301,9 @@ uint32_t enemy_dismount_player(uint32_t speed_data, uint32_t enemy)
 	return speed_data;
 }
 
-/* Sets the enemy's position and direction, and if the jump flag is set, reverses its facing, adjusts its
-   velocity for a jump arc, and clears the jump flag. */
+/* Follows the linked object's position and, when the animation has ended, advances the step, moves x
+   left, sets the draw order of its three blocks, negates their angle and launches it with fixed x and y
+   speeds under an upward acceleration. */
 uint32_t handle_enemy_jump_physics(uint32_t coordinates, uint32_t enemy)
 {
 	uint8_t angle = 0;
@@ -13217,8 +13335,9 @@ uint32_t handle_enemy_jump_physics(uint32_t coordinates, uint32_t enemy)
 	return coordinates;
 }
 
-/* Clamps the horse's vertical position and, when it has landed, stops the jump and advances the
-   animation state. */
+/* Caps the fall speed; once the horse is falling and its y has reached the floor value it sets y to that
+   value, gives it a small x acceleration, stops its vertical motion, clears the animation end flags and
+   advances the step. */
 void horse_landing_check(uint32_t horse)
 {
 	if (OBJECT(horse)->y_speed < -0x700)
@@ -13238,8 +13357,8 @@ void horse_landing_check(uint32_t horse)
 	}
 }
 
-/* Clears the horse's vertical speed and position when the vertical speed goes negative. */
-void horse_clear_vertical_speed(uint32_t horse)
+/* Once the horse's x speed has gone negative, zeroes its x speed and x acceleration. */
+void stop_horse_when_x_speed_negative(uint32_t horse)
 {
 	if (OBJECT(horse)->x_speed < 0)
 	{
@@ -13248,8 +13367,9 @@ void horse_clear_vertical_speed(uint32_t horse)
 	}
 }
 
-/* Updates the horse each frame: if its rider is in state one it forces a dismount, otherwise it sets the
-   rider's position, checks for a dismount trigger, and dispatches the horse's walk or wave action. */
+/* Follows the linked object: when that object is in its first action it clears the horse's top combat
+   bits and sends it to the movement action; otherwise it copies the linked position and facing, checks
+   enter_state_20 and runs horse_enter_walk_state (step 0) or dispatch_horse_wave_action (step 1). */
 void update_mounted_horse(uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot)
 {
 	uint32_t y_position = *p_y_position;
@@ -13289,7 +13409,8 @@ void update_mounted_horse(uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Resets the horse's movement timers and speeds and sets the animation state to walk. */
+/* Advances the step, clears wait and the second step byte, sets the colour byte of its three blocks and
+   starts a fixed animation. */
 void horse_enter_walk_state(uint32_t horse)
 {
 	OBJECT(horse)->step++;
@@ -13302,8 +13423,8 @@ void horse_enter_walk_state(uint32_t horse)
 	OBJECT(horse)->animation_flags = 0u;
 }
 
-/* Dispatches a horse action by its state byte: checks window animation or timer, spawns wave riders, or
-   clears the jump timer. */
+/* Dispatches on the horse's second step byte: wait for the window and set a timer, count the timer down
+   in the window, start a wave batch, or restart the cycle. */
 void dispatch_horse_wave_action(uint32_t horse, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_data)
 {
 	uint32_t y_position = *p_y_position;
@@ -13312,7 +13433,7 @@ void dispatch_horse_wave_action(uint32_t horse, uint32_t *p_x_position, uint32_t
 	switch ((uint32_t)(int8_t)OBJECT(horse)->sub_step)
 	{
 	case 0:
-		speed_y = check_group_window_set_animation(speed_y, horse);
+		speed_y = start_group_timer_in_window(speed_y, horse);
 		break;
 	case 1:
 		speed_y = check_group_window_decrement_timer(speed_y, horse);
@@ -13321,16 +13442,16 @@ void dispatch_horse_wave_action(uint32_t horse, uint32_t *p_x_position, uint32_t
 		horse_spawn_wave_rider(horse, p_x_position, &y_position, p_speed_flag, p_speed_x, &speed_y, p_wave_data);
 		break;
 	case 3:
-		horse_clear_jump_timer(horse);
+		reset_horse_wave_cycle(horse);
 		break;
 	}
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 	*p_speed_y = speed_y;
 }
 
-/* Tests whether the group is inside a window region and, if so, sets its animation frame from a table
-   and advances a timer. */
-uint32_t check_group_window_set_animation(uint32_t x_position, uint32_t group_object)
+/* When the group is inside its window region, loads action_time_byte from a table indexed by
+   difficulty_rank and advances the second step byte. */
+uint32_t start_group_timer_in_window(uint32_t x_position, uint32_t group_object)
 {
 	uint32_t inside_window = 0;
 	uint32_t ignored = 0;
@@ -13344,8 +13465,8 @@ uint32_t check_group_window_set_animation(uint32_t x_position, uint32_t group_ob
 	return x_position;
 }
 
-/* Tests whether the group is inside a window region and, if so, decrements a counter; when it reaches 1
-   the group's active flag is cleared and a timer advances. */
+/* When the group is inside its window region, counts action_time_byte down; when it was 1, clears the
+   animation end flags of the object and its next block and advances the second step byte. */
 uint32_t check_group_window_decrement_timer(uint32_t x_position, uint32_t group_object)
 {
 	uint32_t inside_window = 0;
@@ -13367,12 +13488,12 @@ uint32_t check_group_window_decrement_timer(uint32_t x_position, uint32_t group_
 	return x_position;
 }
 
-/* Spawns a wave of riders on the horse by initialising a batch from the rider script table and advancing
-   the spawn index. */
+/* Once the animation has ended, clears its end flags, picks a script from the child script table by
+   wait, starts that wave batch with initialise_wave_batch, steps wait around eight values and advances
+   the second step byte. */
 void horse_spawn_wave_rider(uint32_t horse, uint32_t *p_spawn_flags, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t extend = 0;
 	uint16_t wait = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
@@ -13382,7 +13503,7 @@ void horse_spawn_wave_rider(uint32_t horse, uint32_t *p_spawn_flags, uint32_t *p
 	OBJECT(horse + 0x80u)->animation_flags &= ~4u;
 	wait = (uint16_t)(int8_t)OBJECT(horse)->wait;
 	table_address = TABLE32(child_script_table_048f72, (uint32_t)(int16_t)(((wait & ~0xFFu) | TABLE8(data_048f6a, (uint32_t)(int16_t)wait)) << 2));
-	initialise_wave_batch(horse, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data, &extend);
+	initialise_wave_batch(horse, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 	*p_spawn_flags = probe_x_0_7 & 0xFFu;
 	OBJECT(horse)->wait++;
 	OBJECT(horse)->wait &= 7u;
@@ -13390,15 +13511,15 @@ void horse_spawn_wave_rider(uint32_t horse, uint32_t *p_spawn_flags, uint32_t *p
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Clears the horse's jump timer while the horse is in the jumping or rearing animation state. */
-void horse_clear_jump_timer(uint32_t horse)
+/* When the animation end flag is set, resets the second step byte to zero so the wave cycle starts over. */
+void reset_horse_wave_cycle(uint32_t horse)
 {
 	if ((OBJECT(horse)->animation_flags & 4u) != 0u)
 		OBJECT(horse)->sub_step = 0u;
 }
 
-/* Dispatches the horse's mounted action state to reset facing, launch projectile, rear up, rear down, or
-   do nothing. */
+/* Action 42: dispatches on the horse's step to reset_object_and_face_direction,
+   launch_enemy_on_animation_end, horse_rear_up_check, horse_rear_down_check and the empty last step. */
 void horse_mounted_action_handler(uint32_t horse, uint32_t *p_speed_data, uint32_t *p_direction)
 {
 	uint32_t speed_data = *p_speed_data;
@@ -13409,7 +13530,7 @@ void horse_mounted_action_handler(uint32_t horse, uint32_t *p_speed_data, uint32
 		reset_object_and_face_direction(horse);
 		break;
 	case 1:
-		launch_enemy_projectile(horse, &speed_data, p_direction);
+		launch_enemy_on_animation_end(horse, &speed_data, p_direction);
 		break;
 	case 2:
 		horse_rear_up_check(horse);
@@ -13424,8 +13545,8 @@ void horse_mounted_action_handler(uint32_t horse, uint32_t *p_speed_data, uint32
 	*p_speed_data = (*p_speed_data & 0xFFFF0000u) | (speed_data & 0xFFFFu);
 }
 
-/* Resets an object's timers and speed fields, sets its facing direction from a flag byte, and plays a
-   sound. */
+/* Advances the step, clears flags bit 3 and the mirror flag, stops the object, sets the angle of its
+   three blocks from the side it was hit from, plays a sound and starts a fixed animation. */
 void reset_object_and_face_direction(uint32_t object)
 {
 	uint8_t angle = 0, sound_byte = 0;
@@ -13449,9 +13570,10 @@ void reset_object_and_face_direction(uint32_t object)
 	OBJECT(object)->animation_flags = 0u;
 }
 
-/* Launches a projectile from the enemy in the direction it faces when its active flag is set, clearing
-   the flag and resetting animation states. */
-void launch_enemy_projectile(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction)
+/* When the animation has ended, advances the step, sets the draw order of its three blocks and launches
+   the enemy itself along a fixed angle (mirrored by its facing) at a fixed speed with an upward
+   acceleration. */
+void launch_enemy_on_animation_end(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint16_t speed = (uint16_t)*p_speed;
 	uint8_t direction_byte = 0;
@@ -13477,8 +13599,8 @@ void launch_enemy_projectile(uint32_t enemy, uint32_t *p_speed, uint32_t *p_dire
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Clamps the horse's vertical position and, when it has stopped rising, starts the rearing animation
-   with upward speed. */
+/* Caps the fall speed; once the horse is falling and low enough it sets y to a fixed height, clears
+   flags bit 5, advances the step and gives it a fixed upward speed with an upward acceleration. */
 void horse_rear_up_check(uint32_t horse)
 {
 	if (OBJECT(horse)->y_speed < -0x700)
@@ -13500,8 +13622,8 @@ void horse_rear_up_check(uint32_t horse)
 	}
 }
 
-/* Clamps the horse's vertical position and, when it has stopped rising, stops the rearing and returns
-   the horse to standing. */
+/* Caps the fall speed; once the horse is falling and low enough it sets y to a fixed height, stops all
+   its motion, clears the animation end flags and advances the step. */
 void horse_rear_down_check(uint32_t horse)
 {
 	if (OBJECT(horse)->y_speed < -0x700)
@@ -13527,26 +13649,27 @@ void skip_mounted_action_step(void)
 {
 }
 
-/* Sets the map lookup base from a table, then dispatches the rider's collision check by the state at
-   offset 0x2A and copies the rider's hitbox offsets when it has a hitbox pointer. */
+/* Loads the probe offsets from a table (the second x mirrored by the angle sign), dispatches on the
+   object's action to the matching collision handler and then, when it has a linked object, moves that
+   object to its x and to its y minus 32. */
 void route_rider_collision_state(uint32_t rider, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint32_t x_position = *p_x_position;
 	uint32_t y_position = *p_y_position;
 	uint32_t updated_y_position = *p_updated_y_position;
-	uint16_t hitbox_y_offset = 0, probe_x_speed = 0;
+	uint16_t linked_object_y = 0, second_probe_offset = 0;
 	uint32_t linked_object_base = 0, linked_object_pointer = 0;
 	uint32_t link = 0;
 
 	x_position = (x_position & ~0xFFFFu) | box_04912e;
 	probe_x_8_15 = x_position;
-	probe_y_0_15 = rom_049130;
-	probe_x_speed = rom_049132;
-	second_probe_x_0_15 = probe_x_speed;
-	y_position = (y_position & ~0xFFFFu) | rom_049134;
+	probe_y_0_15 = rider_collision_probe_offsets[0];
+	second_probe_offset = rider_collision_probe_offsets[1];
+	second_probe_x_0_15 = second_probe_offset;
+	y_position = (y_position & ~0xFFFFu) | rider_collision_probe_offsets[2];
 	probe_tile_number_8_15 = y_position;
 	if ((int8_t)OBJECT(rider)->angle < 0)
-		second_probe_x_0_15 = (uint16_t)(0u - probe_x_speed);
+		second_probe_x_0_15 = (uint16_t)(0u - second_probe_offset);
 	switch (OBJECT(rider)->action)
 	{
 	case 0:
@@ -13566,7 +13689,7 @@ void route_rider_collision_state(uint32_t rider, uint32_t *p_x_position, uint32_
 		rider_collision_route((uint16_t)x_position, y_position, rider, p_collision_tile, p_collision_distance, &updated_y_position, p_target_slot);
 		break;
 	case 1:
-		check_rider_mount_landing((uint16_t)x_position, rider, &y_position, p_collision_tile, p_collision_distance, &updated_y_position, p_target_slot);
+		check_rider_idle_ground((uint16_t)x_position, rider, &y_position, p_collision_tile, p_collision_distance, &updated_y_position, p_target_slot);
 		break;
 	case 2:
 		check_rider_ground_and_collisions((uint16_t)x_position, rider, &y_position, p_collision_tile, p_collision_distance, &updated_y_position, p_target_slot);
@@ -13642,17 +13765,19 @@ void route_rider_collision_state(uint32_t rider, uint32_t *p_x_position, uint32_
 		linked_object_base = linked_object_pointer;
 		updated_y_position = (updated_y_position & ~0xFFFFu) | OBJECT(rider)->x;
 		fetch_x_offset_0_7 = updated_y_position;
-		hitbox_y_offset = (uint16_t)(OBJECT(rider)->y - 0x20u);
+		linked_object_y = (uint16_t)(OBJECT(rider)->y - 0x20u);
 		OBJECT(linked_object_base)->x = updated_y_position;
-		OBJECT(linked_object_base)->y = hitbox_y_offset;
+		OBJECT(linked_object_base)->y = linked_object_y;
 	}
 	*p_x_position = x_position;
 	*p_y_position = y_position;
 	*p_updated_y_position = updated_y_position;
 }
 
-/* Checks for sprite and map collisions around a rider, updates its animation and speed, and transitions
-   it to the appropriate walking, landing, or idle state based on the collision result. */
+/* Refreshes part priorities and draw order from the map, then with step 0 it probes the ground, snaps
+   onto it, starts animation 0 and sets a random wait, and with later steps probes two points and
+   switches to action 6 or 7 when the ground is missing, or picks the landing, walk or idle handler from
+   the tile kind. */
 void rider_collision_route(uint16_t x_position, uint32_t y_position, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_landing_y, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -13784,8 +13909,9 @@ void rider_collision_route(uint16_t x_position, uint32_t y_position, uint32_t ri
 	*p_landing_y = (*p_landing_y & 0xFFFF0000u) | (landing_y & 0xFFFFu);
 }
 
-/* Checks for a valid landing tile beneath the horse; if none is found it resets the horse to state five,
-   otherwise it re-checks and flips the horse's direction when the landing is still blocked. */
+/* Probes the ground at the second point and, unless it is a tile of kind 3, stops the object in action
+   5; otherwise it probes the first point and switches to action 7 when it is empty, or flips the
+   object's direction when it is blocked. */
 void check_horse_landing(uint16_t x_position, uint16_t y_position, uint16_t speed_x, uint32_t tile_number, uint32_t horse, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -13829,7 +13955,8 @@ void check_horse_landing(uint16_t x_position, uint16_t y_position, uint16_t spee
 	*p_new_y_position = (*p_new_y_position & 0xFFFF0000u) | (new_y_position & 0xFFFFu);
 }
 
-/* Negates the object's facing direction and velocity, sets its state to 1, and clears its timers. */
+/* Negates the angle of the object and its next two blocks, switches it to action 1 with step 0 and
+   zeroes its speeds and accelerations. */
 void flip_object_direction(uint32_t object)
 {
 	OBJECT(object)->angle = 0u - OBJECT(object)->angle;
@@ -13843,18 +13970,18 @@ void flip_object_direction(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Unused: Resets the object to state 5 or jumps to an alternate state based on the flag bits, clearing
-   its speed and timer fields. */
-void unreached_0492fa(uint16_t flags, uint32_t object)
+/* Unused: Switches the object to action 8 or 9 when flag bit 9 or 10 is set, otherwise to action 5, with
+   step 0 and its speeds and accelerations zeroed. */
+void horse_choose_action_5_8_or_9_by_flags(uint16_t flags, uint32_t object)
 {
 	if ((flags & 0x200u) != 0u)
 	{
-		unreached_04931a(object);
+		horse_set_action_8_clear_motion(object);
 		return;
 	}
 	if ((flags & 0x400u) != 0u)
 	{
-		unreached_04932e(object);
+		horse_set_action_9_clear_motion(object);
 		return;
 	}
 	mem_write8(object + 0x2Au, 5u);
@@ -13865,36 +13992,36 @@ void unreached_0492fa(uint16_t flags, uint32_t object)
 	mem_write16(object + 0x7Cu, 0u);
 }
 
-/* Sets the object's state byte to 8 and clears its timers and speed fields. */
-void unreached_04931a(uint32_t object)
+/* Unused: Sets the object's action to 8, step to 0 and zeroes its speeds and accelerations. */
+void horse_set_action_8_clear_motion(uint32_t object)
 {
-	mem_write8(object + 0x2Au, 8u);
-	mem_write8(object + 0x73u, 0u);
-	mem_write16(object + 0x7Au, 0u);
-	mem_write16(object + 0x78u, 0u);
-	mem_write16(object + 0x7Eu, 0u);
-	mem_write16(object + 0x7Cu, 0u);
+	OBJECT(object)->action = 8u;
+	OBJECT(object)->step = 0u;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's state byte to 9 and clears its timers and speed fields. */
-void unreached_04932e(uint32_t object)
+/* Unused: Sets the object's action to 9, step to 0 and zeroes its speeds and accelerations. */
+void horse_set_action_9_clear_motion(uint32_t object)
 {
-	mem_write8(object + 0x2Au, 9u);
-	mem_write8(object + 0x73u, 0u);
-	mem_write16(object + 0x7Au, 0u);
-	mem_write16(object + 0x78u, 0u);
-	mem_write16(object + 0x7Eu, 0u);
-	mem_write16(object + 0x7Cu, 0u);
+	OBJECT(object)->action = 9u;
+	OBJECT(object)->step = 0u;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
 }
 
-/* Flips the object's facing direction and velocity, setting its state to 1 and clearing its timers. */
+/* Plain wrapper that calls flip_object_direction. */
 void flip_object_direction_wrapper(uint32_t object)
 {
 	flip_object_direction(object);
 }
 
-/* Sets the object to walk right (state 4) or walk left (state 3) depending on the sign of its facing
-   direction, and clears its timers. */
+/* Sets the action to 4 when the object's angle is negative and to 3 otherwise, with step 0 and its
+   speeds and accelerations zeroed. */
 void face_right_walk_state(uint32_t object)
 {
 	if ((int8_t)OBJECT(object)->angle < 0)
@@ -13915,8 +14042,8 @@ void face_right_walk_state(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object to walk left (state 3) or walk right (state 4) depending on the sign of its facing
-   direction, and clears its timers. */
+/* Sets the action to 3 when the object's angle is negative and to 4 otherwise, with step 0 and its
+   speeds and accelerations zeroed. */
 void face_left_walk_state(uint32_t object)
 {
 	if ((int8_t)OBJECT(object)->angle < 0)
@@ -13937,7 +14064,7 @@ void face_left_walk_state(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the enemy to state 2 and clears its speed and direction fields. */
+/* Sets the object's action to 2, step to 0 and zeroes its speeds and accelerations. */
 void enemy_set_walk_state(uint32_t enemy)
 {
 	OBJECT(enemy)->action = 2u;
@@ -13958,7 +14085,7 @@ void enemy_state_noop_b(void)
 {
 }
 
-/* Sets the enemy to state 1 and clears its speed and direction fields. */
+/* Sets the object's action to 1, step to 0 and zeroes its speeds and accelerations. */
 void enemy_set_idle_state(uint32_t enemy)
 {
 	OBJECT(enemy)->action = 1u;
@@ -13980,9 +14107,11 @@ void enemy_set_special_state(uint32_t enemy)
 	OBJECT(enemy)->y_speed = 0;
 }
 
-/* Checks for a valid platform landing beneath the rider and sets its state accordingly, resetting
-   velocity fields when no landing surface is found. */
-void check_rider_mount_landing(uint16_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot)
+/* State 1 ground check of a rider: on its first step it probes the ground under it (dropping to state 7
+   when there is none), starts animation 1 and sets its speed along its angle; on later steps it probes
+   ahead and below, dropping to state 6 or 7 without ground, landing through check_horse_landing, or
+   choosing flip, walk, idle or aim from the ground tile kind. */
+void check_rider_idle_ground(uint16_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_tile_result, uint32_t *p_y_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t speed_x = 0, y_position = 0;
@@ -14113,13 +14242,14 @@ void aim_at_sprite_from_window_wrapper(uint8_t aim_angle, uint32_t enemy, uint32
 	*p_target_y = (*p_target_y & 0xFFFF0000u) | (target_y & 0xFFFFu);
 }
 
-/* Unused: Decides between aiming at a sprite, jumping, or falling based on a random roll and state
-   flags. */
-void unreached_04947a(uint8_t aim_angle, uint32_t found_flags, uint16_t state_flags, uint32_t random_seed, uint32_t object)
+/* Unused: Runs aim_at_sprite_from_window unless the low five bits of the object's x byte are 30 or more
+   and a random roll is under 64; then flag bit 9 (roll 32 to 63) selects state 8 and flag bit 10 (roll
+   under 32) selects state 9, otherwise it still aims. */
+void horse_random_aim_or_action_8_or_9_by_flags(uint8_t aim_angle, uint32_t found_flags, uint16_t state_flags, uint32_t random_seed, uint32_t object)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	random_seed = (random_seed & ~0xFFu) | mem_read8(object + 0x51u);
+	random_seed = (random_seed & ~0xFFu) | (uint8_t)(OBJECT(object)->x_fixed >> 16u);
 	random_seed = random_seed & ~0xE0u;
 	if ((uint8_t)random_seed < 0x1Eu)
 	{
@@ -14136,7 +14266,7 @@ void unreached_04947a(uint8_t aim_angle, uint32_t found_flags, uint16_t state_fl
 	{
 		if ((state_flags & 0x200u) != 0u)
 		{
-			unreached_04931a(object);
+			horse_set_action_8_clear_motion(object);
 			return;
 		}
 		aim_at_sprite_from_window(aim_angle, object, &found_flags, &ignored, &ignored_2, &ignored_3);
@@ -14147,11 +14277,12 @@ void unreached_04947a(uint8_t aim_angle, uint32_t found_flags, uint16_t state_fl
 		aim_at_sprite_from_window(aim_angle, object, &found_flags, &ignored, &ignored_2, &ignored_3);
 		return;
 	}
-	unreached_04932e(object);
+	horse_set_action_9_clear_motion(object);
 }
 
-/* Checks whether the enemy is in a window, transitions to state 0x18 if not, then searches for the
-   closest sprite to aim at. */
+/* Window-gated check for a nearby attack: outside the window, or with no link, it only runs
+   check_sprite_type_for_aim; inside the window and linked, it first waits out its wait timer and then
+   sets state 24 with its step and speeds cleared before running the same check. */
 void aim_at_sprite_from_window(uint16_t aim_angle, uint32_t enemy, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_target_y, uint32_t *p_sprite_slot)
 {
 	uint32_t distance = *p_distance;
@@ -14197,8 +14328,10 @@ void aim_at_sprite_from_window(uint16_t aim_angle, uint32_t enemy, uint32_t *p_f
 	*p_target_y = (*p_target_y & 0xFFFF0000u) | (target_y & 0xFFFFu);
 }
 
-/* Checks a rider's ground contact and sprite collisions, setting the rider's state to idle, walk, aim or
-   flip facing based on what was found. */
+/* State 2 ground check of a rider: on its first step it probes the ground under it (dropping to state 7
+   when there is none), starts animation 2 and sets its speed along its angle; later it probes ahead and
+   below, dropping to state 6 or 7 without ground, turning around or going to state 22 at a drop ahead,
+   or choosing walk, idle, special or aim from the ground tile kind. */
 void check_rider_ground_and_collisions(uint16_t direction, uint32_t rider, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_collision_y, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -14358,18 +14491,18 @@ void enemy_flip_facing_walk(uint32_t enemy)
 	OBJECT(enemy)->y_speed = 0;
 }
 
-/* Unused: Resets the object to state 0x16 or jumps to an alternate state based on the flag bits,
-   clearing its speed and timer fields. */
-void unreached_0495f2(uint16_t flags, uint32_t object)
+/* Unused: Puts the object in state 22 with its step and speeds cleared, unless flag bit 9 or bit 10 is
+   set, which sends it to the state 23 or the state 9 setter instead. */
+void rider_choose_action_22_23_or_9_by_flags(uint16_t flags, uint32_t object)
 {
 	if ((flags & 0x200u) != 0u)
 	{
-		unreached_049612(object);
+		rider_set_action_23_clear_motion(object);
 		return;
 	}
 	if ((flags & 0x400u) != 0u)
 	{
-		unreached_049626(object);
+		rider_set_action_9_clear_motion(object);
 		return;
 	}
 	mem_write8(object + 0x2Au, 0x16u);
@@ -14380,26 +14513,26 @@ void unreached_0495f2(uint16_t flags, uint32_t object)
 	mem_write16(object + 0x7Cu, 0u);
 }
 
-/* Sets the object's type byte to 0x17 and clears its animation and movement fields. */
-void unreached_049612(uint32_t object)
+/* Unused: Puts the object in state 23 with its step and speeds cleared. */
+void rider_set_action_23_clear_motion(uint32_t object)
 {
-	mem_write8(object + 0x2Au, 0x17u);
-	mem_write8(object + 0x73u, 0u);
-	mem_write16(object + 0x7Au, 0u);
-	mem_write16(object + 0x78u, 0u);
-	mem_write16(object + 0x7Eu, 0u);
-	mem_write16(object + 0x7Cu, 0u);
+	OBJECT(object)->action = 0x17u;
+	OBJECT(object)->step = 0u;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's type byte to 9 and clears its animation and movement fields. */
-void unreached_049626(uint32_t object)
+/* Unused: Puts the object in state 9 with its step and speeds cleared. */
+void rider_set_action_9_clear_motion(uint32_t object)
 {
-	mem_write8(object + 0x2Au, 9u);
-	mem_write8(object + 0x73u, 0u);
-	mem_write16(object + 0x7Au, 0u);
-	mem_write16(object + 0x78u, 0u);
-	mem_write16(object + 0x7Eu, 0u);
-	mem_write16(object + 0x7Cu, 0u);
+	OBJECT(object)->action = 9u;
+	OBJECT(object)->step = 0u;
+	OBJECT(object)->x_acceleration = 0;
+	OBJECT(object)->x_speed = 0;
+	OBJECT(object)->y_acceleration = 0;
+	OBJECT(object)->y_speed = 0;
 }
 
 /* Reverses the enemy's facing direction and sets it to state 2, clearing speed and direction fields. */
@@ -14420,13 +14553,14 @@ void horse_aim_at_sprite(uint8_t aim_angle, uint32_t horse, uint32_t *p_found_fl
 	*p_target_y = (*p_target_y & 0xFFFF0000u) | (target_y & 0xFFFFu);
 }
 
-/* Unused: Picks a spawn type for the enemy from the seed and spawn flags, aiming at a sprite or setting
-   the enemy's type byte. */
-void unreached_04963e(uint8_t aim_angle, uint32_t found_flags, uint16_t spawn_flags, uint32_t seed, uint32_t enemy)
+/* Unused: Runs aim_at_sprite_from_window_merge unless the low five bits of the enemy's x byte are 30 or
+   more and a random roll is under 64; then flag bit 9 (roll 32 to 63) puts it in state 23 and flag bit
+   10 (roll under 32) in state 9, otherwise it still aims. */
+void rider_random_aim_or_action_23_or_9_by_flags(uint8_t aim_angle, uint32_t found_flags, uint16_t spawn_flags, uint32_t seed, uint32_t enemy)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	seed = (seed & ~0xFFu) | mem_read8(enemy + 0x51u);
+	seed = (seed & ~0xFFu) | (uint8_t)(OBJECT(enemy)->x_fixed >> 16u);
 	seed = seed & ~0xE0u;
 	if ((uint8_t)seed < 0x1Eu)
 	{
@@ -14443,7 +14577,7 @@ void unreached_04963e(uint8_t aim_angle, uint32_t found_flags, uint16_t spawn_fl
 	{
 		if ((spawn_flags & 0x200u) != 0u)
 		{
-			unreached_049612(enemy);
+			rider_set_action_23_clear_motion(enemy);
 			return;
 		}
 		aim_at_sprite_from_window_merge(aim_angle, enemy, &found_flags, &ignored, &ignored_2, &ignored_3);
@@ -14454,7 +14588,7 @@ void unreached_04963e(uint8_t aim_angle, uint32_t found_flags, uint16_t spawn_fl
 		aim_at_sprite_from_window_merge(aim_angle, enemy, &found_flags, &ignored, &ignored_2, &ignored_3);
 		return;
 	}
-	unreached_049626(enemy);
+	rider_set_action_9_clear_motion(enemy);
 }
 
 /* Calls aim_at_sprite_from_window and merges the returned distance and target_y into the caller's output
@@ -14649,8 +14783,10 @@ void aim_or_reset_if_facing_left(uint8_t aim_angle, uint32_t enemy, uint32_t *p_
 	*p_target_y = (*p_target_y & 0xFFFF0000u) | (target_y & 0xFFFFu);
 }
 
-/* Moves the horse through its jump arc, checks sprite and map collisions at each step, calls
-   check_horse_landing when it lands, and falls through to the enemy state handler. */
+/* State 4 ground check of a horse rider: on its first step it probes the ground, starts animation 4 and
+   sets its speed along a fixed angle mirrored by its facing; later it probes ahead and below (retrying 8
+   units higher), dropping to state 7 without ground, landing through check_horse_landing, or choosing
+   walk, idle, special or a facing-dependent aim or state 3 reset from the ground tile kind. */
 void horse_jump_collision_check(uint16_t y_position, uint32_t horse, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -14833,8 +14969,9 @@ void aim_at_sprite_from_window_invoke(uint8_t aim_angle, uint32_t enemy, uint32_
 	*p_target_y = (*p_target_y & 0xFFFF0000u) | (target_y & 0xFFFFu);
 }
 
-/* Checks map and sprite collisions for a rider and, on a hit, increments the rider's hit counter and
-   sets a leftward speed. */
+/* After set_rider_part_priorities_from_map, probes for ground at two fixed offsets from the rider (the
+   larger one first) and, when it finds ground that is not tile kind 3, advances its step and sets its
+   vertical acceleration to the gravity value. */
 void rider_check_rider_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -14842,7 +14979,7 @@ void rider_check_rider_collision(uint16_t x_position, uint32_t tile_number, uint
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = 0x38u;
@@ -14869,11 +15006,11 @@ void rider_check_rider_collision(uint16_t x_position, uint32_t tile_number, uint
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Counts down the sprite frame and increments the frame byte while the object's direction is negative,
-   clearing the animation bit. */
+/* Runs reset_part_priorities and, once the object's vertical speed is negative (falling), advances its
+   step and clears bit 2 of the animation flags on its first two parts. */
 uint32_t update_facing_sprite_frame(uint32_t count, uint32_t object)
 {
-	count = update_sprite_frame_counter(count, object);
+	count = reset_part_priorities(count, object);
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) < 0)
 	{
 		OBJECT(object)->step++;
@@ -14883,9 +15020,10 @@ uint32_t update_facing_sprite_frame(uint32_t count, uint32_t object)
 	return count;
 }
 
-/* Checks for a collision at a fixed offset to the side of an enemy and resets its motion and clears a
-   flag byte when one is found. */
-void check_enemy_side_hit(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_x_speed, uint32_t *p_target_slot)
+/* Probes for ground at a fixed offset from the enemy and, when it finds some, snaps the enemy to it,
+   advances its step, zeroes its speeds and accelerations and clears bit 2 of the animation flags on its
+   first two parts. */
+void land_enemy_on_ground(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_x_speed, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t x_speed = 0, y_position = 0;
@@ -14909,8 +15047,9 @@ void check_enemy_side_hit(uint16_t x_position, uint32_t tile_number, uint32_t en
 	*p_x_speed = (*p_x_speed & 0xFFFF0000u) | (x_speed & 0xFFFFu);
 }
 
-/* Launches the enemy upward at speed 0x4C0 when the launch flag is set, resetting its position and
-   velocity. */
+/* Once bit 2 of the animation flags is set, advances the step and launches the enemy straight up at a
+   fixed speed, zeroing its horizontal acceleration and setting the gravity value as its vertical
+   acceleration. */
 void launch_enemy_upward(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint16_t speed = (uint16_t)*p_speed;
@@ -14930,8 +15069,9 @@ void launch_enemy_upward(uint32_t enemy, uint32_t *p_speed, uint32_t *p_directio
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Checks sprite collision for a rider; on a hit it stops the rider's motion and increments the hit
-   counter, or updates the frame counter when moving right. */
+/* Clamps the fall speed; while the rider is still rising it only runs reset_part_priorities, and once it
+   is falling it sets the draw order of its three parts and probes for ground, landing it (snapped to the
+   ground, speeds cleared, step advanced, animation flag cleared) when ground is found. */
 void rider_check_rider_contact(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -14943,10 +15083,10 @@ void rider_check_rider_contact(uint16_t x_position, uint16_t y_position, uint32_
 		OBJECT(rider)->y_acceleration = 0;
 	}
 	if ((int8_t)(uint8_t)(OBJECT(rider)->y_speed >> 8u) >= 0)
-		updated_x_position = update_sprite_frame_counter(updated_x_position, rider);
+		updated_x_position = reset_part_priorities(updated_x_position, rider);
 	else
 	{
-		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		OBJECT(rider)->draw_order = 8u;
 		OBJECT(rider + 0x80u)->draw_order = 8u;
 		OBJECT(rider + 0x100u)->draw_order = 8u;
@@ -14970,14 +15110,15 @@ void rider_check_rider_contact(uint16_t x_position, uint16_t y_position, uint32_
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks sprite collision for a rider and, on a hit with the rider's state flag set, resets motion or
-   changes the rider's state based on the collision tile type. */
+/* Probes for ground under the rider, dropping it to state 7 when there is none; once bit 2 of its
+   animation flags is set it snaps the rider to the ground and picks its next state from the ground tile
+   kind (flip, walk, idle or special). */
 void rider_check_rider_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -15034,8 +15175,9 @@ void rider_check_rider_state(uint16_t x_position, uint16_t y_position, uint32_t 
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks the enemy's state flag then dispatches to the appropriate drift, collision, or animation
-   handler based on its state byte. */
+/* Handles state 23: unless enter_state_20 takes over, runs the handler for the rider's current step,
+   from the first ground and explosion checks through the drift, landing and upward launch steps to the
+   final ground check that picks the next state. */
 void dispatch_enemy_drift_state(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -15072,7 +15214,7 @@ void dispatch_enemy_drift_state(uint16_t x_position, uint32_t tile_number, uint3
 		*p_updated_position = drift_and_animate_facing(*p_updated_position, enemy);
 		return;
 	case 4:
-		enemy_drift_side_check(x_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
+		enemy_drift_and_land(x_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
 		return;
 	case 5:
 		enemy_drift_and_launch(enemy, p_collision_distance, p_updated_position);
@@ -15080,14 +15222,15 @@ void dispatch_enemy_drift_state(uint16_t x_position, uint32_t tile_number, uint3
 	}
 }
 
-/* Checks sprite collision for a rider and, on a hit, increments the hit counter, resets motion, and sets
-   the rider's animation fields for a dismount or state change. */
+/* Probes for ground under the rider and drops it to state 7 when there is none; otherwise it snaps the
+   rider to the ground, advances its step, starts animation 23 and sets the draw order of its three
+   parts. */
 void rider_check_rider_dismount(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -15130,31 +15273,31 @@ void drift_and_check_explosion(uint16_t x_position, uint32_t tile_number, uint32
    the position result. */
 void drift_and_check_rider(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
-	uint32_t collision_result_tile = 0;
+	uint32_t updated_x_position = 0;
 
 	update_enemy_drift(rider);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	rider_check_rider_collision(x_position, tile_number, rider, p_collision_tile, p_collision_distance, &collision_result_tile, p_target_slot);
-	*p_updated_position = (*p_updated_position & 0xFFFF0000u) | (collision_result_tile & 0xFFFFu);
+	rider_check_rider_collision(x_position, tile_number, rider, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
+	*p_updated_position = (*p_updated_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Applies the enemy's drift movement and counts down its facing sprite animation frame. */
+/* Applies the enemy's drift movement, then runs update_facing_sprite_frame, which advances its step once
+   its vertical speed turns negative. */
 uint32_t drift_and_animate_facing(uint32_t count, uint32_t enemy)
 {
 	update_enemy_drift(enemy);
 	return update_facing_sprite_frame(count, enemy);
 }
 
-/* Applies the enemy's drift and then checks for a side collision, storing the hit tile, distance and
-   slot. */
-void enemy_drift_side_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
+/* Applies the enemy's drift, then runs land_enemy_on_ground to land it when ground is within reach. */
+void enemy_drift_and_land(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t side_hit_result_tile = 0;
+	uint32_t updated_x_position = 0;
 
 	update_enemy_drift(enemy);
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	check_enemy_side_hit(x_position, tile_number, enemy, p_hit_tile, p_hit_distance, &side_hit_result_tile, p_target_slot);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (side_hit_result_tile & 0xFFFFu);
+	land_enemy_on_ground(x_position, tile_number, enemy, p_hit_tile, p_hit_distance, &updated_x_position, p_target_slot);
+	*p_y_position = (*p_y_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
 /* Updates the enemy's drift and tries to launch it upward, passing back the updated speed and direction. */
@@ -15167,39 +15310,36 @@ void enemy_drift_and_launch(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direc
 	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
 }
 
-/* Tries enter_state_20 on the rider, then dispatches a ground-collision check based on the rider's phase
-   byte. */
+/* Handles state 9: unless enter_state_20 takes over, runs the ground check for the rider's current step:
+   the first ground hit, then the bounce, the fall and landing, and last the transform into state 38, 15
+   or 10. */
 void dispatch_ground_collision_phase(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 	uint32_t left_caller = 0;
 
 	left_caller = 0u;
 	left_caller = enter_state_20(rider, left_caller);
 	if (left_caller != 0u)
 		return;
-	step = (uint16_t)(int8_t)OBJECT(rider)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		rider_check_ground_hit(x_position, y_position, tile_number, rider, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
 		return;
-	case 4:
+	case 1:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		rider_check_ground_hit_bounce(x_position, y_position, tile_number, rider, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
 		return;
-	case 8:
+	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		rider_check_ground_hit_slide(x_position, y_position, tile_number, rider, extend, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
+		rider_check_ground_hit_slide(x_position, y_position, tile_number, rider, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
 		return;
-	case 12:
+	case 3:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		rider_check_ground_hit_transform(x_position, y_position, tile_number, rider, p_collision_tile, p_collision_distance, p_updated_position, p_target_slot);
@@ -15207,14 +15347,15 @@ void dispatch_ground_collision_phase(uint16_t x_position, uint32_t tile_number, 
 	}
 }
 
-/* Checks the map and sprites for a surface under the rider; on a hit the object enters the hit state,
-   otherwise it resets to state seven. */
+/* Probes for ground under the object and drops it to state 7 when there is none; otherwise it snaps the
+   object to the ground, advances its step, starts animation 9 and sets the draw order of its three
+   parts. */
 void rider_check_ground_hit(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -15242,15 +15383,15 @@ void rider_check_ground_hit(uint16_t x_position, uint16_t y_position, uint32_t t
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for a surface under the rider and bounces the object upward with a new direction vector when a
-   bounce flag is set. */
+/* Probes for ground under the object and drops it to state 7 when there is none; on ground it snaps to
+   it and, once bit 2 of the animation flags is set, advances its step, stores its launch height in
+   action_time_byte and launches it upward with gravity. */
 void rider_check_ground_hit_bounce(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint16_t y = 0;
 	uint32_t ignored = 0, object_2 = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, &ignored);
 	*p_updated_x_position = (*p_updated_x_position & ~0xFFFFu) | (uint16_t)x_position;
 	fetch_x_offset_0_7 = *p_updated_x_position;
 	y_position_2 = y_position;
@@ -15266,10 +15407,7 @@ void rider_check_ground_hit_bounce(uint16_t x_position, uint16_t y_position, uin
 		OBJECT(object)->step++;
 		OBJECT(object)->animation_flags &= ~4u;
 		OBJECT(object + 0x80u)->animation_flags &= ~4u;
-		y = OBJECT(object)->y;
-		carry = y < 0x10u;
-		extend = carry;
-		OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x10u), 4u, extend, 16);
+		OBJECT(object)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(object)->y - 0x10u), 4u, 0u, 16);
 		*p_collision_tile &= ~0xFFu;
 		OBJECT(object)->x_acceleration = 0;
 		OBJECT(object)->y_acceleration = -0x40;
@@ -15287,11 +15425,12 @@ void rider_check_ground_hit_bounce(uint16_t x_position, uint16_t y_position, uin
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Checks for ground under the rider while sliding, clamping the fall speed and advancing the frame
-   counter or triggering a hit. */
-void rider_check_ground_hit_slide(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
+/* Clamps the fall speed; while rising it only runs set_rider_part_priorities_from_map, while its height
+   is still at or above the one stored in action_time_byte it runs reset_part_priorities, and below that
+   height it probes for ground and lands (speeds cleared, step advanced, draw order set). */
+void rider_check_ground_hit_slide(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0;
+	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
 	if (OBJECT(object)->y_speed < -0x700)
@@ -15300,12 +15439,12 @@ void rider_check_ground_hit_slide(uint16_t x_position, uint16_t y_position, uint
 		OBJECT(object)->y_acceleration = 0;
 	}
 	if ((int8_t)(uint8_t)(OBJECT(object)->y_speed >> 8u) >= 0)
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
-	else if (OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, extend, 16))
-		updated_x_position = update_sprite_frame_counter(updated_x_position, object);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	else if (OBJECT(object)->action_time_byte <= (uint8_t)m68k_shift(M68K_ROR, OBJECT(object)->y, 4u, 0u, 16))
+		updated_x_position = reset_part_priorities(updated_x_position, object);
 	else
 	{
-		update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		updated_x_position = (uint16_t)x_position;
 		fetch_x_offset_0_7 = updated_x_position;
 		y_position_2 = y_position;
@@ -15327,14 +15466,14 @@ void rider_check_ground_hit_slide(uint16_t x_position, uint16_t y_position, uint
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for ground under the rider and on a hit changes the object's type or state based on the
-   collision direction. */
+/* Probes for ground under the object and drops it to state 7 when there is none; on ground it snaps to
+   it and goes to state 38 for tile kind 8, state 15 for kind 4 and state 10 for every other kind. */
 void rider_check_ground_hit_transform(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -15371,7 +15510,7 @@ void rider_check_ground_hit_transform(uint16_t x_position, uint16_t y_position, 
 		case 13:
 		case 14:
 		case 15:
-			set_enemy_type_ten(object);
+			set_enemy_action_fourteen(object);
 			break;
 		case 4:
 			set_enemy_type_fifteen(object);
@@ -15381,8 +15520,8 @@ void rider_check_ground_hit_transform(uint16_t x_position, uint16_t y_position, 
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates map animations for the rider, then checks collision for state 14 or resolves the upper hitbox
-   for state 15 depending on the enemy's collision phase. */
+/* Handles state 14: unless enter_state_20 takes over, it runs update_rider_map_animations, then at step
+   0 runs enemy_check_collision_state_14 and at step 1 runs enemy_upper_collision_resolve. */
 void rider_state14_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint32_t updated_y_position = *p_updated_y_position;
@@ -15413,8 +15552,8 @@ void rider_state14_collision_check(uint16_t x_position, uint32_t tile_number, ui
 	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_y_position & 0xFFFFu);
 }
 
-/* Checks sprite collision and on a hit advances the counter, moves the enemy by the collision distance,
-   and sets state 14. */
+/* Zeroes the enemy's speeds and accelerations and probes for ground: with none it drops to state 7,
+   otherwise it snaps to the ground, advances its step and starts animation 14. */
 void enemy_check_collision_state_14(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -15448,8 +15587,9 @@ void enemy_check_collision_state_14(uint16_t x_position, uint16_t y_position, ui
 	*p_x_position_out = (*p_x_position_out & 0xFFFF0000u) | (x_position_out & 0xFFFFu);
 }
 
-/* Checks for a sprite collision at the enemy's upper hitbox, resetting it to state seven on a miss or
-   moving it and picking a new state on a hit. */
+/* Once bit 2 of the animation flags of the enemy's first part is set, probes for ground: with none it
+   drops to state 7, otherwise it snaps to the ground and picks its next state from the tile kind (horse
+   landing, walk, idle or special). */
 void enemy_upper_collision_resolve(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot)
 {
 	uint32_t new_y_position = *p_new_y_position;
@@ -15518,8 +15658,8 @@ void enemy_upper_collision_resolve(uint16_t x_position, uint16_t y_position, uin
 	*p_new_y_position = (*p_new_y_position & 0xFFFF0000u) | (new_y_position & 0xFFFFu);
 }
 
-/* Updates map animations for the rider, then checks collision for state 15 or resolves the lower hitbox
-   depending on the enemy's collision phase. */
+/* Handles state 15: unless enter_state_20 takes over, it runs update_rider_map_animations, then at step
+   0 runs enemy_check_collision_state_15 and at step 1 runs enemy_lower_collision_resolve. */
 void rider_state15_collision_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint32_t updated_y_position = *p_updated_y_position;
@@ -15550,8 +15690,8 @@ void rider_state15_collision_check(uint16_t x_position, uint32_t tile_number, ui
 	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_y_position & 0xFFFFu);
 }
 
-/* Checks sprite collision and on a hit advances the counter, moves the enemy by the collision distance,
-   and sets state 15. */
+/* Zeroes the enemy's speeds and accelerations and probes for ground: with none it drops to state 7,
+   otherwise it snaps to the ground, advances its step and starts animation 15. */
 void enemy_check_collision_state_15(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -15585,8 +15725,9 @@ void enemy_check_collision_state_15(uint16_t x_position, uint16_t y_position, ui
 	*p_x_position_out = (*p_x_position_out & 0xFFFF0000u) | (x_position_out & 0xFFFFu);
 }
 
-/* Checks for a sprite collision at the enemy's lower hitbox, resetting it to state seven on a miss or
-   moving it and picking a new state on a hit. */
+/* Once bit 2 of the animation flags of the enemy's third part is set, probes for ground: with none it
+   drops to state 7, otherwise it snaps to the ground and picks its next state from the tile kind (horse
+   landing, walk, idle or special). */
 void enemy_lower_collision_resolve(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_hit_tile, uint32_t *p_hit_distance, uint32_t *p_new_y_position, uint32_t *p_target_slot)
 {
 	uint32_t new_y_position = *p_new_y_position;
@@ -15655,8 +15796,8 @@ void enemy_lower_collision_resolve(uint16_t x_position, uint16_t y_position, uin
 	*p_new_y_position = (*p_new_y_position & 0xFFFF0000u) | (new_y_position & 0xFFFFu);
 }
 
-/* Checks the rider's state flag then dispatches to the action handler for randomize, launch, landing, or
-   full collision based on the state byte. */
+/* Handles state 16: unless enter_state_20 takes over, runs the handler for the rider's current step:
+   pick a random launch column, launch upward, land, then the full ground check. */
 void dispatch_rider_combat_state(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
 	uint16_t action_step_offset = 0, y_position = 0;
@@ -15688,53 +15829,54 @@ void dispatch_rider_combat_state(uint16_t x_position, uint32_t tile_number, uint
 	}
 }
 
-/* Generates a random seed, writes a random direction byte to the rider, and resets its facing direction
-   with a collision check. */
+/* Rolls a random value and stores it in action_time_byte as the launch column (the rider's x divided by
+   16, from 12 to 19), then runs rider_update_direction_reset. */
 void randomize_direction_and_check(uint8_t x_position, uint32_t tile_number, uint32_t seed_value, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
-	uint32_t collision_result_tile = 0;
+	uint32_t updated_x_position = 0;
 
 	seed_value = generate_random_seed(seed_value);
 	OBJECT(rider)->action_time_byte = (uint16_t)((seed_value & 0x70u) + 0xC0u) >> 4;
-	rider_update_direction_reset(x_position, tile_number, rider, p_collision_tile, p_collision_distance, &collision_result_tile, p_target_slot);
-	*p_updated_position = (*p_updated_position & 0xFFFF0000u) | (collision_result_tile & 0xFFFFu);
+	rider_update_direction_reset(x_position, tile_number, rider, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
+	*p_updated_position = (*p_updated_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's facing direction from map collisions, advances the collision phase, and resets
-   speed and animation fields to their initial values. */
+/* Runs set_rider_part_priorities_from_map, then advances the step, starts animation 16 and sets the draw
+   order of the rider's three parts. */
 void rider_update_direction_reset(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t collision_result_tile = 0;
+	uint32_t updated_x_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, &collision_result_tile, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
 	OBJECT(enemy)->step++;
 	OBJECT(enemy)->animation = 0x10u;
 	OBJECT(enemy)->animation_flags = 0u;
 	OBJECT(enemy)->draw_order = 4u;
 	OBJECT(enemy + 0x80u)->draw_order = 4u;
 	OBJECT(enemy + 0x100u)->draw_order = 4u;
-	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (collision_result_tile & 0xFFFFu);
+	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's facing direction from map collisions, then launches the enemy upward at high speed
-   when the launch condition is met. */
+/* Runs set_rider_part_priorities_from_map, then launches the rider upward at once when action_time_byte
+   is 0, or when its x divided by 16 reaches the launch column stored in action_time_byte. */
 void rider_launch_upward_check(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_updated_y_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_updated_y_position, p_target_slot);
 	if (OBJECT(enemy)->action_time_byte == 0u)
 		launch_faster_upward_projectile(enemy, p_collision_distance, p_updated_y_position);
 	else if ((uint8_t)(OBJECT(enemy)->x >> 4) == OBJECT(enemy)->action_time_byte)
 		enemy_launch_fast_upward(enemy, p_collision_distance, p_updated_y_position);
 }
 
-/* Resets the enemy's facing flags, clears animation bits, and launches it upward at a faster speed. */
+/* Clears action_time_byte, sets the facing angle of its three parts from whether its x is below 256,
+   clears bit 2 of the animation flags and then tries launch_faster_upward_projectile. */
 void enemy_launch_fast_upward(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint32_t speed = *p_speed;
@@ -15753,8 +15895,9 @@ void enemy_launch_fast_upward(uint32_t enemy, uint32_t *p_speed, uint32_t *p_dir
 	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
 }
 
-/* Launches the enemy upward at speed 0x640 and clears the launch and facing flags when the launch flag
-   is set. */
+/* Once bit 2 of the animation flags is set, advances the step, clears the flag on the first two parts
+   and launches the object straight up at a fixed speed with the gravity value as its vertical
+   acceleration. */
 void launch_faster_upward_projectile(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint16_t speed = (uint16_t)*p_speed;
@@ -15776,25 +15919,26 @@ void launch_faster_upward_projectile(uint32_t enemy, uint32_t *p_speed, uint32_t
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
-/* Clamps the vertical velocity, updates facing direction, and checks for a ground collision when
-   falling, resetting the enemy's state and animation on landing. */
+/* Clamps the fall speed and runs set_rider_part_priorities_from_map; once the rider is falling at or
+   below a fixed height it probes for ground and, on finding it, snaps to the ground, zeroes its speeds,
+   advances its step and sets the draw order of its three parts. */
 void rider_landing_collision_resolve(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
-	uint32_t collision_result_tile = 0, y_position_2 = 0;
+	uint32_t updated_x_position = 0, y_position_2 = 0;
 
 	if (OBJECT(enemy)->y_speed < -0x700)
 	{
 		OBJECT(enemy)->y_speed = -0x700;
 		OBJECT(enemy)->y_acceleration = 0;
 	}
-	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, &collision_result_tile, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
 	if ((int8_t)(uint8_t)(OBJECT(enemy)->y_speed >> 8u) < 0 && OBJECT(enemy)->y <= 0xD0u)
 	{
-		collision_result_tile = (uint16_t)x_position;
-		fetch_x_offset_0_7 = collision_result_tile;
+		updated_x_position = (uint16_t)x_position;
+		fetch_x_offset_0_7 = updated_x_position;
 		y_position_2 = y_position;
-		check_sprite_collision(tile_number, enemy, 0u, p_collision_tile, p_collision_distance, &collision_result_tile, &y_position_2, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, enemy, 0u, p_collision_tile, p_collision_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
 		probe_tile_kind_0_15 = *p_collision_tile;
 		if (carry)
 		{
@@ -15809,17 +15953,18 @@ void rider_landing_collision_resolve(uint16_t x_position, uint16_t y_position, u
 			OBJECT(enemy + 0x100u)->draw_order = 8u;
 		}
 	}
-	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (collision_result_tile & 0xFFFFu);
+	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks the rider's map and sprite collision, and on a hit dispatches to the type or state handler
-   based on the collision tile value. */
+/* Runs set_rider_part_priorities_from_map and probes for ground: with none it drops to state 7,
+   otherwise it snaps to the ground and goes to state 38 for tile kind 8, state 15 for kind 4 and state
+   10 for every other kind. */
 void check_rider_full_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, &ignored, &ignored_2);
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = y_position;
@@ -15856,7 +16001,7 @@ void check_rider_full_collision(uint16_t x_position, uint16_t y_position, uint32
 		case 13:
 		case 14:
 		case 15:
-			set_enemy_type_ten(enemy);
+			set_enemy_action_fourteen(enemy);
 			break;
 		case 4:
 			set_enemy_type_fifteen(enemy);
@@ -15866,8 +16011,8 @@ void check_rider_full_collision(uint16_t x_position, uint16_t y_position, uint32
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks the rider's state flag then dispatches to the motion handler for direction reset, upward
-   launch, landing, or full collision based on the state byte. */
+/* Handles state 19: unless enter_state_20 takes over, runs the handler for the rider's current step:
+   direction reset, upward launch, landing, then the full ground check. */
 void dispatch_rider_motion_state(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -15898,33 +16043,34 @@ void dispatch_rider_motion_state(uint16_t x_position, uint32_t tile_number, uint
 	}
 }
 
-/* Resets the rider's facing direction from map collisions and preserves the upper half of the position
-   result. */
+/* Calls rider_update_direction_reset (map direction update, step advance, animation 16 and draw order). */
 void check_direction_and_reset(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
-	uint32_t collision_result_tile = 0;
+	uint32_t updated_x_position = 0;
 
-	rider_update_direction_reset(x_position, tile_number, rider, p_collision_tile, p_collision_distance, &collision_result_tile, p_target_slot);
-	*p_updated_position = (*p_updated_position & 0xFFFF0000u) | (collision_result_tile & 0xFFFFu);
+	rider_update_direction_reset(x_position, tile_number, rider, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
+	*p_updated_position = (*p_updated_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks the rider's map collision and launches it upward, choosing the launch speed based on a flag in
-   the enemy object. */
+/* Runs set_rider_part_priorities_from_map, then launches the rider upward at once when action_time_byte
+   is 0 and otherwise runs enemy_launch_fast_upward. */
 void launch_rider_upward_projectile(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_updated_x_position, p_target_slot);
 	if (OBJECT(enemy)->action_time_byte == 0u)
 		launch_faster_upward_projectile(enemy, p_collision_distance, p_updated_x_position);
 	else
 		enemy_launch_fast_upward(enemy, p_collision_distance, p_updated_x_position);
 }
 
-/* Checks the rider's map collision and dispatches to a shot collision check or state update based on the
-   enemy's collision sub-state. */
+/* Handles state 25: unless enter_state_20 takes over, it runs set_rider_part_priorities_from_map and
+   then, by step, enemy_check_collision_state_10 (ground probe and animation 10),
+   enemy_check_shot_collision (link to a nearby attack) or choose_state_after_animation (leave the state
+   when the animation ends). */
 void rider_check_shot_collision_state_10(uint16_t x_position, uint32_t enemy, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t updated_x_position = *p_updated_x_position;
@@ -15937,7 +16083,7 @@ void rider_check_shot_collision_state_10(uint16_t x_position, uint32_t enemy, ui
 	{
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_direction(x_position, y_position, *p_tile_number, enemy, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
+		set_rider_part_priorities_from_map(x_position, y_position, *p_tile_number, enemy, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
 		switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
 		{
 		case 0:
@@ -15950,15 +16096,15 @@ void rider_check_shot_collision_state_10(uint16_t x_position, uint32_t enemy, ui
 			enemy_check_shot_collision(x_position, enemy, p_tile_number, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
 			break;
 		case 2:
-			set_object_state(enemy);
+			choose_state_after_animation(enemy);
 			break;
 		}
 	}
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks sprite collision and on a hit advances the counter, moves the enemy by the collision distance,
-   and sets state 10. */
+/* Probes for ground under the enemy: with none it runs set_enemy_flip_direction, otherwise it snaps to
+   the ground, advances its step and starts animation 10. */
 void enemy_check_collision_state_10(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -15981,8 +16127,10 @@ void enemy_check_collision_state_10(uint16_t x_position, uint16_t y_position, ui
 	*p_x_position_out = (*p_x_position_out & 0xFFFF0000u) | (x_position_out & 0xFFFFu);
 }
 
-/* Checks a sprite collision for the enemy and, when hit, adjusts its speed and flags a nearby enemy of
-   type nine. */
+/* Probes for ground under the enemy (set_enemy_flip_direction when there is none); on ground it snaps to
+   it, looks for the closest sprite and, if that sprite has attack type 9, sets its state to 2, clears
+   its combat bit 4 and bit 7 of the flags of its first two parts and stores it in the enemy's link; it
+   then advances the step and clears bit 2 of the animation flags. */
 void enemy_check_shot_collision(uint16_t x_position, uint32_t enemy, uint32_t *p_tile_number, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -16003,7 +16151,7 @@ void enemy_check_shot_collision(uint16_t x_position, uint32_t enemy, uint32_t *p
 		fetch_x_offset_0_7 = x_position_out;
 		target_y = (uint16_t)probe_y_0_15;
 		x_position_out = (x_position_out & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-		find_closest_sprite_to_point((uint16_t)x_position_out, target_y, enemy, p_tile_number, p_y_distance, &object, &carry);
+		find_object_box_at_point_reverse((uint16_t)x_position_out, target_y, enemy, p_tile_number, p_y_distance, &object, &carry);
 		if (carry && (uint8_t)*p_tile_number == 9u)
 		{
 			OBJECT(object)->state = 2u;
@@ -16020,8 +16168,9 @@ void enemy_check_shot_collision(uint16_t x_position, uint32_t enemy, uint32_t *p
 	*p_target_slot = object;
 }
 
-/* Sets the object's state byte based on whether its timer has expired and a flag is set. */
-void set_object_state(uint32_t object)
+/* Once bit 2 of the animation flags is set, returns the object to state 1 when it has no link, or to
+   state 24 when it is linked to another object, restarting its steps. */
+void choose_state_after_animation(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 		return;
@@ -16037,8 +16186,10 @@ void set_object_state(uint32_t object)
 	OBJECT(object)->sub_step = 0u;
 }
 
-/* Checks the rider's ground collision beneath it and the map, landing on a valid tile or falling, and
-   sets the rider's state accordingly. */
+/* State 38 ground check of a rider: on its first step it probes the ground, starts animation 1, sets the
+   draw order and facing angle of its three parts and a speed relative to the object found under it;
+   later it probes ahead and below, dropping to state 6 or 7 without ground, landing through
+   check_horse_landing, or choosing flip, walk or idle from the ground tile kind. */
 void rider_check_ground_collision(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -16051,7 +16202,7 @@ void rider_check_ground_collision(uint16_t x_position, uint32_t tile_number, uin
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, &ignored);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, &ignored);
 	if (OBJECT(rider)->step == 0u)
 	{
 		*p_y_position = (*p_y_position & ~0xFFFFu) | (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -16166,40 +16317,36 @@ void rider_check_ground_collision(uint16_t x_position, uint32_t tile_number, uin
 	}
 }
 
-/* Empty function placeholder with no operations. */
+/* Empty handler that rider_check_ground_collision calls for ground tile kind 8, which has no reaction. */
 void dummy_stub(void)
 {
 }
 
-/* Dispatches a rider's map and fall collision check by the state at offset 0x73, calling the matching
-   rider handler. */
+/* Dispatches by the rider's step (0 to 4) to the handler of its fall sequence: hit reaction, launch,
+   fall to the ground, landing animation, then the blink before it is removed. */
 void dispatch_rider_map_fall(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t step = 0, y_position = 0;
+	uint16_t y_position = 0;
 
-	step = (uint16_t)(int8_t)OBJECT(rider)->step;
-	carry = (step >> 14) & 1u;
-	extend = carry;
-	switch ((uint32_t)(int16_t)((uint32_t)step << 2))
+	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
 	case 0:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
 		handle_rider_fall_collision(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
-	case 4:
+	case 1:
 		update_rider_map_movement(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
-	case 8:
+	case 2:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		check_map_collision_and_fall(x_position, tile_number, rider, extend, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
+		check_map_collision_and_fall(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
-	case 12:
+	case 3:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		check_map_collision_landing(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		return;
-	case 16:
+	case 4:
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		*p_y_position = fetch_x_offset_16_31 & ~0xFFFFu;
 		check_map_collision_on_surface(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -16207,23 +16354,24 @@ void dispatch_rider_map_fall(uint16_t x_position, uint32_t tile_number, uint32_t
 	}
 }
 
-/* Checks map and sprite collisions for a rider and handles the landing or falling state, including a
-   horse dismount, a sound, and a possible drop item. */
+/* Step 0 of the rider's fall: releases the object linked to it so that it drops, probes the ground, then
+   by the hit state switches to the next hit action (hit state 5 also plays sound 8) or knocks the rider
+   back, stopping its motion, setting its angle by the hit direction and starting its knockback
+   animation. */
 void handle_rider_fall_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t carry = 0, extend = 0;
 	uint8_t angle = 0, hit_state = 0, sound_byte = 0;
-	uint16_t y = 0;
-	uint32_t d7 = 0, ignored = 0, ignored_2 = 0, link_or_position_x = 0, linked_object_slot = 0, updated_y_position = 0, y_position_2 = 0;
+	uint32_t d7 = 0, ignored = 0, ignored_2 = 0, link_pointer = 0, linked_object_slot = 0, updated_y_position = 0, y_position_2 = 0;
 	uint32_t link = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, rider, &collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, &collision_tile, p_y_distance, &ignored, &ignored_2);
 	link = OBJECT(rider)->link;
-	link_or_position_x = link;
+	link_pointer = link;
 	if (link != 0u)
 	{
-		linked_object_slot = link_or_position_x;
+		linked_object_slot = link_pointer;
 		if (OBJECT(linked_object_slot)->state < 8u)
 		{
 			OBJECT(linked_object_slot)->state = 3u;
@@ -16285,10 +16433,7 @@ void handle_rider_fall_collision(uint16_t x_position, uint16_t y_position, uint3
 					collision_tile = (collision_tile & ~0xFFFFu) | ((uint16_t)collision_tile >> 8);
 					probe_tile_kind_0_15 = collision_tile;
 					OBJECT(rider)->sub_step = collision_tile;
-					y = OBJECT(rider)->y;
-					carry = y < 0x18u;
-					extend = carry;
-					OBJECT(rider)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(y - 0x18u), 4u, extend, 16);
+					OBJECT(rider)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(rider)->y - 0x18u), 4u, 0u, 16);
 				}
 			}
 			sound_byte = 8u;
@@ -16307,8 +16452,9 @@ void handle_rider_fall_collision(uint16_t x_position, uint16_t y_position, uint3
 	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_y_position & 0xFFFFu);
 }
 
-/* Checks map collision for a rider and handles the horse jump-off state by setting the rider's direction
-   vector and clearing the jump flag. */
+/* Step 1 of the rider's fall: probes the ground and, once its current animation ends, advances the step
+   and launches the rider along a direction vector (stronger when the hit state is 5, mirrored by the
+   sign of its angle) with y_acceleration set for the fall. */
 void update_rider_map_movement(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -16318,7 +16464,7 @@ void update_rider_map_movement(uint16_t x_position, uint32_t tile_number, uint32
 
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, rider, &collision_tile, &y_distance, p_y_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, &collision_tile, &y_distance, p_y_position, p_target_slot);
 	if ((OBJECT(rider)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(rider)->step++;
@@ -16354,13 +16500,14 @@ void update_rider_map_movement(uint16_t x_position, uint32_t tile_number, uint32
 	*p_y_distance = y_distance;
 }
 
-/* Checks for a map collision beneath the enemy and handles falling off ledges, adjusting its state and
-   position when the ground disappears. */
-void check_map_collision_and_fall(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t extend, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_new_x_position, uint32_t *p_target_slot)
+/* Step 2 of the rider's fall: caps the falling speed and, while it falls, probes the ground below; on
+   reaching the ground it snaps y to it, zeroes its speeds and accelerations, clears the animation-end
+   flags of its sprites and advances the step, after a second probe when the ground tile kind is 3. */
+void check_map_collision_and_fall(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_new_x_position, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t y_distance = *p_y_distance;
-	uint32_t carry = 0;
+	uint32_t carry = 0, extend = 0;
 	uint16_t sprite_flags = 0;
 	uint32_t collision_probe_x = 0, ignored = 0, new_x_position = 0, y_position = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
@@ -16375,14 +16522,14 @@ void check_map_collision_and_fall(uint16_t x_position, uint32_t tile_number, uin
 		new_x_position = (uint16_t)x_position;
 		fetch_x_offset_0_7 = new_x_position;
 		sprite_flags = 0xFFE8u;
-		update_map_collision_direction(tile_number, sprite_flags, enemy, &collision_tile, &y_distance, &new_x_position, p_target_slot);
+		set_part_priorities_from_map_tile(tile_number, sprite_flags, enemy, &collision_tile, &y_distance, &new_x_position, p_target_slot);
 	}
-	else if (OBJECT(enemy)->sub_step == 0u || (uint8_t)m68k_shift(M68K_ROR, OBJECT(enemy)->y, 4u, extend, 16) < OBJECT(enemy)->action_time_byte)
+	else if (OBJECT(enemy)->sub_step == 0u || (uint8_t)m68k_shift(M68K_ROR, OBJECT(enemy)->y, 4u, 0u, 16) < OBJECT(enemy)->action_time_byte)
 	{
 		collision_probe_x = (uint16_t)x_position;
 		fetch_x_offset_0_7 = collision_probe_x;
 		sprite_flags = 0xFFE8u;
-		update_map_collision_direction(tile_number, sprite_flags, enemy, &collision_tile, &y_distance, &collision_probe_x, &ignored);
+		set_part_priorities_from_map_tile(tile_number, sprite_flags, enemy, &collision_tile, &y_distance, &collision_probe_x, &ignored);
 		new_x_position = (uint16_t)x_position;
 		fetch_x_offset_0_7 = new_x_position;
 		y_position = 0xFFE8u;
@@ -16446,14 +16593,15 @@ void check_map_collision_and_fall(uint16_t x_position, uint32_t tile_number, uin
 		}
 	}
 	else
-		new_x_position = update_sprite_frame_counter(new_x_position, enemy);
+		new_x_position = reset_part_priorities(new_x_position, enemy);
 	*p_collision_tile = collision_tile;
 	*p_y_distance = y_distance;
 	*p_new_x_position = (*p_new_x_position & 0xFFFF0000u) | (new_x_position & 0xFFFFu);
 }
 
-/* Updates the map collision animation flags and, when the object is on a surface, advances its surface
-   timer. */
+/* Refreshes the ground-dependent colour bits, draw order and contact mask of the rider's sprites and,
+   once its animation has ended, advances the step and sets action_time to 63 frames for the blink that
+   follows. */
 void check_map_collision_landing(uint16_t tile_number, uint32_t target_object, uint32_t self_object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot)
 {
 	uint32_t sprite_flags = 0, tile_line = 0;
@@ -16470,12 +16618,13 @@ void check_map_collision_landing(uint16_t tile_number, uint32_t target_object, u
 	*p_tile_line = (*p_tile_line & 0xFFFF0000u) | (tile_line & 0xFFFFu);
 }
 
-/* Updates map collision flags, toggles a bit on the object's state bytes from the collision data, and
-   decrements the object's surface timer, resetting its position when it reaches zero. */
+/* Last step of the rider's fall: refreshes the ground-dependent flags of its sprites, flickers it (sets
+   or clears flag bit 7 on its first two sprites from a bit pattern table indexed by action_time) while
+   action_time counts down, and clears the object when it reaches zero. */
 void check_map_collision_on_surface(uint16_t tile_number, uint32_t target_object, uint32_t self_object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot)
 {
 	uint32_t tile_line = *p_tile_line;
-	uint8_t surface_flags_mask = 0;
+	uint8_t flicker_phase = 0;
 	uint32_t sprite_flags = 0;
 	uint16_t action_time = 0;
 
@@ -16484,11 +16633,11 @@ void check_map_collision_on_surface(uint16_t tile_number, uint32_t target_object
 	sprite_flags = 0xFFE8u;
 	update_map_collision_animations(target_object, self_object, p_collision_tile, p_y_distance, &tile_line, &sprite_flags, p_target_slot);
 	tile_line = LINKED(tile_line, OBJECT(self_object)->action_time);
-	surface_flags_mask = (uint8_t)(uint16_t)tile_line;
+	flicker_phase = (uint8_t)(uint16_t)tile_line;
 	tile_line = LINKED(tile_line, (uint16_t)tile_line >> 4);
 	tile_line = LINKED(tile_line, (uint16_t)(tile_line << 1));
 	tile_line = LINKED(tile_line, data_04ac88[(uint16_t)tile_line / 2u]);
-	if ((tile_line & shl32(1u, (int)(surface_flags_mask & 0xFu))) != 0u)
+	if ((tile_line & shl32(1u, (int)(flicker_phase & 0xFu))) != 0u)
 	{
 		OBJECT(self_object)->flags |= 0x80u;
 		OBJECT(self_object + 0x80u)->flags |= 0x80u;
@@ -16513,8 +16662,8 @@ void check_map_collision_on_surface(uint16_t tile_number, uint32_t target_object
 	*p_tile_line = (*p_tile_line & 0xFFFF0000u) | (tile_line & 0xFFFFu);
 }
 
-/* Dispatches a rider's per-frame step update by the state at offset 0x73, calling the matching rider
-   step handler. */
+/* Dispatches by the rider's step (0 to 4) to the handler of its hit state 3 sequence: ground check,
+   fall, next animation with sound, wait for the animation end, then the blink before removal. */
 void dispatch_rider_step_update(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -16543,14 +16692,15 @@ void dispatch_rider_step_update(uint16_t x_position, uint32_t tile_number, uint3
 	}
 }
 
-/* Updates the rider's facing and checks for a sprite collision, resetting vertical speed and advancing
-   the step counter on a hit or nudging the rider upward on a miss. */
+/* Step 0: probes the ground below; on ground it snaps y, stops all motion and skips ahead two steps,
+   otherwise it starts the fall (y_acceleration set) and advances one step; either way it pushes a wave
+   command for the rider. */
 void update_rider_running_step(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t collision_probe_y = 0, ignored = 0, ignored_2 = 0, updated_x_position = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	OBJECT(rider)->flags &= ~8u;
 	updated_x_position = (uint16_t)x_position;
 	fetch_x_offset_0_7 = updated_x_position;
@@ -16565,25 +16715,25 @@ void update_rider_running_step(uint16_t x_position, uint16_t y_position, uint32_
 		OBJECT(rider)->x_speed = 0;
 		OBJECT(rider)->y_acceleration = 0;
 		OBJECT(rider)->y_speed = 0;
-		push_wave_command(collision_probe_y, rider);
+		queue_score_for_hit(collision_probe_y, rider);
 	}
 	else
 	{
 		OBJECT(rider)->step++;
 		OBJECT(rider)->y_acceleration = -0x40;
-		push_wave_command(collision_probe_y, rider);
+		queue_score_for_hit(collision_probe_y, rider);
 	}
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Clamps the rider's vertical speed when falling too fast, then checks for a sprite collision to land
-   and advance the step counter. */
+/* Step 1: caps the falling speed and, while the rider is falling, probes the ground below; on reaching
+   it, snaps y to the ground, stops all motion and advances the step. */
 void update_rider_falling_step(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
 	uint32_t updated_x_position = 0, y_position_2 = 0;
 
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
 	if (OBJECT(rider)->y_speed < -0x700)
 	{
 		OBJECT(rider)->y_speed = -0x700;
@@ -16609,8 +16759,8 @@ void update_rider_falling_step(uint16_t x_position, uint16_t y_position, uint32_
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's animations, resets the sprite and animation state, advances the step counter, and
-   plays a sound. */
+/* Step 2: refreshes the ground-dependent flags of the rider's sprites, starts its next animation,
+   advances the step and plays a sound effect. */
 void update_rider_dismount_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint8_t sound_byte = 0;
@@ -16628,8 +16778,8 @@ void update_rider_dismount_step(uint16_t x_position, uint32_t tile_number, uint3
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Updates the rider's animations and, when a flag bit is set, advances the step counter and sets the
-   animation frame to a fixed value. */
+/* Step 3: refreshes the ground-dependent flags of the rider's sprites and, once its animation has ended,
+   advances the step and sets action_time to 63 frames for the final blink. */
 void update_rider_idle_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -16646,8 +16796,8 @@ void update_rider_idle_step(uint16_t x_position, uint32_t tile_number, uint32_t 
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Merges the saved x position and delegates to a surface map collision check that updates the rider's
-   surface state and timers. */
+/* Step 4: runs check_map_collision_on_surface, which flickers the rider while action_time counts down
+   and then clears the object. */
 void update_rider_surface_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
@@ -16655,7 +16805,8 @@ void update_rider_surface_step(uint16_t x_position, uint32_t tile_number, uint32
 	check_map_collision_on_surface(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 }
 
-/* Dispatches to the appropriate position or animation update for the rider based on its step state byte. */
+/* Dispatches by the rider's step (0 to 4) to the handler of its hit state 4 sequence: ground check,
+   fall, next animation, wait for the animation end, then the blink before removal. */
 void dispatch_rider_position_update(uint8_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_position, uint32_t *p_target_slot)
 {
 	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
@@ -16704,7 +16855,8 @@ void update_rider_falling_position(uint16_t x_position, uint32_t tile_number, ui
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (collision_probe_x & 0xFFFFu);
 }
 
-/* Updates the rider's animations, sets the sprite animation state, and advances the step counter. */
+/* Step 2 of the hit state 4 sequence: refreshes the ground-dependent flags of the rider's sprites,
+   starts its next animation and advances the step. */
 void update_rider_mount_step(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -16719,8 +16871,8 @@ void update_rider_mount_step(uint16_t x_position, uint32_t tile_number, uint32_t
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks map collision for the rider's animation and, when the object is riding a cart, increments its
-   timer and resets its surface timer. */
+/* Step 3 of the hit state 4 sequence: refreshes the ground-dependent flags of the rider's sprites and,
+   once its animation has ended, advances the step and sets action_time to 63 frames. */
 void check_rider_map_animations(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;

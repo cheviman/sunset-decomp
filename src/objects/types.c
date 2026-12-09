@@ -17,7 +17,7 @@ uint32_t dispatch_horse_rider_state(uint32_t sound_number, uint16_t state, uint3
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_007a72, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(horse_rider_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case empty_object_handler_ADDRESS:
@@ -48,19 +48,20 @@ void empty_object_handler(void)
 {
 }
 
-/* Initializes a horse rider object: sets its animation table, clears its flags, loads sprite and frame
-   data from tables and enables the facing bit. */
+/* Sets up a horse rider object: points it at its animation table, picks colour_override, draw_order,
+   scale, status, y_speed, x and y from tables indexed by target_angle and angle, sets bit 7 of flags on
+   it and its second block, loads the timer with 16 and advances state. */
 uint32_t init_horse_rider_object(uint32_t object)
 {
 	uint8_t angle_colour_bits = 0, colour_override = 0;
 	uint16_t status = 0;
-	uint32_t d4 = 0, table_index = 0;
+	uint32_t angle_table_index = 0, d4 = 0;
 
-	OBJECT(object)->animations = animation_table_008144_ADDRESS + 0x4u;
+	OBJECT(object)->animations = kind_zero_animations_ADDRESS + 0x4u;
 	OBJECT(object)->animation = 0u;
 	OBJECT(object)->animation_flags = 0u;
-	table_index = OBJECT(object)->target_angle;
-	colour_override = data_007b42[table_index];
+	angle_table_index = OBJECT(object)->target_angle;
+	colour_override = data_007b42[angle_table_index];
 	OBJECT(object)->colour_override = colour_override;
 	OBJECT(object + 0x80u)->colour_override = colour_override;
 	d4 = OBJECT(object)->angle;
@@ -78,7 +79,7 @@ uint32_t init_horse_rider_object(uint32_t object)
 	OBJECT(object)->timer = 0x10u;
 	d4 = (uint16_t)(d4 << 1);
 	OBJECT(object)->x = data_007b74[d4 / 2u];
-	OBJECT(object)->y = rom_007B76[d4 / 2u];
+	OBJECT(object)->y = horse_rider_start_y_by_angle[d4 / 2u];
 	OBJECT(object)->flags |= 0x80u;
 	OBJECT(object + 0x80u)->flags |= 0x80u;
 	OBJECT(object)->countdown_byte = 0u;
@@ -87,8 +88,9 @@ uint32_t init_horse_rider_object(uint32_t object)
 	return d4;
 }
 
-/* Decrements the horse rider's phase timer; when it expires, increments the phase counter, selects the
-   next phase duration from a table, and sets the animation trigger flag when the phase reaches 4. */
+/* Counts down the horse rider's timer and sets countdown_byte when it reaches 4; when it expires, stops
+   y_speed, advances state and reloads the timer from a table indexed by target_angle (entry 3 while
+   scene_subsubstep is 1). */
 uint32_t advance_horse_rider_phase(uint32_t default_result, uint32_t object)
 {
 	uint8_t timer = 0;
@@ -111,8 +113,9 @@ uint32_t advance_horse_rider_phase(uint32_t default_result, uint32_t object)
 	return default_result;
 }
 
-/* Decrements the horse rider's timer and when it expires, increments the phase counter, clears the
-   facing bit, sets a negative horizontal speed from a table, and resets the phase timer. */
+/* Counts down the horse rider's timer; when it expires, advances state, clears the animation_flags bit
+   with value 4 on the object and its second block, sets y_speed to the negated table speed for its angle
+   and reloads the timer with 16. */
 void start_horse_rider_walk(uint32_t object)
 {
 	uint8_t timer = 0;
@@ -129,8 +132,9 @@ void start_horse_rider_walk(uint32_t object)
 	}
 }
 
-/* Decrements the horse rider's timer; when it expires, clears the facing direction bit, resets the phase
-   counter and horizontal speed, and clears the animation trigger flag. */
+/* Counts down the horse rider's timer, clearing countdown_byte when it reaches 4; when it expires,
+   clears bit 7 of flags on the object and its second block, stops y_speed, sets state to 0 and clears
+   animations. */
 void stop_horse_rider_walk(uint32_t object)
 {
 	uint8_t timer = 0;
@@ -151,7 +155,8 @@ void stop_horse_rider_walk(uint32_t object)
 	OBJECT(object)->animations &= 0xFFFFu;
 }
 
-/* Resets the object's footstep timer, clears its animation frame, and plays the footstep start sound. */
+/* Starts a footstep of the horse rider: sets animation 1 with animation_flags 0x40, stops y_speed, steps
+   state back, reloads the timer with 16, clears countdown_byte and queues sound 0x6F. */
 void start_footstep_sequence(uint32_t object)
 {
 	uint8_t sound_byte = 0;
@@ -166,8 +171,8 @@ void start_footstep_sequence(uint32_t object)
 	queue_or_play_sound(sound_byte, 0u);
 }
 
-/* Decrements the horse rider's timer and when it expires, clears the facing direction bit, resets the
-   phase counter and horizontal speed, without touching the animation trigger. */
+/* Counts down the horse rider's timer; when it expires, clears bit 7 of flags on the object and its
+   second block, sets state to 0 and clears animations, leaving y_speed and countdown_byte alone. */
 void clear_horse_rider_motion(uint32_t object)
 {
 	uint8_t timer = 0;
@@ -184,8 +189,8 @@ void clear_horse_rider_motion(uint32_t object)
 	}
 }
 
-/* Resets the object's motion state by clearing its movement counters and setting its animation frame. */
-void reset_object_motion(uint32_t object)
+/* Advances the object's step, clears substep and starts animation 1 with animation_flags cleared. */
+void advance_step_and_set_animation_1(uint32_t object)
 {
 	OBJECT(object)->step++;
 	OBJECT(object)->sub_step = 0u;
@@ -261,7 +266,7 @@ void rider_walk_direction_check(uint16_t x_position, uint32_t tile_number, uint3
 	{
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, &ignored);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, &ignored);
 		switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 		{
 		case 0:
@@ -275,8 +280,8 @@ void rider_walk_direction_check(uint16_t x_position, uint32_t tile_number, uint3
 	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
-/* Checks for a ledge ahead of the object, flips its facing direction when no ledge is found, advances
-   its state timer, and updates its sub-pixel position. */
+/* Checks the ground ahead of the walking object and flips its mirrored direction when it ends (a ledge),
+   then advances its step and updates its position from the velocity words of its linked block. */
 void check_ledge_and_flip(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y, uint32_t *p_subpixel_pointer)
 {
 	uint32_t updated_y = *p_updated_y;
@@ -286,7 +291,7 @@ void check_ledge_and_flip(uint8_t x_position, uint32_t tile_number, uint32_t obj
 	check_ledge_ahead(x_position, tile_number, object, p_collision_tile, p_y_distance, &updated_y, &ignored, &no_ledge_ahead);
 	if (no_ledge_ahead == 0u)
 		OBJECT(object)->mirrored ^= 1u;
-	set_object_state_and_advance_timer(object);
+	advance_step_and_set_animation_17(object);
 	*p_subpixel_pointer = update_object_subpixel_position(object);
 	*p_updated_y = (*p_updated_y & 0xFFFF0000u) | (updated_y & 0xFFFFu);
 }
@@ -306,15 +311,15 @@ void rider_collision_update_position(uint8_t tile_number, uint32_t speed, uint32
 uint32_t update_object_subpixel_position(uint32_t object)
 {
 	uint32_t link = 0;
-	uint32_t new_x_fraction = 0, new_y_fraction = 0;
+	uint32_t new_x_fixed = 0, new_y_fixed = 0;
 
 	link = OBJECT(object + 0x80u)->link;
-	new_x_fraction = OBJECT(object)->x_fixed + ((uint32_t)(int16_t)mem_read16(link + 0x40u) << 8);
-	OBJECT(object)->x_fraction = new_x_fraction;
-	OBJECT(object)->x = new_x_fraction >> 16;
-	new_y_fraction = OBJECT(object)->y_fixed + ((uint32_t)(int16_t)mem_read16(link + 0x42u) << 8);
-	OBJECT(object)->y_fraction = new_y_fraction;
-	OBJECT(object)->y = new_y_fraction >> 16;
+	new_x_fixed = OBJECT(object)->x_fixed + ((uint32_t)(int16_t)mem_read16(link + 0x40u) << 8);
+	OBJECT(object)->x_fraction = new_x_fixed;
+	OBJECT(object)->x = new_x_fixed >> 16;
+	new_y_fixed = OBJECT(object)->y_fixed + ((uint32_t)(int16_t)mem_read16(link + 0x42u) << 8);
+	OBJECT(object)->y_fraction = new_y_fixed;
+	OBJECT(object)->y = new_y_fixed >> 16;
 	return link;
 }
 
@@ -332,7 +337,7 @@ void rider_walk_landing_direction(uint16_t x_position, uint32_t tile_number, uin
 	{
 		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 		{
 		case 0:
@@ -373,15 +378,14 @@ void land_object_state_nineteen(uint16_t x_position, uint16_t y_position, uint32
 		tile_result = (tile_result & ~0xFFu) | (probe_tile_kind_0_15 & 0xFFu);
 		apply_offset_to_position((uint8_t)tile_result, object, *p_target_slot);
 		OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-		set_object_state_and_advance_timer(object);
+		advance_step_and_set_animation_17(object);
 	}
 	*p_tile_result = tile_result;
 	*p_x_position_out = (*p_x_position_out & 0xFFFF0000u) | (x_position_out & 0xFFFFu);
 }
 
-/* Increments the object's timer at offset 0x73, sets the object's state to 0x11, and clears the field at
-   offset 0x16. */
-void set_object_state_and_advance_timer(uint32_t object)
+/* Advances the object's step and starts animation 17 with animation_flags cleared. */
+void advance_step_and_set_animation_17(uint32_t object)
 {
 	OBJECT(object)->step++;
 	OBJECT(object)->animation = 0x11u;
@@ -438,27 +442,30 @@ uint32_t spawn_type_4_object(uint32_t object)
 	return spawn_object_with_table(object, table);
 }
 
-/* Loads an object from the given table, then sets its animation pointer and initial position offsets. */
+/* Loads the object's parts from the given table, then sets its animations pointer, the draw_order of
+   both blocks and its delay to 160, and returns the parts left. */
 uint32_t spawn_object_with_table(uint32_t object, uint32_t table)
 {
 	uint32_t ignored = 0, parts_remaining = 0;
 
 	load_object_data_from_table(object, &parts_remaining, &ignored, &table);
-	OBJECT(object)->animations = 0x2F568u;
+	OBJECT(object)->animations = type_11_first_animation_ADDRESS;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object + 0x80u)->draw_order = 0x40u;
 	OBJECT(object)->delay = 0xA0u;
 	return parts_remaining;
 }
 
-/* Checks sprite and map collisions for a rider, landing on a platform or ground, triggering a jump-off
-   sound, or falling off the edge. */
+/* Moves a rider flung by a wave action: tests sprite and map collisions and, on landing, bounces it with
+   sound 0x1A, x_speed quartered and y_speed halved. When the bounce is too weak it stops, advances
+   state, takes its draw_order from the tile flags and switches to animation 3 if its delay is low; a
+   tile of kind 4 sets state 5 instead. */
 void resolve_rider_action_landing(uint32_t object, uint8_t sr_system, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
 	uint32_t carry = 0, extend = 0;
 	uint8_t draw_order = 0, sound_byte = 0;
-	uint16_t reduced_x_speed = 0, upward_speed = 0, y_position_2 = 0;
+	uint16_t impact_speed = 0, reduced_x_speed = 0, y_position_2 = 0;
 	uint32_t ignored = 0, ignored_2 = 0, x_accel = 0, x_speed = 0, y_position = 0, y_position_3 = 0, y_speed = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
 
@@ -474,10 +481,10 @@ void resolve_rider_action_landing(uint32_t object, uint8_t sr_system, uint32_t *
 	if (OBJECT(object)->animation == 1u || (OBJECT(object)->y_speed < 0 && OBJECT(object)->y_speed <= -0x500))
 	{
 		y_position_2 = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_direction((uint16_t)x_speed, y_position_2, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
+		set_rider_part_priorities_from_map((uint16_t)x_speed, y_position_2, tile_number, object, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 	}
 	else
-		update_sprite_frame_counter(y_position, object);
+		reset_part_priorities(y_position, object);
 	y_position = (uint16_t)second_probe_x_0_15;
 	fetch_x_offset_0_7 = y_position;
 	y_position_3 = (uint16_t)((tile_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u));
@@ -566,10 +573,10 @@ void resolve_rider_action_landing(uint32_t object, uint8_t sr_system, uint32_t *
 	reduced_x_speed = (uint16_t)((int16_t)OBJECT(object)->x_speed >> 2);
 	fetch_x_offset_0_7 = reduced_x_speed;
 	OBJECT(object)->x_speed = reduced_x_speed;
-	upward_speed = (uint16_t)(0u - OBJECT(object)->y_speed);
-	if (upward_speed >= 0x80u)
+	impact_speed = (uint16_t)(0u - OBJECT(object)->y_speed);
+	if (impact_speed >= 0x80u)
 	{
-		OBJECT(object)->y_speed = (int16_t)upward_speed >> 1;
+		OBJECT(object)->y_speed = (int16_t)impact_speed >> 1;
 		OBJECT(object)->y_acceleration = -0x40;
 		*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 		*p_y_position = (*p_y_position & 0xFFFF0000u) | reduced_x_speed;
@@ -623,8 +630,8 @@ void set_object_speeds(uint32_t object, uint32_t *p_x_speed, uint32_t *p_y_speed
 	*p_y_accel = (*p_y_accel & 0xFFFF0000u) | y_accel;
 }
 
-/* Forces the object into state three and decrements its timer; when the timer reaches one it sets the
-   animation to eight and clears a flag bit. */
+/* Switches the object to animation 3 once its delay is at most 0x50, counts the delay down and, when it
+   expires, sets state 8 and clears bit 4 of combat. */
 void update_object_timer(uint32_t object)
 {
 	uint16_t delay = 0;
@@ -643,7 +650,8 @@ void update_object_timer(uint32_t object)
 	}
 }
 
-/* Sets the object's visibility flag and clears its animation state and frame counter. */
+/* Sets bit 7 of flags on the object and clears it on its second block, restarts animation 0 and sets
+   state to 1. */
 void set_object_visible(uint32_t object)
 {
 	OBJECT(object)->flags |= 0x80u;
@@ -658,7 +666,8 @@ void skip_rider_action_step(void)
 {
 }
 
-/* Resets the object's position and velocity fields to zero when the flag at offset 0x96 is set. */
+/* Once the second block's animation_flags bit with value 4 is set, clears the object's sprite_control,
+   flags, contact_mask, draw_order and status, taking it out of play. */
 void reset_sprite_position_if_flagged(uint32_t object)
 {
 	if ((OBJECT(object + 0x80u)->animation_flags & 4u) == 0u)
@@ -672,24 +681,25 @@ void reset_sprite_position_if_flagged(uint32_t object)
 	OBJECT(object)->status = 0u;
 }
 
-/* Sets the object's speeds and sprite frame, flags it as an explosion with fixed animation and position
-   fields, and plays a sound. */
+/* Starts the object's explosion: sets its draw_order, contact_mask bits and the explosion animations
+   pointer, starts animation 0, advances state, sets screen_flash_timer, plays sound 3 and starts a
+   screen shake when shake_timer allows. */
 void enter_explosion_state(uint32_t object, uint32_t *p_y_speed, uint32_t *p_count)
 {
 	uint8_t sound_byte = 0;
-	uint32_t count = 0, ignored = 0, tile_number = 0, x_accel = 0, y_speed = 0;
+	uint32_t count = 0, fall_y_accel = 0, ignored = 0, x_accel = 0, y_speed = 0;
 
-	set_object_speeds(object, &ignored, &y_speed, &x_accel, &tile_number);
+	set_object_speeds(object, &ignored, &y_speed, &x_accel, &fall_y_accel);
 	probe_y_0_15 = y_speed;
 	second_probe_x_0_15 = x_accel;
-	probe_tile_number_8_15 = tile_number;
-	count = update_sprite_frame_counter(count, object);
+	probe_tile_number_8_15 = fall_y_accel;
+	count = reset_part_priorities(count, object);
 	OBJECT(object)->flags |= 0x80u;
 	OBJECT(object + 0x80u)->flags |= 0x80u;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object + 0x80u)->draw_order = 0x40u;
 	OBJECT(object)->contact_mask |= 0x30u;
-	OBJECT(object)->animations = 0x309CCu;
+	OBJECT(object)->animations = types_11_40_minus_97_first_animation_ADDRESS;
 	OBJECT(object)->animation = 0u;
 	OBJECT(object)->animation_flags = 0u;
 	OBJECT(object)->state++;
@@ -701,11 +711,12 @@ void enter_explosion_state(uint32_t object, uint32_t *p_y_speed, uint32_t *p_cou
 		shake_timer = 0x30u;
 		shake_phase = 1u;
 	}
-	*p_y_speed = (*p_y_speed & 0xFFFF0000u) | (tile_number & 0xFFFFu);
+	*p_y_speed = (*p_y_speed & 0xFFFF0000u) | (fall_y_accel & 0xFFFFu);
 	*p_count = (*p_count & 0xFFFF0000u) | (count & 0xFFFFu);
 }
 
-/* Resets the object's position and velocity fields to zero when the state flag at offset 0x16 is set. */
+/* Once the object's own animation_flags bit with value 4 is set, clears its sprite_control, flags,
+   contact_mask, draw_order and status, taking it out of play. */
 void reset_sprite_position_if_state(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
@@ -722,7 +733,7 @@ void reset_sprite_position_if_state(uint32_t object)
 
 /* Unused: Dispatches rider actions based on a state index, handling platform landing, object spawning,
    countdowns, explosions, and proximity checks. */
-void unreached_020d98(uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint16_t state_index, uint32_t object, uint8_t sr_system)
+void object_action_dispatch_spawn_hide_explode_proximity(uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint16_t state_index, uint32_t object, uint8_t sr_system)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
@@ -764,77 +775,85 @@ void spawn_type_2_object(uint32_t object)
 {
 	uint32_t table = 0;
 
-	mem_write8(object + 0x31u, 2u);
-	mem_write8(object + 0x13u, 1u);
+	OBJECT(object)->state = 2u;
+	OBJECT(object)->animation = 1u;
 	table = part_records_020dea_ADDRESS;
 	spawn_object_with_table(object, table);
-	mem_write16(object + 0x34u, 0xA0u);
+	OBJECT(object)->delay = 0xA0u;
 }
 
-/* Counts down a timer on the object and when it expires, clears the visible flag, sets the state to 8,
-   and hides the sprite. */
+/* While the word at offset 0x50 is below 0x160, clears bit 2 of the byte at offset 2 and counts down the
+   word at offset 0x34; when that expires, sets the state byte to 8 and clears bit 4 of the byte at
+   offset 0x60. */
 void countdown_and_hide_sprite(uint32_t object)
 {
 	uint16_t frame_countdown = 0;
 
-	if ((int16_t)mem_read16(object + 0x50u) < 0x160)
+	if ((int16_t)OBJECT(object)->x < 0x160)
 	{
-		mem_write8(object + 2u, mem_read8(object + 2u) & ~2u);
-		frame_countdown = mem_read16(object + 0x34u);
-		mem_write16(object + 0x34u, frame_countdown - 1u);
+		OBJECT(object)->flags &= ~2u;
+		frame_countdown = OBJECT(object)->delay;
+		OBJECT(object)->delay = frame_countdown - 1u;
 		if (frame_countdown == 1u)
 		{
-			mem_write8(object + 0x31u, 8u);
-			mem_write8(object + 0x60u, mem_read8(object + 0x60u) & 0xEFu);
+			OBJECT(object)->state = 8u;
+			OBJECT(object)->combat &= 0xEFu;
 		}
 	}
 }
 
-/* Checks whether the object is near a specific sprite (tile 0xB) within range and in the correct facing
-   state, clearing the object's movement fields when the check fails. */
+/* Once the animation-done bit (value 4) of the byte at offset 0x16 is set, tests the sprite collision
+   for a tile of kind 0xB and, when the touched object is within 0x20 of the object's frame and in state
+   1, advances that object's state. Either way it clears the object's speed, flag and acceleration words. */
 void check_platform_proximity(uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t object, uint8_t sr_system)
 {
 	uint32_t carry = 0, extend = 0;
 	uint16_t frame_distance = 0;
-	uint32_t ignored = 0, object_x_speed = 0, target_slot = 0, x_speed = 0, y_position = 0, y_speed = 0;
+	uint32_t ignored = 0, probe_x_offset = 0, target_slot = 0, x_speed = 0, y_position = 0, y_speed = 0;
 	uint16_t object_frame = 0, target_frame = 0;
 
-	if ((mem_read8(object + 0x16u) & 4u) == 0u)
+	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 		return;
 	set_object_speeds(object, &x_speed, &y_speed, &ignored, &tile_number);
-	object_x_speed = (uint16_t)x_speed;
-	fetch_x_offset_0_7 = object_x_speed;
+	probe_x_offset = (uint16_t)x_speed;
+	fetch_x_offset_0_7 = probe_x_offset;
 	y_position = (uint16_t)y_speed;
-	check_sprite_collision(tile_number, object, sr_system, &collision_tile, &y_distance, &object_x_speed, &y_position, &target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, object, sr_system, &collision_tile, &y_distance, &probe_x_offset, &y_position, &target_slot, &carry, &extend);
 	if (carry == 0u || (uint8_t)collision_tile != 0xBu)
 	{
-		mem_write16(object, 0u);
-		mem_write16(object + 2u, 0u);
-		mem_write16(object + 0x60u, 0u);
-		mem_write16(object + 6u, 0u);
-		mem_write16(object + 0x22u, 0u);
+		OBJECT(object)->sprite_control = 0u;
+		OBJECT(object)->flags = 0u;
+		OBJECT(object)->contact_mask = 0u;
+		OBJECT(object)->rest_y = 0u;
+		OBJECT(object)->draw_order = 0u;
+		OBJECT(object)->frame_extra = 0u;
+		OBJECT(object)->status = 0u;
 		return;
 	}
-	object_frame = mem_read16(object + 0x50u);
+	object_frame = OBJECT(object)->x;
 	target_frame = mem_read16(target_slot + 0x50u) + 0x80u;
 	frame_distance = (uint16_t)(target_frame - object_frame);
 	if (target_frame < object_frame)
 		frame_distance = (uint16_t)(0u - frame_distance);
 	if (frame_distance > 0x20u || mem_read8(target_slot + 0x31u) != 1u)
 	{
-		mem_write16(object, 0u);
-		mem_write16(object + 2u, 0u);
-		mem_write16(object + 0x60u, 0u);
-		mem_write16(object + 6u, 0u);
-		mem_write16(object + 0x22u, 0u);
+		OBJECT(object)->sprite_control = 0u;
+		OBJECT(object)->flags = 0u;
+		OBJECT(object)->contact_mask = 0u;
+		OBJECT(object)->rest_y = 0u;
+		OBJECT(object)->draw_order = 0u;
+		OBJECT(object)->frame_extra = 0u;
+		OBJECT(object)->status = 0u;
 		return;
 	}
 	mem_write8(target_slot + 0x31u, mem_read8(target_slot + 0x31u) + 1u);
-	mem_write16(object, 0u);
-	mem_write16(object + 2u, 0u);
-	mem_write16(object + 0x60u, 0u);
-	mem_write16(object + 6u, 0u);
-	mem_write16(object + 0x22u, 0u);
+	OBJECT(object)->sprite_control = 0u;
+	OBJECT(object)->flags = 0u;
+	OBJECT(object)->contact_mask = 0u;
+	OBJECT(object)->rest_y = 0u;
+	OBJECT(object)->draw_order = 0u;
+	OBJECT(object)->frame_extra = 0u;
+	OBJECT(object)->status = 0u;
 }
 
 /* Dispatches on the type index: loads a type 14 object for index 0 or does nothing for index 4. */
@@ -851,14 +870,14 @@ uint32_t dispatch_load_type_14(uint32_t result, uint16_t type_index, uint32_t ob
 	unreachable();
 }
 
-/* Loads object data from the shared parts table, sets the object's animation speed to 0x80, and advances
-   its part counter. */
+/* Sets the object's animations pointer, loads its parts from the shared parts table, sets draw_order to
+   0x80 and advances state, returning the parts left. */
 uint32_t load_type_14_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x304E6u;
-	data_pointer = part_records_021738_ADDRESS;
+	OBJECT(object)->animations = type_12_first_animation_ADDRESS;
+	data_pointer = types_12_67_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x80u;
 	OBJECT(object)->state++;
@@ -884,14 +903,14 @@ uint32_t dispatch_load_type_15(uint32_t result, uint16_t type_index, uint32_t ob
 	unreachable();
 }
 
-/* Loads object data from the shared parts table, sets the object's animation speed to 2, and advances
-   its part counter. */
+/* Sets the object's animations pointer, loads its parts from the shared parts table, sets draw_order to
+   2 and advances state, returning the parts left. */
 uint32_t load_type_15_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x30570u;
-	data_pointer = part_records_021738_ADDRESS;
+	OBJECT(object)->animations = type_67_first_animation_ADDRESS;
+	data_pointer = types_12_67_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 2u;
 	OBJECT(object)->state++;
@@ -921,12 +940,12 @@ uint32_t load_boss_and_check_bounds(uint32_t result, uint16_t command, uint32_t 
 /* Sets the boss's parts-table pointer and loads its sprite and animation data from the parts table. */
 uint32_t load_boss_object_parts(uint32_t boss)
 {
-	OBJECT(boss)->animations = 0x30CCEu;
+	OBJECT(boss)->animations = types_19_minus_74_first_animation_ADDRESS;
 	return load_object_parts(boss);
 }
 
-/* Loads object data from the parts table, sets the object's position fields, updates a global counter,
-   and plays a sound. */
+/* Loads the object's parts from the parts table, sets draw_order 0x80 on the object and its second
+   block, sets screen_flash_timer, advances state and plays sound 3. */
 uint32_t load_object_parts(uint32_t object)
 {
 	uint8_t sound_byte = 0;
@@ -943,7 +962,8 @@ uint32_t load_object_parts(uint32_t object)
 	return parts_remaining;
 }
 
-/* Clears the object's position, speed and animation fields to zero when its flag bit is set. */
+/* Once the object's animation_flags bit with value 4 is set, clears its sprite_control, flags,
+   contact_mask, draw_order and status, taking it out of play. */
 void clear_object_if_flagged(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
@@ -981,7 +1001,7 @@ uint32_t spawn_object_and_check_bounds(uint32_t result, uint16_t command, uint32
 /* Sets the object's parts table pointer and loads its parts with load_object_parts. */
 uint32_t spawn_simple_object(uint32_t object)
 {
-	OBJECT(object)->animations = 0x30FD0u;
+	OBJECT(object)->animations = type_20_first_animation_ADDRESS;
 	return load_object_parts(object);
 }
 
@@ -992,7 +1012,7 @@ uint32_t dispatch_load_type_16(uint32_t result, uint16_t type_index, uint32_t ob
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_021830, 0x8u + (uint32_t)(int16_t)type_index);
+	jump_target = TABLE32(type_16_states, 0x8u + (uint32_t)(int16_t)type_index);
 	switch (jump_target)
 	{
 	case load_type_16_object_ADDRESS:
@@ -1012,7 +1032,7 @@ uint32_t load_type_16_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x312D2u;
+	OBJECT(object)->animations = type_16_first_animation_ADDRESS;
 	data_pointer = type_16_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1031,7 +1051,7 @@ uint32_t handle_state_a(uint32_t return_value, uint16_t state, uint32_t object)
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0218a4, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_16_colour_41_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case idle_stub_ADDRESS:
@@ -1046,8 +1066,8 @@ uint32_t handle_state_a(uint32_t return_value, uint16_t state, uint32_t object)
 	return return_value;
 }
 
-/* Writes sprite set values 0x29 and 0x31 to the object's sprite slots and loads its data from the parts
-   table. */
+/* Sets colour_override on the object's five blocks (0x29 on three of them, 0x31 and 0x2C on the others)
+   and then loads its type 16 parts. */
 uint32_t set_object_sprite_set_a(uint32_t object)
 {
 	OBJECT(object)->colour_override = 0x29u;
@@ -1065,7 +1085,7 @@ uint32_t handle_state_b(uint32_t return_value, uint16_t state, uint32_t object)
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0218ee, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_16_colour_42_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case idle_stub_ADDRESS:
@@ -1080,8 +1100,8 @@ uint32_t handle_state_b(uint32_t return_value, uint16_t state, uint32_t object)
 	return return_value;
 }
 
-/* Writes sprite set values 0x2A and 0x31 to the object's sprite slots and loads its data from the parts
-   table. */
+/* Sets colour_override on the object's five blocks (0x2A on three of them, 0x31 and 0x2C on the others)
+   and then loads its type 16 parts. */
 uint32_t set_object_sprite_set_b(uint32_t object)
 {
 	OBJECT(object)->colour_override = 0x2Au;
@@ -1123,7 +1143,7 @@ uint32_t dark_horse_state_dispatch(uint32_t return_value, uint16_t state, uint32
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_021954, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(dark_horse_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_dark_horse_boss_ADDRESS:
@@ -1147,10 +1167,10 @@ uint32_t spawn_dark_horse_boss(uint32_t object)
 {
 	uint32_t ignored = 0, parts_remaining = 0, table_pointer = 0;
 
-	OBJECT(object)->animations = 0x321FAu;
+	OBJECT(object)->animations = dark_horse_first_animation_ADDRESS;
 	table_pointer = dark_horse_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &table_pointer);
-	set_object_initial_direction(object, table_pointer);
+	set_boss_health_by_player_count(object, table_pointer);
 	OBJECT(object)->state++;
 	start_boss_appearance(object);
 	return parts_remaining;
@@ -1164,11 +1184,11 @@ void update_boss_spawners_and_timer(uint32_t boss)
 	uint32_t entity = 0;
 
 	entity = boss + 0x180u;
-	update_spawner_timer(entity);
+	process_entity_hit(entity);
 	entity = boss + 0x200u;
-	update_spawner_timer(entity);
+	process_entity_hit(entity);
 	entity = boss + 0x280u;
-	update_spawner_timer(entity);
+	process_entity_hit(entity);
 	sound_number = 0x88u;
 	tick_boss_entry_timer(sound_number, boss);
 }
@@ -1183,8 +1203,8 @@ void enemy_idle_handler_alt(void)
 {
 }
 
-/* Runs the type 45 parts handler for the object's state: loads parts, decays its timer, or clamps its
-   vertical speed. */
+/* Runs the type 45 object's state handler: loads its parts (state 0), shrinks it every other frame
+   (state 4) or limits its leftward x_speed (state 8). */
 uint32_t type_45_physics_update(uint32_t count, uint16_t state, uint32_t object)
 {
 	switch ((uint32_t)(int16_t)state)
@@ -1195,19 +1215,19 @@ uint32_t type_45_physics_update(uint32_t count, uint16_t state, uint32_t object)
 		handle_object_timer_decay(object);
 		return count;
 	case 8:
-		clamp_object_vertical_speed(object);
+		clamp_object_x_speed(object);
 		return count;
 	}
 	unreachable();
 }
 
-/* Sets the object's state to 7, loads sprite and position data from the type 45 parts table, increments
-   the parts counter, and sets initial horizontal and vertical speeds. */
+/* Sets the object's animations pointer, animation 7 and scale 0x30, loads its parts from the type 45
+   table, sets draw_order 0x40, x_speed -0x100 and y_speed 0xE0 and advances state. */
 uint32_t load_type_45_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x33F12u;
+	OBJECT(object)->animations = el_greco_first_animation_ADDRESS;
 	OBJECT(object)->animation = 7u;
 	OBJECT(object)->scale = 0x30u;
 	data_pointer = type_45_parts_ADDRESS;
@@ -1219,8 +1239,8 @@ uint32_t load_type_45_parts(uint32_t object)
 	return parts_remaining;
 }
 
-/* Decrements a timer byte at offset 0x0F when a flag is set, and triggers a state transition by
-   resetting position and velocity values when the timer expires. */
+/* Every other frame sets animation_flags bit 1 and shrinks the object's scale; once it is down to 0x20,
+   gives it x_acceleration -8 and y_speed 0x20, sets draw_order 8 and advances state. */
 void handle_object_timer_decay(uint32_t object)
 {
 	if ((vblank_count & 1u) != 0u)
@@ -1237,9 +1257,8 @@ void handle_object_timer_decay(uint32_t object)
 	}
 }
 
-/* Clamps the object's vertical speed at offset 0x78 to a minimum threshold and resets its velocity at
-   offset 0x7A when the limit is reached. */
-void clamp_object_vertical_speed(uint32_t object)
+/* Limits the object's leftward x_speed to -0x200 and clears its x_acceleration when the limit is passed. */
+void clamp_object_x_speed(uint32_t object)
 {
 	if (OBJECT(object)->x_speed < -0x200)
 	{
@@ -1248,8 +1267,8 @@ void clamp_object_vertical_speed(uint32_t object)
 	}
 }
 
-/* Runs the type 46 parts handler for the object's state: loads parts, checks the enemy's facing flip, or
-   clamps its position bounds. */
+/* Runs the type 46 object's state handler: loads its parts (state 0), caps its fall and bounces it off
+   the floor line (state 4), or caps its fall and removes it above the top (state 8). */
 uint32_t type_46_physics_update(uint32_t count, uint16_t state, uint32_t object)
 {
 	switch ((uint32_t)(int16_t)state)
@@ -1257,7 +1276,7 @@ uint32_t type_46_physics_update(uint32_t count, uint16_t state, uint32_t object)
 	case 0:
 		return load_type_46_parts(object);
 	case 4:
-		check_enemy_facing_flip(object);
+		bounce_object_off_floor_line(object);
 		return count;
 	case 8:
 		clamp_physics_vertical_bounds(object);
@@ -1266,13 +1285,13 @@ uint32_t type_46_physics_update(uint32_t count, uint16_t state, uint32_t object)
 	unreachable();
 }
 
-/* Sets the object's state to 8, loads sprite and position data from the type 46 parts table, increments
-   the parts counter, and sets the initial vertical speed. */
+/* Sets the object's animations pointer and animation 8, loads its parts from the type 46 table, sets
+   draw_order 0x80, y_acceleration -0x40 and advances state. */
 uint32_t load_type_46_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x33F12u;
+	OBJECT(object)->animations = el_greco_first_animation_ADDRESS;
 	OBJECT(object)->animation = 8u;
 	data_pointer = type_46_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
@@ -1282,9 +1301,10 @@ uint32_t load_type_46_parts(uint32_t object)
 	return parts_remaining;
 }
 
-/* Checks the enemy's facing and position; resets the facing and walk state when the enemy goes too far
-   off screen or needs to turn around. */
-void check_enemy_facing_flip(uint32_t enemy)
+/* Caps the object's fall speed at -0x700; when its y drops below 0x10, sets bit 0x20 of flags, clears
+   its walk flags, puts y at 0x10, launches it upward with y_speed 0x300 under gravity and advances
+   state. */
+void bounce_object_off_floor_line(uint32_t enemy)
 {
 	if (OBJECT(enemy)->y_speed < -0x700)
 	{
@@ -1302,8 +1322,8 @@ void check_enemy_facing_flip(uint32_t enemy)
 	}
 }
 
-/* Clamps the object's vertical position at offset 0x7C and resets its velocity when below a limit, and
-   zeroes a value at offset 0x02 when the value at offset 0x54 becomes negative. */
+/* Caps the object's fall speed at -0x700 and clears its flags and contact_mask once its y goes below 0,
+   removing it. */
 void clamp_physics_vertical_bounds(uint32_t object)
 {
 	if (OBJECT(object)->y_speed < -0x700)
@@ -1318,8 +1338,7 @@ void clamp_physics_vertical_bounds(uint32_t object)
 	}
 }
 
-/* Plays a heavy pain sound when the enemy's state is a specific value, otherwise plays a normal pain
-   sound. */
+/* Plays sound 0x50 when the enemy's kind is 0xCE, otherwise sound 0x23. */
 void enemy_pain_sound(uint32_t enemy)
 {
 	uint8_t sound_byte = 0;
@@ -1340,7 +1359,7 @@ uint32_t dispatch_type_minus_62_state(uint32_t pass_through_value, uint16_t stat
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_024b8e, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_minus_62_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case load_type_minus_62_parts_ADDRESS:
@@ -1352,15 +1371,15 @@ uint32_t dispatch_type_minus_62_state(uint32_t pass_through_value, uint16_t stat
 	unreachable();
 }
 
-/* Sets the object's state and animation, loads its sprite parts from the type-minus-62 table, and
-   advances its animation frame. */
+/* Sets draw_order 8, animation 0x1C and the animations pointer, loads the object's parts from the
+   type-minus-62 table and advances state. */
 uint32_t load_type_minus_62_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
 	OBJECT(object)->draw_order = 8u;
 	OBJECT(object)->animation = 0x1Cu;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = type_minus_62_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1393,7 +1412,7 @@ uint32_t load_type_minus_46_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	OBJECT(object)->animation = 0x12u;
 	data_pointer = type_minus_46_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
@@ -1418,7 +1437,7 @@ uint32_t dispatch_type_minus_67_state(uint32_t pass_through_value, uint16_t stat
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_024c4e, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_minus_67_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case load_type_minus_67_parts_ADDRESS:
@@ -1433,13 +1452,13 @@ uint32_t dispatch_type_minus_67_state(uint32_t pass_through_value, uint16_t stat
 	unreachable();
 }
 
-/* Sets the object's state and animation, loads its sprite parts from the type-minus-67 table, and
-   advances its animation frame. */
+/* Sets the animations pointer and animation 0x1D, loads the object's parts from the type-minus-67 table,
+   sets draw_order 8 and advances state. */
 uint32_t load_type_minus_67_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	OBJECT(object)->animation = 0x1Du;
 	data_pointer = type_minus_67_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
@@ -1448,8 +1467,8 @@ uint32_t load_type_minus_67_parts(uint32_t object)
 	return parts_remaining;
 }
 
-/* Steps the object's animation back one frame, clears specific animation and state flags, and clears the
-   object's data. */
+/* Steps the object's state back, clears the animation_flags bit with value 4 and bit 0x20 of combat,
+   then calls the empty handler. */
 void reset_object_parts(uint32_t object)
 {
 	OBJECT(object)->state--;
@@ -1469,7 +1488,7 @@ uint32_t dispatch_type_minus_73_state(uint32_t return_value, uint16_t state_inde
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_024caa, 0x4u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(type_minus_73_states, 0x4u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case load_type_minus_73_parts_ADDRESS:
@@ -1481,13 +1500,13 @@ uint32_t dispatch_type_minus_73_state(uint32_t return_value, uint16_t state_inde
 	unreachable();
 }
 
-/* Sets the object's state and animation, loads its sprite parts from the type-minus-73 table, and
-   advances its animation frame. */
+/* Sets the animations pointer and animation 0x20, loads the object's parts from the type-minus-73 table
+   and advances state. */
 uint32_t load_type_minus_73_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	OBJECT(object)->animation = 0x20u;
 	data_pointer = type_minus_73_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
@@ -1507,7 +1526,7 @@ uint32_t dispatch_state_handler(uint32_t result, uint16_t state_index, uint32_t 
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_040fec, 0x8u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(type_2_states, 0x8u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case init_type_2_parts_ADDRESS:
@@ -1530,7 +1549,7 @@ uint32_t init_type_2_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x42C02u;
+	OBJECT(object)->animations = type_2_first_animation_ADDRESS;
 	data_pointer = type_2_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1554,7 +1573,7 @@ uint32_t dispatch_type_35_state_a(uint32_t return_value, uint16_t state, uint32_
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_041042, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_2_colour_165_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case return_zero_ADDRESS:
@@ -1572,7 +1591,8 @@ uint32_t dispatch_type_35_state_a(uint32_t return_value, uint16_t state, uint32_
 	return return_value;
 }
 
-/* Sets the object's state bytes to 0xA5 and initializes it from the type 2 parts table. */
+/* Sets colour_override to 0xA5 on the object and its second block and initializes it from the type 2
+   parts table. */
 uint32_t spawn_type_35_variant_a5(uint32_t object)
 {
 	OBJECT(object)->colour_override = 0xA5u;
@@ -1587,7 +1607,7 @@ uint32_t dispatch_type_35_state_b(uint32_t return_value, uint16_t state, uint32_
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_041078, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_2_colour_166_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case return_zero_ADDRESS:
@@ -1605,7 +1625,8 @@ uint32_t dispatch_type_35_state_b(uint32_t return_value, uint16_t state, uint32_
 	return return_value;
 }
 
-/* Sets the object's state bytes to 0xA6 and initializes it from the type 2 parts table. */
+/* Sets colour_override to 0xA6 on the object and its second block and initializes it from the type 2
+   parts table. */
 uint32_t spawn_type_35_variant_a6(uint32_t object)
 {
 	OBJECT(object)->colour_override = 0xA6u;
@@ -1620,7 +1641,7 @@ uint32_t dispatch_type_35_state_c(uint32_t return_value, uint16_t state, uint32_
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0410b0, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_2_colour_167_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case return_zero_ADDRESS:
@@ -1638,7 +1659,8 @@ uint32_t dispatch_type_35_state_c(uint32_t return_value, uint16_t state, uint32_
 	return return_value;
 }
 
-/* Sets the object's state bytes to 0xA7 and initializes it from the type 2 parts table. */
+/* Sets colour_override to 0xA7 on the object and its second block and initializes it from the type 2
+   parts table. */
 uint32_t spawn_type_35_variant_a7(uint32_t object)
 {
 	OBJECT(object)->colour_override = 0xA7u;
@@ -1652,7 +1674,7 @@ uint32_t dispatch_type_9_handler(uint32_t return_value, uint16_t sub_state, uint
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0410e8, 0x8u + (uint32_t)(int16_t)sub_state);
+	jump_target = TABLE32(type_9_states, 0x8u + (uint32_t)(int16_t)sub_state);
 	switch (jump_target)
 	{
 	case spawn_type_9_object_ADDRESS:
@@ -1673,7 +1695,7 @@ uint32_t spawn_type_9_object(uint32_t object)
 	uint8_t sound_byte = 0;
 	uint32_t ignored = 0, parts_remaining = 0, table_pointer = 0;
 
-	OBJECT(object)->animations = 0x42D66u;
+	OBJECT(object)->animations = type_9_first_animation_ADDRESS;
 	table_pointer = type_9_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &table_pointer);
 	OBJECT(object)->state++;
@@ -1682,8 +1704,7 @@ uint32_t spawn_type_9_object(uint32_t object)
 	return parts_remaining;
 }
 
-/* When the object's random timer has expired, clears it, generates a new seed, and sets a random
-   direction value. */
+/* When the object's script_end is set, clears it and sets frame_time to a random value from 1 to 4. */
 void reset_object_random_timer(uint32_t seed, uint32_t object)
 {
 	if (OBJECT(object)->script_end != 0u)
@@ -1705,7 +1726,7 @@ uint32_t dispatch_boss_action(uint32_t return_value, uint16_t action_index, uint
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_04114e, 0x8u + (uint32_t)(int16_t)action_index);
+	jump_target = TABLE32(type_14_states, 0x8u + (uint32_t)(int16_t)action_index);
 	switch (jump_target)
 	{
 	case reset_object_random_timer_ADDRESS:
@@ -1720,7 +1741,7 @@ uint32_t dispatch_boss_action(uint32_t return_value, uint16_t action_index, uint
 	unreachable();
 }
 
-/* Sets the object's action byte to 0x3B and spawns a type 9 object from it. */
+/* Sets the object's colour_override to 0x3B and spawns a type 9 object from it. */
 uint32_t set_type_and_spawn_9(uint32_t object)
 {
 	OBJECT(object)->colour_override = 0x3Bu;
@@ -1748,13 +1769,13 @@ uint32_t dispatch_type_31_handler(uint32_t return_value, uint16_t sub_state, uin
 	unreachable();
 }
 
-/* Loads type 31 parts from the ROM table into the object, sets its type to 2, and increments its
-   counter. */
+/* Sets the animations pointer, loads the type 31 parts from the table, sets draw_order 2 and advances
+   state. */
 uint32_t spawn_type_31_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x42E3Cu;
+	OBJECT(object)->animations = type_31_first_animation_ADDRESS;
 	data_pointer = type_31_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 2u;
@@ -1762,8 +1783,8 @@ uint32_t spawn_type_31_object(uint32_t object)
 	return parts_remaining;
 }
 
-/* Increments the object's timer, sets its action byte to 0x48 and state to 1, then plays the explosion
-   sound. */
+/* Once camera_stopped is set, advances state, loads the timer with 0x48, starts animation 1 and plays
+   sound 0x13. */
 void trigger_type_38_explosion(uint32_t object)
 {
 	uint8_t sound_byte = 0;
@@ -1796,8 +1817,7 @@ void update_object_delay_timer(uint32_t seed, uint32_t object)
 	}
 }
 
-/* Decrements the object's timer byte at offset 0x30 and sets a flag at offset 0x31 when the timer
-   reaches one. */
+/* Counts down the object's timer and sets state to 1 when it expires. */
 void type_31_tick_timer(uint32_t object)
 {
 	uint8_t timer = 0;
@@ -1816,19 +1836,19 @@ uint32_t init_spawned_object(uint32_t return_value, uint16_t spawn_type, uint32_
 	case 0:
 		return spawn_type_35_object(object);
 	case 4:
-		init_scenery_object();
+		skip_scenery_init();
 		return return_value;
 	}
 	unreachable();
 }
 
-/* Loads type 35 parts from the ROM table into the object, sets its type to 2 and a secondary field to 2,
-   and increments its counter. */
+/* Sets the animations pointer, loads the type 35 parts from the table, sets draw_order 2 on the object
+   and its second block and advances state. */
 uint32_t spawn_type_35_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x42EB6u;
+	OBJECT(object)->animations = type_35_first_animation_ADDRESS;
 	data_pointer = type_35_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 2u;
@@ -1837,9 +1857,8 @@ uint32_t spawn_type_35_object(uint32_t object)
 	return parts_remaining;
 }
 
-/* Initializes the scenery object's state fields, setting up its initial timers and flags before it
-   begins moving. */
-void init_scenery_object(void)
+/* An empty handler: the scenery case of init_spawned_object does nothing. */
+void skip_scenery_init(void)
 {
 }
 
@@ -1853,30 +1872,31 @@ void dispatch_type_4_handler(uint16_t state, uint32_t object, uint32_t *p_result
 		*p_result = spawn_type_four_part_object(object);
 		break;
 	case 4:
-		*p_sound_timer = update_scenery_sound(*p_sound_timer, object);
+		*p_sound_timer = pulse_scenery_zoom(*p_sound_timer, object);
 		break;
 	}
 }
 
-/* Loads part records from a fixed table into the object, sets its type to 4, positions it, and
-   increments its counter. */
+/* Sets the animations pointer and sprite_zoom_x and sprite_zoom_y to 0x40, loads the part records from
+   the table, sets draw_order 4 and advances state. */
 uint32_t spawn_type_four_part_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x4302Cu;
+	OBJECT(object)->animations = type_1_first_animation_ADDRESS;
 	OBJECT(object)->sprite_zoom_y = 0x40u;
 	OBJECT(object)->sprite_zoom_x = 0x40u;
-	data_pointer = part_records_041528_ADDRESS;
+	data_pointer = types_1_66_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 4u;
 	OBJECT(object)->state++;
 	return parts_remaining;
 }
 
-/* Plays a sound effect from the scenery's sound table when the scenery's sound timer expires, advancing
-   the sound index and resetting the timer. */
-uint32_t update_scenery_sound(uint32_t return_value, uint32_t scenery)
+/* Removes the scenery object while the camera is not stopped; otherwise, every other frame, steps
+   counter through a 32-entry table to set sprite_zoom_x, so the object pulses, with sprite_zoom_y fixed
+   at 0x40. */
+uint32_t pulse_scenery_zoom(uint32_t return_value, uint32_t scenery)
 {
 	uint16_t sprite_zoom_x = 0;
 	uint8_t delay_byte = 0;
@@ -1894,7 +1914,7 @@ uint32_t update_scenery_sound(uint32_t return_value, uint32_t scenery)
 		fetch_x_offset_16_31 = 0u;
 		return_value = OBJECT(scenery)->counter;
 		fetch_x_offset_0_7 = return_value;
-		sprite_zoom_x = scale_table[scale_steps_041348[return_value]];
+		sprite_zoom_x = scale_table[scenery_zoom_wobble_indexes[return_value]];
 		OBJECT(scenery)->sprite_zoom_y = 0x40u;
 		OBJECT(scenery)->sprite_zoom_x = sprite_zoom_x;
 		OBJECT(scenery)->counter++;
@@ -1904,8 +1924,8 @@ uint32_t update_scenery_sound(uint32_t return_value, uint32_t scenery)
 	return return_value;
 }
 
-/* Dispatches a type 17 object's state: sets it up on state 0, or updates its scenery position and sound
-   timers on state 4. */
+/* Dispatches a type 17 object's state: sets it up on state 0, or on state 4 runs its zoom pulse and
+   lifetime check. */
 void dispatch_type_17_handler(uint16_t state, uint32_t object, uint32_t *p_result, uint32_t *p_timer)
 {
 	switch ((uint32_t)(int16_t)state)
@@ -1919,16 +1939,16 @@ void dispatch_type_17_handler(uint16_t state, uint32_t object, uint32_t *p_resul
 	}
 }
 
-/* Sets up a type 17 object by loading its parts from a ROM table, setting its sprite to 4 and its
-   animation frame to 1. */
+/* Sets the animations pointer and sprite_zoom_x and sprite_zoom_y to 0x40, loads the part records from
+   the table, sets draw_order 4, advances state and loads the timer with 0x80. */
 uint32_t setup_type_17_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x4304Eu;
+	OBJECT(object)->animations = type_66_first_animation_ADDRESS;
 	OBJECT(object)->sprite_zoom_y = 0x40u;
 	OBJECT(object)->sprite_zoom_x = 0x40u;
-	data_pointer = part_records_041528_ADDRESS;
+	data_pointer = types_1_66_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 4u;
 	OBJECT(object)->state++;
@@ -1936,8 +1956,8 @@ uint32_t setup_type_17_object(uint32_t object)
 	return parts_remaining;
 }
 
-/* Decrements the scenery's position and sound timers, playing a sound and resetting the sound timer when
-   it expires, and stopping the scenery when either timer reaches zero. */
+/* Removes the scenery object when its x drops below 0x80 or its timer runs out; otherwise, every other
+   frame, steps counter through a 32-entry table to set sprite_zoom_x, so the object pulses. */
 uint32_t update_scenery_position_timer(uint32_t return_value, uint32_t scenery)
 {
 	uint16_t sprite_zoom_x = 0;
@@ -1964,7 +1984,7 @@ uint32_t update_scenery_position_timer(uint32_t return_value, uint32_t scenery)
 		fetch_x_offset_16_31 = 0u;
 		return_value = OBJECT(scenery)->counter;
 		fetch_x_offset_0_7 = return_value;
-		sprite_zoom_x = scale_table[scale_steps_041348[return_value]];
+		sprite_zoom_x = scale_table[scenery_zoom_wobble_indexes[return_value]];
 		OBJECT(scenery)->sprite_zoom_y = 0x40u;
 		OBJECT(scenery)->sprite_zoom_x = sprite_zoom_x;
 		OBJECT(scenery)->counter++;
@@ -1981,7 +2001,7 @@ uint32_t dispatch_type_18_handler(uint32_t result, uint16_t state, uint32_t obje
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_041622, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_17_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case setup_type_18_object_ADDRESS:
@@ -1994,17 +2014,17 @@ uint32_t dispatch_type_18_handler(uint32_t result, uint16_t state, uint32_t obje
 		skip_type_eighteen_handler();
 		break;
 	}
-	bounds = box_014496_ADDRESS;
+	bounds = moving_scenery_bounds_box_ADDRESS;
 	check_group_bounds(object, bounds);
 	return result;
 }
 
-/* Sets up a type 18 object by loading its parts from a ROM table and incrementing its animation frame. */
+/* Sets the animations pointer, loads the object's parts from the type 17 parts table and advances state. */
 uint32_t setup_type_18_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x43070u;
+	OBJECT(object)->animations = type_17_first_animation_ADDRESS;
 	data_pointer = type_17_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -2039,7 +2059,7 @@ void dispatch_type_21_variant_a(uint16_t command, uint32_t object, uint32_t *p_c
 /* Sets the object's part table to type 21 and then calls setup_type_21_object with four child positions. */
 void setup_type_21_object_a(uint32_t object, uint32_t *p_count, uint32_t *p_child_result)
 {
-	OBJECT(object)->animations = 0x43660u;
+	OBJECT(object)->animations = type_27_first_animation_ADDRESS;
 	setup_type_21_object(object, p_count, p_child_result);
 }
 
@@ -2063,8 +2083,8 @@ void setup_type_21_object(uint32_t object, uint32_t *p_count, uint32_t *p_child_
 	*p_child_result = update_child_object_positions(object);
 }
 
-/* Updates a type 21 object's position by adding a velocity offset, wrapping horizontally, and updating
-   its children. */
+/* Scrolls a type 21 object with background layer A: adds layer_a_moved_y to its y, subtracts
+   layer_a_moved_x scaled down by 64 from its x, wraps x to 0x1FF and then repositions its child blocks. */
 uint32_t update_type_21_object_position(uint32_t object)
 {
 	uint32_t scroll_offset_x = 0;
@@ -2079,8 +2099,8 @@ uint32_t update_type_21_object_position(uint32_t object)
 	return update_child_object_positions(object);
 }
 
-/* Iterates over child objects starting at offset 0x21, setting each one's position to the parent's
-   position plus a per-child offset, stepping by 0x80 bytes per child. */
+/* Places each of the object's blocks (as many as its parts count, 0x80 bytes apart) at the first block's
+   x and y plus the block's own sprite offsets, with x wrapped to 0x1FF. */
 uint32_t update_child_object_positions(uint32_t object)
 {
 	uint32_t count = 0, object_2 = 0;
@@ -2121,12 +2141,12 @@ void dispatch_type_21_variant_b(uint16_t command, uint32_t object, uint32_t *p_c
    four child positions. */
 void setup_type_21_object_b(uint32_t object, uint32_t *p_count, uint32_t *p_child_result)
 {
-	OBJECT(object)->animations = 0x43688u;
+	OBJECT(object)->animations = type_28_first_animation_ADDRESS;
 	setup_type_21_object(object, p_count, p_child_result);
 }
 
-/* Advances the object's scroll offset by the global delta and wraps its horizontal position, then
-   updates child object positions. */
+/* Scrolls a type 21 object with background layer B: adds layer_b_moved_y to its y, subtracts
+   layer_b_moved_x scaled down by 128 from its x, wraps x to 0x1FF and then repositions its child blocks. */
 uint32_t update_object_scroll_offset(uint32_t object)
 {
 	uint32_t scroll_offset_x = 0;
@@ -2161,13 +2181,13 @@ uint32_t update_type_22_object(uint32_t result, uint16_t part_index, uint32_t ob
 	return result;
 }
 
-/* Loads type 22 parts from the ROM table into the object, sets sprite priorities to 128, and advances
-   the part counter. */
+/* Sets the animations pointer, loads the type 22 parts from the table, sets draw_order 0x80 on three
+   blocks, gives the object x_speed -0x600 and advances state. */
 uint32_t load_type_22_object_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x434E4u;
+	OBJECT(object)->animations = types_22_23_first_animation_ADDRESS;
 	data_pointer = type_22_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x80u;
@@ -2203,13 +2223,13 @@ uint32_t update_type_23_object(uint32_t result, uint16_t part_index, uint32_t ob
 	return result;
 }
 
-/* Loads type 23 parts from the ROM table into the object, sets sprite priorities to 128, and advances
-   the part counter. */
+/* Sets the animations pointer, loads the type 23 parts from the table, sets draw_order 0x80 on two
+   blocks, gives the object x_speed -0x600 and advances state. */
 uint32_t load_type_23_object_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x434E4u;
+	OBJECT(object)->animations = types_22_23_first_animation_ADDRESS;
 	data_pointer = type_23_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x80u;
@@ -2239,13 +2259,13 @@ uint32_t update_type_24_object(uint32_t result, uint16_t part_index, uint32_t ob
 	return result;
 }
 
-/* Loads type 24 parts from the ROM table, sets sprite priorities based on scroll position and game mode,
-   and advances the part counter. */
+/* Loads the type 24 parts, sets sprite_mirror 1 and draw_order 2 on three blocks; when y is at most 0x90
+   raises draw_order to 0x20 (0x40 and clears bit 0x20 of flags in stage 4), then advances state. */
 uint32_t load_type_24_object_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x4353Eu;
+	OBJECT(object)->animations = type_24_first_animation_ADDRESS;
 	OBJECT(object)->sprite_mirror = 1u;
 	data_pointer = type_24_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
@@ -2297,10 +2317,9 @@ void process_enemy_wave_step(uint16_t step_code, uint32_t object, uint32_t *p_y_
 void spawn_parts_and_child_wave(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t extend = 0;
 	uint32_t data_pointer = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
-	OBJECT(object)->animations = 0x43598u;
+	OBJECT(object)->animations = type_25_first_animation_ADDRESS;
 	data_pointer = type_25_parts_ADDRESS;
 	load_object_data_from_table(object, p_speed_x, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 2u;
@@ -2308,7 +2327,7 @@ void spawn_parts_and_child_wave(uint32_t object, uint32_t *p_y_position, uint32_
 		OBJECT(object)->flags &= 0xDFu;
 	OBJECT(object)->state++;
 	table_address = child_script_041dbc_ADDRESS;
-	initialise_wave_batch(object, table_address, &ignored_2, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, p_wave_data, &extend);
+	initialise_wave_batch(object, table_address, &ignored_2, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, p_wave_data);
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
@@ -2352,13 +2371,13 @@ uint32_t update_type_26_object(uint32_t result, uint16_t part_index, uint32_t ob
 	unreachable();
 }
 
-/* Loads type 26 parts from the ROM table, sets sprite priority and a scroll flag that may be cleared in
-   hard mode, and advances the part counter. */
+/* Sets the animations pointer, loads the type 26 parts from the table, sets draw_order 2 and x_speed
+   -0x200, in stage 4 also clears bit 0x20 of flags, and advances state. */
 uint32_t load_type_26_object_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x435A8u;
+	OBJECT(object)->animations = type_26_first_animation_ADDRESS;
 	data_pointer = type_26_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 2u;
@@ -2410,7 +2429,7 @@ uint32_t load_type_30_object_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x436C8u;
+	OBJECT(object)->animations = type_30_first_animation_ADDRESS;
 	OBJECT(object)->sprite_mirror = 1u;
 	data_pointer = type_30_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
@@ -2426,8 +2445,8 @@ uint32_t load_type_30_object_parts(uint32_t object)
 	return parts_remaining;
 }
 
-/* When the clear flag is set, increments the object's timer and clears bit 4 from several animation
-   fields, then computes the camera scroll position. */
+/* Once boss_active is 0, advances state and clears the animation_flags bit with value 4 on the object's
+   eight blocks; then computes the camera scroll position. */
 void update_camera_clear_anim_flag(uint32_t flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six)
 {
 	uint32_t object = *p_object;
@@ -2448,8 +2467,8 @@ void update_camera_clear_anim_flag(uint32_t flags, uint32_t *p_value, uint32_t *
 	compute_camera_scroll_position(flags, p_value, p_extra, p_extra_two, p_extra_three, p_extra_four, p_y_position, p_object, p_extra_six);
 }
 
-/* When the rider dismount flag is active, increments the object's timer, sets its facing and clears its
-   animation, then computes the camera scroll position. */
+/* When scene_step is non-zero and the object's part_animation is 0x48 with frame_time 1, advances state
+   and starts animation 2; then computes the camera scroll position. */
 void update_camera_rider_dismount(uint32_t flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six)
 {
 	uint32_t object = *p_object;
@@ -2464,8 +2483,8 @@ void update_camera_rider_dismount(uint32_t flags, uint32_t *p_value, uint32_t *p
 	compute_camera_scroll_position(flags, p_value, p_extra, p_extra_two, p_extra_three, p_extra_four, p_y_position, p_object, p_extra_six);
 }
 
-/* When the object's mount flag is set, increments its timer and sets its animation speed, then computes
-   the camera scroll position. */
+/* Once the object's animation_flags bit with value 4 is set, advances state and sets y_speed to 0x80;
+   then computes the camera scroll position. */
 void update_camera_rider_mount(uint32_t flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six)
 {
 	if ((OBJECT(*p_object)->animation_flags & 4u) == 0u)
@@ -2478,8 +2497,8 @@ void update_camera_rider_mount(uint32_t flags, uint32_t *p_value, uint32_t *p_ex
 	compute_camera_scroll_position(flags, p_value, p_extra, p_extra_two, p_extra_three, p_extra_four, p_y_position, p_object, p_extra_six);
 }
 
-/* Computes the camera scroll position for the object, incrementing a counter and clearing a word field
-   when the object's field at 0x54 has reached 0x180. */
+/* When the object's y has reached 0x180, advances state and stops y_speed; then computes the camera
+   scroll position. */
 void scroll_object_or_compute_camera(uint32_t flags, uint32_t *p_scroll_x, uint32_t *p_scroll_extra, uint32_t *p_scroll_extra_two, uint32_t *p_scroll_extra_three, uint32_t *p_scroll_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra)
 {
 	if (OBJECT(*p_object)->y < 0x180u)
@@ -2497,15 +2516,15 @@ void idle_handler(void)
 {
 }
 
-/* Applies the object's frame data and computes the camera scroll position by combining the object's
-   screen position with its scroll offset and zoom factor. */
+/* Applies the object's frame, then stores in link the object's x and y plus its box offsets, adjusted by
+   layer_a_moved_x and layer_a_moved_y and by box_x and box_y, in 8.8 fixed point, and clears animations. */
 void compute_camera_scroll_position(uint32_t flags, uint32_t *p_value, uint32_t *p_extra, uint32_t *p_extra_two, uint32_t *p_extra_three, uint32_t *p_extra_four, uint32_t *p_y_position, uint32_t *p_object, uint32_t *p_extra_six)
 {
 	uint32_t y_position = *p_y_position;
 	uint32_t object = *p_object;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	OBJECT(object)->animations = 0x436C8u;
+	OBJECT(object)->animations = type_30_first_animation_ADDRESS;
 	apply_object_frame(&flags, p_value, p_extra, p_extra_two, p_extra_three, p_extra_four, &y_position, &object, &ignored, &ignored_2, p_extra_six, &ignored_3);
 	y_position = (y_position & ~0xFFFFu) | OBJECT(object)->x;
 	y_position = (y_position & ~0xFFFFu) | (uint16_t)(y_position + OBJECT(object)->box_offset_x);
@@ -2539,7 +2558,7 @@ void process_type_39_step(uint16_t step_code, uint32_t object, uint32_t *p_y_pos
 		spawn_child_wave_and_scroll(object, &y_position, p_result, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 12:
-		wrap_type_39_scroll(object);
+		limit_type_39_x_speed(object);
 		break;
 	}
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
@@ -2551,7 +2570,7 @@ uint32_t init_type_39_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x43FACu;
+	OBJECT(object)->animations = type_39_first_animation_ADDRESS;
 	data_pointer = type_39_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 4u;
@@ -2577,18 +2596,18 @@ void update_type_39_scroll(uint32_t object)
 	update_scroll_from_offsets(object);
 }
 
-/* Advances the object's step counter, sets a flag, initialises a child wave batch, optionally
-   repositions the camera when the spawn succeeds, and updates the scroll position. */
+/* Advances state, gives the object x_acceleration -2, spawns a child wave batch from its script and,
+   when that reports a spawn, places the script_arguments object at x 0x100, y 0xA0; then updates the
+   scroll. */
 void spawn_child_wave_and_scroll(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
 	OBJECT(object)->state++;
 	OBJECT(object)->x_acceleration = -2;
 	table_address = child_script_0420f4_ADDRESS;
-	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data, &extend);
+	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 	if ((probe_x_0_7 & 0xFFu) != 0u)
 	{
 		OBJECT(script_arguments)->x = 0x100u;
@@ -2598,9 +2617,9 @@ void spawn_child_wave_and_scroll(uint32_t object, uint32_t *p_y_position, uint32
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Wraps the type 39 object's scroll position back when it exceeds the threshold, then updates the
-   scroll. */
-void wrap_type_39_scroll(uint32_t object)
+/* Limits the type 39 object's leftward x_speed to -0x200, clearing its x_acceleration when the limit is
+   passed, then updates the scroll. */
+void limit_type_39_x_speed(uint32_t object)
 {
 	if (OBJECT(object)->x_speed >= -0x200)
 	{
@@ -2612,8 +2631,8 @@ void wrap_type_39_scroll(uint32_t object)
 	update_scroll_from_offsets(object);
 }
 
-/* Updates the object's scroll position from accumulated offsets, resetting it when the scroll value
-   drops below a threshold. */
+/* Removes the object once its x is at or below -0x30 and stores the sums of its x and y acceleration and
+   speed into the two halves of link. */
 void update_scroll_from_offsets(uint32_t object)
 {
 	if ((int16_t)OBJECT(object)->x <= -0x30)
@@ -2643,7 +2662,7 @@ void dispatch_type_40_script_step(uint32_t tile_number, uint16_t script_step, ui
 		tick_enemy_frame_timer(object);
 		break;
 	case 12:
-		spawn_type_41_object_init(object);
+		start_type_40_explosion(object);
 		break;
 	case 16:
 		check_object_sprite_collision(tile_number, object, p_result, p_collision_tile, &y_distance, p_target_slot);
@@ -2662,7 +2681,7 @@ uint32_t init_type_40_parts(uint32_t object)
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x20u;
 	OBJECT(object + 0x80u)->draw_order = 0x20u;
-	OBJECT(object)->animations = 0x440D6u;
+	OBJECT(object)->animations = type_40_first_animation_ADDRESS;
 	OBJECT(object)->delay = 4u;
 	OBJECT(object)->state++;
 	return parts_remaining;
@@ -2690,14 +2709,15 @@ void tick_enemy_frame_timer(uint32_t enemy)
 		OBJECT(enemy)->state++;
 }
 
-/* Sets up a type 41 object's flags and counters, plays a sound, and starts a timed counter used by the
-   game state. */
-void spawn_type_41_object_init(uint32_t object)
+/* Starts an explosion on the object: sets its contact_mask bits, the explosion animations pointer,
+   animation 0 and draw_order 0x40 on both blocks, advances state, sets screen_flash_timer, plays sound 3
+   and starts a screen shake when shake_timer allows. */
+void start_type_40_explosion(uint32_t object)
 {
 	uint8_t sound_byte = 0;
 
 	OBJECT(object)->contact_mask |= 0x30u;
-	OBJECT(object)->animations = 0x309CCu;
+	OBJECT(object)->animations = types_11_40_minus_97_first_animation_ADDRESS;
 	OBJECT(object)->animation = 0u;
 	OBJECT(object)->animation_flags = 0u;
 	OBJECT(object)->draw_order = 0x40u;
@@ -2713,8 +2733,9 @@ void spawn_type_41_object_init(uint32_t object)
 	}
 }
 
-/* Checks sprite collision for the object when its state flag is set, clears its motion fields, and
-   returns the hit tile, position, and target slot. */
+/* Once the object's animation_flags bit with value 4 is set, tests the sprite collision for a tile of
+   kind 0xC, advances the touched object's state if it is 1, and removes the object by clearing its
+   sprite_control, flags, contact_mask, draw_order and status. */
 void check_object_sprite_collision(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint16_t x_position = (uint16_t)*p_x_position;
@@ -2762,7 +2783,7 @@ uint32_t init_type_41_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x4412Au;
+	OBJECT(object)->animations = type_41_first_animation_ADDRESS;
 	data_pointer = type_41_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x80u;
@@ -2794,7 +2815,7 @@ uint32_t dispatch_type_41_command(uint32_t speed, uint16_t command, uint32_t obj
 	unreachable();
 }
 
-/* Sets the object's state byte to one and loads its type 41 parts to spawn it. */
+/* Sets the object's animation to 1 and loads its type 41 parts. */
 uint32_t spawn_type_41_object(uint32_t object)
 {
 	OBJECT(object)->animation = 1u;
@@ -2810,13 +2831,13 @@ uint32_t init_or_update_type_50(uint32_t return_value, uint16_t state, uint32_t 
 	case 0:
 		return init_type_50_parts(object);
 	case 4:
-		advance_enemy_frame(object);
+		grow_type_50_scale(object);
 		return return_value;
 	case 8:
 		tick_enemy_subframe_timer(object);
 		return return_value;
 	case 12:
-		reverse_enemy_frame(object);
+		shrink_type_50_scale_and_remove(object);
 		return return_value;
 	}
 	unreachable();
@@ -2827,7 +2848,7 @@ uint32_t init_type_50_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x441D2u;
+	OBJECT(object)->animations = type_50_first_animation_ADDRESS;
 	data_pointer = type_50_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x40u;
@@ -2836,9 +2857,9 @@ uint32_t init_type_50_parts(uint32_t object)
 	return parts_remaining;
 }
 
-/* Increments the enemy's frame counter, sets its animation flag, and when the counter reaches 0x20
-   advances the frame and resets the sub-frame counter. */
-void advance_enemy_frame(uint32_t enemy)
+/* Grows the object's scale by one and sets animation_flags bit 1; when scale reaches 0x20 advances state
+   and loads the timer with 0x28. */
+void grow_type_50_scale(uint32_t enemy)
 {
 	OBJECT(enemy)->scale++;
 	OBJECT(enemy)->animation_flags |= 1u;
@@ -2860,9 +2881,9 @@ void tick_enemy_subframe_timer(uint32_t enemy)
 		OBJECT(enemy)->state++;
 }
 
-/* Decrements the enemy's frame counter, sets its animation flag, and zeroes its position when the
-   counter drops below eight. */
-void reverse_enemy_frame(uint32_t enemy)
+/* Shrinks the object's scale by one and sets animation_flags bit 1; once scale is below 8 removes the
+   object by clearing its flags and contact_mask. */
+void shrink_type_50_scale_and_remove(uint32_t enemy)
 {
 	OBJECT(enemy)->scale--;
 	OBJECT(enemy)->animation_flags |= 1u;
@@ -2899,7 +2920,7 @@ void check_group_in_bounds(uint32_t group)
 	check_group_bounds(group, bounds);
 }
 
-/* Sets the object's byte at offset six to 0x80 and spawns its type 51 parts. */
+/* Sets the object's draw_order to 0x80 and spawns its type 51 parts. */
 uint32_t spawn_type_51_object(uint32_t object)
 {
 	OBJECT(object)->draw_order = 0x80u;
@@ -2911,7 +2932,7 @@ uint32_t spawn_type_51_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x4423Eu;
+	OBJECT(object)->animations = type_51_first_animation_ADDRESS;
 	data_pointer = type_51_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -2941,7 +2962,7 @@ uint32_t handle_type_51_alt_state(uint32_t result, uint16_t state, uint32_t obje
 	return result;
 }
 
-/* Sets the object's state byte to one and its byte at offset six to four, then spawns its type 51 parts. */
+/* Sets the object's animation to 1 and its draw_order to 4, then spawns its type 51 parts. */
 uint32_t spawn_type_51_alt(uint32_t object)
 {
 	OBJECT(object)->animation = 1u;
@@ -2966,8 +2987,8 @@ uint32_t run_group_spawn_or_idle(uint32_t result, uint16_t script_step, uint32_t
 	return result;
 }
 
-/* Sets the object's state, direction, and animation bytes for a reversed or mirrored spawn, then spawns
-   its type 51 parts. */
+/* Sets animation 2 and draw_order 2 on the object and its second block, spawns its type 51 parts and
+   then sets contact_mask to 0x80 on both blocks. */
 uint32_t spawn_type_51_reversed(uint32_t object)
 {
 	uint32_t part_count = 0;
@@ -2981,7 +3002,7 @@ uint32_t spawn_type_51_reversed(uint32_t object)
 	return part_count;
 }
 
-/* Plays sound 0x55 when the frame counter is zero, otherwise does nothing. */
+/* Plays sound 0x55 once every 64 frames, when the low six bits of vblank_count are zero. */
 void play_idle_sound(void)
 {
 	uint8_t sound_byte = 0;
@@ -2992,12 +3013,13 @@ void play_idle_sound(void)
 	queue_or_play_sound(sound_byte, 0u);
 }
 
-/* Dispatches to the correct state handler for the object by looking up the state index in a jump table. */
+/* Dispatches the object's state: init with the combat bits preserved, fire a projectile, check the tile
+   ahead to pick its landing or stop animation, or remove the object. */
 void dispatch_state_handler_a(uint16_t state, uint32_t object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_042972, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_60_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case init_object_with_preserved_flags_ADDRESS:
@@ -3009,8 +3031,8 @@ void dispatch_state_handler_a(uint16_t state, uint32_t object, uint32_t *p_map_b
 	case check_scroll_tile_state_ADDRESS:
 		check_scroll_tile_state(object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, p_scroll_offset, p_tile_data_table);
 		return;
-	case clear_object_animation_frame_ADDRESS:
-		clear_object_animation_frame(object);
+	case remove_object_by_clearing_flags_ADDRESS:
+		remove_object_by_clearing_flags(object);
 		return;
 	}
 }
@@ -3024,7 +3046,7 @@ uint32_t init_object_with_preserved_flags(uint32_t object)
 
 	OBJECT(object)->state++;
 	OBJECT(object)->draw_order = 0x40u;
-	OBJECT(object)->animations = 0x454EAu;
+	OBJECT(object)->animations = type_60_first_animation_ADDRESS;
 	combat_detail = OBJECT(object)->combat_detail;
 	data_pointer = type_60_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
@@ -3054,7 +3076,7 @@ void fire_projectile(uint32_t object, uint32_t *p_speed_and_flags, uint32_t *p_d
 	OBJECT(object)->x_speed = (x_component & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
 	OBJECT(object)->y_speed = y_component;
 	sound_byte = 0xAu;
-	ground_distance_0_7 = fill_000400_ADDRESS;
+	ground_distance_0_7 = slow_speed_value_ADDRESS;
 	queue_or_play_sound(sound_byte, ignored);
 	*p_speed_and_flags = (*p_speed_and_flags & 0xFFFF0000u) | projectile_speed;
 	*p_direction_vector = x_component;
@@ -3121,15 +3143,15 @@ void check_scroll_tile_state(uint32_t object, uint32_t *p_map_base, uint32_t *p_
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Clears the object's animation frame word to zero. */
-void clear_object_animation_frame(uint32_t object)
+/* Takes the object out of play by clearing its flags and contact_mask. */
+void remove_object_by_clearing_flags(uint32_t object)
 {
 	OBJECT(object)->flags = 0u;
 	OBJECT(object)->contact_mask = 0u;
 }
 
-/* Initializes a four-segment object on entry or clears its animation frame when active, used for
-   multi-part scenery or effects. */
+/* Dispatches a four-segment object's state: on state 0 loads its parts, on state 4 removes it once
+   boss_death_cleanup is set. */
 uint32_t update_four_segment_object(uint32_t speed, uint16_t state, uint32_t object)
 {
 	switch ((uint32_t)(int16_t)state)
@@ -3137,27 +3159,28 @@ uint32_t update_four_segment_object(uint32_t speed, uint16_t state, uint32_t obj
 	case 0:
 		return init_four_segment_object(object);
 	case 4:
-		clear_object_frame_if_active(object);
+		remove_object_on_boss_death_cleanup(object);
 		return speed;
 	}
 	unreachable();
 }
 
-/* Initializes a four-segment object by setting its sprite size and loading part data from a ROM table. */
+/* Sets the animations pointer and draw_order 4, loads the object's parts from the table and advances
+   state. */
 uint32_t init_four_segment_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
 	OBJECT(object)->state++;
 	OBJECT(object)->draw_order = 4u;
-	OBJECT(object)->animations = 0x44812u;
+	OBJECT(object)->animations = type_63_first_animation_ADDRESS;
 	data_pointer = part_records_042a94_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	return parts_remaining;
 }
 
-/* Clears the object's animation frame word to zero only when the global active flag is set. */
-void clear_object_frame_if_active(uint32_t object)
+/* When boss_death_cleanup is set, takes the object out of play by clearing its flags and contact_mask. */
+void remove_object_on_boss_death_cleanup(uint32_t object)
 {
 	if (boss_death_cleanup != 0u)
 	{
@@ -3187,8 +3210,8 @@ void update_seven_segment_group(uint16_t state, uint32_t group, uint32_t *p_spee
 	*p_direction = (*p_direction & 0xFFFF0000u) | (direction & 0xFFFFu);
 }
 
-/* Initializes a seven-segment object by setting sprite sizes and offsets for each segment and loading
-   part data from a table. */
+/* Sets draw_order 0x10 on the group's six blocks, sets the animations pointer, loads the group's parts
+   from the table and advances state. */
 uint32_t init_seven_segment_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
@@ -3200,14 +3223,15 @@ uint32_t init_seven_segment_object(uint32_t object)
 	OBJECT(object + 0x180u)->draw_order = 0x10u;
 	OBJECT(object + 0x200u)->draw_order = 0x10u;
 	OBJECT(object + 0x280u)->draw_order = 0x10u;
-	OBJECT(object)->animations = 0x4483Eu;
+	OBJECT(object)->animations = type_61_first_animation_ADDRESS;
 	data_pointer = part_records_042b06_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	return parts_remaining;
 }
 
-/* Sets up the group's formation offsets and heading, clears the bullet-active flags, and returns the new
-   direction and speed. */
+/* Keeps a 0x38 by 8 hit box on the group's last two blocks; once its timer runs out, advances angle and,
+   every fourth step, places those two blocks at opposite points of a circle of radius 0x38 around the
+   group and clears the group's bullet-active flags. */
 void set_group_formation(uint32_t group_object, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint16_t speed = (uint16_t)*p_speed;
@@ -3271,12 +3295,13 @@ void set_group_formation(uint32_t group_object, uint32_t *p_speed, uint32_t *p_d
 	*p_direction = direction;
 }
 
-/* Dispatches to the correct state handler for the object by looking up the state index in a jump table. */
+/* Dispatches the object's state: init from a table, check the sprite and tile ahead, start animation 4
+   and step the state back, or do nothing. */
 void dispatch_object_state_handler_b(uint16_t state, uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_data_table)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0449f6, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(last_blocks_kind_0_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case init_object_from_table_ADDRESS:
@@ -3285,8 +3310,8 @@ void dispatch_object_state_handler_b(uint16_t state, uint32_t object, uint32_t *
 	case check_sprite_scroll_state_ADDRESS:
 		check_sprite_scroll_state(object, p_scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, p_tile_data_table);
 		return;
-	case advance_object_phase_ADDRESS:
-		advance_object_phase(object);
+	case start_animation_4_and_step_back_ADDRESS:
+		start_animation_4_and_step_back(object);
 		return;
 	case skip_object_state_step_ADDRESS:
 		skip_object_state_step();
@@ -3298,13 +3323,13 @@ void dispatch_object_state_handler_b(uint16_t state, uint32_t object, uint32_t *
    a lookup table. */
 void init_object_from_table(uint32_t object)
 {
-	OBJECT(object)->animations = 0x44DF0u;
+	OBJECT(object)->animations = projectile_types_0_1_5_first_animation_ADDRESS;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->state++;
 	OBJECT(object)->flags = (uint8_t)(start_values_044a2e >> 8u);
 	OBJECT(object)->contact_mask = (uint8_t)start_values_044a2e;
-	OBJECT(object)->rest_y = rom_044A30;
-	OBJECT(object)->attack = rom_044A32;
+	OBJECT(object)->rest_y = object_start_rest_y[0];
+	OBJECT(object)->attack = object_start_attack[0];
 }
 
 /* When the object is in state one, searches for a nearby active sprite and fetches the scroll tile line,
@@ -3321,7 +3346,7 @@ void check_sprite_scroll_state(uint32_t object, uint32_t *p_scroll_flags, uint32
 	probe_x_8_15 = 0u;
 	search_sprite_index = 0u;
 	search_sprite_slot = 0u;
-	find_nearest_active_sprite((uint16_t)search_sprite_index, search_sprite_slot, object, p_tile_index, p_tile_line, p_tile_data_table, &zero, &negative, &overflow, &carry, &extend);
+	find_object_box_at_point((uint16_t)search_sprite_index, search_sprite_slot, object, p_tile_index, p_tile_line, p_tile_data_table, &zero, &negative, &overflow, &carry, &extend);
 	if (carry && (uint8_t)*p_tile_index != 0xBu && (uint8_t)*p_tile_index != 0xFu)
 	{
 		OBJECT(object)->combat &= 0x7Fu;
@@ -3353,8 +3378,8 @@ void check_sprite_scroll_state(uint32_t object, uint32_t *p_scroll_flags, uint32
 	OBJECT(object)->animation_flags = 0u;
 }
 
-/* Sets the object's animation phase to four, clears its sub-counter, and decrements its phase counter. */
-void advance_object_phase(uint32_t object)
+/* Starts animation 4, clears animation_flags and steps the object's state back. */
+void start_animation_4_and_step_back(uint32_t object)
 {
 	OBJECT(object)->animation = 4u;
 	OBJECT(object)->animation_flags = 0u;
@@ -3366,19 +3391,20 @@ void skip_object_state_step(void)
 {
 }
 
-/* Dispatches to the correct state handler for the object by looking up the state index in a jump table. */
+/* Dispatches the object's state: check the sprite and tile ahead, start animation 4 and step the state
+   back, do nothing, or set up from a data table. */
 void dispatch_object_state_handler_c(uint16_t state, uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_data_table)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_044abe, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(last_blocks_kind_1_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case check_sprite_scroll_state_ADDRESS:
 		check_sprite_scroll_state(object, p_scroll_flags, p_map_base, p_tile_index, p_tile_offset, p_tile_line, p_tile_data_table);
 		return;
-	case advance_object_phase_ADDRESS:
-		advance_object_phase(object);
+	case start_animation_4_and_step_back_ADDRESS:
+		start_animation_4_and_step_back(object);
 		return;
 	case skip_object_state_step_ADDRESS:
 		skip_object_state_step();
@@ -3392,13 +3418,13 @@ void dispatch_object_state_handler_c(uint16_t state, uint32_t object, uint32_t *
 /* Sets up an object by writing a data table address and configuration values into its fields. */
 void setup_object_with_data_table(uint32_t object)
 {
-	OBJECT(object)->animations = 0x44DF0u;
+	OBJECT(object)->animations = projectile_types_0_1_5_first_animation_ADDRESS;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->state++;
 	OBJECT(object)->flags = (uint8_t)(data_044af6 >> 8u);
 	OBJECT(object)->contact_mask = (uint8_t)data_044af6;
-	OBJECT(object)->rest_y = rom_044AF8;
-	OBJECT(object)->attack = rom_044AFA;
+	OBJECT(object)->rest_y = table_setup_object_rest_y[0];
+	OBJECT(object)->attack = table_setup_object_attack[0];
 }
 
 /* Dispatches a rider object's state to its handler, advancing the phase, setting up start values, or
@@ -3407,11 +3433,11 @@ void dispatch_rider_state_handler(uint16_t state, uint32_t object, uint32_t *p_s
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_044b06, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(last_blocks_kind_5_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case advance_object_phase_ADDRESS:
-		advance_object_phase(object);
+	case start_animation_4_and_step_back_ADDRESS:
+		start_animation_4_and_step_back(object);
 		return;
 	case skip_object_state_step_ADDRESS:
 		skip_object_state_step();
@@ -3428,11 +3454,11 @@ void dispatch_rider_state_handler(uint16_t state, uint32_t object, uint32_t *p_s
 /* Sets up an object using start_values as its data table and writes matching configuration bytes. */
 void setup_object_with_start_values(uint32_t object)
 {
-	OBJECT(object)->animations = 0x44DF0u;
+	OBJECT(object)->animations = projectile_types_0_1_5_first_animation_ADDRESS;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->state++;
 	OBJECT(object)->flags = (uint8_t)(start_values_044a2e >> 8u);
 	OBJECT(object)->contact_mask = (uint8_t)start_values_044a2e;
-	OBJECT(object)->rest_y = rom_044A30;
-	OBJECT(object)->attack = rom_044A32;
+	OBJECT(object)->rest_y = object_start_rest_y[0];
+	OBJECT(object)->attack = object_start_attack[0];
 }

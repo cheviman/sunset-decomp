@@ -18,13 +18,13 @@ void load_wave_tile_data(uint32_t *p_tile_data, uint32_t *p_source_data)
 	uint32_t tile_data = *p_tile_data;
 	uint32_t source_data = *p_source_data;
 	uint8_t row_index = 0;
-	uint16_t count = 0, d7_2 = 0, stage_area_offset = 0;
-	uint32_t d7 = 0, end_pointer = 0, tile_row_index = 0, tile_row_offset = 0, tile_slot = 0, wave_data_base = 0, wave_header = 0, wave_row_offset_table = 0;
+	uint16_t count = 0, d7_2 = 0, row_header = 0;
+	uint32_t d7 = 0, end_pointer = 0, row_word = 0, tile_row_offset = 0, tile_slot = 0, wave_data_base = 0, wave_header = 0, wave_row_offset_table = 0;
 	uint16_t rows_remaining = 0;
 
-	stage_area_offset = stage_area;
-	stage_area_offset = (uint8_t)((uint32_t)stage_area_offset << 2);
-	wave_header = mem_read32(source_data + stage_area_offset);
+	row_header = stage_area;
+	row_header = (uint8_t)((uint32_t)row_header << 2);
+	wave_header = mem_read32(source_data + row_header);
 	wave_data_base = mem_read32(wave_header - 4u);
 	script_arguments = mem_read32(wave_header);
 	wave_header += 4u;
@@ -40,9 +40,9 @@ void load_wave_tile_data(uint32_t *p_tile_data, uint32_t *p_source_data)
 			break;
 		if (mem_read8(tile_slot + 1u) != 0u)
 			continue;
-		tile_row_index = mem_read8(source_data);
-		tile_row_index = (uint8_t)(tile_row_index << 2);
-		tile_data = data_00c6c4[tile_row_index / 4u];
+		row_word = mem_read8(source_data);
+		row_word = (uint8_t)(row_word << 2);
+		tile_data = data_00c6c4[row_word / 4u];
 		source_data++;
 		d7 = mem_read8(source_data);
 		tile_row_offset = d7;
@@ -84,49 +84,50 @@ void load_wave_tile_data(uint32_t *p_tile_data, uint32_t *p_source_data)
 	*p_source_data = source_data;
 }
 
-/* Reads a compressed tile row from a table into the destination buffer, copying bytes and padding with
-   zeros across gaps. */
+/* Copies one 32-byte tile image, selected by the row index from the slot's graphics data, into the
+   destination as four runs of 8 bytes spaced 0x80 apart, and hands back the source and destination end
+   pointers. */
 void read_compressed_tile_row(uint8_t row_index, uint32_t table_base, uint32_t *p_end_pointer, uint32_t *p_destination)
 {
 	uint32_t destination = *p_destination;
 	uint32_t count = 0, end_pointer = 0;
 	uint16_t loop_count = 0;
-	uint32_t tile_byte = 0, tile_byte_1 = 0, tile_byte_2 = 0, tile_byte_3 = 0, tile_byte_4 = 0, tile_byte_5 = 0, tile_byte_6 = 0, tile_byte_7 = 0;
+	uint32_t dest_address = 0, dest_address_1 = 0, dest_address_2 = 0, dest_address_3 = 0, dest_address_4 = 0, dest_address_5 = 0, dest_address_6 = 0, dest_address_7 = 0;
 
 	end_pointer = mem_read32(table_base + 8u) + (uint16_t)((row_index & 0xFFu) << 5);
 	count = 3u;
 	do
 	{
-		tile_byte = destination;
+		dest_address = destination;
 		destination++;
-		mem_write8(tile_byte, mem_read8(end_pointer));
+		mem_write8(dest_address, mem_read8(end_pointer));
 		end_pointer++;
-		tile_byte_1 = destination;
+		dest_address_1 = destination;
 		destination++;
-		mem_write8(tile_byte_1, mem_read8(end_pointer));
+		mem_write8(dest_address_1, mem_read8(end_pointer));
 		end_pointer++;
-		tile_byte_2 = destination;
+		dest_address_2 = destination;
 		destination++;
-		mem_write8(tile_byte_2, mem_read8(end_pointer));
+		mem_write8(dest_address_2, mem_read8(end_pointer));
 		end_pointer++;
-		tile_byte_3 = destination;
+		dest_address_3 = destination;
 		destination++;
-		mem_write8(tile_byte_3, mem_read8(end_pointer));
+		mem_write8(dest_address_3, mem_read8(end_pointer));
 		end_pointer++;
-		tile_byte_4 = destination;
+		dest_address_4 = destination;
 		destination++;
-		mem_write8(tile_byte_4, mem_read8(end_pointer));
+		mem_write8(dest_address_4, mem_read8(end_pointer));
 		end_pointer++;
-		tile_byte_5 = destination;
+		dest_address_5 = destination;
 		destination++;
-		mem_write8(tile_byte_5, mem_read8(end_pointer));
+		mem_write8(dest_address_5, mem_read8(end_pointer));
 		end_pointer++;
-		tile_byte_6 = destination;
+		dest_address_6 = destination;
 		destination++;
-		mem_write8(tile_byte_6, mem_read8(end_pointer));
+		mem_write8(dest_address_6, mem_read8(end_pointer));
 		end_pointer++;
-		tile_byte_7 = destination;
-		mem_write8(tile_byte_7, mem_read8(end_pointer));
+		dest_address_7 = destination;
+		mem_write8(dest_address_7, mem_read8(end_pointer));
 		destination += 0x79u;
 		loop_count = count - 1u;
 		count = loop_count;
@@ -210,10 +211,10 @@ void parse_map_block_command(uint32_t *p_map_block_result, uint32_t *p_record_ba
 	uint32_t command_stream = *p_command_stream;
 	uint8_t sound_byte = 0;
 	uint16_t command_word = 0;
-	uint32_t a4 = 0, record_base = 0, record_pointer = 0, tile_ram_base = 0;
+	uint32_t a4 = 0, command_delay_address = 0, record_base = 0, record_pointer = 0;
 	uint32_t stack = 0, stack_8 = 0, stack_C = 0;
 
-	tile_ram_base = map_command_delay_ADDRESS;
+	command_delay_address = map_command_delay_ADDRESS;
 	record_base = mem_read32(command_stream - 4u);
 	map_command_base = record_base;
 	for (;;)
@@ -234,7 +235,7 @@ void parse_map_block_command(uint32_t *p_map_block_result, uint32_t *p_record_ba
 		command_word = (uint16_t)stack;
 	}
 	map_command_delay = command_word & 0xFFu;
-	stack_C = tile_ram_base;
+	stack_C = command_delay_address;
 	stack_8 = record_base;
 	stack = command_stream;
 	record_pointer = record_base + (int16_t)mem_read16(command_stream);
@@ -254,12 +255,12 @@ void execute_next_map_command(void)
 {
 	uint8_t sound_byte = 0;
 	uint16_t command_word = 0;
-	uint32_t a4 = 0, a6 = 0, command_base = 0, command_cursor = 0, command_delay_ptr = 0, record_pointer = 0;
+	uint32_t a4 = 0, a6 = 0, command_base = 0, command_record = 0, command_stream_pointer = 0, record_pointer = 0;
 	uint32_t stack = 0, stack_C = 0;
 	uint8_t delay_count = 0;
 	uint32_t jump_target = 0;
 
-	command_delay_ptr = map_command_delay_ADDRESS;
+	command_record = map_command_delay_ADDRESS;
 	map_command_bits = 0u;
 	if ((uint8_t)map_command_delay != 0u)
 	{
@@ -267,13 +268,13 @@ void execute_next_map_command(void)
 		AS8(map_command_delay) = delay_count - 1u;
 		if (delay_count != 1u)
 			return;
-		command_cursor = map_command_cursor;
+		command_stream_pointer = map_command_cursor;
 		command_base = map_command_base;
 		for (;;)
 		{
-			command_word = mem_read16(command_cursor);
+			command_word = mem_read16(command_stream_pointer);
 			map_command_bits |= (command_word >> 8) & 0xFu;
-			command_cursor += 2u;
+			command_stream_pointer += 2u;
 			if ((command_word & 0x8000u) != 0u)
 			{
 				AS8(map_command_delay) = 0u;
@@ -281,43 +282,43 @@ void execute_next_map_command(void)
 			}
 			if ((command_word & 0x4000u) == 0u)
 				break;
-			command_cursor = command_base + (int16_t)mem_read16(command_cursor);
+			command_stream_pointer = command_base + (int16_t)mem_read16(command_stream_pointer);
 		}
 		if ((command_word & 0x2000u) != 0u)
 		{
-			sound_byte = (uint8_t)mem_read16(command_cursor);
-			stack = command_cursor + 2u;
-			queue_or_play_sound(sound_byte, command_cursor);
-			command_cursor = stack;
+			sound_byte = (uint8_t)mem_read16(command_stream_pointer);
+			stack = command_stream_pointer + 2u;
+			queue_or_play_sound(sound_byte, command_stream_pointer);
+			command_stream_pointer = stack;
 		}
 		if ((command_word & 0x1000u) != 0u)
 		{
-			stack = command_cursor + 4u;
-			jump_target = mem_read32(command_cursor);
+			stack = command_stream_pointer + 4u;
+			jump_target = mem_read32(command_stream_pointer);
 			switch (jump_target)
 			{
 			case set_priority_layer_four_ADDRESS:
 				set_priority_layer_four();
 				break;
 			case fill_palette_with_black_ADDRESS:
-				command_delay_ptr = fill_palette_with_black();
+				command_record = fill_palette_with_black();
 				break;
 			case set_priority_layer_four_alt_ADDRESS:
 				set_priority_layer_four_alt();
 				break;
 			case fill_palette_with_white_ADDRESS:
-				command_delay_ptr = fill_palette_with_white();
+				command_record = fill_palette_with_white();
 				break;
 			case set_priority_layer_four_max_ADDRESS:
 				set_priority_layer_four_max();
 				break;
 			}
-			command_cursor = stack;
+			command_stream_pointer = stack;
 		}
-		mem_write8(command_delay_ptr + 1u, (uint8_t)command_word);
-		stack_C = command_delay_ptr;
-		stack = command_cursor;
-		record_pointer = command_base + (int16_t)mem_read16(command_cursor);
+		mem_write8(command_record + 1u, (uint8_t)command_word);
+		stack_C = command_record;
+		stack = command_stream_pointer;
+		record_pointer = command_base + (int16_t)mem_read16(command_stream_pointer);
 		load_map_block_from_record(record_pointer);
 		a4 = stack_C;
 		a6 = stack;

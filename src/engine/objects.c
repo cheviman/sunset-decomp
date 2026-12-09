@@ -11,15 +11,18 @@
  */
 #include "game.h"
 
-/* Ticks all game objects with the given scroll and map parameters, then clears the frame counter flag. */
+/* Runs the per-frame update of the game objects at the end of the sprite RAM and then clears
+   sprite_table_loaded, so the next wave can load its sprite table. */
 void tick_game_objects_and_clear_flag(uint32_t scroll_flags, uint32_t map_base, uint32_t *p_frame_value, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_sprite_position, uint32_t *p_tile_data_table)
 {
 	tick_all_game_objects(scroll_flags, map_base, p_frame_value, p_tile_index, p_tile_offset, p_tile_line, p_sprite_position, p_tile_data_table);
 	sprite_table_loaded = 0u;
 }
 
-/* Loops over every game object slot, dispatches each active one's state handler by type, applies its
-   frame data, moves it by velocity, checks screen bounds, and computes sprite positions. */
+/* Walks the 14 object blocks at the end of the sprite RAM; for each one in use it applies the scroll
+   offset, picks a state handler by the object's kind and state, runs it, advances the animation frame,
+   moves the object by its speeds, removes it when it leaves the screen and updates its sprite and box
+   positions. */
 void tick_all_game_objects(uint32_t scroll_flags, uint32_t map_base, uint32_t *p_frame_value, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_sprite_position, uint32_t *p_tile_data_table)
 {
 	uint32_t sprite_position = *p_sprite_position;
@@ -30,12 +33,12 @@ void tick_all_game_objects(uint32_t scroll_flags, uint32_t map_base, uint32_t *p
 	{
 		if (OBJECT(object)->flags != 0u)
 		{
-			sprite_position = apply_group_speed_offset(sprite_position, object);
-			reset_object_timer(object);
+			sprite_position = apply_scroll_movement_to_object(sprite_position, object);
+			reset_object_state_on_hit(object);
 			sprite_position = IN_PAGE(sprite_position, OBJECT(object)->kind);
 			sprite_position = LINKED(sprite_position, (uint16_t)(int8_t)sprite_position);
 			sprite_position = LINKED(sprite_position, (uint16_t)(sprite_position << 2));
-			state_handler_address = TABLE32(code_table_015608, (uint32_t)(int16_t)sprite_position);
+			state_handler_address = TABLE32(object_kind_state_dispatchers, (uint32_t)(int16_t)sprite_position);
 			sprite_position = IN_PAGE(sprite_position, OBJECT(object)->state);
 			sprite_position = LINKED(sprite_position, (uint16_t)(int8_t)sprite_position);
 			sprite_position = LINKED(sprite_position, (uint16_t)(sprite_position << 2));
@@ -70,9 +73,9 @@ void tick_all_game_objects(uint32_t scroll_flags, uint32_t map_base, uint32_t *p
 	*p_sprite_position = sprite_position;
 }
 
-/* Clears bit 0 of the object's flag byte at offset 0x60 and resets the byte at offset 0x31 to 255 when
-   that bit is set. */
-void reset_object_timer(uint32_t object)
+/* When the object's combat bit 0 (a hit being dealt with) is set, clears that bit and bit 7 and sets the
+   object's state to 255. */
+void reset_object_state_on_hit(uint32_t object)
 {
 	if ((OBJECT(object)->combat & 1u) != 0u)
 	{
@@ -81,8 +84,8 @@ void reset_object_timer(uint32_t object)
 	}
 }
 
-/* Computes two 16-bit sprite positions by adding base offsets from the object to the screen coordinates
-   at offsets 0x50 and 0x54. */
+/* Works out where the object's sprite is drawn (its x and y plus the sprite offsets) and where its
+   collision box is centred (its x and y plus the box offsets). */
 uint32_t compute_sprite_positions(uint32_t combined_position, uint32_t object)
 {
 	OBJECT(object)->sprite_x = OBJECT(object)->x + OBJECT(object)->sprite_offset_x;
@@ -96,25 +99,28 @@ uint32_t compute_sprite_positions(uint32_t combined_position, uint32_t object)
 	return combined_position;
 }
 
-/* Moves the object by its velocity when active, accumulating sub-pixel remainders for smooth scrolling. */
+/* When the object's animation number is 1, adds its x and y accelerations to its speeds and moves it by
+   the speeds in 16.16 fixed point, keeping the sub-pixel fraction. */
 void apply_subpixel_drift(uint32_t object)
 {
-	uint32_t x_subpixel_accumulated = 0, y_subpixel_accumulated = 0;
+	uint32_t new_x_fixed = 0, new_y_fixed = 0;
 
 	if (OBJECT(object)->animation == 1u)
 	{
 		OBJECT(object)->x_speed += OBJECT(object)->x_acceleration;
-		x_subpixel_accumulated = OBJECT(object)->x_fixed + ((uint32_t)OBJECT(object)->x_speed << 8);
-		OBJECT(object)->x_fraction = x_subpixel_accumulated;
-		OBJECT(object)->x = x_subpixel_accumulated >> 16;
+		new_x_fixed = OBJECT(object)->x_fixed + ((uint32_t)OBJECT(object)->x_speed << 8);
+		OBJECT(object)->x_fraction = new_x_fixed;
+		OBJECT(object)->x = new_x_fixed >> 16;
 		OBJECT(object)->y_speed += OBJECT(object)->y_acceleration;
-		y_subpixel_accumulated = OBJECT(object)->y_fixed + ((uint32_t)OBJECT(object)->y_speed << 8);
-		OBJECT(object)->y_fraction = y_subpixel_accumulated;
-		OBJECT(object)->y = y_subpixel_accumulated >> 16;
+		new_y_fixed = OBJECT(object)->y_fixed + ((uint32_t)OBJECT(object)->y_speed << 8);
+		OBJECT(object)->y_fraction = new_y_fixed;
+		OBJECT(object)->y = new_y_fixed >> 16;
 	}
 }
 
-/* Resets the object's position and speed to zero when it moves outside the visible screen area. */
+/* Removes the object when it has left the play area: if its x is outside the visible range or its y is
+   past the bottom, clears its in-use flags, contact mask, combat word, sprite control, draw order and
+   frame extra. */
 void check_object_screen_bounds(uint32_t object)
 {
 	uint16_t x = 0;
@@ -131,8 +137,9 @@ void check_object_screen_bounds(uint32_t object)
 	}
 }
 
-/* Reads enemy or object definitions from a ROM table, loading sprite, position, and behaviour data into
-   the work RAM object array. */
+/* For the object and each of its parts, reads the next record of the data at the data pointer: ORs its
+   flags word into the flags and contact_mask bytes, and sets the combat word, health, start health and
+   attack from it. */
 void load_object_data_from_table(uint32_t table_base, uint32_t *p_count, uint32_t *p_flags, uint32_t *p_data_pointer)
 {
 	uint32_t data_pointer = *p_data_pointer;
@@ -170,18 +177,18 @@ void load_object_data_from_table(uint32_t table_base, uint32_t *p_count, uint32_
 	*p_data_pointer = data_pointer;
 }
 
-/* Sets the object's facing direction from a table entry selected by a global index, and clears global
-   state when a specific flag combination is set. */
-void set_object_initial_direction(uint32_t object, uint32_t table)
+/* Sets the boss object's health and start health from a table entry chosen by player_count; when its
+   combat_detail has bits 6 and 7 both set, also clears the four players' damage tallies on the boss. */
+void set_boss_health_by_player_count(uint32_t object, uint32_t table)
 {
-	uint16_t d7 = 0, player_slot_index = 0;
+	uint16_t d7 = 0, health_table_index = 0;
 	uint8_t raw_player_count = 0;
 
 	raw_player_count = player_count;
-	player_slot_index = raw_player_count;
+	health_table_index = raw_player_count;
 	if (raw_player_count != 0u)
-		player_slot_index--;
-	d7 = mem_read16(table + (int16_t)((uint32_t)player_slot_index << 1));
+		health_table_index--;
+	d7 = mem_read16(table + (int16_t)((uint32_t)health_table_index << 1));
 	OBJECT(object)->health = d7;
 	OBJECT(object)->start_health = d7;
 	if ((OBJECT(object)->combat_detail & 0x40u) != 0u && (OBJECT(object)->combat_detail & 0x80u) != 0u)
@@ -193,53 +200,48 @@ void set_object_initial_direction(uint32_t object, uint32_t table)
 	}
 }
 
-/* Stores the entity reference and delegates to the wave spawner to initialise the next batch of enemies
-   with their speeds and wave data. */
-void initialise_wave_batch(uint32_t entity, uint32_t table_address, uint32_t *p_sub_state, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_entity_out, uint32_t *p_wave_data_pointer, uint32_t *p_extend)
+/* Hands the wave records at the given address to the wave controller entity and runs its first spawn
+   step. */
+void initialise_wave_batch(uint32_t entity, uint32_t table_address, uint32_t *p_sub_state, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_entity_out, uint32_t *p_wave_data_pointer)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t extend = *p_extend;
-	uint32_t ignored = 0, wave_data_pointer = 0;
+	uint32_t ignored = 0;
 
 	*p_entity_out = entity;
-	spawn_wave_from_entity(*p_entity_out, p_sub_state, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored, p_object_pointer, &wave_data_pointer, &table_address, &extend);
+	spawn_wave_from_entity(*p_entity_out, p_sub_state, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored, p_object_pointer, p_wave_data_pointer, &table_address);
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
-	*p_wave_data_pointer = wave_data_pointer;
-	*p_extend = extend;
 }
 
-/* Writes the entity's table pointer and direction byte, then advances the wave spawner to spawn the next
-   batch of enemies. */
-void spawn_wave_from_entity(uint32_t entity, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address, uint32_t *p_extend)
+/* Points the wave controller at its wave records, loads its delay from the first record's second byte,
+   and runs the spawner's first step. */
+void spawn_wave_from_entity(uint32_t entity, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address)
 {
 	uint32_t spawn_data = *p_spawn_data;
-	uint32_t extend = *p_extend;
 
 	OBJECT(entity)->source = *p_table_address;
 	OBJECT(entity)->wave_delay = mem_read8(*p_table_address + 1u);
-	advance_wave_spawner(entity, p_sub_state, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_index, p_object_pointer, p_wave_data_pointer, p_table_address, &extend);
+	advance_wave_spawner(entity, p_sub_state, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_index, p_object_pointer, p_wave_data_pointer, p_table_address);
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
-	*p_extend = extend;
 }
 
 /* Advances the wave spawner for an entity without writing the entity's table pointer first. */
 void advance_wave_spawner_direct(uint32_t entity, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer)
 {
 	uint32_t spawn_data = *p_spawn_data;
-	uint32_t extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, wave_controller = 0;
 
 	wave_controller = entity;
-	advance_wave_spawner(wave_controller, p_sub_state, &spawn_data, p_speed_x, p_speed_y, p_speed_z, &ignored, &ignored_2, p_wave_data_pointer, &ignored_3, &extend);
+	advance_wave_spawner(wave_controller, p_sub_state, &spawn_data, p_speed_x, p_speed_y, p_speed_z, &ignored, &ignored_2, p_wave_data_pointer, &ignored_3);
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
-/* Steps the wave spawner's delay counter and, when it expires, reads the wave record to spawn enemies
-   and advance the data pointer. */
-void advance_wave_spawner(uint32_t wave_controller, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address, uint32_t *p_extend)
+/* Counts down the wave controller's delay; when it runs out, reads the current 8-byte wave record
+   (following a jump pointer when its flag is set; a record with the top bit set ends the list), spawns
+   its object forward or backward by a record bit, then moves to the next record and loads that record's
+   delay. */
+void advance_wave_spawner(uint32_t wave_controller, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address)
 {
 	uint32_t spawn_data = *p_spawn_data;
-	uint32_t extend = *p_extend;
 	uint32_t carry = 0;
 	uint32_t sub_state = 0, wave_data_pointer = 0;
 	uint8_t wave_delay = 0;
@@ -250,8 +252,6 @@ void advance_wave_spawner(uint32_t wave_controller, uint32_t *p_sub_state, uint3
 	if (OBJECT(wave_controller)->wave_delay != 0u)
 	{
 		wave_delay = OBJECT(wave_controller)->wave_delay;
-		carry = wave_delay == 0u;
-		extend = carry;
 		OBJECT(wave_controller)->wave_delay = wave_delay - 1u;
 		if (wave_delay == 1u)
 		{
@@ -262,9 +262,9 @@ void advance_wave_spawner(uint32_t wave_controller, uint32_t *p_sub_state, uint3
 				if ((mem_read8(wave_data_pointer) & 0x40u) != 0u)
 					wave_data_pointer = mem_read32(wave_data_pointer + 2u);
 				if ((mem_read8(wave_data_pointer) & 0x10u) != 0u)
-					spawn_wave_backward(wave_controller, wave_data_pointer, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_index, p_object_pointer, p_table_address, &carry, &extend);
+					spawn_wave_backward(wave_controller, wave_data_pointer, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_index, p_object_pointer, p_table_address, &carry);
 				else
-					spawn_wave_forward(wave_controller, wave_data_pointer, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_index, p_object_pointer, p_table_address, &carry, &extend);
+					spawn_wave_forward(wave_controller, wave_data_pointer, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_index, p_object_pointer, p_table_address, &carry);
 				if (carry == 0u)
 					probe_x_0_7 = 0u;
 				wave_data_pointer += 8u;
@@ -284,12 +284,14 @@ void advance_wave_spawner(uint32_t wave_controller, uint32_t *p_sub_state, uint3
 	*p_sub_state = sub_state;
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 	*p_wave_data_pointer = wave_data_pointer;
-	*p_extend = extend;
 }
 
-/* Spawns a wave of enemies from a wave record, copying each enemy's data into a new object slot and
-   setting their initial speeds. */
-void spawn_wave_forward(uint32_t enemy_table, uint32_t wave_record, uint32_t *p_enemy_count, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_end, uint32_t *p_last_object, uint32_t *p_wave_spawned, uint32_t *p_extend)
+/* Spawns one wave record's object: scans the object blocks of the record's slot range, from the top of
+   the range down, for a run of free blocks as long as the object's kind needs, then clears them, marks
+   them in use, sets kind, status and part count, places the first block at the controller's position
+   plus the record's x and y offsets and counts it in enemy_group_counts. Reports whether a run was
+   found. */
+void spawn_wave_forward(uint32_t enemy_table, uint32_t wave_record, uint32_t *p_enemy_count, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_index, uint32_t *p_object_end, uint32_t *p_last_object, uint32_t *p_wave_spawned)
 {
 	uint16_t enemy_count = (uint16_t)*p_enemy_count;
 	uint32_t speed_x = *p_speed_x;
@@ -297,50 +299,47 @@ void spawn_wave_forward(uint32_t enemy_table, uint32_t wave_record, uint32_t *p_
 	uint32_t speed_z = *p_speed_z;
 	uint32_t wave_index = *p_wave_index;
 	uint32_t wave_spawned = *p_wave_spawned;
-	uint32_t extend = *p_extend;
-	uint16_t enemy_count_per_wave = 0;
-	uint32_t last_object = 0, object_end = 0, wave_speed_delta = 0;
+	uint16_t parts_per_object = 0;
+	uint32_t last_object = 0, object_end = 0, record_x_offset = 0;
 	uint32_t stack = 0;
-	uint8_t page_index = 0, enemies_remaining = 0;
-	uint32_t write_cursor_1 = 0, write_cursor_2 = 0, write_cursor = 0, wave_speed_x = 0, wave_speed_y = 0, wave_speed_z = 0, write_cursor_27 = 0, write_cursor_28 = 0, write_cursor_3 = 0, write_cursor_4 = 0, write_cursor_5 = 0, write_cursor_6 = 0, write_cursor_7 = 0, write_cursor_8 = 0, write_cursor_9 = 0, write_cursor_10 = 0, write_cursor_11 = 0, write_cursor_12 = 0, write_cursor_13 = 0, write_cursor_14 = 0, write_cursor_15 = 0, write_cursor_16 = 0, write_cursor_17 = 0, write_cursor_18 = 0, write_cursor_19 = 0, write_cursor_20 = 0, write_cursor_21 = 0, write_cursor_22 = 0, write_cursor_23 = 0, write_cursor_24 = 0, write_cursor_25 = 0, write_cursor_26 = 0, enemy_group_counter = 0;
+	uint8_t free_blocks_left = 0, blocks_left_to_fill = 0;
+	uint32_t write_cursor_1 = 0, write_cursor_2 = 0, write_cursor = 0, write_cursor_29 = 0, write_cursor_30 = 0, write_cursor_31 = 0, write_cursor_27 = 0, write_cursor_28 = 0, write_cursor_3 = 0, write_cursor_4 = 0, write_cursor_5 = 0, write_cursor_6 = 0, write_cursor_7 = 0, write_cursor_8 = 0, write_cursor_9 = 0, write_cursor_10 = 0, write_cursor_11 = 0, write_cursor_12 = 0, write_cursor_13 = 0, write_cursor_14 = 0, write_cursor_15 = 0, write_cursor_16 = 0, write_cursor_17 = 0, write_cursor_18 = 0, write_cursor_19 = 0, write_cursor_20 = 0, write_cursor_21 = 0, write_cursor_22 = 0, write_cursor_23 = 0, write_cursor_24 = 0, write_cursor_25 = 0, write_cursor_26 = 0, group_counter_address = 0;
 
 	wave_index = IN_PAGE(wave_index, mem_read8(wave_record + 2u));
 	wave_index = LINKED(wave_index, wave_index & 0xFu);
 	wave_index = LINKED(wave_index, (uint16_t)(wave_index << 3));
-	object_end = rom_013FB8[(uint16_t)wave_index / 4u] - 0x80u;
+	object_end = object_slot_run_ends[(uint16_t)wave_index / 4u] - 0x80u;
 	stack = object_slots[(uint16_t)wave_index / 4u] - 0x80u;
 	last_object = 0x15128u;
-	enemy_count_per_wave = DATA8(0x15128u + (int16_t)(int8_t)mem_read8(wave_record + 3u));
-	wave_index = LINKED(wave_index, enemy_count_per_wave);
+	parts_per_object = DATA8(0x15128u + (int16_t)(int8_t)mem_read8(wave_record + 3u));
+	wave_index = LINKED(wave_index, parts_per_object);
 	for (;;)
 	{
 		if ((mem_read8(object_end + 2u) & 1u) != 0u)
 		{
-			wave_index = LINKED(wave_index, enemy_count_per_wave);
+			wave_index = LINKED(wave_index, parts_per_object);
 			object_end -= 0x80u;
 			if (stack < object_end)
 				continue;
-			extend = 0u;
 			wave_spawned = 0u;
 			stage_script_place = object_end;
-			second_probe_x_0_15 = enemy_count_per_wave;
+			second_probe_x_0_15 = parts_per_object;
 			break;
 		}
-		page_index = wave_index;
-		wave_index = IN_PAGE(wave_index, (uint8_t)(page_index - 1u));
-		if (page_index != 1u)
+		free_blocks_left = wave_index;
+		wave_index = IN_PAGE(wave_index, (uint8_t)(free_blocks_left - 1u));
+		if (free_blocks_left != 1u)
 		{
 			object_end -= 0x80u;
 			if (stack < object_end)
 				continue;
-			extend = 0u;
 			wave_spawned = 0u;
 			stage_script_place = object_end;
-			second_probe_x_0_15 = enemy_count_per_wave;
+			second_probe_x_0_15 = parts_per_object;
 			break;
 		}
 		script_arguments = object_end;
-		enemy_count = (uint16_t)enemy_count_per_wave;
+		enemy_count = (uint16_t)parts_per_object;
 		probe_tile_number_8_15 = enemy_count;
 		speed_z = 0u;
 		speed_y = 0u;
@@ -357,16 +356,16 @@ void spawn_wave_forward(uint32_t enemy_table, uint32_t wave_record, uint32_t *p_
 			write_cursor = write_cursor_2 - 4u;
 			mem_write16(write_cursor + 2u, speed_y);
 			mem_write16(write_cursor, speed_y >> 16);
-			wave_speed_x = write_cursor - 4u;
-			mem_write16(wave_speed_x + 2u, speed_x);
-			mem_write16(wave_speed_x, speed_x >> 16);
-			wave_speed_y = wave_speed_x - 4u;
-			mem_write16(wave_speed_y + 2u, wave_index);
-			mem_write16(wave_speed_y, wave_index >> 16);
-			wave_speed_z = wave_speed_y - 4u;
-			mem_write16(wave_speed_z + 2u, speed_z);
-			mem_write16(wave_speed_z, speed_z >> 16);
-			write_cursor_27 = wave_speed_z - 4u;
+			write_cursor_29 = write_cursor - 4u;
+			mem_write16(write_cursor_29 + 2u, speed_x);
+			mem_write16(write_cursor_29, speed_x >> 16);
+			write_cursor_30 = write_cursor_29 - 4u;
+			mem_write16(write_cursor_30 + 2u, wave_index);
+			mem_write16(write_cursor_30, wave_index >> 16);
+			write_cursor_31 = write_cursor_30 - 4u;
+			mem_write16(write_cursor_31 + 2u, speed_z);
+			mem_write16(write_cursor_31, speed_z >> 16);
+			write_cursor_27 = write_cursor_31 - 4u;
 			mem_write16(write_cursor_27 + 2u, speed_y);
 			mem_write16(write_cursor_27, speed_y >> 16);
 			write_cursor_28 = write_cursor_27 - 4u;
@@ -448,12 +447,12 @@ void spawn_wave_forward(uint32_t enemy_table, uint32_t wave_record, uint32_t *p_
 			mem_write8(object_end + 2u, 1u);
 			mem_write8(object_end + 0x20u, mem_read8(wave_record + 3u));
 			mem_write16(object_end + 0x22u, mem_read16(wave_record + 4u));
-			mem_write8(object_end + 0x21u, (uint8_t)enemy_count_per_wave);
-			if (enemy_count == enemy_count_per_wave)
+			mem_write8(object_end + 0x21u, (uint8_t)parts_per_object);
+			if (enemy_count == parts_per_object)
 			{
-				wave_speed_delta = mem_read8(wave_record + 6u);
-				wave_speed_delta = (uint16_t)(int8_t)wave_speed_delta;
-				mem_write32(object_end + 0x50u, ((wave_speed_delta << 16) | (wave_speed_delta >> 16)) + OBJECT(enemy_table)->x_fixed);
+				record_x_offset = mem_read8(wave_record + 6u);
+				record_x_offset = (uint16_t)(int8_t)record_x_offset;
+				mem_write32(object_end + 0x50u, ((record_x_offset << 16) | (record_x_offset >> 16)) + OBJECT(enemy_table)->x_fixed);
 				wave_index = mem_read8(wave_record + 7u);
 				wave_index = (uint16_t)(int8_t)wave_index;
 				wave_index = ((wave_index << 16) | (wave_index >> 16)) + OBJECT(enemy_table)->y_fixed;
@@ -465,18 +464,17 @@ void spawn_wave_forward(uint32_t enemy_table, uint32_t wave_record, uint32_t *p_
 				mem_write8(object_end + 0x2Cu, wave_index);
 				if (enemy_group_counts((uint16_t)wave_index) != 0xFFu)
 				{
-					enemy_group_counter = last_object + (uint16_t)wave_index;
-					mem_write8(enemy_group_counter, mem_read8(enemy_group_counter) + 1u);
+					group_counter_address = last_object + (uint16_t)wave_index;
+					mem_write8(group_counter_address, mem_read8(group_counter_address) + 1u);
 				}
 			}
-			enemies_remaining = (uint8_t)enemy_count;
-			enemy_count = (uint8_t)(enemies_remaining - 1u);
+			blocks_left_to_fill = (uint8_t)enemy_count;
+			enemy_count = (uint8_t)(blocks_left_to_fill - 1u);
 			object_end += 0x80u;
-		} while (enemies_remaining != 1u);
-		extend = 0u;
+		} while (blocks_left_to_fill != 1u);
 		wave_spawned = 1u;
 		stage_script_place = object_end;
-		second_probe_x_0_15 = enemy_count_per_wave;
+		second_probe_x_0_15 = parts_per_object;
 		probe_tile_kind_0_15 = speed_x;
 		ground_distance_0_7 = speed_y;
 		fetch_x_offset_0_7 = speed_z;
@@ -491,12 +489,14 @@ void spawn_wave_forward(uint32_t enemy_table, uint32_t wave_record, uint32_t *p_
 	*p_object_end = object_end;
 	*p_last_object = last_object;
 	*p_wave_spawned = wave_spawned;
-	*p_extend = extend;
 }
 
-/* Spawns a wave of enemies by walking a linked list of pages, filling object slots with enemy data from
-   the wave record, and tracking spawn progress. */
-void spawn_wave_backward(uint32_t base, uint32_t wave_data, uint32_t *p_count, uint32_t *p_fill_word_first, uint32_t *p_fill_word_second, uint32_t *p_fill_word_third, uint32_t *p_fill_word_fourth, uint32_t *p_object_pointer, uint32_t *p_table_address, uint32_t *p_spawned, uint32_t *p_extend)
+/* Like spawn_wave_forward, but scans the record's slot range from its start upward for a run of free
+   blocks and fills the run from its last block down, so the object's first block ends up at the lowest
+   address; clears and marks the blocks, sets kind, status and part count, positions the first block from
+   the controller's position plus the record's offsets and counts it in enemy_group_counts. Reports
+   whether a run was found. */
+void spawn_wave_backward(uint32_t base, uint32_t wave_data, uint32_t *p_count, uint32_t *p_fill_word_first, uint32_t *p_fill_word_second, uint32_t *p_fill_word_third, uint32_t *p_fill_word_fourth, uint32_t *p_object_pointer, uint32_t *p_table_address, uint32_t *p_spawned)
 {
 	uint16_t count = (uint16_t)*p_count;
 	uint32_t fill_word_first = *p_fill_word_first;
@@ -504,50 +504,47 @@ void spawn_wave_backward(uint32_t base, uint32_t wave_data, uint32_t *p_count, u
 	uint32_t fill_word_third = *p_fill_word_third;
 	uint32_t fill_word_fourth = *p_fill_word_fourth;
 	uint32_t spawned = *p_spawned;
-	uint32_t extend = *p_extend;
-	uint16_t member_count = 0;
+	uint16_t parts_per_object = 0;
 	uint32_t object_pointer = 0, table_address = 0, x_offset = 0;
 	uint32_t stack = 0;
-	uint8_t slot_countdown = 0;
-	uint16_t members_left = 0;
+	uint8_t free_blocks_left = 0;
+	uint16_t blocks_left_to_fill = 0;
 	uint32_t fill_cursor = 0, fill_cursor_3 = 0, fill_cursor_4 = 0, fill_cursor_5 = 0, fill_cursor_6 = 0, fill_cursor_7 = 0, fill_cursor_8 = 0, fill_cursor_9 = 0, fill_cursor_10 = 0, fill_cursor_11 = 0, fill_cursor_12 = 0, fill_cursor_13 = 0, fill_cursor_14 = 0, fill_cursor_15 = 0, fill_cursor_16 = 0, fill_cursor_17 = 0, fill_cursor_18 = 0, fill_cursor_19 = 0, fill_cursor_20 = 0, fill_cursor_21 = 0, fill_cursor_22 = 0, fill_cursor_23 = 0, fill_cursor_24 = 0, fill_cursor_25 = 0, fill_cursor_26 = 0, fill_cursor_27 = 0, fill_cursor_28 = 0, fill_cursor_29 = 0, fill_cursor_30 = 0, fill_cursor_31 = 0, fill_cursor_32 = 0, fill_cursor_33 = 0, counter_address = 0;
 
 	fill_word_fourth = IN_PAGE(fill_word_fourth, mem_read8(wave_data + 2u));
 	fill_word_fourth = LINKED(fill_word_fourth, fill_word_fourth & 0xFu);
 	fill_word_fourth = LINKED(fill_word_fourth, (uint16_t)(fill_word_fourth << 3));
 	object_pointer = object_slots[(uint16_t)fill_word_fourth / 4u];
-	stack = rom_013FB8[(uint16_t)fill_word_fourth / 4u];
+	stack = object_slot_run_ends[(uint16_t)fill_word_fourth / 4u];
 	table_address = 0x15128u;
-	member_count = DATA8(0x15128u + (int16_t)(int8_t)mem_read8(wave_data + 3u));
-	fill_word_fourth = LINKED(fill_word_fourth, member_count);
+	parts_per_object = DATA8(0x15128u + (int16_t)(int8_t)mem_read8(wave_data + 3u));
+	fill_word_fourth = LINKED(fill_word_fourth, parts_per_object);
 	for (;;)
 	{
 		if ((mem_read8(object_pointer + 2u) & 1u) != 0u)
 		{
-			fill_word_fourth = LINKED(fill_word_fourth, member_count);
+			fill_word_fourth = LINKED(fill_word_fourth, parts_per_object);
 			object_pointer += 0x80u;
 			if (object_pointer < stack)
 				continue;
-			extend = 0u;
 			spawned = 0u;
 			stage_script_place = object_pointer;
-			second_probe_x_0_15 = member_count;
+			second_probe_x_0_15 = parts_per_object;
 			break;
 		}
-		slot_countdown = fill_word_fourth;
-		fill_word_fourth = IN_PAGE(fill_word_fourth, (uint8_t)(slot_countdown - 1u));
-		if (slot_countdown != 1u)
+		free_blocks_left = fill_word_fourth;
+		fill_word_fourth = IN_PAGE(fill_word_fourth, (uint8_t)(free_blocks_left - 1u));
+		if (free_blocks_left != 1u)
 		{
 			object_pointer += 0x80u;
 			if (object_pointer < stack)
 				continue;
-			extend = 0u;
 			spawned = 0u;
 			stage_script_place = object_pointer;
-			second_probe_x_0_15 = member_count;
+			second_probe_x_0_15 = parts_per_object;
 			break;
 		}
-		count = (uint16_t)(member_count - 1u);
+		count = (uint16_t)(parts_per_object - 1u);
 		fill_word_third = 0u;
 		fill_word_second = 0u;
 		fill_word_first = 0u;
@@ -654,7 +651,7 @@ void spawn_wave_backward(uint32_t base, uint32_t wave_data, uint32_t *p_count, u
 			mem_write8(object_pointer + 2u, 1u);
 			mem_write8(object_pointer + 0x20u, mem_read8(wave_data + 3u));
 			mem_write16(object_pointer + 0x22u, mem_read16(wave_data + 4u));
-			mem_write8(object_pointer + 0x21u, (uint8_t)member_count);
+			mem_write8(object_pointer + 0x21u, (uint8_t)parts_per_object);
 			if ((uint8_t)count == 0u)
 			{
 				x_offset = mem_read8(wave_data + 6u);
@@ -675,15 +672,14 @@ void spawn_wave_backward(uint32_t base, uint32_t wave_data, uint32_t *p_count, u
 					mem_write8(counter_address, mem_read8(counter_address) + 1u);
 				}
 			}
-			members_left = count - 1u;
-			count = members_left;
+			blocks_left_to_fill = count - 1u;
+			count = blocks_left_to_fill;
 			object_pointer -= 0x80u;
-		} while (members_left != 0xFFFFu);
+		} while (blocks_left_to_fill != 0xFFFFu);
 		script_arguments = object_pointer + 0x80u;
-		extend = 0u;
 		spawned = 1u;
 		stage_script_place = object_pointer;
-		second_probe_x_0_15 = member_count;
+		second_probe_x_0_15 = parts_per_object;
 		probe_tile_number_8_15 = count;
 		probe_tile_kind_0_15 = fill_word_first;
 		ground_distance_0_7 = fill_word_second;
@@ -699,11 +695,13 @@ void spawn_wave_backward(uint32_t base, uint32_t wave_data, uint32_t *p_count, u
 	*p_object_pointer = object_pointer;
 	*p_table_address = table_address;
 	*p_spawned = spawned;
-	*p_extend = extend;
 }
 
-/* Updates a wave entity each frame, ticking its spawn timer, moving it by a difficulty-based velocity,
-   and finishing it when it reaches its end. */
+/* Per-frame update of an object that takes hits, mainly boss parts. A pending hit subtracts damage from
+   health (scaled down by player_count when combat_detail bit 6 is set, otherwise 2) and credits it
+   through add_boss_damage_to_player, then the object either dies (targetable bits cleared, flags bit 3
+   and state 255 set, wave command pushed) or flashes with a hit sound; maximum health ignores hits, with
+   no hit it ticks the hit flash timer, and boss_death_cleanup removes it like a kill. */
 void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_sub_entity_flags)
 {
 	uint32_t timer_count = *p_timer_count;
@@ -716,7 +714,7 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 	if (boss_death_cleanup == 0u || (OBJECT(entity)->combat_detail & 0x20u) != 0u || OBJECT(entity)->health == 0xFFFFu || (OBJECT(entity)->combat & 0x40u) == 0u)
 	{
 		if ((OBJECT(entity)->combat & 1u) == 0u)
-			tick_entity_spawn_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
+			tick_group_hit_flash_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
 		else if (OBJECT(entity)->health == 0xFFFFu)
 		{
 			OBJECT(entity)->combat &= ~1u;
@@ -736,7 +734,7 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 					sub_entity_flags = (sub_entity_flags & ~0xFFFFu) | 0xAu;
 					fetch_x_offset_0_7 = sub_entity_flags;
 					sub_entity_flags = (sub_entity_flags & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-					apply_entity_velocity((uint16_t)sub_entity_flags, entity);
+					add_boss_damage_to_player((uint16_t)sub_entity_flags, entity);
 					health = OBJECT(entity)->health;
 					OBJECT(entity)->health = health - sub_entity_flags;
 					if (health <= (uint16_t)sub_entity_flags)
@@ -744,8 +742,8 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 						OBJECT(entity)->combat &= 0x3Fu;
 						OBJECT(entity)->flags |= 8u;
 						OBJECT(entity)->state = 0xFFu;
-						tick_entity_spawn_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
-						push_wave_command(0u, entity);
+						tick_group_hit_flash_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
+						queue_score_for_hit(0u, entity);
 					}
 					else
 					{
@@ -756,10 +754,10 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 							queue_or_play_sound(sound_byte, 0u);
 						}
 						object = entity;
-						send_sprite_attribute_byte(object);
+						queue_fixed_score_for_hit(object);
 						if ((OBJECT(entity)->combat_detail & 0x10u) == 0u)
 						{
-							timer_count = reset_entity_animation(entity);
+							timer_count = set_group_hit_flash_colour(entity);
 							OBJECT(entity)->colour_hold = 2u;
 						}
 					}
@@ -769,7 +767,7 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 					sub_entity_flags = (sub_entity_flags & ~0xFFFFu) | 0xBu;
 					fetch_x_offset_0_7 = sub_entity_flags;
 					sub_entity_flags = (sub_entity_flags & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-					apply_entity_velocity((uint16_t)sub_entity_flags, entity);
+					add_boss_damage_to_player((uint16_t)sub_entity_flags, entity);
 					health_2 = OBJECT(entity)->health;
 					OBJECT(entity)->health = health_2 - sub_entity_flags;
 					if (health_2 <= (uint16_t)sub_entity_flags)
@@ -777,8 +775,8 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 						OBJECT(entity)->combat &= 0x3Fu;
 						OBJECT(entity)->flags |= 8u;
 						OBJECT(entity)->state = 0xFFu;
-						tick_entity_spawn_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
-						push_wave_command(0u, entity);
+						tick_group_hit_flash_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
+						queue_score_for_hit(0u, entity);
 					}
 					else
 					{
@@ -789,10 +787,10 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 							queue_or_play_sound(sound_byte, 0u);
 						}
 						object = entity;
-						send_sprite_attribute_byte(object);
+						queue_fixed_score_for_hit(object);
 						if ((OBJECT(entity)->combat_detail & 0x10u) == 0u)
 						{
-							timer_count = reset_entity_animation(entity);
+							timer_count = set_group_hit_flash_colour(entity);
 							OBJECT(entity)->colour_hold = 2u;
 						}
 					}
@@ -802,7 +800,7 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 					sub_entity_flags = (sub_entity_flags & ~0xFFFFu) | 0xCu;
 					fetch_x_offset_0_7 = sub_entity_flags;
 					sub_entity_flags = (sub_entity_flags & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-					apply_entity_velocity((uint16_t)sub_entity_flags, entity);
+					add_boss_damage_to_player((uint16_t)sub_entity_flags, entity);
 					health_3 = OBJECT(entity)->health;
 					OBJECT(entity)->health = health_3 - sub_entity_flags;
 					if (health_3 <= (uint16_t)sub_entity_flags)
@@ -810,8 +808,8 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 						OBJECT(entity)->combat &= 0x3Fu;
 						OBJECT(entity)->flags |= 8u;
 						OBJECT(entity)->state = 0xFFu;
-						tick_entity_spawn_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
-						push_wave_command(0u, entity);
+						tick_group_hit_flash_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
+						queue_score_for_hit(0u, entity);
 					}
 					else
 					{
@@ -822,10 +820,10 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 							queue_or_play_sound(sound_byte, 0u);
 						}
 						object = entity;
-						send_sprite_attribute_byte(object);
+						queue_fixed_score_for_hit(object);
 						if ((OBJECT(entity)->combat_detail & 0x10u) == 0u)
 						{
-							timer_count = reset_entity_animation(entity);
+							timer_count = set_group_hit_flash_colour(entity);
 							OBJECT(entity)->colour_hold = 2u;
 						}
 					}
@@ -835,7 +833,7 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 					sub_entity_flags = (sub_entity_flags & ~0xFFFFu) | 0x10u;
 					fetch_x_offset_0_7 = sub_entity_flags;
 					sub_entity_flags = (sub_entity_flags & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-					apply_entity_velocity((uint16_t)sub_entity_flags, entity);
+					add_boss_damage_to_player((uint16_t)sub_entity_flags, entity);
 					health_4 = OBJECT(entity)->health;
 					OBJECT(entity)->health = health_4 - sub_entity_flags;
 					if (health_4 <= (uint16_t)sub_entity_flags)
@@ -843,8 +841,8 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 						OBJECT(entity)->combat &= 0x3Fu;
 						OBJECT(entity)->flags |= 8u;
 						OBJECT(entity)->state = 0xFFu;
-						tick_entity_spawn_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
-						push_wave_command(0u, entity);
+						tick_group_hit_flash_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
+						queue_score_for_hit(0u, entity);
 					}
 					else
 					{
@@ -855,10 +853,10 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 							queue_or_play_sound(sound_byte, 0u);
 						}
 						object = entity;
-						send_sprite_attribute_byte(object);
+						queue_fixed_score_for_hit(object);
 						if ((OBJECT(entity)->combat_detail & 0x10u) == 0u)
 						{
-							timer_count = reset_entity_animation(entity);
+							timer_count = set_group_hit_flash_colour(entity);
 							OBJECT(entity)->colour_hold = 2u;
 						}
 					}
@@ -873,8 +871,8 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 					OBJECT(entity)->combat &= 0x3Fu;
 					OBJECT(entity)->flags |= 8u;
 					OBJECT(entity)->state = 0xFFu;
-					tick_entity_spawn_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
-					push_wave_command(0u, entity);
+					tick_group_hit_flash_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
+					queue_score_for_hit(0u, entity);
 				}
 				else
 				{
@@ -885,10 +883,10 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 						queue_or_play_sound(sound_byte, 0u);
 					}
 					object = entity;
-					send_sprite_attribute_byte(object);
+					queue_fixed_score_for_hit(object);
 					if ((OBJECT(entity)->combat_detail & 0x10u) == 0u)
 					{
-						timer_count = reset_entity_animation(entity);
+						timer_count = set_group_hit_flash_colour(entity);
 						OBJECT(entity)->colour_hold = 2u;
 					}
 				}
@@ -900,14 +898,15 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 		OBJECT(entity)->combat &= 0x3Eu;
 		OBJECT(entity)->flags |= 8u;
 		OBJECT(entity)->state = 0xFFu;
-		tick_entity_spawn_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
+		tick_group_hit_flash_timer(entity, &timer_count, p_spawn_ready, p_spawn_index, &sub_entity_flags);
 	}
 	*p_timer_count = timer_count;
 	*p_sub_entity_flags = sub_entity_flags;
 }
 
-/* Checks the ground tile beneath the enemy and clears its velocities if the enemy lands on a solid
-   surface. */
+/* Runs check_sprite_collision at the given probe point under the enemy and sets its x_speed to zero when
+   the ground found is tile kind 3, returning the collision tile, distance and y through the out
+   parameters. */
 void check_enemy_ground_collision(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -924,128 +923,110 @@ void check_enemy_ground_collision(uint16_t x_position, uint32_t tile_number, uin
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* While the proximity-check flag is set, checks vertical proximity against four sprite zones, clears the
-   flag or enters a special state, and increments a timer byte. */
-void check_vertical_proximity_with_timer(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_extend)
+/* While bit 2 of animation_flags is set, looks for a player vertically close to the object with
+   check_vertical_proximity_four_zones: if none is found it clears the bit on the object and the one
+   after it, otherwise it switches the object to animation 27 with its flags cleared; either way step is
+   incremented. */
+uint32_t check_vertical_proximity_with_timer(uint32_t vertical_distance, uint32_t object)
 {
-	uint32_t vertical_distance = *p_vertical_distance;
-	uint32_t extend = *p_extend;
 	uint32_t carry = 0;
-	uint8_t step = 0;
 
-	if ((OBJECT(object)->animation_flags & 4u) != 0u)
+	if ((OBJECT(object)->animation_flags & 4u) == 0u)
+		return vertical_distance;
+	check_vertical_proximity_four_zones(object, &vertical_distance, &carry);
+	if (carry == 0u)
 	{
-		check_vertical_proximity_four_zones(object, &vertical_distance, &carry, &extend);
-		if (carry == 0u)
-		{
-			OBJECT(object)->animation_flags &= ~4u;
-			OBJECT(object + 0x80u)->animation_flags &= ~4u;
-		}
-		else
-		{
-			OBJECT(object)->animation = 0x1Bu;
-			OBJECT(object)->animation_flags = 0u;
-		}
-		step = OBJECT(object)->step;
-		carry = (uint8_t)(step + 1u) < step;
-		extend = carry;
-		OBJECT(object)->step = step + 1u;
+		OBJECT(object)->animation_flags &= ~4u;
+		OBJECT(object + 0x80u)->animation_flags &= ~4u;
 	}
-	*p_vertical_distance = (*p_vertical_distance & 0xFFFF0000u) | (vertical_distance & 0xFFFFu);
-	*p_extend = extend;
+	else
+	{
+		OBJECT(object)->animation = 0x1Bu;
+		OBJECT(object)->animation_flags = 0u;
+	}
+	OBJECT(object)->step++;
+	return vertical_distance;
 }
 
-/* Checks vertical proximity against four sprite zones and enters the special state when the object is
-   close enough vertically. */
-void check_vertical_proximity_entry(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_extend)
+/* Unless the object is already in animation 27, checks with check_vertical_proximity_four_zones whether
+   a player is vertically close and, if so, switches the object to animation 27 with its animation flags
+   cleared. */
+uint32_t check_vertical_proximity_entry(uint32_t vertical_distance, uint32_t object)
 {
-	uint32_t vertical_distance = *p_vertical_distance;
-	uint32_t extend = *p_extend;
 	uint32_t carry = 0;
 
 	if (OBJECT(object)->animation != 0x1Bu)
 	{
-		check_vertical_proximity_four_zones(object, &vertical_distance, &carry, &extend);
+		check_vertical_proximity_four_zones(object, &vertical_distance, &carry);
 		if (carry)
 		{
 			OBJECT(object)->animation = 0x1Bu;
 			OBJECT(object)->animation_flags = 0u;
 		}
 	}
-	*p_vertical_distance = (*p_vertical_distance & 0xFFFF0000u) | (vertical_distance & 0xFFFFu);
-	*p_extend = extend;
+	return vertical_distance;
 }
 
-/* Checks the object's vertical proximity against four sprite regions in sequence and returns the
-   distance and carry flags. */
-void check_vertical_proximity_four_zones(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_carry, uint32_t *p_extend)
+/* Checks the four player objects in order with check_object_vertical_proximity and stops at the first
+   one that is close, which is left in nearby_player; carry is set when one is found. */
+void check_vertical_proximity_four_zones(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_carry)
 {
 	uint32_t vertical_distance = *p_vertical_distance;
 	uint32_t carry = *p_carry;
-	uint32_t extend = *p_extend;
 	uint32_t other_object = 0;
 
 	nearby_player = SPRITE_RAM + 0x1C80u;
 	other_object = SPRITE_RAM + 0x1C80u;
-	check_object_vertical_proximity(object, other_object, &vertical_distance, &carry, &extend);
+	check_object_vertical_proximity(object, other_object, &vertical_distance, &carry);
 	if (carry == 0u)
 	{
 		nearby_player = SPRITE_RAM + 0x1F80u;
 		other_object = SPRITE_RAM + 0x1F80u;
-		check_object_vertical_proximity(object, other_object, &vertical_distance, &carry, &extend);
+		check_object_vertical_proximity(object, other_object, &vertical_distance, &carry);
 		if (carry == 0u)
 		{
 			nearby_player = SPRITE_RAM + 0x2280u;
 			other_object = SPRITE_RAM + 0x2280u;
-			check_object_vertical_proximity(object, other_object, &vertical_distance, &carry, &extend);
+			check_object_vertical_proximity(object, other_object, &vertical_distance, &carry);
 			if (carry == 0u)
 			{
 				nearby_player = SPRITE_RAM + 0x2580u;
 				other_object = SPRITE_RAM + 0x2580u;
-				check_object_vertical_proximity(object, other_object, &vertical_distance, &carry, &extend);
+				check_object_vertical_proximity(object, other_object, &vertical_distance, &carry);
 			}
 		}
 	}
 	*p_vertical_distance = (*p_vertical_distance & 0xFFFF0000u) | (vertical_distance & 0xFFFFu);
 	*p_carry = carry;
-	*p_extend = extend;
 }
 
-/* Computes the vertical distance between two objects and stores the distance and carry flags. */
-void check_object_vertical_proximity(uint32_t object, uint32_t other_object, uint32_t *p_vertical_distance, uint32_t *p_carry, uint32_t *p_extend)
+/* Sets carry when the other object is active, lies within 24 pixels of the object horizontally, and has
+   a y between 0 and 95 less than the object's y; the vertical distance is returned. */
+void check_object_vertical_proximity(uint32_t object, uint32_t other_object, uint32_t *p_vertical_distance, uint32_t *p_carry)
 {
 	uint16_t vertical_distance = (uint16_t)*p_vertical_distance;
 	uint32_t carry = *p_carry;
-	uint32_t extend = *p_extend;
-	uint16_t y = 0;
 
 	carry = 0u;
 	if (OBJECT(other_object)->flags != 0u)
 	{
-		vertical_distance = (uint16_t)(OBJECT(object)->x - OBJECT(other_object)->x);
-		carry = (uint16_t)(vertical_distance + 0x18u) < vertical_distance;
-		extend = carry;
-		vertical_distance += 0x18u;
+		vertical_distance = (uint16_t)(OBJECT(object)->x - OBJECT(other_object)->x + 0x18u);
 		fetch_x_offset_0_7 = vertical_distance;
 		carry = vertical_distance < 0x30u;
 		if (vertical_distance < 0x30u)
 		{
-			vertical_distance = OBJECT(object)->y;
-			y = OBJECT(other_object)->y;
-			carry = vertical_distance < y;
-			extend = carry;
-			vertical_distance -= y;
+			vertical_distance = (uint16_t)(OBJECT(object)->y - OBJECT(other_object)->y);
 			fetch_x_offset_0_7 = vertical_distance;
 			carry = vertical_distance < 0x60u;
 		}
 	}
 	*p_vertical_distance = (*p_vertical_distance & 0xFFFF0000u) | vertical_distance;
 	*p_carry = carry;
-	*p_extend = extend;
 }
 
-/* Checks the object's horizontal proximity against four sprite regions in sequence and returns the
-   distance and carry flags. */
+/* Clears carry, then when the action_time of the object after it is non-zero checks the four player
+   objects in order with check_object_horizontal_proximity until one is close (left in nearby_player);
+   carry is set when one is found. */
 void check_horizontal_proximity_four_zones(uint32_t object, uint32_t *p_horizontal_distance, uint32_t *p_carry)
 {
 	uint32_t horizontal_distance = *p_horizontal_distance;
@@ -1081,7 +1062,9 @@ void check_horizontal_proximity_four_zones(uint32_t object, uint32_t *p_horizont
 	*p_carry = carry;
 }
 
-/* Computes the horizontal distance between two nearby objects and sets the object's byte at offset 0x2B. */
+/* Sets in_proximity when the other object is an active player (flags set and combat bit 7 set) within
+   about 36 pixels horizontally and 24 vertically of the object, and in that case sets the object's
+   mirrored flag when its x is not below the player's x. */
 void check_object_horizontal_proximity(uint32_t object, uint32_t other_object, uint32_t *p_horizontal_distance, uint32_t *p_in_proximity)
 {
 	uint16_t horizontal_distance = (uint16_t)*p_horizontal_distance;
@@ -1113,42 +1096,46 @@ void check_object_horizontal_proximity(uint32_t object, uint32_t other_object, u
 	*p_in_proximity = in_proximity;
 }
 
-/* Finds a free sprite slot for the object, using a global flag or the object's field to decide whether
-   to pick one directly or scan the four slots. */
-void find_free_sprite_slot(uint32_t object, uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_carry)
+/* Sets carry when the object may go on to turn toward a player: always when section_flags bit 7 is set
+   or the action_time of the object after it is zero, otherwise only if pick_random_active_player finds
+   an active player, which it leaves in nearby_player. */
+void select_target_player(uint32_t object, uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 
 	if ((section_flags & 0x80u) != 0u || OBJECT(object + 0x80u)->action_time == 0u)
 		carry = 1u;
 	else
-		select_next_sprite_slot(p_slot_index, p_slot_offset, &carry);
+		pick_random_active_player(p_slot_index, p_slot_offset, &carry);
 	*p_carry = carry;
 }
 
-/* Checks four sprite slots for a free one and picks the first available, returning its index and offset. */
-void select_next_sprite_slot(uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_no_free_sprite_slot)
+/* Builds a mask of the four players that are active, then picks one at random (or the first active one
+   when the random pick is inactive), leaves it in nearby_player and sets the carry; the carry is clear
+   when no player is active. */
+void pick_random_active_player(uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_no_free_sprite_slot)
 {
 	uint32_t no_free_sprite_slot = *p_no_free_sprite_slot;
 	uint8_t flag_value = 0;
 	uint32_t other_object = 0, slot_index = 0, slot_offset = 0;
+	uint8_t t1 = 0, t2 = 0, t3 = 0;
 
 	slot_index = 0u;
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	flag_value = 1u;
 	other_object = SPRITE_RAM + 0x1C80u;
-	set_object_proximity_flag(flag_value, other_object);
+	add_active_player_to_mask(flag_value, other_object);
 	flag_value = 2u;
 	other_object = SPRITE_RAM + 0x1F80u;
-	set_object_proximity_flag(flag_value, other_object);
+	add_active_player_to_mask(flag_value, other_object);
 	flag_value = 4u;
 	other_object = SPRITE_RAM + 0x2280u;
-	set_object_proximity_flag(flag_value, other_object);
+	add_active_player_to_mask(flag_value, other_object);
 	slot_offset = 8u;
 	nearby_player = SPRITE_RAM + 0x2580u;
 	other_object = SPRITE_RAM + 0x2580u;
-	set_object_proximity_flag((uint8_t)slot_offset, other_object);
+	add_active_player_to_mask((uint8_t)slot_offset, other_object);
 	slot_offset = generate_random_seed(slot_offset);
 	slot_offset = LINKED(slot_offset, (uint16_t)slot_offset >> 5);
 	slot_offset = LINKED(slot_offset, slot_offset & 3u);
@@ -1161,10 +1148,10 @@ void select_next_sprite_slot(uint32_t *p_slot_index, uint32_t *p_slot_offset, ui
 	else
 	{
 		slot_offset = 0u;
-		no_free_sprite_slot = fetch_x_offset_0_7 & 1u;
-		slot_index = (uint8_t)fetch_x_offset_0_7 >> 1;
+		t1 = fetch_x_offset_0_7;
+		slot_index = t1 >> 1;
 		fetch_x_offset_0_7 = slot_index;
-		if (no_free_sprite_slot)
+		if (t1 & 1u)
 		{
 			slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
 			nearby_player = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
@@ -1173,10 +1160,10 @@ void select_next_sprite_slot(uint32_t *p_slot_index, uint32_t *p_slot_offset, ui
 		else
 		{
 			slot_offset = (uint8_t)(slot_offset + 1u);
-			no_free_sprite_slot = slot_index & 1u;
-			slot_index = slot_index >> 1;
+			t2 = slot_index;
+			slot_index = t2 >> 1;
 			fetch_x_offset_0_7 = slot_index;
-			if (no_free_sprite_slot)
+			if (t2 & 1u)
 			{
 				slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
 				nearby_player = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
@@ -1185,10 +1172,10 @@ void select_next_sprite_slot(uint32_t *p_slot_index, uint32_t *p_slot_offset, ui
 			else
 			{
 				slot_offset = (uint8_t)(slot_offset + 1u);
-				no_free_sprite_slot = slot_index & 1u;
-				slot_index = slot_index >> 1;
+				t3 = slot_index;
+				slot_index = t3 >> 1;
 				fetch_x_offset_0_7 = slot_index;
-				if (no_free_sprite_slot)
+				if (t3 & 1u)
 				{
 					slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
 					nearby_player = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
@@ -1199,7 +1186,7 @@ void select_next_sprite_slot(uint32_t *p_slot_index, uint32_t *p_slot_offset, ui
 					slot_offset = (uint8_t)(slot_offset + 1u);
 					no_free_sprite_slot = slot_index & 1u;
 					fetch_x_offset_0_7 = slot_index >> 1;
-					if (no_free_sprite_slot)
+					if (slot_index & 1u)
 					{
 						slot_offset = LINKED(slot_offset, (uint16_t)(slot_offset << 2));
 						nearby_player = ram_addresses_01e910[(uint16_t)slot_offset / 4u];
@@ -1214,15 +1201,17 @@ void select_next_sprite_slot(uint32_t *p_slot_index, uint32_t *p_slot_offset, ui
 	*p_no_free_sprite_slot = no_free_sprite_slot;
 }
 
-/* Sets a flag on another object when it is active and within proximity. */
-void set_object_proximity_flag(uint8_t flag_value, uint32_t other_object)
+/* ORs flag_value into the running mask of active players when the given player object is in play (flags
+   non-zero and combat bit 7 set). */
+void add_active_player_to_mask(uint8_t flag_value, uint32_t other_object)
 {
 	if (OBJECT(other_object)->flags != 0u && (OBJECT(other_object)->combat & 0x80u) != 0u)
 		fetch_x_offset_0_7 = (uint8_t)(fetch_x_offset_0_7 | flag_value);
 }
 
-/* Generates a random seed, masks it, and writes the result as the object's sprite attribute byte. */
-uint32_t randomize_sprite_attribute(uint32_t seed, uint32_t object)
+/* Draws a random number and sets the object's wait timer to a random multiple of 16 from 16 to 64,
+   returning the value. */
+uint32_t set_random_wait(uint32_t seed, uint32_t object)
 {
 	seed = generate_random_seed(seed);
 	seed = seed & ~0xCFu;
@@ -1231,7 +1220,8 @@ uint32_t randomize_sprite_attribute(uint32_t seed, uint32_t object)
 	return seed;
 }
 
-/* Checks whether the screen scroll position is within the valid range for gameplay. */
+/* Returns 1 only in the first loop of stage 0 while layer_a_progress is below 1536, so only in the early
+   part of the first stage, and 0 otherwise. */
 uint32_t check_screen_scroll_position(void)
 {
 	uint32_t carry = 0;
@@ -1245,36 +1235,36 @@ uint32_t check_screen_scroll_position(void)
 	return carry;
 }
 
-/* Selects a wave table based on the player's state and layer, then initialises the next batch of enemies
-   with their speeds and wave data. */
+/* Picks one of five wave tables from the high byte of the player's link, stage_number and bit 5 of its
+   contact_mask, then starts the next wave batch from it with initialise_wave_batch and returns the
+   entity result. */
 void initialise_wave_batch_for_player(uint32_t player, uint32_t *p_entity_result, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
-	table_address = 0x1E9AEu;
+	table_address = wave_batch_child_type_minus_55_link_state_2_ADDRESS;
 	if ((uint8_t)(OBJECT(player)->link >> 8u) != 2u)
 	{
-		table_address = 0x1E9B6u;
+		table_address = wave_batch_child_type_minus_94_link_state_3_ADDRESS;
 		if ((uint8_t)(OBJECT(player)->link >> 8u) != 3u)
 		{
-			table_address = 0x1E9BEu;
+			table_address = wave_batch_child_type_minus_41_stage_2_ADDRESS;
 			if (stage_number != 2u)
 			{
-				table_address = 0x1E9A6u;
+				table_address = wave_batch_child_type_minus_41_default_ADDRESS;
 				if ((OBJECT(player)->contact_mask & 0x20u) != 0u)
 					table_address = child_script_01e99e_ADDRESS;
 			}
 		}
 	}
-	initialise_wave_batch(player, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend, &extend);
+	initialise_wave_batch(player, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend);
 	*p_entity_result = probe_x_0_7 & 0xFFu;
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Decrements the rider's box timer, then runs the box handler with its table and code table for
-   collision and movement. */
+/* Counts down action_time of the object after the rider when it is non-zero, then runs
+   run_rider_state_dispatch with this rider type's probe offset record and action handler table. */
 void rider_run_box_handler(uint32_t rider, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint32_t direction = *p_direction;
@@ -1288,13 +1278,14 @@ void rider_run_box_handler(uint32_t rider, uint32_t *p_speed, uint32_t *p_direct
 	*p_direction = (*p_direction & 0xFFFF0000u) | (direction & 0xFFFFu);
 }
 
-/* Reads the rider's position fields, then dispatches the matching collision or state handler from a
-   lookup table indexed by the rider's state byte. */
+/* Loads the probe offsets from the given record into the probe variables, negating the second x offset
+   when the rider is mirrored, then calls the handler that the rider's action selects in the given
+   handler table. */
 void run_rider_state_dispatch(uint32_t rider, uint32_t position_data, uint32_t *p_x_position, uint32_t *p_tile_data, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_handler_table)
 {
 	uint32_t x_position = *p_x_position;
 	uint32_t tile_data = *p_tile_data;
-	uint16_t local_x_offset = 0;
+	uint16_t second_probe_x_offset = 0;
 	uint32_t jump_target = 0;
 
 	x_position = (x_position & ~0xFFFFu) | mem_read16(position_data);
@@ -1302,12 +1293,12 @@ void run_rider_state_dispatch(uint32_t rider, uint32_t position_data, uint32_t *
 	position_data += 2u;
 	probe_y_0_15 = mem_read16(position_data);
 	position_data += 2u;
-	local_x_offset = mem_read16(position_data);
-	second_probe_x_0_15 = local_x_offset;
+	second_probe_x_offset = mem_read16(position_data);
+	second_probe_x_0_15 = second_probe_x_offset;
 	tile_data = (tile_data & ~0xFFFFu) | mem_read16(position_data + 2u);
 	probe_tile_number_8_15 = tile_data;
 	if (OBJECT(rider)->mirrored != 0u)
-		second_probe_x_0_15 = (uint16_t)(0u - local_x_offset);
+		second_probe_x_0_15 = (uint16_t)(0u - second_probe_x_offset);
 	jump_target = mem_read32(*p_handler_table + (uint16_t)((uint32_t)OBJECT(rider)->action << 2));
 	switch (jump_target)
 	{
@@ -1470,8 +1461,8 @@ void run_rider_state_dispatch(uint32_t rider, uint32_t position_data, uint32_t *
 	case rider_movement_state_dispatch_ADDRESS:
 		rider_movement_state_dispatch((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
-	case check_rider_mounted_hit_ADDRESS:
-		check_rider_mounted_hit((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
+	case rider_jump_up_to_surface_ADDRESS:
+		rider_jump_up_to_surface((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
 		break;
 	case rider_dismount_on_platform_ADDRESS:
 		rider_dismount_on_platform((uint16_t)x_position, tile_data, rider, p_collision_tile, p_y_distance, p_y_position, p_handler_table);
@@ -1526,8 +1517,10 @@ void run_rider_state_dispatch(uint32_t rider, uint32_t position_data, uint32_t *
 	*p_tile_data = (*p_tile_data & 0xFFFF0000u) | (tile_data & 0xFFFFu);
 }
 
-/* Handles a rider's platform landing by checking map and sprite collisions, applying position offsets,
-   and transitioning the rider to the appropriate state based on what it hits. */
+/* Runs the rider's landing step unless enter_state_20 takes over. On step 0 it starts animation 2 with a
+   random wait of 8 to 23; later it probes the ground under the rider and sets the next action from the
+   tile kind (platform landing, slope walks, ledge check when a player is close, action resets, state 38
+   or 11). */
 void handle_rider_platform_landing(uint16_t x_position, uint32_t y_position, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y, uint32_t *p_target_object)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -1630,7 +1623,7 @@ void handle_rider_platform_landing(uint16_t x_position, uint32_t y_position, uin
 		}
 		else
 		{
-			landing_random_seed = randomize_sprite_attribute(landing_random_seed, rider);
+			landing_random_seed = set_random_wait(landing_random_seed, rider);
 			OBJECT(rider)->step++;
 			OBJECT(rider)->animation = 2u;
 			OBJECT(rider)->animation_flags = 0u;
@@ -1642,8 +1635,8 @@ void handle_rider_platform_landing(uint16_t x_position, uint32_t y_position, uin
 	*p_updated_y = (*p_updated_y & 0xFFFF0000u) | (updated_y & 0xFFFFu);
 }
 
-/* Checks for a ledge ahead and toggles the object's secondary state and sets state five if clear, or
-   state twenty-four if a ledge is found. */
+/* Asks check_ledge_ahead whether ground continues ahead: if not, the object turns around (mirrored
+   flips) and gets action 5, otherwise it gets action 24; step and speeds are cleared either way. */
 void check_ledge_and_set_state(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t x_position_result = *p_x_position_result;
@@ -1678,8 +1671,9 @@ void set_player_state_six(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Checks whether the enemy lands on a platform or wall, and transitions the enemy to the appropriate
-   state based on what it hits. */
+/* Probes 72 pixels below the tile for platform ground (kind 6 or 3) and sets action 5 when there is
+   none; otherwise probes the second point, setting action 7 when it has no ground or is tile kind 5, and
+   turning the enemy around (mirrored flips) with action 1 when it does. */
 void check_enemy_platform_landing(uint16_t recheck_x, uint16_t recheck_y, uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_hit_y, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -1722,8 +1716,7 @@ void set_player_state_five(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Sets the player's state to 4 when the flag byte is non-zero, otherwise to 3, then resets the state
-   counter and velocities. */
+/* Sets action 4 when the object is mirrored, otherwise action 3, then clears step and speeds. */
 void set_player_state_from_flag_high(uint32_t player)
 {
 	if (OBJECT(player)->mirrored != 0u)
@@ -1736,8 +1729,7 @@ void set_player_state_from_flag_high(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Sets the player's state to 3 when the flag byte is non-zero, otherwise to 4, then resets the state
-   counter and velocities. */
+/* Sets action 3 when the object is mirrored, otherwise action 4, then clears step and speeds. */
 void set_player_state_from_flag_low(uint32_t player)
 {
 	if (OBJECT(player)->mirrored != 0u)
@@ -1776,8 +1768,8 @@ void set_player_state_38(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Copies fields from a source object into the player, sets the player's state to 11, and clears its
-   state counter and velocities. */
+/* Stores the source object in the link of the object after the player, copies two position words from
+   the source into the player's x_fraction and y_fraction, sets action 11 and clears step and speeds. */
 void set_player_state_11(uint32_t player, uint32_t source)
 {
 	OBJECT(player + 0x80u)->link = source;
@@ -1787,36 +1779,37 @@ void set_player_state_11(uint32_t player, uint32_t source)
 	clear_player_state_and_velocities(player);
 }
 
-/* Checks for a ledge or obstacle ahead of the object based on its facing state and flips direction if
-   needed. */
+/* Probes the ground 24 pixels ahead of the object (the other way when mirrored, and 24 pixels up or down
+   for the two slope tile kinds) and sets no_ledge_ahead when ground of the same kind continues there; it
+   is clear when the ground is missing or different, or the tile underfoot is kind 6. */
 void check_ledge_ahead(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_no_ledge_ahead)
 {
 	uint32_t collision_tile = *p_collision_tile;
 	uint32_t y_position = *p_y_position;
 	uint32_t no_ledge_ahead = *p_no_ledge_ahead;
 	uint32_t extend = 0;
-	uint16_t d0 = 0, d1 = 0, x_offset = 0, y_offset = 0;
-	uint32_t d7 = 0, probe_y_position = 0, y_position_2 = 0;
+	uint16_t d0 = 0, d1 = 0, probe_x_offset = 0, probe_y_offset = 0;
+	uint32_t d7 = 0, ledge_probe_y = 0, y_position_2 = 0;
 
 	if ((uint8_t)probe_tile_kind_0_15 == 1u)
 	{
 		y_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		probe_y_position = (uint16_t)probe_y_0_15;
+		ledge_probe_y = (uint16_t)probe_y_0_15;
 		d0 = 0x18u;
 		probe_x_8_15 = 0x18u;
-		y_offset = 0x18u;
+		probe_y_offset = 0x18u;
 		probe_y_0_15 = 0x18u;
 		if (OBJECT(object)->mirrored != 0u)
 		{
 			d0 = (uint16_t)(0u - d0);
 			probe_x_8_15 = d0;
-			y_offset = (uint16_t)(0u - y_offset);
-			probe_y_0_15 = y_offset;
+			probe_y_offset = (uint16_t)(0u - probe_y_offset);
+			probe_y_0_15 = probe_y_offset;
 		}
 		y_position = (uint16_t)(y_position + d0);
 		fetch_x_offset_0_7 = y_position;
-		probe_y_position = (uint16_t)(probe_y_position + y_offset);
-		check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_position, &probe_y_position, p_target_slot, &no_ledge_ahead, &extend);
+		ledge_probe_y = (uint16_t)(ledge_probe_y + probe_y_offset);
+		check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_position, &ledge_probe_y, p_target_slot, &no_ledge_ahead, &extend);
 		probe_tile_kind_0_15 = collision_tile;
 		if (no_ledge_ahead)
 		{
@@ -1858,14 +1851,14 @@ void check_ledge_ahead(uint8_t x_position, uint32_t tile_number, uint32_t object
 	{
 		y_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 		y_position_2 = (uint16_t)probe_y_0_15;
-		x_offset = 0x18u;
+		probe_x_offset = 0x18u;
 		probe_x_8_15 = 0x18u;
 		if (OBJECT(object)->mirrored != 0u)
 		{
-			x_offset = (uint16_t)(0u - x_offset);
-			probe_x_8_15 = x_offset;
+			probe_x_offset = (uint16_t)(0u - probe_x_offset);
+			probe_x_8_15 = probe_x_offset;
 		}
-		y_position = (uint16_t)(y_position + x_offset);
+		y_position = (uint16_t)(y_position + probe_x_offset);
 		fetch_x_offset_0_7 = y_position;
 		check_sprite_collision(tile_number, object, 0u, &collision_tile, p_y_distance, &y_position, &y_position_2, p_target_slot, &no_ledge_ahead, &extend);
 		probe_tile_kind_0_15 = collision_tile;
@@ -1884,8 +1877,9 @@ void check_ledge_ahead(uint8_t x_position, uint32_t tile_number, uint32_t object
 	*p_no_ledge_ahead = no_ledge_ahead;
 }
 
-/* Resolves the object's sprite and map collisions each frame, adjusting its state and position through
-   platform landings, ledges, and state transitions. */
+/* Per-frame ground handling for a rider unless enter_state_20 takes over. On step 0 it turns the rider
+   near the screen edges and sets it moving along its own angle with animation 3; later it probes the
+   ground and sets the next action from the tile kind, with a ledge check when a player is close. */
 void resolve_rider_sprite_collisions(uint32_t tile_number, uint32_t object, uint32_t *p_updated_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -2017,20 +2011,21 @@ void resolve_rider_sprite_collisions(uint32_t tile_number, uint32_t object, uint
 	case 0:
 	case 44:
 	case 48:
-		check_enemy_layer_and_face(tile_kind_shifted, object, p_updated_x_position, p_updated_y_position);
+		face_target_player_after_wait(tile_kind_shifted, object, p_updated_x_position, p_updated_y_position);
 		return;
 	}
 }
 
-/* Finds a sprite slot, randomizes the enemy's attribute, and decides whether the enemy should face
-   toward the player or go offscreen based on layer comparison. */
-void check_enemy_layer_and_face(uint32_t slot_offset, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute)
+/* Picks a target player with select_target_player and, once the object's wait timer has run out (a
+   non-zero wait counts down first), sets a new random wait with set_random_wait and turns the object
+   toward that player with update_object_facing. */
+void face_target_player_after_wait(uint32_t slot_offset, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute)
 {
 	uint32_t carry = 0;
 	uint32_t target_object = 0;
 	uint8_t wait = 0;
 
-	find_free_sprite_slot(enemy, p_sprite_attribute, &slot_offset, &carry);
+	select_target_player(enemy, p_sprite_attribute, &slot_offset, &carry);
 	if (carry == 0u)
 	{
 		return;
@@ -2044,7 +2039,7 @@ void check_enemy_layer_and_face(uint32_t slot_offset, uint32_t enemy, uint32_t *
 			return;
 		}
 	}
-	randomize_sprite_attribute(slot_offset, enemy);
+	set_random_wait(slot_offset, enemy);
 	*p_sprite_attribute = (*p_sprite_attribute & ~0xFFu) | OBJECT(nearby_player)->contact_mask;
 	*p_sprite_attribute = (*p_sprite_attribute & ~0xFFu) | ((uint8_t)*p_sprite_attribute >> 4);
 	fetch_x_offset_0_7 = *p_sprite_attribute & 3u;
@@ -2052,8 +2047,9 @@ void check_enemy_layer_and_face(uint32_t slot_offset, uint32_t enemy, uint32_t *
 	update_object_facing(enemy, target_object, p_facing, p_sprite_attribute);
 }
 
-/* Decides whether the object should face left or right toward a target, using the target's distance and
-   a timer, and stores the facing direction. */
+/* Chooses the object's mirrored flag when the object after it has step 0: set when section_flags bit 7
+   is set, else set when x is below 288 if that object's action_time is zero (marking its step), else set
+   when the target's x is below the object's x. Always resets the object's step to 0. */
 void update_object_facing(uint32_t object, uint32_t target_object, uint32_t *p_facing, uint32_t *p_distance)
 {
 	uint32_t facing = *p_facing;
@@ -2085,8 +2081,10 @@ void update_object_facing(uint32_t object, uint32_t target_object, uint32_t *p_f
 	*p_distance = (*p_distance & 0xFFFF0000u) | distance;
 }
 
-/* Checks the collisions below and around the rider each frame and sets a new state from the surface it
-   lands on. */
+/* Per-frame ground handling for a rider on a surface unless enter_state_20 takes over. On step 0 it
+   turns the rider near the screen edges and sets it moving along its own angle with animation 4; later
+   it probes the ground and sets the next action from the tile kind, turning around at platform edges and
+   checking ledges when a player is close. */
 void update_rider_surface_state(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_surface_type, uint32_t *p_speed, uint32_t *p_y_position, uint32_t *p_source_object)
 {
 	uint32_t carry = 0, extend = 0;
@@ -2236,7 +2234,7 @@ void update_rider_surface_state(uint32_t tile_number, uint32_t rider, uint32_t *
 		set_player_state_22(rider);
 		return;
 	case 16:
-		spawn_from_parts_with_delay(surface_kind_shifted, rider, p_x_position, p_y_position);
+		choose_player_and_face_after_wait(surface_kind_shifted, rider, p_x_position, p_y_position);
 		return;
 	}
 }
@@ -2248,21 +2246,22 @@ void set_player_state_22(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Finds a free sprite slot for the object, optionally waits for a countdown at offset 0x72, then
-   randomizes the sprite attribute and updates the object's facing. */
-void spawn_from_parts_with_delay(uint32_t slot_offset, uint32_t object, uint32_t *p_facing, uint32_t *p_sprite_index)
+/* Picks a target player with select_target_player and, once the object's wait timer has run out (a
+   non-zero wait counts down first), sets a new random wait with set_random_wait and turns the object
+   toward that player with update_object_facing. */
+void choose_player_and_face_after_wait(uint32_t slot_offset, uint32_t object, uint32_t *p_facing, uint32_t *p_sprite_index)
 {
 	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
 	uint32_t target_object = 0;
 	uint8_t wait = 0;
 
-	find_free_sprite_slot(object, &sprite_index, &slot_offset, &carry);
+	select_target_player(object, &sprite_index, &slot_offset, &carry);
 	if (carry)
 	{
 		if (OBJECT(object)->wait == 0u)
 		{
-			randomize_sprite_attribute(slot_offset, object);
+			set_random_wait(slot_offset, object);
 			sprite_index = (sprite_index & ~0xFFu) | OBJECT(nearby_player)->contact_mask;
 			sprite_index = (sprite_index & ~0xFFu) | ((uint8_t)sprite_index >> 4);
 			sprite_index = sprite_index & ~0xFCu;
@@ -2284,7 +2283,7 @@ void spawn_from_parts_with_delay(uint32_t slot_offset, uint32_t object, uint32_t
 		OBJECT(object)->wait = wait - 1u;
 		if (wait == 1u)
 		{
-			randomize_sprite_attribute(slot_offset, object);
+			set_random_wait(slot_offset, object);
 			sprite_index = (sprite_index & ~0xFFu) | OBJECT(nearby_player)->contact_mask;
 			sprite_index = (sprite_index & ~0xFFu) | ((uint8_t)sprite_index >> 4);
 			sprite_index = sprite_index & ~0xFCu;
@@ -2306,8 +2305,10 @@ void spawn_from_parts_with_delay(uint32_t slot_offset, uint32_t object, uint32_t
 	*p_sprite_index = sprite_index;
 }
 
-/* Checks for a platform landing under a rider, updating its animation and position, and transitions it
-   to the appropriate state based on what it hits. */
+/* Per-frame ground handling for a rider unless enter_state_20 takes over. On step 0 it turns the rider
+   near the screen edges and sets it moving at a fixed angle with animation 3; later it checks the ground
+   at the second probe point (ledge check when a player is close, platform landing on tile kind 3) and
+   sets the next action from the tile kind under it. */
 void rider_check_platform_landing(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -2431,42 +2432,44 @@ void rider_check_platform_landing(uint32_t tile_number, uint32_t rider, uint32_t
 		set_player_state_11(rider, *p_target_slot);
 		return;
 	case 4:
-		check_enemy_state_and_set_sprite(collision_tile_shifted, rider, p_x_position, p_y_position);
+		face_player_when_unmirrored_else_action_four(collision_tile_shifted, rider, p_x_position, p_y_position);
 		return;
 	case 8:
-		check_enemy_state_set_sprite_inv(collision_tile_shifted, rider, p_x_position, p_y_position);
+		face_player_when_mirrored_else_action_four(collision_tile_shifted, rider, p_x_position, p_y_position);
 		return;
 	}
 }
 
-/* Checks the enemy's state byte; if inactive it sets state 4 and resets, otherwise it resolves the
-   enemy's layer priority and facing. */
-void check_enemy_state_and_set_sprite(uint16_t sprite_attribute, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
+/* When the enemy is not mirrored it picks a target player and turns toward them with
+   face_target_player_after_wait, otherwise it sets action 4 and clears step and speeds. */
+void face_player_when_unmirrored_else_action_four(uint16_t sprite_attribute, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	if (OBJECT(enemy)->mirrored == 0u)
 	{
-		check_enemy_layer_and_face(sprite_attribute, enemy, p_offscreen_flag, p_slot_offset);
+		face_target_player_after_wait(sprite_attribute, enemy, p_offscreen_flag, p_slot_offset);
 		return;
 	}
 	OBJECT(enemy)->action = 4u;
 	clear_player_state_and_velocities(enemy);
 }
 
-/* Checks the enemy's state byte inverted; if inactive it sets state 4 and resets, otherwise it resolves
-   the enemy's layer priority and facing. */
-void check_enemy_state_set_sprite_inv(uint16_t sprite_attribute, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
+/* When the enemy is mirrored it picks a target player and turns toward them with
+   face_target_player_after_wait, otherwise it sets action 4 and clears step and speeds. */
+void face_player_when_mirrored_else_action_four(uint16_t sprite_attribute, uint32_t enemy, uint32_t *p_offscreen_flag, uint32_t *p_slot_offset)
 {
 	if (OBJECT(enemy)->mirrored != 0u)
 	{
-		check_enemy_layer_and_face(sprite_attribute, enemy, p_offscreen_flag, p_slot_offset);
+		face_target_player_after_wait(sprite_attribute, enemy, p_offscreen_flag, p_slot_offset);
 		return;
 	}
 	OBJECT(enemy)->action = 4u;
 	clear_player_state_and_velocities(enemy);
 }
 
-/* Resolves the rider's collision with a platform or surface, updating animations and handling landing,
-   bouncing, or state transitions based on the collision type. */
+/* Per-frame ground handling for a rider unless enter_state_20 takes over. On step 0 it turns the rider
+   near the screen edges and sets it moving at a fixed angle with animation 3; later it checks the ground
+   (platform landing on tile kind 3, ledge check when a player is close) and sets the next action from
+   the tile kind under it. */
 void resolve_rider_platform_collision(uint32_t tile_number, uint32_t rider, uint32_t *p_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -2590,30 +2593,30 @@ void resolve_rider_platform_collision(uint32_t tile_number, uint32_t rider, uint
 		set_player_state_11(rider, *p_target_slot);
 		return;
 	case 4:
-		check_enemy_layer_before_spawn(tile_type_index, rider, p_x_position, p_updated_x_position);
+		face_player_when_mirrored_else_action_three(tile_type_index, rider, p_x_position, p_updated_x_position);
 		return;
 	case 8:
-		spawn_enemy_with_layer_check(tile_type_index, rider, p_x_position, p_updated_x_position);
+		face_player_when_unmirrored_else_action_three(tile_type_index, rider, p_x_position, p_updated_x_position);
 		return;
 	}
 }
 
-/* Checks the enemy's layer flag and either clears its state or delegates to check_enemy_layer_and_face
-   to set facing and sprite attribute. */
-void check_enemy_layer_before_spawn(uint16_t layer_slot, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute)
+/* When the enemy is mirrored it picks a target player and turns toward them with
+   face_target_player_after_wait, otherwise it sets action 3 and clears step and speeds. */
+void face_player_when_mirrored_else_action_three(uint16_t layer_slot, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute)
 {
 	if (OBJECT(enemy)->mirrored != 0u)
 	{
-		check_enemy_layer_and_face(layer_slot, enemy, p_facing, p_sprite_attribute);
+		face_target_player_after_wait(layer_slot, enemy, p_facing, p_sprite_attribute);
 		return;
 	}
 	OBJECT(enemy)->action = 3u;
 	clear_player_state_and_velocities(enemy);
 }
 
-/* Inverse layer check to the previous function: clears the enemy's state when the layer flag is set,
-   otherwise delegates to check_enemy_layer_and_face. */
-void spawn_enemy_with_layer_check(uint16_t layer_slot, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute)
+/* When the enemy is mirrored it sets action 3 and clears step and speeds, otherwise it picks a target
+   player and turns toward them with face_target_player_after_wait. */
+void face_player_when_unmirrored_else_action_three(uint16_t layer_slot, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute)
 {
 	if (OBJECT(enemy)->mirrored != 0u)
 	{
@@ -2621,11 +2624,11 @@ void spawn_enemy_with_layer_check(uint16_t layer_slot, uint32_t enemy, uint32_t 
 		clear_player_state_and_velocities(enemy);
 		return;
 	}
-	check_enemy_layer_and_face(layer_slot, enemy, p_facing, p_sprite_attribute);
+	face_target_player_after_wait(layer_slot, enemy, p_facing, p_sprite_attribute);
 }
 
-/* Resolves the rider's ground landing based on a sub-state, updating map direction and dispatching to
-   bounce, snap, or tile landing handlers accordingly. */
+/* Unless enter_state_20 takes over, updates the rider's map direction and then, by the rider's step (0,
+   1 or 2), runs check_sprite_bounce_ledge, snap_enemy_to_ground or check_object_tile_landing. */
 void resolve_state_landing(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
@@ -2637,7 +2640,7 @@ void resolve_state_landing(uint16_t x_position, uint32_t tile_number, uint32_t r
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
 	{
 	case 0:
@@ -2658,8 +2661,8 @@ void resolve_state_landing(uint16_t x_position, uint32_t tile_number, uint32_t r
 	}
 }
 
-/* Checks for a sprite collision, sets state seven if nothing or type five is hit, otherwise increments a
-   counter and bounces the object off a ledge. */
+/* Checks the ground at the given point: with none, or on tile kind 5, sets action 7; otherwise advances
+   step, snaps y to the ground, switches to animation 7 and calls bounce_off_ledge. */
 void check_sprite_bounce_ledge(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position_result, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -2684,19 +2687,20 @@ void check_sprite_bounce_ledge(uint16_t x_position, uint16_t y_position, uint32_
 	bounce_off_ledge(x_position_2, tile_number, object, p_collision_tile, p_y_distance, p_x_position_result, p_target_slot);
 }
 
-/* Detects a ledge ahead and bounces the object away by setting a new direction vector with high speed. */
+/* Resets the animation flags and launches the object along a fixed angle (negated when mirrored), faster
+   when ground is found 40 pixels below the point and slower when it is not. */
 void bounce_off_ledge(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_direction, uint32_t *p_collision_speed, uint32_t *p_result_vector, uint32_t *p_target_slot)
 {
 	uint32_t collision_direction = *p_collision_direction;
 	uint32_t collision_speed = *p_collision_speed;
 	uint32_t carry = 0, extend = 0;
-	uint32_t bounce_direction_vector = 0, y_position = 0;
+	uint32_t landing_probe_x = 0, y_position = 0;
 
 	OBJECT(object)->animation_flags = 0u;
-	bounce_direction_vector = x_position;
-	fetch_x_offset_0_7 = bounce_direction_vector;
+	landing_probe_x = x_position;
+	fetch_x_offset_0_7 = landing_probe_x;
 	y_position = (uint16_t)(tile_number + 0x28u);
-	check_sprite_collision(tile_number, object, 0u, &collision_direction, &collision_speed, &bounce_direction_vector, &y_position, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, object, 0u, &collision_direction, &collision_speed, &landing_probe_x, &y_position, p_target_slot, &carry, &extend);
 	if (carry)
 	{
 		collision_direction = (collision_direction & ~0xFFu) | 8u;
@@ -2719,8 +2723,10 @@ void bounce_off_ledge(uint16_t x_position, uint32_t tile_number, uint32_t object
 	*p_collision_speed = collision_speed;
 }
 
-/* Clamps the enemy's vertical position, checks the ground tile beneath it, then checks for a sprite
-   collision to snap it onto a surface and land it, or sets state 32. */
+/* Limits the enemy's y_speed, then while that speed is negative or zero checks the ground under it: on
+   ground it lands (y snapped, speeds cleared, step advanced, flags bit 6 set on the object two slots
+   on), on platform tiles (kind 6 or 3) only when none is found 8 pixels higher; in stage 4 near the top
+   of the screen it calls set_player_state_32 instead. */
 void snap_enemy_to_ground(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_screen_y, uint32_t *p_target_slot)
 {
 	uint32_t collision_tile = *p_collision_tile;
@@ -2731,7 +2737,7 @@ void snap_enemy_to_ground(uint16_t x_position, uint16_t y_position, uint32_t til
 	uint32_t y_position_2 = 0;
 	uint16_t stack = 0;
 
-	clamp_object_y_position(enemy);
+	limit_object_fall_speed(enemy);
 	if (OBJECT(enemy)->y_speed < 0)
 	{
 		x_position_2 = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
@@ -2836,8 +2842,9 @@ void snap_enemy_to_ground(uint16_t x_position, uint16_t y_position, uint32_t til
 	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
-/* Sets up the player's facing direction, clears animation and flag bits, sets the state to 32, and
-   clears velocities. */
+/* Puts the object at y 16 and starts action 32: sets flags bit 5, clears combat bits 6 and 7 and the low
+   nibble of combat_detail, stores in hit a direction taken from its angle (negated when mirrored), and
+   clears step and speeds. */
 void set_player_state_32(uint32_t player)
 {
 	uint8_t facing_direction = 0;
@@ -2854,7 +2861,9 @@ void set_player_state_32(uint32_t player)
 	clear_player_state_and_velocities(player);
 }
 
-/* Checks for a tile collision under the object and sets its state to match the surface type hit. */
+/* Probes the tile at the given point: with no ground it sets action 7; otherwise it snaps y to the
+   ground and sets the action from the tile kind (5 gives 7, 8 gives 38, 10 gives 11 with the source
+   object linked, 4 gives 15, the other kinds give 14). */
 void check_object_tile_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -2918,7 +2927,7 @@ void set_player_state_15(uint32_t player)
 }
 
 /* Unused: Subtracts an amount from the object's word at offset 0x54. */
-void unreached_01f4b8(uint16_t amount, uint32_t object)
+void subtract_amount_from_object_y(uint16_t amount, uint32_t object)
 {
 	mem_write16(object + 0x54u, mem_read16(object + 0x54u) - amount);
 }
@@ -2929,7 +2938,7 @@ uint32_t run_object_state_handler(uint32_t result, uint16_t state, uint32_t obje
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_02093a, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_6_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_object_from_parts_ADDRESS:
@@ -2941,45 +2950,46 @@ uint32_t run_object_state_handler(uint32_t result, uint16_t state, uint32_t obje
 	unreachable();
 }
 
-/* Loads an object from the parts table, sets its animation pointer, and increments its part index. */
+/* Sets the object's animations pointer, steps its state and loads each of its parts (flags, contact
+   mask, rest position, health and attack) from the parts table; the value it returns is only the loop
+   counter left over from that load. */
 uint32_t spawn_object_from_parts(uint32_t object)
 {
-	uint32_t data_pointer = 0, ignored = 0, object_id = 0;
+	uint32_t data_pointer = 0, ignored = 0, remaining_parts = 0;
 
-	OBJECT(object)->animations = 0x2B3C8u;
+	OBJECT(object)->animations = type_6_first_animation_ADDRESS;
 	OBJECT(object)->state++;
-	data_pointer = part_records_020964_ADDRESS;
-	load_object_data_from_table(object, &object_id, &ignored, &data_pointer);
-	return object_id;
+	data_pointer = type_6_parts_ADDRESS;
+	load_object_data_from_table(object, &remaining_parts, &ignored, &data_pointer);
+	return remaining_parts;
 }
 
-/* An empty function that does nothing, likely a placeholder or unused handler in the object's state
-   table. */
+/* Empty handler: the state tables point here for the states in which the object does nothing. */
 void skip_object_state_handler(void)
 {
 }
 
-/* Dispatches the object's state through a jump table, calling the empty stub or setting the sprite to
-   nine. */
+/* Handler of one object kind: by the object's state it either does nothing or runs
+   set_colour_override_nine. */
 uint32_t dispatch_state_table(uint32_t return_value, uint16_t state, uint32_t object)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_020988, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_6_colour_9_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case skip_object_state_handler_ADDRESS:
 		skip_object_state_handler();
 		return return_value;
-	case set_object_sprite_to_nine_ADDRESS:
-		return set_object_sprite_to_nine(object);
+	case set_colour_override_nine_ADDRESS:
+		return set_colour_override_nine(object);
 	}
 	unreachable();
 }
 
-/* Sets the object's three sprite animation fields (at offsets 0x6C, 0xEC, 0x16C) to 9 and then spawns
-   the object from parts. */
-uint32_t set_object_sprite_to_nine(uint32_t object)
+/* Sets colour_override to 9 on the object and on the two blocks after it, then spawns its parts with
+   spawn_object_from_parts. */
+uint32_t set_colour_override_nine(uint32_t object)
 {
 	OBJECT(object)->colour_override = 9u;
 	OBJECT(object + 0x80u)->colour_override = 9u;
@@ -2987,27 +2997,27 @@ uint32_t set_object_sprite_to_nine(uint32_t object)
 	return spawn_object_from_parts(object);
 }
 
-/* Dispatches the object's state through a second jump table, calling the empty stub or setting the
-   sprite to ten. */
+/* Handler of another object kind: by the object's state it either does nothing or runs
+   set_colour_override_ten. */
 uint32_t dispatch_state_variant(uint32_t return_value, uint16_t state, uint32_t object)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0209b8, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_6_colour_10_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case skip_object_state_handler_ADDRESS:
 		skip_object_state_handler();
 		return return_value;
-	case set_object_sprite_to_ten_ADDRESS:
-		return set_object_sprite_to_ten(object);
+	case set_colour_override_ten_ADDRESS:
+		return set_colour_override_ten(object);
 	}
 	unreachable();
 }
 
-/* Sets the object's three sprite animation fields (at offsets 0x6C, 0xEC, 0x16C) to 10 and then spawns
-   the object from parts. */
-uint32_t set_object_sprite_to_ten(uint32_t object)
+/* Sets colour_override to 10 on the object and on the two blocks after it, then spawns its parts with
+   spawn_object_from_parts. */
+uint32_t set_colour_override_ten(uint32_t object)
 {
 	OBJECT(object)->colour_override = 0xAu;
 	OBJECT(object + 0x80u)->colour_override = 0xAu;
@@ -3015,27 +3025,27 @@ uint32_t set_object_sprite_to_ten(uint32_t object)
 	return spawn_object_from_parts(object);
 }
 
-/* Dispatches the object's state through a third jump table, calling the empty stub or setting the sprite
-   to six. */
+/* Handler of a third object kind: by the object's state it either does nothing or runs
+   set_colour_override_six. */
 uint32_t dispatch_state_alt(uint32_t return_value, uint16_t state, uint32_t object)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0209ea, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_6_colour_6_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case skip_object_state_handler_ADDRESS:
 		skip_object_state_handler();
 		return return_value;
-	case set_object_sprite_to_six_ADDRESS:
-		return set_object_sprite_to_six(object);
+	case set_colour_override_six_ADDRESS:
+		return set_colour_override_six(object);
 	}
 	unreachable();
 }
 
-/* Sets the object's three sprite animation fields (at offsets 0x6C, 0xEC, 0x16C) to 6 and then spawns
-   the object from parts. */
-uint32_t set_object_sprite_to_six(uint32_t object)
+/* Sets colour_override to 6 on the object and on the two blocks after it, then spawns its parts with
+   spawn_object_from_parts. */
+uint32_t set_colour_override_six(uint32_t object)
 {
 	OBJECT(object)->colour_override = 6u;
 	OBJECT(object + 0x80u)->colour_override = 6u;
@@ -3049,7 +3059,7 @@ void dispatch_wave_phase(uint16_t wave_step, uint32_t wave_object, uint32_t *p_y
 	uint32_t y_position = *p_y_position;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_020a1c, 0x8u + (uint32_t)(int16_t)wave_step);
+	jump_target = TABLE32(type_10_states, 0x8u + (uint32_t)(int16_t)wave_step);
 	switch (jump_target)
 	{
 	case spawn_multi_part_boss_wave_ADDRESS:
@@ -3068,21 +3078,22 @@ void dispatch_wave_phase(uint16_t wave_step, uint32_t wave_object, uint32_t *p_y
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Loads multi-part boss data from a table, initialises the wave batch, and either clears the boss object
-   or copies its facing attribute when the entity count is one. */
+/* Sets the object's animations, loads its parts from the parts table, steps its state and starts a wave
+   batch from its child script. When probe_x_0_7 comes back from the batch as 1 it links the object to
+   the entity in script_arguments and copies the object's angle to that entity's first two blocks;
+   otherwise it clears the object away. */
 void spawn_multi_part_boss_wave(uint32_t wave_data, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_out)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t extend = 0;
 	uint8_t angle = 0;
 	uint32_t data_pointer = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
-	OBJECT(wave_data)->animations = 0x2DDDEu;
+	OBJECT(wave_data)->animations = type_10_first_animation_ADDRESS;
 	data_pointer = type_10_parts_ADDRESS;
 	load_object_data_from_table(wave_data, p_speed_x, &ignored, &data_pointer);
 	OBJECT(wave_data)->state++;
 	table_address = child_script_020a98_ADDRESS;
-	initialise_wave_batch(wave_data, table_address, &ignored_2, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, p_wave_data_out, &extend);
+	initialise_wave_batch(wave_data, table_address, &ignored_2, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, p_wave_data_out);
 	if ((probe_x_0_7 & 0xFFu) != 1u)
 	{
 		OBJECT(wave_data)->sprite_control = 0u;
@@ -3114,7 +3125,7 @@ void empty_stub_2(void)
 }
 
 /* Unused: Clears several word fields of the object (offsets 0, 2, 6, 0x22 and 0x60) to zero. */
-void unreached_020aa6(uint32_t object)
+void clear_object_sprite_and_flag_words(uint32_t object)
 {
 	mem_write16(object, 0u);
 	mem_write16(object + 2u, 0u);
@@ -3128,8 +3139,9 @@ void empty_stub_3(void)
 {
 }
 
-/* Zeroes the object's x and y speed, position, and two related motion fields. */
-void clear_object_motion_fields(uint32_t object)
+/* Removes the object from play: zeroes its sprite control, flags, contact mask, rest position, draw
+   order, frame extra and status, so the object loops skip it. */
+void deactivate_object(uint32_t object)
 {
 	OBJECT(object)->sprite_control = 0u;
 	OBJECT(object)->flags = 0u;
@@ -3140,13 +3152,13 @@ void clear_object_motion_fields(uint32_t object)
 	OBJECT(object)->status = 0u;
 }
 
-/* Dispatches the scenery object's state to scroll, sprite init, or landing handlers, and clears motion
-   fields when the object is off-screen. */
+/* Handler of the scenery object kind: by its state it waits out a delay, scrolls the object, initialises
+   its sprite or lands it, and it deactivates the object once its y reaches the bottom of the screen. */
 void dispatch_scenery_state_b(uint32_t tile_number, uint16_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_028d86, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_minus_45_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case advance_scenery_state_after_delay_ADDRESS:
@@ -3166,19 +3178,20 @@ void dispatch_scenery_state_b(uint32_t tile_number, uint16_t state, uint32_t obj
 		break;
 	}
 	if (OBJECT(object)->y >= 0x200u)
-		clear_object_motion_fields(object);
+		deactivate_object(object);
 }
 
-/* Loads the object's sprite data from the type-minus-45 table, computes the scroll offset, negates it,
-   and writes the initial facing and state fields. */
+/* Starts the object's flight: sets its animations, loads its parts from the parts table, works out an
+   aimed launch at a player with compute_launch_at_left_player, stores the negated horizontal speed as
+   x_speed, starts animation 29 with draw order 64 and steps its state. */
 void initialise_object_sprite(uint32_t object, uint32_t *p_count, uint32_t *p_scroll_offset, uint32_t *p_encoded_scroll)
 {
-	uint32_t animation_frame_count = 0, data_pointer = 0, x_speed = 0;
+	uint32_t data_pointer = 0, last_part_data = 0, x_speed = 0;
 
-	OBJECT(object)->animations = 0x3AB8Au;
+	OBJECT(object)->animations = common_type_minus_26_first_animation_ADDRESS;
 	data_pointer = type_minus_45_parts_ADDRESS;
-	load_object_data_from_table(object, p_count, &animation_frame_count, &data_pointer);
-	compute_sprite_scroll_offset(animation_frame_count, object, p_scroll_offset, &x_speed);
+	load_object_data_from_table(object, p_count, &last_part_data, &data_pointer);
+	compute_launch_at_left_player(last_part_data, object, p_scroll_offset, &x_speed);
 	x_speed = (x_speed & ~0xFFFFu) | (uint16_t)(0u - x_speed);
 	OBJECT(object)->x_speed = x_speed;
 	OBJECT(object)->animation = 0x1Du;
@@ -3188,7 +3201,8 @@ void initialise_object_sprite(uint32_t object, uint32_t *p_count, uint32_t *p_sc
 	*p_encoded_scroll = x_speed;
 }
 
-/* Clears the rider's landing flag when airborne, then lands the rider on the surface below. */
+/* Clears the animation-finished bit (animation_flags bit 2) when the rider's vertical speed is zero,
+   then lands the rider on the surface below with land_rider_on_surface. */
 void clear_landing_flag_and_land(uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	if ((uint16_t)OBJECT(rider)->y_speed == 0u)
@@ -3196,116 +3210,120 @@ void clear_landing_flag_and_land(uint32_t tile_number, uint32_t rider, uint32_t 
 	land_rider_on_surface(tile_number, rider, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-/* Finds a free sprite slot, computes the scroll offset between it and the object, and stores the encoded
-   result. */
-void compute_sprite_scroll_offset(uint32_t random_seed, uint32_t object, uint32_t *p_scroll_x, uint32_t *p_encoded_scroll_word)
+/* Picks a player to aim at (the first one find_live_player accepts, else a random one from
+   pick_random_active_player) and links the object to it. When the object is at or to the right of that
+   player it works out an aimed launch with set_aimed_launch_speeds, otherwise it uses a random launch
+   from set_random_launch_speeds. Returns the horizontal speed word. */
+void compute_launch_at_left_player(uint32_t random_seed, uint32_t object, uint32_t *p_scroll_x, uint32_t *p_encoded_scroll_word)
 {
 	uint32_t carry = 0;
-	uint32_t encoded_scroll_word = 0, source_object = 0, sprite_pointer = 0;
+	uint32_t launch_x_speed = 0, source_object = 0, sprite_pointer = 0;
 	uint32_t x_fixed = 0, x_fixed_2 = 0;
 
-	find_available_sprite_slot(&sprite_pointer, &carry);
+	find_live_player(&sprite_pointer, &carry);
 	nearby_player = sprite_pointer;
 	if (carry)
 	{
 		OBJECT(object)->link = nearby_player;
 		x_fixed = OBJECT(nearby_player)->x_fixed;
 		x_fixed_2 = OBJECT(object)->x_fixed;
-		encoded_scroll_word = x_fixed_2 - x_fixed;
-		fetch_x_offset_16_31 = encoded_scroll_word;
+		launch_x_speed = x_fixed_2 - x_fixed;
+		fetch_x_offset_16_31 = launch_x_speed;
 		if (x_fixed_2 < x_fixed)
-			encoded_scroll_word = encode_sprite_ram_word(encoded_scroll_word, random_seed, object);
+			launch_x_speed = set_random_launch_speeds(launch_x_speed, random_seed, object);
 		else
 		{
-			encoded_scroll_word = (encoded_scroll_word & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
+			launch_x_speed = (launch_x_speed & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
 			source_object = nearby_player;
-			set_scroll_offsets(object, source_object, p_scroll_x, &encoded_scroll_word);
+			set_aimed_launch_speeds(object, source_object, p_scroll_x, &launch_x_speed);
 		}
 	}
 	else
 	{
-		select_next_sprite_slot(&encoded_scroll_word, &random_seed, &carry);
+		pick_random_active_player(&launch_x_speed, &random_seed, &carry);
 		if (carry == 0u)
-			encoded_scroll_word = encode_sprite_ram_word(encoded_scroll_word, random_seed, object);
+			launch_x_speed = set_random_launch_speeds(launch_x_speed, random_seed, object);
 		else
 		{
 			OBJECT(object)->link = nearby_player;
 			x_fixed = OBJECT(nearby_player)->x_fixed;
 			x_fixed_2 = OBJECT(object)->x_fixed;
-			encoded_scroll_word = x_fixed_2 - x_fixed;
-			fetch_x_offset_16_31 = encoded_scroll_word;
+			launch_x_speed = x_fixed_2 - x_fixed;
+			fetch_x_offset_16_31 = launch_x_speed;
 			if (x_fixed_2 < x_fixed)
-				encoded_scroll_word = encode_sprite_ram_word(encoded_scroll_word, random_seed, object);
+				launch_x_speed = set_random_launch_speeds(launch_x_speed, random_seed, object);
 			else
 			{
-				encoded_scroll_word = (encoded_scroll_word & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
+				launch_x_speed = (launch_x_speed & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
 				source_object = nearby_player;
-				set_scroll_offsets(object, source_object, p_scroll_x, &encoded_scroll_word);
+				set_aimed_launch_speeds(object, source_object, p_scroll_x, &launch_x_speed);
 			}
 		}
 	}
-	*p_encoded_scroll_word = encoded_scroll_word;
+	*p_encoded_scroll_word = launch_x_speed;
 }
 
-/* Like compute_sprite_scroll_offset but subtracts the scroll source offset from the object offset
-   instead of the other way round. */
-void compute_sprite_scroll_offset_swapped(uint32_t random_seed, uint32_t object, uint32_t *p_scroll_x, uint32_t *p_encoded_scroll_word)
+/* Like compute_launch_at_left_player but aims only at a player at or to the right of the object, and a
+   random launch is used when the player is to its left, since the two x values are subtracted the other
+   way round. */
+void compute_launch_at_right_player(uint32_t random_seed, uint32_t object, uint32_t *p_scroll_x, uint32_t *p_encoded_scroll_word)
 {
 	uint32_t carry = 0;
-	uint32_t encoded_scroll_word = 0, source_object = 0, sprite_pointer = 0;
+	uint32_t launch_x_speed = 0, source_object = 0, sprite_pointer = 0;
 	uint32_t x_fixed = 0, x_fixed_2 = 0;
 
-	find_available_sprite_slot(&sprite_pointer, &carry);
+	find_live_player(&sprite_pointer, &carry);
 	nearby_player = sprite_pointer;
 	if (carry)
 	{
 		OBJECT(object)->link = nearby_player;
 		x_fixed = OBJECT(object)->x_fixed;
 		x_fixed_2 = OBJECT(nearby_player)->x_fixed;
-		encoded_scroll_word = x_fixed_2 - x_fixed;
-		fetch_x_offset_16_31 = encoded_scroll_word;
+		launch_x_speed = x_fixed_2 - x_fixed;
+		fetch_x_offset_16_31 = launch_x_speed;
 		if (x_fixed_2 < x_fixed)
-			encoded_scroll_word = encode_sprite_ram_word(encoded_scroll_word, random_seed, object);
+			launch_x_speed = set_random_launch_speeds(launch_x_speed, random_seed, object);
 		else
 		{
-			encoded_scroll_word = (encoded_scroll_word & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
+			launch_x_speed = (launch_x_speed & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
 			source_object = nearby_player;
-			set_scroll_offsets(object, source_object, p_scroll_x, &encoded_scroll_word);
+			set_aimed_launch_speeds(object, source_object, p_scroll_x, &launch_x_speed);
 		}
 	}
 	else
 	{
-		select_next_sprite_slot(&encoded_scroll_word, &random_seed, &carry);
+		pick_random_active_player(&launch_x_speed, &random_seed, &carry);
 		if (carry == 0u)
-			encoded_scroll_word = encode_sprite_ram_word(encoded_scroll_word, random_seed, object);
+			launch_x_speed = set_random_launch_speeds(launch_x_speed, random_seed, object);
 		else
 		{
 			OBJECT(object)->link = nearby_player;
 			x_fixed = OBJECT(object)->x_fixed;
 			x_fixed_2 = OBJECT(nearby_player)->x_fixed;
-			encoded_scroll_word = x_fixed_2 - x_fixed;
-			fetch_x_offset_16_31 = encoded_scroll_word;
+			launch_x_speed = x_fixed_2 - x_fixed;
+			fetch_x_offset_16_31 = launch_x_speed;
 			if (x_fixed_2 < x_fixed)
-				encoded_scroll_word = encode_sprite_ram_word(encoded_scroll_word, random_seed, object);
+				launch_x_speed = set_random_launch_speeds(launch_x_speed, random_seed, object);
 			else
 			{
-				encoded_scroll_word = (encoded_scroll_word & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
+				launch_x_speed = (launch_x_speed & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
 				source_object = nearby_player;
-				set_scroll_offsets(object, source_object, p_scroll_x, &encoded_scroll_word);
+				set_aimed_launch_speeds(object, source_object, p_scroll_x, &launch_x_speed);
 			}
 		}
 	}
-	*p_encoded_scroll_word = encoded_scroll_word;
+	*p_encoded_scroll_word = launch_x_speed;
 }
 
-/* Computes the scroll offset from the source object's flag and the coordinates, divides the vertical
-   part by 51, and stores the results in the object's scroll fields. */
-void set_scroll_offsets(uint32_t object, uint32_t source_object, uint32_t *p_x_value, uint32_t *p_y_value)
+/* Works out an aimed launch from the distance between the object and its target: sets y_speed (a base
+   value, raised for a player-side target) and y_acceleration (gravity), and hands back a horizontal
+   speed word that grows with the distance (divided by 51 and capped). */
+void set_aimed_launch_speeds(uint32_t object, uint32_t source_object, uint32_t *p_x_value, uint32_t *p_y_value)
 {
 	uint32_t x_value = *p_x_value;
 	uint32_t y_value = *p_y_value;
 	uint16_t y_speed = 0;
-	uint16_t scroll_offset_16 = 0;
+	uint16_t uncapped_x_speed = 0;
 
 	y_speed = 0x200u;
 	if ((OBJECT(source_object)->contact_mask & 0x20u) != 0u)
@@ -3325,9 +3343,9 @@ void set_scroll_offsets(uint32_t object, uint32_t source_object, uint32_t *p_x_v
 		halt_forever();
 	y_value = y_value & ~0x3Fu;
 	x_value = (x_value & ~0xFFFFu) | (uint16_t)y_value;
-	scroll_offset_16 = x_value;
-	x_value = (x_value & ~0xFFFFu) | (uint16_t)(scroll_offset_16 - 0x600u);
-	if (scroll_offset_16 >= 0x600u)
+	uncapped_x_speed = x_value;
+	x_value = (x_value & ~0xFFFFu) | (uint16_t)(uncapped_x_speed - 0x600u);
+	if (uncapped_x_speed >= 0x600u)
 	{
 		x_value = x_value & ~0xFE3Fu;
 		y_speed += x_value;
@@ -3340,9 +3358,10 @@ void set_scroll_offsets(uint32_t object, uint32_t source_object, uint32_t *p_x_v
 	*p_y_value = y_value;
 }
 
-/* Generates a random seed, writes a direction value to the object's offset 0x7C, and encodes the seed
-   into a packed word. */
-uint32_t encode_sprite_ram_word(uint32_t seed, uint32_t random_seed, uint32_t object)
+/* Draws a random number and uses it to set y_speed to a multiple of 128 between 128 and 1024 and
+   y_acceleration to gravity, and returns a horizontal speed word of 256 plus a random multiple of 64 up
+   to 448. */
+uint32_t set_random_launch_speeds(uint32_t seed, uint32_t random_seed, uint32_t object)
 {
 	random_seed = generate_random_seed(random_seed);
 	seed = (seed & ~0xFFFFu) | (uint16_t)random_seed;
@@ -3355,36 +3374,36 @@ uint32_t encode_sprite_ram_word(uint32_t seed, uint32_t random_seed, uint32_t ob
 	return seed;
 }
 
-/* Checks four sprite slots at fixed offsets in sprite RAM and returns the first one whose hit condition
-   is not met. */
-void find_available_sprite_slot(uint32_t *p_sprite_pointer, uint32_t *p_carry)
+/* Checks the four players' objects in order and returns in sprite_pointer the first one
+   check_object_hit_condition accepts, with carry 1; carry is 0 when none of them is a live target. */
+void find_live_player(uint32_t *p_sprite_pointer, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
-	uint32_t sprite_slot = 0;
+	uint32_t player_object = 0;
 
-	sprite_slot = SPRITE_RAM + 0x1C80u;
-	carry = check_object_hit_condition(sprite_slot);
+	player_object = SPRITE_RAM + 0x1C80u;
+	carry = check_object_hit_condition(player_object);
 	if (carry == 0u)
 	{
-		sprite_slot = SPRITE_RAM + 0x1F80u;
-		carry = check_object_hit_condition(sprite_slot);
+		player_object = SPRITE_RAM + 0x1F80u;
+		carry = check_object_hit_condition(player_object);
 		if (carry == 0u)
 		{
-			sprite_slot = SPRITE_RAM + 0x2280u;
-			carry = check_object_hit_condition(sprite_slot);
+			player_object = SPRITE_RAM + 0x2280u;
+			carry = check_object_hit_condition(player_object);
 			if (carry == 0u)
 			{
-				sprite_slot = SPRITE_RAM + 0x2580u;
-				carry = check_object_hit_condition(sprite_slot);
+				player_object = SPRITE_RAM + 0x2580u;
+				carry = check_object_hit_condition(player_object);
 			}
 		}
 	}
-	*p_sprite_pointer = sprite_slot;
+	*p_sprite_pointer = player_object;
 	*p_carry = carry;
 }
 
-/* Returns whether the object's hit condition is met, based on its alive flag, animation state, and
-   direction. */
+/* Returns 1 when the object is in use, can be hit (combat bit 7) and has contact_mask bit 5 set, which
+   marks a player target; 0 otherwise. */
 uint32_t check_object_hit_condition(uint32_t object)
 {
 	uint32_t carry = 0;
@@ -3395,9 +3414,11 @@ uint32_t check_object_hit_condition(uint32_t object)
 	return carry;
 }
 
-/* Scans the sprite RAM range for a slot whose size is nonzero and close enough to the object's position,
-   returning the closest match's adjusted coordinates and a found flag. */
-void find_closest_sprite_slot(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_slot_found)
+/* Looks through the 32 object blocks after the players for an active object within about 56 pixels of
+   this one on both axes; the first it finds goes to nearby_player, the object's mirrored flag is set
+   through set_facing_and_shift_x (1 only when the object is high on the screen and the other is to its
+   left), and the found flag is returned. */
+void find_nearby_object_and_set_facing(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_slot_found)
 {
 	uint32_t x_position = *p_x_position;
 	uint32_t y_position = *p_y_position;
@@ -3424,7 +3445,7 @@ void find_closest_sprite_slot(uint32_t object, uint32_t *p_x_position, uint32_t 
 					y_position = 0u;
 					if (OBJECT(object)->y < 0x58u && (uint16_t)x_position < 0x38u)
 						y_position = (uint8_t)(y_position + 1u);
-					x_position = set_sprite_frame_offset(x_position, (uint8_t)y_position, object);
+					x_position = set_facing_and_shift_x(x_position, (uint8_t)y_position, object);
 					slot_found = 1u;
 					nearby_player = object_2;
 					probe_y_0_15 = y_position;
@@ -3445,9 +3466,10 @@ void find_closest_sprite_slot(uint32_t object, uint32_t *p_x_position, uint32_t 
 	*p_slot_found = slot_found;
 }
 
-/* Sets the object's frame offset and, when the object is in range, adjusts its scroll position by the
-   speed delta. */
-uint32_t set_sprite_frame_offset(uint32_t speed_delta, uint8_t frame_offset, uint32_t object)
+/* When the given value differs from the object's mirrored flag it stores it and, if the object is low on
+   the screen (y at least 88), also shifts the object's x by 16 pixels, to the left when the value is
+   nonzero. */
+uint32_t set_facing_and_shift_x(uint32_t speed_delta, uint8_t frame_offset, uint32_t object)
 {
 	if ((uint8_t)frame_offset != OBJECT(object)->mirrored)
 	{
@@ -3467,9 +3489,10 @@ uint32_t set_sprite_frame_offset(uint32_t speed_delta, uint8_t frame_offset, uin
 	return speed_delta;
 }
 
-/* Scans sprite RAM for nearby active sprites and adjusts the object's frame offset when one is close
-   enough. */
-void find_nearby_sprite_frame(uint32_t object, uint32_t *p_result, uint32_t *p_carry)
+/* When the object is high on the screen (y under 88), finds the first active player within about 48
+   pixels of it on both axes and sets the object's mirrored flag to 1 when that player is to its left;
+   carry says whether one was found. */
+void face_nearby_player(uint32_t object, uint32_t *p_result, uint32_t *p_carry)
 {
 	uint32_t result = *p_result;
 	uint32_t carry = *p_carry;
@@ -3521,14 +3544,14 @@ void dispatch_object_state(uint16_t state_index, uint32_t object)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_029952, 0x8u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(last_blocks_kind_minus_1_states, 0x8u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case spawn_object_ADDRESS:
 		spawn_object(object);
 		return;
-	case clamp_object_frame_ADDRESS:
-		clamp_object_frame(object);
+	case stop_object_at_top_ADDRESS:
+		stop_object_at_top(object);
 		return;
 	case set_object_idle_state_ADDRESS:
 		set_object_idle_state(object);
@@ -3539,22 +3562,22 @@ void dispatch_object_state(uint16_t state_index, uint32_t object)
 	}
 }
 
-/* Initialises a new object with default values, sets its animation table, and increments the animation
-   counter. */
+/* Sets the object's animations pointer, draw order and first animation, steps its state and loads its
+   flags, contact mask and rest position from the initial data. */
 void spawn_object(uint32_t object)
 {
-	OBJECT(object)->animations = 0x3E9D6u;
+	OBJECT(object)->animations = chief_scalpem_first_animation_ADDRESS;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->animation = 1u;
 	OBJECT(object)->state++;
-	OBJECT(object)->flags = (uint8_t)(data_029990 >> 8u);
-	OBJECT(object)->contact_mask = (uint8_t)data_029990;
-	OBJECT(object)->rest_y = rom_029992;
+	OBJECT(object)->flags = (uint8_t)(spawned_object_default_flags >> 8u);
+	OBJECT(object)->contact_mask = (uint8_t)spawned_object_default_flags;
+	OBJECT(object)->rest_y = spawned_object_rest_y[0];
 }
 
-/* Clamps the object's frame counter to a maximum and resets its animation state when the limit is
-   reached. */
-void clamp_object_frame(uint32_t object)
+/* Once the object's y is under 25 it pins y at 24, starts animation 16, clears the animation flags and
+   steps its state. */
+void stop_object_at_top(uint32_t object)
 {
 	if (OBJECT(object)->y < 0x19u)
 	{
@@ -3565,8 +3588,8 @@ void clamp_object_frame(uint32_t object)
 	}
 }
 
-/* Sets the object's state byte to idle, clears a sub-field, decrements the animation frame counter, and
-   calls the empty handler. */
+/* Starts animation 17, clears the animation flags and steps the object's state back by one, then runs
+   the empty handler. */
 void set_object_idle_state(uint32_t object)
 {
 	OBJECT(object)->animation = 0x11u;
@@ -3580,9 +3603,10 @@ void skip_idle_object_state(void)
 {
 }
 
-/* Scans a group of 7 slots starting from the object's pointer plus offset, finding one with a non-zero
-   flag byte. */
-void find_active_slot_in_projectile_group(uint32_t object, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_carry)
+/* Looks for an unused block (flags zero) in the run of eight blocks that starts at the address kept in
+   the object's frame field, searching from the last block backwards; returns it with carry 0, or carry 1
+   when all eight are in use. */
+void find_free_block_in_run(uint32_t object, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t count = 0, found_slot = 0;
@@ -3611,29 +3635,31 @@ void find_active_slot_in_projectile_group(uint32_t object, uint32_t *p_count, ui
 	*p_carry = carry;
 }
 
-/* Reads position and frame from a source record, adds a table-based offset selected by a flag, and
-   writes the result to a destination. */
+/* Places the destination object at the source object's position plus an offset from a table of x and y
+   pairs, indexed by a byte kept in the source's next block and read from a second table when the
+   source's move_flags bit 3 is set. */
 uint32_t compute_sprite_position(uint32_t source, uint32_t dest)
 {
-	uint16_t frame_offset = 0, x = 0, y = 0;
-	uint32_t animation_offset_base = 0;
+	uint16_t pair_byte_offset = 0, x = 0, y = 0;
+	uint32_t offset_table_base = 0;
 
 	x = OBJECT(source)->x;
 	y = OBJECT(source)->y;
-	frame_offset = (uint16_t)((uint32_t)(uint8_t)OBJECT(source + 0x80u)->y_acceleration << 2);
-	animation_offset_base = offset_pairs_059fb2_ADDRESS;
+	pair_byte_offset = (uint16_t)((uint32_t)(uint8_t)OBJECT(source + 0x80u)->y_acceleration << 2);
+	offset_table_base = offset_pairs_059fb2_ADDRESS;
 	if ((OBJECT(source)->move_flags & 8u) != 0u)
-		animation_offset_base = 0x59FC2u;
-	y += DATA16(animation_offset_base + 2u + frame_offset);
-	OBJECT(dest)->x = x + DATA16(animation_offset_base + frame_offset);
+		offset_table_base = boss_projectile_alternate_offset_pairs_ADDRESS;
+	y += DATA16(offset_table_base + 2u + pair_byte_offset);
+	OBJECT(dest)->x = x + DATA16(offset_table_base + pair_byte_offset);
 	OBJECT(dest)->y = y;
 	probe_y_0_15 = y & 0xFFu;
-	second_probe_x_0_15 = frame_offset & 0xFFu;
-	return animation_offset_base;
+	second_probe_x_0_15 = pair_byte_offset & 0xFFu;
+	return offset_table_base;
 }
 
-/* Zeros 32 consecutive pairs of 16-bit words starting at the given address. */
-void clear_word_array(uint32_t array)
+/* Clears an object's whole 128-byte block to zero, every field in turn, so the slot is blank before a
+   boss spawn routine fills it in. */
+void clear_object_block(uint32_t array)
 {
 	OBJECT(array)->flags = 0u;
 	OBJECT(array)->contact_mask = 0u;

@@ -29,8 +29,8 @@ void set_explosion_state(uint32_t object)
 	OBJECT(object)->state++;
 }
 
-/* Decrements the explosion duration counter and, when it expires, resets the explosion speed and
-   advances the animation. */
+/* Counts down the object's wait timer; when it runs out, sets its delay timer to 0x2D0, clears the
+   countdown byte and advances the state. */
 void update_explosion_duration(uint32_t object)
 {
 	uint8_t wait = 0;
@@ -49,7 +49,7 @@ void update_explosion_duration(uint32_t object)
    next step. */
 void advance_boss_dialog_step(uint32_t boss)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t carry = 0;
 	uint8_t countdown = 0, sound_byte = 0;
 	uint32_t data_pointer = 0, entry_table = 0, ignored = 0;
 	uint8_t wait = 0;
@@ -65,7 +65,7 @@ void advance_boss_dialog_step(uint32_t boss)
 		OBJECT(boss)->delay = delay - 1u;
 		if (delay != 1u)
 		{
-			clear_boss_dialog_state();
+			end_boss_dialog_step_noop();
 			return;
 		}
 		OBJECT(boss)->animation = 0x16u;
@@ -81,14 +81,14 @@ void advance_boss_dialog_step(uint32_t boss)
 		OBJECT(boss)->wait = wait - 1u;
 		if (wait != 1u)
 		{
-			clear_boss_dialog_state();
+			end_boss_dialog_step_noop();
 			return;
 		}
 		entry_table = rose_secret_text_ADDRESS;
-		decompress_text_entry(entry_table);
+		erase_text_entry(entry_table);
 		boss_helper_count++;
 		OBJECT(boss)->state++;
-		clear_boss_dialog_state();
+		end_boss_dialog_step_noop();
 		return;
 	}
 	OBJECT(boss)->animation = 0x15u;
@@ -97,11 +97,11 @@ void advance_boss_dialog_step(uint32_t boss)
 	queue_or_play_sound(sound_byte, 0u);
 	OBJECT(boss)->countdown = (OBJECT(boss)->countdown & 0xFF00u) | ((uint8_t)OBJECT(boss)->countdown + 1u & 0xFFu);
 	data_pointer = rose_secret_text_ADDRESS;
-	read_hex_word_from_data(&ignored, &data_pointer, &extend);
+	draw_text_entry(&ignored, &data_pointer);
 }
 
-/* Clears the object's state variables, likely resetting its animation or status fields to zero. */
-void clear_boss_dialog_state(void)
+/* Empty function that does nothing; the dialog step calls it when it has nothing more to do. */
+void end_boss_dialog_step_noop(void)
 {
 }
 
@@ -111,7 +111,7 @@ void run_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t obje
 	uint32_t state_value = *p_state_value;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0267ac, 0x14u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(type_minus_48_states, 0x14u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case initialise_rider_from_table_ADDRESS:
@@ -123,17 +123,17 @@ void run_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t obje
 	case set_explosion_position_ADDRESS:
 		set_explosion_position(object);
 		break;
-	case advance_object_step_counter_ADDRESS:
-		advance_object_step_counter(object);
+	case land_object_at_saved_height_ADDRESS:
+		land_object_at_saved_height(object);
 		break;
-	case update_train_car_timer_ADDRESS:
-		update_train_car_timer(object);
+	case finish_train_car_animation_ADDRESS:
+		finish_train_car_animation(object);
 		break;
 	case check_train_car_active_ADDRESS:
 		check_train_car_active(object);
 		break;
-	case reset_stream_handler_state_ADDRESS:
-		reset_stream_handler_state();
+	case skip_state_handler_noop_ADDRESS:
+		skip_state_handler_noop();
 		break;
 	}
 	*p_state_value = (*p_state_value & 0xFFFF0000u) | (state_value & 0xFFFFu);
@@ -147,13 +147,13 @@ void initialise_rider_from_table(uint32_t tile_number, uint32_t rider, uint32_t 
 	uint16_t sprite_flags = 0;
 	uint32_t collision_direction = 0, data_pointer = 0, ignored = 0;
 
-	OBJECT(rider)->animations = 0x38F64u;
+	OBJECT(rider)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = type_minus_48_parts_ADDRESS;
 	load_object_data_from_table(rider, p_collision_tile, &ignored, &data_pointer);
 	collision_direction = 0u;
 	fetch_x_offset_0_7 = 0u;
 	sprite_flags = 0xFFEBu;
-	update_map_collision_direction(tile_number, sprite_flags, rider, p_collision_tile, p_y_distance, &collision_direction, p_sprite_flags);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, rider, p_collision_tile, p_y_distance, &collision_direction, p_sprite_flags);
 	OBJECT(rider)->draw_order = 1u;
 	OBJECT(rider + 0x80u)->draw_order = 1u;
 	OBJECT(rider)->y += 4u;
@@ -167,8 +167,8 @@ void initialise_rider_from_table(uint32_t tile_number, uint32_t rider, uint32_t 
 	*p_collision_flags = (*p_collision_flags & 0xFFFF0000u) | (collision_direction & 0xFFFFu);
 }
 
-/* Resets the explosion timer, speed, and animation state when the global explosion flag is set or the
-   timer has expired. */
+/* When boss_death_cleanup is set or the object's link flag byte is set, clears that flag and the combat
+   byte and sets the object's state to 0xFF. */
 void reset_explosion_if_needed(uint32_t object)
 {
 	if (boss_death_cleanup != 0u || (uint8_t)(OBJECT(object)->link >> 8u) != 0u)
@@ -179,7 +179,9 @@ void reset_explosion_if_needed(uint32_t object)
 	}
 }
 
-/* Sets the explosion position, animation frame, and speed values, and advances the animation counter. */
+/* Launches the object upward with y_speed 0x380 and y_acceleration of -0x40, starts animation 0x19, adds
+   12 to y, saves that y in the high word of link as the height to come back to and steps the state back
+   by one. */
 void set_explosion_position(uint32_t object)
 {
 	OBJECT(object)->y_acceleration = -0x40;
@@ -191,9 +193,10 @@ void set_explosion_position(uint32_t object)
 	OBJECT(object)->state--;
 }
 
-/* When the object's step counter has reached the stored target, advances it, clears two fields, and
-   decrements the state counter. */
-void advance_object_step_counter(uint32_t object)
+/* Ends the object's jump when its y has come back to the height saved in the high word of link: snaps y
+   to it, zeroes y_acceleration and y_speed, clears bit 2 of animation_flags and steps the state back by
+   one. */
+void land_object_at_saved_height(uint32_t object)
 {
 	uint16_t link = 0;
 
@@ -208,9 +211,9 @@ void advance_object_step_counter(uint32_t object)
 	}
 }
 
-/* Decrements the train car's timer, and deactivates the car when the global flag is set or the timer
-   expires. */
-void update_train_car_timer(uint32_t train_car)
+/* Once bit 2 of animation_flags is set, steps the state back by one; when boss_death_cleanup is set it
+   also deactivates the train car, otherwise it clears bit 7 of flags on the car and on its next slot. */
+void finish_train_car_animation(uint32_t train_car)
 {
 	if ((OBJECT(train_car)->animation_flags & 4u) == 0u)
 		return;
@@ -225,12 +228,12 @@ void update_train_car_timer(uint32_t train_car)
 	OBJECT(train_car)->state--;
 }
 
-/* Deactivates the train car if its active flag is zero, otherwise resets the stream handler state. */
+/* Deactivates the train car when its link flag byte is set; when the byte is clear it does nothing. */
 void check_train_car_active(uint32_t train_car)
 {
 	if ((uint8_t)(OBJECT(train_car)->link >> 8u) == 0u)
 	{
-		reset_stream_handler_state();
+		skip_state_handler_noop();
 		return;
 	}
 	deactivate_train_car(train_car);
@@ -260,25 +263,25 @@ void deactivate_train_car(uint32_t object)
 	OBJECT(object)->link &= 0xFFFF00FFu;
 	OBJECT(object)->state--;
 	probe_y_0_15 = angle;
-	reset_stream_handler_state();
+	skip_state_handler_noop();
 }
 
-/* Resets the stream handler's state to its initial default values. */
-void reset_stream_handler_state(void)
+/* Empty function that does nothing. */
+void skip_state_handler_noop(void)
 {
 }
 
 /* Unused: Decrements the object's active flag at offset 0x42 and calls the stream handler toggle for
    that object. */
-void unreached_026904(uint32_t object)
+void decrement_flag_and_mirror_object_facing(uint32_t object)
 {
-	mem_write8(object + 0x42u, mem_read8(object + 0x42u) - 1u);
-	stream_handler_026908(0u, object);
+	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF00FFu) | (((uint8_t)(OBJECT(object)->link >> 8u) - 1u & 0xFFu) << 8u);
+	frame_command_turn_three_parts_around(0u, object);
 }
 
-/* Reads the object's byte at offset 0x26, toggles bit 7, writes the result back to that byte and to two
-   other offsets, and returns it. */
-uint32_t stream_handler_026908(uint32_t stream_value, uint32_t object)
+/* Toggles bit 7 of the object's angle and writes the result to the angle of that object and of the two
+   objects after it, returning it. */
+uint32_t frame_command_turn_three_parts_around(uint32_t stream_value, uint32_t object)
 {
 	stream_value = (stream_value & ~0xFFu) | OBJECT(object)->angle;
 	stream_value = stream_value ^ 0x80u;
@@ -306,7 +309,7 @@ uint32_t dispatch_effect_step(uint32_t return_value, uint16_t step_code, uint32_
 		advance_effect_countdown(object);
 		return return_value;
 	case 16:
-		clear_secondary_stream_state();
+		skip_effect_state_noop();
 		return return_value;
 	}
 	unreachable();
@@ -318,7 +321,7 @@ uint32_t init_explosion_effect(uint32_t object)
 {
 	uint32_t animation_data_size = 0, data_pointer = 0, ignored = 0;
 
-	OBJECT(object)->animations = 0x3E9D6u;
+	OBJECT(object)->animations = chief_scalpem_first_animation_ADDRESS;
 	OBJECT(object)->mirrored = 1u;
 	data_pointer = type_minus_66_parts_ADDRESS;
 	load_object_data_from_table(object, &animation_data_size, &ignored, &data_pointer);
@@ -367,7 +370,8 @@ void sync_boss_sprite_position(uint32_t boss)
 	OBJECT(boss)->state++;
 }
 
-/* Plays the boss dialog lines and clears the motion flag when the animation countdown has expired. */
+/* Plays the boss dialog lines; once all lines are played (wait goes negative), clears bit 2 of
+   animation_flags of the object three slots on and advances the state. */
 void update_boss_dialog_animation(uint32_t boss)
 {
 	play_boss_dialog_lines(boss);
@@ -420,8 +424,8 @@ void play_boss_dialog_lines(uint32_t boss)
 	}
 }
 
-/* Decrements the object's countdown byte and, when it reaches one, copies the object's byte at 0x40 into
-   0x13, clears 0x16, bumps the counter at 0x31 and resets the secondary stream state. */
+/* Counts down the object's action_time_byte; when it runs out, restores the animation saved in the top
+   byte of link, clears animation_flags and advances the state. */
 void advance_effect_countdown(uint32_t object)
 {
 	uint8_t action_time_byte = 0;
@@ -433,10 +437,10 @@ void advance_effect_countdown(uint32_t object)
 	OBJECT(object)->animation = (uint8_t)(OBJECT(object)->link >> 24u);
 	OBJECT(object)->animation_flags = 0u;
 	OBJECT(object)->state++;
-	clear_secondary_stream_state();
+	skip_effect_state_noop();
 }
 
-/* Clears the secondary stream handler's state to its initial default values. */
-void clear_secondary_stream_state(void)
+/* Empty function that does nothing. */
+void skip_effect_state_noop(void)
 {
 }

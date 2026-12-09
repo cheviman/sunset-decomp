@@ -11,7 +11,8 @@
  */
 #include "game.h"
 
-/* Advances the wave buffer using two values from a data table at the given index. */
+/* Queues the jobs of a cursor move on the game options page: the entry of its job table for the line the
+   cursor left (the index) and for the line test_item_cursor now holds. */
 void advance_wave_from_index(uint8_t wave_index)
 {
 	uint32_t wave_table = 0;
@@ -20,21 +21,22 @@ void advance_wave_from_index(uint8_t wave_index)
 	advance_wave_from_table(wave_index, wave_table);
 }
 
-/* Reads two 16-bit values from the wave table at the given index and a global index, advancing the wave
-   buffer for each. */
+/* Queues two jobs from a table of job word pairs: the first word of the entry of the line the cursor
+   left (the index) and the second word of the entry of the line test_item_cursor now holds. */
 void advance_wave_from_table(uint8_t index, uint32_t wave_table)
 {
 	uint16_t value = 0;
 
 	value = mem_read16(wave_table + (uint16_t)((uint32_t)index << 2));
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	value = mem_read16(wave_table + 2u + (uint16_t)((uint32_t)test_item_cursor << 2));
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }
 
-/* Dispatches on the wave command index and calls the matching handler to advance the sequence, copy
-   fonts, reset playback, load palettes, or update wave state. */
-void run_wave_script_command(void)
+/* The test mode's COIN OPTIONS page: while a job is pending it does nothing, otherwise it runs the step
+   of scene_step from the page's list: draw the page, handle the input each frame, ask whether to save
+   the changes, save the settings to the EEPROM and leave. */
+void run_coin_options_page(void)
 {
 	uint32_t jump_target = 0;
 
@@ -52,50 +54,50 @@ void run_wave_script_command(void)
 	case bump_wave_tick_counter_ADDRESS:
 		bump_wave_tick_counter();
 		return;
-	case copy_font_table_ADDRESS:
-		copy_font_table();
+	case copy_settings_to_wave_block_ADDRESS:
+		copy_settings_to_wave_block();
 		return;
 	case start_wave_loop_ADDRESS:
 		start_wave_loop();
 		return;
-	case run_font_decode_commands_ADDRESS:
-		run_font_decode_commands();
+	case draw_game_option_lines_ADDRESS:
+		draw_game_option_lines();
 		return;
-	case reset_wave_playback_ADDRESS:
-		reset_wave_playback();
+	case start_coin_options_page_ADDRESS:
+		start_coin_options_page();
 		return;
-	case run_font_decode_script_ADDRESS:
-		run_font_decode_script();
+	case update_coin_options_page_ADDRESS:
+		update_coin_options_page();
 		return;
-	case check_wave_table_change_ADDRESS:
-		check_wave_table_change();
+	case check_settings_changed_ADDRESS:
+		check_settings_changed();
 		return;
-	case process_wave_control_byte_ADDRESS:
-		process_wave_control_byte();
+	case handle_save_prompt_input_ADDRESS:
+		handle_save_prompt_input();
 		return;
-	case copy_wave_table_and_reset_ADDRESS:
-		copy_wave_table_and_reset();
+	case copy_edited_settings_to_use_ADDRESS:
+		copy_edited_settings_to_use();
 		return;
-	case set_wave_stop_flag_ADDRESS:
-		set_wave_stop_flag();
+	case queue_settings_save_ADDRESS:
+		queue_settings_save();
 		return;
-	case trigger_wave_stop_ADDRESS:
-		trigger_wave_stop();
+	case queue_settings_check_ADDRESS:
+		queue_settings_check();
 		return;
-	case advance_wave_position_ADDRESS:
-		advance_wave_position();
+	case retry_or_finish_settings_save_ADDRESS:
+		retry_or_finish_settings_save();
 		return;
-	case set_score_flag_ADDRESS:
-		set_score_flag();
+	case arm_page_exit_ADDRESS:
+		arm_page_exit();
 		return;
-	case reset_wave_sequence_ADDRESS:
-		reset_wave_sequence();
+	case leave_page_when_timer_ends_ADDRESS:
+		leave_page_when_timer_ends();
 		return;
 	case load_wave_palette_one_ADDRESS:
 		load_wave_palette_one();
 		return;
-	case clear_score_flags_ADDRESS:
-		clear_score_flags();
+	case leave_page_on_button_ADDRESS:
+		leave_page_on_button();
 		return;
 	case load_wave_palette_two_ADDRESS:
 		load_wave_palette_two();
@@ -103,21 +105,21 @@ void run_wave_script_command(void)
 	case load_wave_palette_three_ADDRESS:
 		load_wave_palette_three();
 		return;
-	case update_dip_switch_tile_display_ADDRESS:
-		update_dip_switch_tile_display();
+	case update_input_test_screen_ADDRESS:
+		update_input_test_screen();
 		return;
-	case load_wave_palette_four_ADDRESS:
-		load_wave_palette_four();
+	case setup_sound_test_screen_ADDRESS:
+		setup_sound_test_screen();
 		return;
-	case update_wave_state_ADDRESS:
-		update_wave_state();
+	case update_sound_test_ADDRESS:
+		update_sound_test();
 		return;
 	}
 }
 
-/* Resets the wave playback state, writes a fixed value into the wave buffer, reloads the waveform fonts,
-   and starts loading the first wave sample. */
-void reset_wave_playback(void)
+/* Starts the COIN OPTIONS page: moves scene_step on, puts the cursor on line 0, queues one tile data
+   job, draws the page's labels and queues the cursor jobs for line 0. */
+void start_coin_options_page(void)
 {
 	uint8_t table_index = 0;
 	uint16_t value = 0;
@@ -125,95 +127,97 @@ void reset_wave_playback(void)
 	scene_step++;
 	test_item_cursor = 0u;
 	value = 0x1941u;
-	advance_wave_buffer(value);
-	load_waveform_fonts();
+	enqueue_job_word(value);
+	draw_coin_options_labels();
 	table_index = test_item_cursor;
-	load_wave_sample_pair(table_index);
+	queue_coin_cursor_jobs(table_index);
 }
 
-/* Runs the wave editor and font decoder commands from a data table, dispatching each entry to the
-   matching font or waveform routine, then advances the wave buffer. */
-void run_font_decode_script(void)
+/* The COIN OPTIONS page's step that runs every frame: handles the input, redraws the labels and then the
+   value of each of the five value lines from the settings block, in another colour when the value
+   differs from the factory default, and queues one more tile data job, a different one when the cursor
+   is on line 5 or later. */
+void update_coin_options_page(void)
 {
-	uint8_t font_decode_flags = 0;
-	uint16_t count = 0, value = 0, waveform_sample = 0, waveform_sample_index = 0;
-	uint32_t command_table_cursor = 0, font_glyph_pointer = 0, script_cursor = 0, waveform_data_base = 0;
-	uint16_t remaining_commands = 0;
+	uint8_t value_colour = 0;
+	uint16_t count = 0, setting_index = 0, setting_value = 0, value = 0;
+	uint32_t line_tile_address = 0, record_cursor = 0, record_list_cursor = 0, settings_block_address = 0;
+	uint16_t lines_left = 0;
 	uint32_t jump_target = 0;
 
-	run_wave_editor_command();
-	load_waveform_fonts();
+	handle_coin_options_input();
+	draw_coin_options_labels();
 	count = 4u;
-	waveform_data_base = sound_wave_block_ADDRESS;
-	command_table_cursor = data_01905c_ADDRESS;
+	settings_block_address = sound_wave_block_ADDRESS;
+	record_list_cursor = data_01905c_ADDRESS;
 	do
 	{
-		script_cursor = DATA32(command_table_cursor);
-		font_glyph_pointer = mem_read32(script_cursor);
-		script_cursor += 4u;
-		waveform_sample_index = mem_read16(script_cursor);
-		font_decode_flags = 0x60u;
-		waveform_sample = sound_wave_block((uint32_t)(int16_t)waveform_sample_index);
-		command_table_cursor += 4u;
-		script_cursor += 2u;
-		if (waveform_sample != TABLE8(data_019a52, (uint32_t)(int16_t)waveform_sample_index))
-			font_decode_flags = 0x20u;
-		waveform_sample = (uint16_t)waveform_sample;
-		jump_target = mem_read32(script_cursor);
+		record_cursor = DATA32(record_list_cursor);
+		line_tile_address = mem_read32(record_cursor);
+		record_cursor += 4u;
+		setting_index = mem_read16(record_cursor);
+		value_colour = 0x60u;
+		setting_value = sound_wave_block((uint32_t)(int16_t)setting_index);
+		record_list_cursor += 4u;
+		record_cursor += 2u;
+		if (setting_value != TABLE8(data_019a52, (uint32_t)(int16_t)setting_index))
+			value_colour = 0x20u;
+		setting_value = (uint16_t)setting_value;
+		jump_target = mem_read32(record_cursor);
 		switch (jump_target)
 		{
-		case draw_single_font_char_ADDRESS:
-			draw_single_font_char(font_decode_flags, (uint8_t)waveform_sample, font_glyph_pointer);
+		case draw_lives_per_credit_line_ADDRESS:
+			draw_lives_per_credit_line(value_colour, (uint8_t)setting_value, line_tile_address);
 			break;
-		case draw_extended_font_char_ADDRESS:
-			draw_extended_font_char(font_decode_flags, (uint8_t)waveform_sample, font_glyph_pointer);
+		case draw_extra_life_line_ADDRESS:
+			draw_extra_life_line(value_colour, (uint8_t)setting_value, line_tile_address);
 			break;
-		case draw_indexed_font_char_ADDRESS:
-			draw_indexed_font_char(font_decode_flags, waveform_sample, font_glyph_pointer);
+		case draw_difficulty_line_ADDRESS:
+			draw_difficulty_line(value_colour, setting_value, line_tile_address);
 			break;
-		case clear_font_state_ADDRESS:
-			clear_font_state();
+		case skip_cabinet_type_value_ADDRESS:
+			skip_cabinet_type_value();
 			break;
-		case draw_conditional_font_char_ADDRESS:
-			draw_conditional_font_char(font_decode_flags, (uint8_t)waveform_sample, font_glyph_pointer);
+		case draw_screen_flip_value_ADDRESS:
+			draw_screen_flip_value(value_colour, (uint8_t)setting_value, line_tile_address);
 			break;
-		case decode_font_set_ADDRESS:
-			decode_font_set(font_decode_flags, (uint8_t)waveform_sample, font_glyph_pointer);
+		case draw_sound_output_value_ADDRESS:
+			draw_sound_output_value(value_colour, (uint8_t)setting_value, line_tile_address);
 			break;
-		case decode_font_set_two_ADDRESS:
-			decode_font_set_two(font_decode_flags, (uint8_t)waveform_sample, font_glyph_pointer);
+		case draw_attract_sound_value_ADDRESS:
+			draw_attract_sound_value(value_colour, (uint8_t)setting_value, line_tile_address);
 			break;
-		case reset_text_buffer_ADDRESS:
-			reset_text_buffer();
+		case skip_hidden_option_value_ADDRESS:
+			skip_hidden_option_value();
 			break;
-		case decode_font_by_variant_ADDRESS:
-			decode_font_by_variant(font_decode_flags, (uint8_t)waveform_sample, font_glyph_pointer);
+		case draw_no_or_yes_ADDRESS:
+			draw_no_or_yes(value_colour, (uint8_t)setting_value, line_tile_address);
 			break;
-		case clear_wave_state_ADDRESS:
-			clear_wave_state();
+		case draw_no_value_ADDRESS:
+			draw_no_value();
 			break;
-		case decode_font_and_append_char_and_byte_ADDRESS:
-			decode_font_and_append_char_and_byte(font_decode_flags, (uint8_t)waveform_sample, font_glyph_pointer);
+		case draw_premium_start_value_ADDRESS:
+			draw_premium_start_value(value_colour, (uint8_t)setting_value, line_tile_address);
 			break;
-		case build_waveform_entry_ADDRESS:
-			build_waveform_entry(font_decode_flags, font_glyph_pointer);
+		case draw_coin_a_rate_ADDRESS:
+			draw_coin_a_rate(value_colour, line_tile_address);
 			break;
-		case build_waveform_entry_b_ADDRESS:
-			build_waveform_entry_b(font_decode_flags, font_glyph_pointer);
+		case draw_coin_b_rate_ADDRESS:
+			draw_coin_b_rate(value_colour, line_tile_address);
 			break;
 		}
-		remaining_commands = count - 1u;
-		count = remaining_commands;
-	} while (remaining_commands != 0xFFFFu);
+		lines_left = count - 1u;
+		count = lines_left;
+	} while (lines_left != 0xFFFFu);
 	value = 0x1998u;
 	if (test_item_cursor >= 5u)
 		value = 0x1918u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }
 
-/* Selects a font data table by variant and decodes the font encoding for the given character to the
-   destination. */
-void decode_font_by_variant(uint8_t character, uint8_t variant, uint32_t destination)
+/* Draws the word NO when the value is zero and YES otherwise as text in tile RAM at the destination, in
+   the given colour. */
+void draw_no_or_yes(uint8_t character, uint8_t variant, uint32_t destination)
 {
 	uint32_t source = 0;
 
@@ -223,36 +227,37 @@ void decode_font_by_variant(uint8_t character, uint8_t variant, uint32_t destina
 		decode_font_encoding(character, destination, source);
 		return;
 	}
-	source = data_019280_ADDRESS;
+	source = yes_setting_text_ADDRESS;
 	decode_font_encoding(character, destination, source);
 }
 
-/* Clears the wave sound state variables to zero. */
-void clear_wave_state(void)
+/* Does nothing: the entry of the COIN OPTIONS value list for a line whose value needs no drawing. */
+void draw_no_value(void)
 {
 }
 
-/* Unused: Selects a font data table by variant and decodes the font encoding for the given character,
-   but returns early when a global flag is set. */
-void unreached_0182e6(uint8_t character, uint8_t variant, uint32_t destination)
+/* Draws the word COMMON when the value is zero and INDEPENDENT otherwise as text at the destination, in
+   the given colour, unless free play is on. */
+void decode_font_variant_unless_wave_block_flag_set(uint8_t character, uint8_t variant, uint32_t destination)
 {
 	uint32_t source = 0;
 
 	if (sound_wave_block(0) != 0u)
 		return;
-	source = data_019284_ADDRESS;
+	source = common_coin_slot_text_ADDRESS;
 	if ((uint8_t)variant == 0u)
 	{
 		decode_font_encoding(character, destination, source);
 		return;
 	}
-	source = data_019290_ADDRESS;
+	source = independent_coin_slot_text_ADDRESS;
 	decode_font_encoding(character, destination, source);
 }
 
-/* Decodes the font encoding for the given character using the source selected by variant; for nonzero
-   variants it appends the character and a global byte after the decoded data. */
-void decode_font_and_append_char_and_byte(uint8_t character, uint8_t variant, uint32_t destination)
+/* Draws the value of the premium start line: nothing in free play or when the coin slots are not linked,
+   NO when the value is zero, otherwise YES followed by the extra start coins (start_coins_extra) as a
+   digit. */
+void draw_premium_start_value(uint8_t character, uint8_t variant, uint32_t destination)
 {
 	uint8_t coin_extra = 0;
 	uint32_t source = 0;
@@ -265,7 +270,7 @@ void decode_font_and_append_char_and_byte(uint8_t character, uint8_t variant, ui
 		decode_font_encoding(character, destination, source);
 		return;
 	}
-	source = data_019280_ADDRESS;
+	source = yes_setting_text_ADDRESS;
 	destination = decode_font_encoding(character, destination, source);
 	destination += 2u;
 	coin_extra = start_coins_extra;
@@ -273,10 +278,12 @@ void decode_font_and_append_char_and_byte(uint8_t character, uint8_t variant, ui
 	mem_write8(destination + 1u, coin_extra);
 }
 
-/* Writes a waveform entry with its colour and two sample flags into the decoded font buffer. */
-void build_waveform_entry(uint8_t colour, uint32_t destination)
+/* Draws the coin slot A line of the COIN OPTIONS page: the COIN and CREDIT template filled with the
+   coins needed (coin_a_coins plus start_coins_extra) and the credits given (coin_a_credits), each
+   followed by the plural letter unless the number is one. */
+void draw_coin_a_rate(uint8_t colour, uint32_t destination)
 {
-	uint8_t coin_count = 0, coin_icon_flag = 0, d3 = 0, d4 = 0;
+	uint8_t coins_needed = 0, coins_plural_tile = 0, d3 = 0, d4 = 0;
 	uint32_t source = 0;
 
 	if (sound_wave_block(0) != 0u)
@@ -284,17 +291,17 @@ void build_waveform_entry(uint8_t colour, uint32_t destination)
 	source = data_01929c_ADDRESS;
 	destination = decode_font_encoding(colour, destination, source);
 	destination -= 0x22u;
-	coin_icon_flag = 0x10u;
-	coin_count = (uint8_t)(coin_a_coins + start_coins_extra);
-	if (coin_count != 1u)
-		coin_icon_flag = 0x23u;
+	coins_plural_tile = 0x10u;
+	coins_needed = (uint8_t)(coin_a_coins + start_coins_extra);
+	if (coins_needed != 1u)
+		coins_plural_tile = 0x23u;
 	mem_write8(destination, colour);
 	destination++;
-	mem_write8(destination, coin_count);
+	mem_write8(destination, coins_needed);
 	destination += 0xBu;
 	mem_write8(destination, colour);
 	destination++;
-	mem_write8(destination, coin_icon_flag);
+	mem_write8(destination, coins_plural_tile);
 	destination += 3u;
 	d3 = 0x10u;
 	d4 = coin_a_credits;
@@ -308,10 +315,12 @@ void build_waveform_entry(uint8_t colour, uint32_t destination)
 	mem_write8(destination + 1u, d3);
 }
 
-/* Writes a second waveform entry with its colour and two sample flags into the decoded font buffer. */
-void build_waveform_entry_b(uint8_t colour, uint32_t destination)
+/* Draws the coin slot B line of the COIN OPTIONS page: the COIN and CREDIT template filled with the
+   coins needed (coin_b_coins) and the credits given (coin_b_credits), each followed by the plural letter
+   unless the number is one. */
+void draw_coin_b_rate(uint8_t colour, uint32_t destination)
 {
-	uint8_t d3 = 0, d4 = 0, waveform_sample_count = 0, waveform_type = 0;
+	uint8_t coins_needed = 0, coins_plural_tile = 0, d3 = 0, d4 = 0;
 	uint32_t source = 0;
 
 	if (sound_wave_block(0) != 0u)
@@ -319,17 +328,17 @@ void build_waveform_entry_b(uint8_t colour, uint32_t destination)
 	source = data_01929c_ADDRESS;
 	destination = decode_font_encoding(colour, destination, source);
 	destination -= 0x22u;
-	waveform_type = 0x10u;
-	waveform_sample_count = coin_b_coins;
-	if (waveform_sample_count != 1u)
-		waveform_type = 0x23u;
+	coins_plural_tile = 0x10u;
+	coins_needed = coin_b_coins;
+	if (coins_needed != 1u)
+		coins_plural_tile = 0x23u;
 	mem_write8(destination, colour);
 	destination++;
-	mem_write8(destination, waveform_sample_count);
+	mem_write8(destination, coins_needed);
 	destination += 0xBu;
 	mem_write8(destination, colour);
 	destination++;
-	mem_write8(destination, waveform_type);
+	mem_write8(destination, coins_plural_tile);
 	destination += 3u;
 	d3 = 0x10u;
 	d4 = coin_b_credits;
@@ -343,8 +352,11 @@ void build_waveform_entry_b(uint8_t colour, uint32_t destination)
 	mem_write8(destination + 1u, d3);
 }
 
-/* Decodes the waveform font encodings from their data tables into tile RAM for all layers. */
-void load_waveform_fonts(void)
+/* Draws the labels of the COIN OPTIONS page into tile RAM, highlighting the line test_item_cursor is on:
+   in free play only one block, otherwise the premium start label (blanked when the coin slots are not
+   linked) and the two coin lines, labelled STARTING and CONTINUATION when linked and COIN SLOT1 and COIN
+   SLOT2 when not. */
+void draw_coin_options_labels(void)
 {
 	uint8_t colour = 0;
 	uint32_t destination = 0, source = 0;
@@ -358,7 +370,7 @@ void load_waveform_fonts(void)
 		return;
 	}
 	destination = TILE_RAM + 0x51Eu;
-	source = data_019376_ADDRESS;
+	source = premium_start_text_ADDRESS;
 	colour = 0u;
 	if (test_item_cursor == 2u)
 		colour = 0x80u;
@@ -372,7 +384,7 @@ void load_waveform_fonts(void)
 			colour = 0x80u;
 		decode_font_encoding(colour, destination, source);
 		destination = TILE_RAM + 0x724u;
-		source = data_019358_ADDRESS;
+		source = continuation_setting_text_ADDRESS;
 		colour = 0u;
 		if (test_item_cursor == 4u)
 			colour = 0x80u;
@@ -392,90 +404,92 @@ void load_waveform_fonts(void)
 		colour = 0x80u;
 	decode_font_encoding(colour, destination, source);
 	destination = TILE_RAM + 0x51Eu;
-	source = data_019316_ADDRESS;
+	source = blank_setting_line_text_ADDRESS;
 	colour = 0u;
 	decode_font_encoding(colour, destination, source);
 }
 
-/* Runs one wave editor command by reading the command word and index, resetting the wave timer, toggling
-   the wave effect or display, cycling waveform samples, or loading a sound CPU table. */
-void run_wave_editor_command(void)
+/* Handles one frame of input on the COIN OPTIONS page: one pair of directions moves the cursor to the
+   previous or next line, the other pair (or the button on the lines from 5 on) changes the setting of
+   the line the cursor is on (free play, coin mechanism, premium start, the two coin slots, the
+   defaults), and the last two lines move scene_step on by three (save and exit) or by one (exit). */
+void handle_coin_options_input(void)
 {
 	uint8_t cursor_mask = 0, direction = 0, input_copy = 0;
-	uint16_t d0 = 0, test_input = 0;
-	uint32_t source_table = 0, wave_block_object = 0;
-	uint8_t button_group = 0, cursor_bits = 0;
+	uint16_t button_selector = 0, d0 = 0;
+	uint32_t settings_block_address = 0, source_table = 0;
+	uint8_t cursor_move_bits = 0, value_change_bits = 0;
 
-	test_input = test_pressed_inputs;
-	input_copy = (uint8_t)test_input;
-	if (test_input == 0u)
+	button_selector = test_pressed_inputs;
+	input_copy = (uint8_t)button_selector;
+	if (button_selector == 0u)
 	{
-		reset_wave_timer();
+		leave_setting_unchanged();
 		return;
 	}
-	button_group = test_input & 0xCu;
-	d0 = button_group;
-	if (button_group != 0u)
+	cursor_move_bits = button_selector & 0xCu;
+	d0 = cursor_move_bits;
+	if (cursor_move_bits != 0u)
 	{
 		switch (d0)
 		{
 		case 4:
-			wave_step_down_complex();
+			move_coin_cursor_back();
 			return;
 		case 8:
-			cycle_wave_samples();
+			move_coin_cursor_forward();
 			return;
 		case 0:
 		case 12:
 		case 16:
-			reset_wave_timer();
+			leave_setting_unchanged();
 			return;
 		}
 	}
 	cursor_mask = 3u;
 	if (test_item_cursor >= 5u)
 		cursor_mask = 0x10u;
-	cursor_bits = input_copy & cursor_mask;
-	direction = cursor_bits;
-	if (cursor_bits == 0u)
+	value_change_bits = input_copy & cursor_mask;
+	direction = value_change_bits;
+	if (value_change_bits == 0u)
 	{
-		reset_wave_timer();
+		leave_setting_unchanged();
 		return;
 	}
-	wave_block_object = sound_wave_block_ADDRESS;
+	settings_block_address = sound_wave_block_ADDRESS;
 	source_table = data_019a52_ADDRESS;
 	switch (test_item_cursor)
 	{
 	case 6:
-		advance_frame_counter_fast();
+		advance_scene_step_by_three();
 		return;
 	case 7:
-		advance_frame_counter_slow();
+		advance_scene_step();
 		return;
 	case 0:
-		toggle_wave_effect(wave_block_object);
+		toggle_free_play(settings_block_address);
 		return;
 	case 1:
-		toggle_waveform_display(wave_block_object);
+		toggle_coin_mechanism(settings_block_address);
 		return;
 	case 2:
-		cycle_waveform_sample(direction, wave_block_object);
+		step_premium_start_coins(direction, settings_block_address);
 		return;
 	case 3:
-		step_wave_sample_index(direction, wave_block_object);
+		step_coin_a_setting(direction, settings_block_address);
 		return;
 	case 4:
-		update_wave_position(direction, wave_block_object);
+		step_coin_b_setting(direction, settings_block_address);
 		return;
 	case 5:
-		load_sound_cpu_table(source_table, wave_block_object);
+		reset_coin_settings_to_default(source_table, settings_block_address);
 		return;
 	}
 }
 
-/* Decrements the wave index with wrapping and uses a flag to choose between loading a wave sample pair
-   or a sample at the current index. */
-void wave_step_down_complex(void)
+/* Moves the cursor (test_item_cursor) one line back, wrapping from the first line to the last, skips the
+   lines that the current settings hide, and queues the cursor jobs. */
+void move_coin_cursor_back(void)
 {
 	uint8_t previous_cursor = 0;
 	uint8_t old_cursor = 0;
@@ -489,10 +503,10 @@ void wave_step_down_complex(void)
 	{
 		if (sound_wave_block(0) == 0u)
 		{
-			load_wave_sample_pair(previous_cursor);
+			queue_coin_cursor_jobs(previous_cursor);
 			return;
 		}
-		load_wave_sample_at_index(previous_cursor);
+		put_cursor_on_first_line(previous_cursor);
 		return;
 	}
 	if (test_item_cursor != 3u)
@@ -501,62 +515,64 @@ void wave_step_down_complex(void)
 		{
 			if (test_item_cursor != 1u)
 			{
-				load_wave_sample_pair(previous_cursor);
+				queue_coin_cursor_jobs(previous_cursor);
 				return;
 			}
 			test_item_cursor = 0u;
-			load_wave_sample_pair(previous_cursor);
+			queue_coin_cursor_jobs(previous_cursor);
 			return;
 		}
 		if (sound_wave_block(0) != 0u)
 		{
-			load_wave_sample_at_index(previous_cursor);
+			put_cursor_on_first_line(previous_cursor);
 			return;
 		}
 		if (coin_slots_linked != 0u)
 		{
-			load_wave_sample_pair(previous_cursor);
+			queue_coin_cursor_jobs(previous_cursor);
 			return;
 		}
 		test_item_cursor--;
-		load_wave_sample_pair(previous_cursor);
+		queue_coin_cursor_jobs(previous_cursor);
 		return;
 	}
 	if (sound_wave_block(0) != 0u)
 	{
-		load_wave_sample_at_index(previous_cursor);
+		put_cursor_on_first_line(previous_cursor);
 		return;
 	}
 	if (coin_slots_linked == 0u)
 	{
-		load_wave_sample_pair(previous_cursor);
+		queue_coin_cursor_jobs(previous_cursor);
 		return;
 	}
 	test_item_cursor--;
-	load_wave_sample_pair(previous_cursor);
+	queue_coin_cursor_jobs(previous_cursor);
 }
 
-/* Resets the wave sample counter to zero and loads the wave sample pair for the given index. */
-void load_wave_sample_at_index(uint8_t wave_index)
+/* Puts the cursor on the first line and queues the cursor jobs for the line it left (the index). */
+void put_cursor_on_first_line(uint8_t wave_index)
 {
 	test_item_cursor = 0u;
-	load_wave_sample_pair(wave_index);
+	queue_coin_cursor_jobs(wave_index);
 }
 
-/* Unused: Loads a wave sample at the given index if a flag is set, otherwise loads the wave sample pair. */
-void unreached_018596(uint8_t wave_index)
+/* Unused: Queues the cursor jobs for the line the cursor left (the index), first putting the cursor on
+   the first line when free play is on. */
+void load_wave_sample_at_index_or_as_pair_by_wave_block_flag(uint8_t wave_index)
 {
 	if (sound_wave_block(0) != 0u)
 	{
-		load_wave_sample_at_index(wave_index);
+		put_cursor_on_first_line(wave_index);
 		return;
 	}
-	load_wave_sample_pair(wave_index);
+	queue_coin_cursor_jobs(wave_index);
 }
 
-/* Cycles through wave sample indices, skipping or jumping ahead based on playback flags, and loads the
-   wave sample pair at each step. */
-void cycle_wave_samples(void)
+/* Moves the cursor (test_item_cursor) one line forward, wrapping from the last line to the first, skips
+   the lines that the current settings hide (in free play it jumps to line 5), and queues the cursor
+   jobs. */
+void move_coin_cursor_forward(void)
 {
 	uint8_t table_index = 0;
 
@@ -569,11 +585,11 @@ void cycle_wave_samples(void)
 		if (sound_wave_block(0) != 0u)
 		{
 			test_item_cursor = 5u;
-			load_wave_sample_pair(table_index);
+			queue_coin_cursor_jobs(table_index);
 			return;
 		}
 		test_item_cursor++;
-		load_wave_sample_pair(table_index);
+		queue_coin_cursor_jobs(table_index);
 		return;
 	}
 	if (test_item_cursor != 2u)
@@ -582,86 +598,87 @@ void cycle_wave_samples(void)
 		{
 			if (test_item_cursor != 4u)
 			{
-				load_wave_sample_pair(table_index);
+				queue_coin_cursor_jobs(table_index);
 				return;
 			}
 			if (sound_wave_block(0) != 0u)
 			{
 				test_item_cursor = 5u;
-				load_wave_sample_pair(table_index);
+				queue_coin_cursor_jobs(table_index);
 				return;
 			}
-			load_wave_sample_pair(table_index);
+			queue_coin_cursor_jobs(table_index);
 			return;
 		}
 		if (sound_wave_block(0) != 0u)
 		{
 			test_item_cursor = 5u;
-			load_wave_sample_pair(table_index);
+			queue_coin_cursor_jobs(table_index);
 			return;
 		}
 		if (coin_slots_linked == 0u)
 		{
-			load_wave_sample_pair(table_index);
+			queue_coin_cursor_jobs(table_index);
 			return;
 		}
 		test_item_cursor++;
-		load_wave_sample_pair(table_index);
+		queue_coin_cursor_jobs(table_index);
 		return;
 	}
 	if (sound_wave_block(0) != 0u)
 	{
 		test_item_cursor = 5u;
-		load_wave_sample_pair(table_index);
+		queue_coin_cursor_jobs(table_index);
 		return;
 	}
 	if (coin_slots_linked != 0u)
 	{
-		load_wave_sample_pair(table_index);
+		queue_coin_cursor_jobs(table_index);
 		return;
 	}
 	test_item_cursor++;
-	load_wave_sample_pair(table_index);
+	queue_coin_cursor_jobs(table_index);
 }
 
-/* Resets the wave sound timer to zero. */
-void reset_wave_timer(void)
+/* Does nothing: where the COIN OPTIONS input handlers end when an input changes no setting. */
+void leave_setting_unchanged(void)
 {
 }
 
-/* Toggles a wave sound effect flag by inverting all its bits. */
-void toggle_wave_effect(uint32_t unused)
+/* Toggles free play: inverts every bit of the first byte of the settings block, the free play setting. */
+void toggle_free_play(uint32_t unused)
 {
 	sound_wave_block(0) ^= 0xFFu;
 }
 
-/* Toggles the waveform display on or off, resetting the timer and loading the first sample when turned
-   on. */
-void toggle_waveform_display(uint32_t sample_index)
+/* Toggles whether the two coin slots are linked (coin_slots_linked) and clears start_coins_extra; when
+   they become linked, coin slot A takes slot B's setting and its coins and credits are set from it. */
+void toggle_coin_mechanism(uint32_t sample_index)
 {
 	coin_slots_linked ^= 0xFFu;
 	start_coins_extra = 0u;
 	if (coin_slots_linked == 0u)
 	{
-		reset_wave_timer();
+		leave_setting_unchanged();
 		return;
 	}
 	coin_a_setting = coin_b_setting;
-	load_wave_sample(sample_index);
+	apply_coin_a_setting(sample_index);
 }
 
-/* Steps the waveform sample index up or down, wrapping around at the sample count. */
-void cycle_waveform_sample(uint8_t direction, uint32_t sample_index)
+/* Steps the extra start coins (start_coins_extra) down or up between 0 and 4, wrapping at both ends, the
+   direction coming from the low bit of the pressed input. */
+void step_premium_start_coins(uint8_t direction, uint32_t sample_index)
 {
-	uint8_t current_sample = 0;
+	uint8_t extra_before_step = 0;
 
 	if ((direction & 1u) != 0u)
 	{
-		current_sample = start_coins_extra;
-		start_coins_extra = current_sample - 1u;
-		if (current_sample != 0u)
+		extra_before_step = start_coins_extra;
+		start_coins_extra = extra_before_step - 1u;
+		if (extra_before_step != 0u)
 		{
-			reset_wave_timer();
+			leave_setting_unchanged();
 			return;
 		}
 		start_coins_extra = 4u;
@@ -670,60 +687,61 @@ void cycle_waveform_sample(uint8_t direction, uint32_t sample_index)
 	start_coins_extra++;
 	if (start_coins_extra < 5u)
 	{
-		reset_wave_timer();
+		leave_setting_unchanged();
 		return;
 	}
 	start_coins_extra = 0u;
 }
 
-/* Increments or decrements the wave sample index (wrapping at sixteen) and loads the next waveform
-   sample from the table. */
-void step_wave_sample_index(uint8_t direction, uint32_t table)
+/* Steps coin slot A's setting down or up through its 16 choices, wrapping at both ends, and sets its
+   coins and credits from the table entry of the new choice. */
+void step_coin_a_setting(uint8_t direction, uint32_t table)
 {
-	uint8_t previous_wave_index = 0;
+	uint8_t setting_before_step = 0;
 
 	if ((direction & 1u) != 0u)
 	{
-		previous_wave_index = coin_a_setting;
-		coin_a_setting = previous_wave_index - 1u;
-		if (previous_wave_index != 0u)
+		setting_before_step = coin_a_setting;
+		coin_a_setting = setting_before_step - 1u;
+		if (setting_before_step != 0u)
 		{
-			load_wave_sample(table);
+			apply_coin_a_setting(table);
 			return;
 		}
 		coin_a_setting = 0xFu;
-		load_wave_sample(table);
+		apply_coin_a_setting(table);
 		return;
 	}
 	coin_a_setting++;
 	if (coin_a_setting < 0x10u)
 	{
-		load_wave_sample(table);
+		apply_coin_a_setting(table);
 		return;
 	}
 	coin_a_setting = 0u;
-	load_wave_sample(table);
+	apply_coin_a_setting(table);
 }
 
-/* Loads the next waveform sample from a data table into the sound hardware using an index. */
-void load_wave_sample(uint32_t unused)
+/* Sets coin slot A's coins and credits from the table entry of coin_a_setting, a pair of bytes. */
+void apply_coin_a_setting(uint32_t unused)
 {
 	AT16(coin_a_coins, -1) = data_01879e[coin_a_setting];
 }
 
-/* Steps the wave position counter up or down with wrapping, copies it to the sample index when active,
-   and writes the table entry into the wave buffer. */
-void update_wave_position(uint8_t direction, uint32_t table)
+/* Steps coin slot B's setting down or up through its 16 choices, wrapping at both ends, and sets its
+   coins and credits from the table entry of the new choice; when the coin slots are linked, slot A takes
+   the same choice too. */
+void step_coin_b_setting(uint8_t direction, uint32_t table)
 {
-	uint8_t previous_wave_phase = 0, saved_wave_phase = 0;
+	uint8_t linked_setting_before_step = 0, own_setting_before_step = 0;
 
 	if (coin_slots_linked != 0u)
 	{
 		if ((direction & 1u) != 0u)
 		{
-			previous_wave_phase = coin_b_setting;
-			coin_b_setting = previous_wave_phase - 1u;
-			if (previous_wave_phase == 0u)
+			linked_setting_before_step = coin_b_setting;
+			coin_b_setting = linked_setting_before_step - 1u;
+			if (linked_setting_before_step == 0u)
 				coin_b_setting = 0xFu;
 		}
 		else
@@ -733,13 +751,13 @@ void update_wave_position(uint8_t direction, uint32_t table)
 				coin_b_setting = 0u;
 		}
 		coin_a_setting = coin_b_setting;
-		load_wave_sample(table);
+		apply_coin_a_setting(table);
 	}
 	else if ((direction & 1u) != 0u)
 	{
-		saved_wave_phase = coin_b_setting;
-		coin_b_setting = saved_wave_phase - 1u;
-		if (saved_wave_phase == 0u)
+		own_setting_before_step = coin_b_setting;
+		coin_b_setting = own_setting_before_step - 1u;
+		if (own_setting_before_step == 0u)
 			coin_b_setting = 0xFu;
 	}
 	else
@@ -751,8 +769,10 @@ void update_wave_position(uint8_t direction, uint32_t table)
 	AT16(coin_b_coins, -1) = data_01879e[coin_b_setting];
 }
 
-/* Copies four 32-bit words from a source table into the sound CPU's table at the current bank offset. */
-void load_sound_cpu_table(uint32_t source_table, uint32_t destination_table)
+/* Copies the first 16 bytes of the given table, the factory defaults, over the start of the settings
+   block, putting free play, the premium start coins, both coin slots' settings and whether they are
+   linked back to the defaults. */
+void reset_coin_settings_to_default(uint32_t source_table, uint32_t destination_table)
 {
 	AT32(sound_wave_block(0), -3) = mem_read32(source_table);
 	AT32(coin_b_coins, -3) = mem_read32(source_table + 4u);
@@ -760,23 +780,24 @@ void load_sound_cpu_table(uint32_t source_table, uint32_t destination_table)
 	coin_settings_tail = mem_read32(source_table + 0xCu);
 }
 
-/* Reads the low and high words from a waveform data table at the given index and advances the wave
-   buffer with each. */
-void load_wave_sample_pair(uint32_t table_index)
+/* Queues the two jobs of a cursor move on the COIN OPTIONS page: the first word of the job table entry
+   of the line the cursor left (the index) and the second word of the entry of the line test_item_cursor
+   now holds, with fixed words for lines 3 and 4 when the coin slots are not linked. */
+void queue_coin_cursor_jobs(uint32_t table_index)
 {
-	uint32_t high_word = 0, table = 0;
+	uint32_t new_line_job = 0, table = 0;
 
 	table = data_0193f4_ADDRESS;
 	table_index = table_index & 0xFFu;
 	table_index = read_table_word_low(table_index, table);
-	advance_wave_buffer((uint16_t)table_index);
-	high_word = test_item_cursor;
-	high_word = read_table_word_high(high_word, table);
-	advance_wave_buffer((uint16_t)high_word);
+	enqueue_job_word((uint16_t)table_index);
+	new_line_job = test_item_cursor;
+	new_line_job = read_table_word_high(new_line_job, table);
+	enqueue_job_word((uint16_t)new_line_job);
 }
 
-/* Reads a 16-bit word from a table at an index-scaled offset, with hardcoded overrides for indices three
-   and four when the alternate bank is active. */
+/* Returns the first word of a line's job table entry, the entry being four bytes per line; when the coin
+   slots are not linked, lines 3 and 4 give fixed words instead. */
 uint32_t read_table_word_low(uint32_t index, uint32_t table)
 {
 	if (coin_slots_linked != 0u)
@@ -800,8 +821,8 @@ uint32_t read_table_word_low(uint32_t index, uint32_t table)
 	return index;
 }
 
-/* Reads a 16-bit word from a table two bytes past the low-word offset, with hardcoded overrides for
-   indices three and four when the alternate bank is active. */
+/* Returns the second word of a line's job table entry, the entry being four bytes per line; when the
+   coin slots are not linked, lines 3 and 4 give fixed words instead. */
 uint32_t read_table_word_high(uint32_t index, uint32_t table)
 {
 	if (coin_slots_linked != 0u)
@@ -825,26 +846,28 @@ uint32_t read_table_word_high(uint32_t index, uint32_t table)
 	return index;
 }
 
-/* Compares the wave table against a copy each frame; when it changes, resets the wave index and advances
-   the wave buffer with a starting frequency and a secondary table entry. */
-void check_wave_table_change(void)
+/* Called when a settings page is left: compares the 128 bytes of the edited settings (sound_wave_block(0))
+   with the settings in use; if they are the same it goes back to scene 0 of the test mode, otherwise it
+   asks whether to save, setting settings_changed, moving scene_step on, putting the cursor on line 0 and
+   queueing the question's jobs; if settings_changed is already set it leaves. */
+void check_settings_changed(void)
 {
 	uint8_t wave_index = 0;
 	uint16_t count = 0, value = 0;
-	uint32_t free_play_cursor = 0, wave_block_cursor = 0;
+	uint32_t edited_settings_cursor = 0, settings_in_use_cursor = 0;
 	uint16_t entries_remaining = 0;
-	uint32_t saved_wave_entry = 0, wave_block_address = 0;
+	uint32_t in_use_word = 0, edited_word_address = 0;
 
-	free_play_cursor = free_play_ADDRESS;
-	wave_block_cursor = sound_wave_block_ADDRESS;
+	settings_in_use_cursor = free_play_ADDRESS;
+	edited_settings_cursor = sound_wave_block_ADDRESS;
 	count = 0x1Fu;
 	for (;;)
 	{
-		saved_wave_entry = mem_read32(free_play_cursor);
-		wave_block_address = wave_block_cursor;
-		wave_block_cursor += 4u;
-		free_play_cursor += 4u;
-		if (mem_read32(wave_block_address) != saved_wave_entry)
+		in_use_word = mem_read32(settings_in_use_cursor);
+		edited_word_address = edited_settings_cursor;
+		edited_settings_cursor += 4u;
+		settings_in_use_cursor += 4u;
+		if (mem_read32(edited_word_address) != in_use_word)
 			break;
 		entries_remaining = count - 1u;
 		count = entries_remaining;
@@ -873,95 +896,98 @@ void check_wave_table_change(void)
 	{
 		test_item_cursor = 0u;
 		value = 0x1948u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		value = 0x1943u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		wave_index = test_item_cursor;
 		advance_wave_from_secondary_table(wave_index);
 		return;
 	}
 	test_item_cursor = 0u;
 	value = 0x195Au;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	value = 0x1943u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	wave_index = test_item_cursor;
 	advance_wave_from_secondary_table(wave_index);
 }
 
-/* Advances the wave buffer using two values from a second data table at the given index. */
+/* Queues the cursor jobs of the save question: the first word of the entry of the answer the cursor left
+   (the index) and the second word of the entry of the answer test_item_cursor now holds, from a table of
+   two entries. */
 void advance_wave_from_secondary_table(uint8_t wave_index)
 {
 	uint32_t wave_table = 0;
 
-	wave_table = data_019414_ADDRESS;
+	wave_table = test_menu_cursor_commands_ADDRESS;
 	advance_wave_from_table(wave_index, wave_table);
 }
 
-/* Reads the wave control byte and dispatches on it: resets the timer, steps the wave index up or down,
-   or advances the wave buffer with a fixed pitch. */
-void process_wave_control_byte(void)
+/* Handles the input of the save question: one pair of directions moves the choice between the two
+   answers, and the button decides, the first answer moving scene_step on to the save and the second
+   skipping ahead to leaving without saving after a wait of 120 frames. */
+void handle_save_prompt_input(void)
 {
-	uint8_t wave_control_byte = 0, wave_control_copy = 0;
-	uint16_t value = 0, wave_control_shifted = 0;
-	uint16_t wave_direction_bits = 0;
+	uint8_t pressed_inputs = 0, pressed_inputs_copy = 0;
+	uint16_t direction_key_value = 0, value = 0;
+	uint16_t direction_bits = 0;
 
-	wave_control_byte = test_pressed_inputs;
-	wave_control_copy = (uint8_t)wave_control_byte;
-	if (wave_control_byte == 0u)
+	pressed_inputs = test_pressed_inputs;
+	pressed_inputs_copy = (uint8_t)pressed_inputs;
+	if (pressed_inputs == 0u)
 	{
-		reset_wave_timer();
+		leave_setting_unchanged();
 		return;
 	}
-	wave_direction_bits = wave_control_byte & 3u;
-	wave_control_shifted = wave_direction_bits;
-	if (wave_direction_bits != 0u)
+	direction_bits = pressed_inputs & 3u;
+	direction_key_value = direction_bits;
+	if (direction_bits != 0u)
 	{
-		switch ((uint16_t)((uint32_t)wave_control_shifted << 2))
+		switch ((uint16_t)((uint32_t)direction_key_value << 2))
 		{
 		case 0:
 		case 12:
-			reset_wave_timer();
+			leave_setting_unchanged();
 			return;
 		case 4:
-			step_wave_index_down();
+			select_previous_save_choice();
 			return;
 		case 8:
-			step_wave_index_up();
+			select_next_save_choice();
 			return;
 		}
 	}
-	if ((wave_control_copy & 0x10u) == 0u)
+	if ((pressed_inputs_copy & 0x10u) == 0u)
 	{
-		reset_wave_timer();
+		leave_setting_unchanged();
 		return;
 	}
 	if (test_item_cursor == 0u)
 	{
 		scene_step++;
 		value = 0x19C3u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		return;
 	}
 	scene_step += 6u;
 	value = 0x19C3u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	value = 0x1976u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	scene_timer = 0x78u;
 }
 
-/* Decrements the wave index and advances the wave buffer from the secondary table, wrapping the index to
-   one when it reaches zero. */
-void step_wave_index_down(void)
+/* Moves the cursor to the previous answer of the save question, wrapping from the first answer to the
+   second, and queues the cursor jobs. */
+void select_previous_save_choice(void)
 {
 	uint8_t wave_index = 0;
-	uint8_t current_wave_index = 0;
+	uint8_t choice_before_step = 0;
 
 	wave_index = test_item_cursor;
-	current_wave_index = test_item_cursor;
-	test_item_cursor = current_wave_index - 1u;
-	if (current_wave_index != 0u)
+	choice_before_step = test_item_cursor;
+	test_item_cursor = choice_before_step - 1u;
+	if (choice_before_step != 0u)
 	{
 		advance_wave_from_secondary_table(wave_index);
 		return;
@@ -970,9 +996,9 @@ void step_wave_index_down(void)
 	advance_wave_from_secondary_table(wave_index);
 }
 
-/* Increments the wave index and advances the wave buffer from the secondary table, wrapping the index to
-   zero when it reaches two. */
-void step_wave_index_up(void)
+/* Moves the cursor to the next answer of the save question, wrapping from the second answer to the
+   first, and queues the cursor jobs. */
+void select_next_save_choice(void)
 {
 	uint8_t wave_index = 0;
 
@@ -987,47 +1013,49 @@ void step_wave_index_up(void)
 	advance_wave_from_secondary_table(wave_index);
 }
 
-/* Resets the wave state, writes a reset value into the wave buffer, and copies thirty-two longwords from
-   the wave table to the active wave bank. */
-void copy_wave_table_and_reset(void)
+/* Moves scene_step on, queues one tile data job and copies the 128 bytes of the edited settings
+   (sound_wave_block(0)) over the settings in use, starting at free_play; settings_write_wait is set to 3
+   for the retries of the save. */
+void copy_edited_settings_to_use(void)
 {
 	uint16_t count = 0, value = 0;
-	uint32_t wave_bank_dest = 0, wave_table_source = 0;
+	uint32_t edited_settings_cursor = 0, settings_in_use_cursor = 0;
 	uint16_t entries_remaining = 0;
-	uint32_t source_entry = 0;
+	uint32_t dest_address = 0;
 
 	scene_step++;
 	value = 0x1963u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	settings_write_wait = 3u;
-	wave_table_source = sound_wave_block_ADDRESS;
-	wave_bank_dest = free_play_ADDRESS;
+	edited_settings_cursor = sound_wave_block_ADDRESS;
+	settings_in_use_cursor = free_play_ADDRESS;
 	count = 0x1Fu;
 	do
 	{
-		source_entry = wave_bank_dest;
-		wave_bank_dest += 4u;
-		mem_write32(source_entry, mem_read32(wave_table_source));
+		dest_address = settings_in_use_cursor;
+		settings_in_use_cursor += 4u;
+		mem_write32(dest_address, mem_read32(edited_settings_cursor));
 		entries_remaining = count - 1u;
 		count = entries_remaining;
-		wave_table_source += 4u;
+		edited_settings_cursor += 4u;
 	} while (entries_remaining != 0xFFFFu);
 }
 
-/* Resets the wave state, sets the wave stop flag, and writes a stop value into the wave buffer. */
-void set_wave_stop_flag(void)
+/* Moves scene_step on, flags a job as pending and queues the job that writes the settings block to the
+   EEPROM. */
+void queue_settings_save(void)
 {
 	uint16_t value = 0;
 
 	scene_step++;
 	jobs_pending = 1u;
 	value = 0x1D00u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }
 
-/* Sets the wave stop flag and writes a stop value into the wave buffer, but only if the wave is not
-   already stopped. */
-void trigger_wave_stop(void)
+/* Unless a job is pending: clears settings_write_status, moves scene_step on, flags a job as pending and
+   queues the job that reads the settings back from the EEPROM to check them. */
+void queue_settings_check(void)
 {
 	uint16_t value = 0;
 
@@ -1037,12 +1065,13 @@ void trigger_wave_stop(void)
 	scene_step++;
 	jobs_pending = 1u;
 	value = 0x1E00u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }
 
-/* Steps the wave buffer position forward by two, or resets it to the buffer start when a countdown
-   finishes. */
-void advance_wave_position(void)
+/* Waits for the pending job; then, if settings_write_status says the check failed, it counts
+   settings_write_wait down and goes back two steps to save again until the count runs out and the job
+   that runs the hardware test again is queued; otherwise it moves scene_step on. */
+void retry_or_finish_settings_save(void)
 {
 	uint16_t value = 0;
 	uint8_t settings_write_remaining = 0;
@@ -1056,7 +1085,7 @@ void advance_wave_position(void)
 		if (settings_write_remaining == 1u)
 		{
 			value = 0x1F00u;
-			advance_wave_buffer(value);
+			enqueue_job_word(value);
 			return;
 		}
 		scene_step -= 2u;
@@ -1065,16 +1094,17 @@ void advance_wave_position(void)
 	scene_step++;
 }
 
-/* Increments the score counter and sets the score-active flag. */
-void set_score_flag(void)
+/* Moves scene_step on and sets scene_timer to 1, so that the next step leaves the page at once. */
+void arm_page_exit(void)
 {
 	scene_step++;
 	scene_timer = 1u;
 }
 
-/* Counts down a wave timer and, when it reaches zero, disables the scroll layer and clears the wave
-   counters. */
-void reset_wave_sequence(void)
+/* Counts scene_timer down and, when it runs out, gives the scroll layers their enable flag back (with
+   the flip screen setting) and sends the test mode back to scene 0 by clearing settings_changed,
+   mode_timer, game_scene, scene_timer and scene_step. */
+void leave_page_when_timer_ends(void)
 {
 	uint8_t enable_flag = 0;
 	uint8_t current_scene_timer = 0;
@@ -1084,7 +1114,7 @@ void reset_wave_sequence(void)
 	if (current_scene_timer == 1u)
 	{
 		enable_flag = flip_screen;
-		set_scroll_layer_enable(enable_flag);
+		set_screen_flip(enable_flag);
 		settings_changed = 0u;
 		mode_timer = 0u;
 		game_scene = 0u;
@@ -1093,16 +1123,18 @@ void reset_wave_sequence(void)
 	}
 }
 
-/* Calls the wave mode handler to switch on the wave mode byte and start, initialise, or update the wave
-   sequence. */
-void run_wave_mode_handler(void)
+/* The test mode's MASK ROM CHECK page: it passes to dispatch_rom_check_step, which runs the step of
+   scene_step (clear the display, set the page up, start the ROM check job, show the results, tick the
+   coin clear timer). */
+void run_rom_check_page(void)
 {
-	dispatch_wave_mode_handler();
+	dispatch_rom_check_step();
 }
 
-/* Dispatches the command at the current wave script index through the first command table, running the
-   matching wave, font, or display routine. */
-void dispatch_wave_command_table_one(void)
+/* The test mode's SCREEN CHECK page: while a job is pending it does nothing, otherwise it runs the step
+   of scene_step from the page's three-step list: the common first step, the load of the first palette
+   record and leaving the page on the button. */
+void run_screen_check_page(void)
 {
 	uint32_t jump_target = 0;
 
@@ -1120,50 +1152,50 @@ void dispatch_wave_command_table_one(void)
 	case bump_wave_tick_counter_ADDRESS:
 		bump_wave_tick_counter();
 		return;
-	case copy_font_table_ADDRESS:
-		copy_font_table();
+	case copy_settings_to_wave_block_ADDRESS:
+		copy_settings_to_wave_block();
 		return;
 	case start_wave_loop_ADDRESS:
 		start_wave_loop();
 		return;
-	case run_font_decode_commands_ADDRESS:
-		run_font_decode_commands();
+	case draw_game_option_lines_ADDRESS:
+		draw_game_option_lines();
 		return;
-	case reset_wave_playback_ADDRESS:
-		reset_wave_playback();
+	case start_coin_options_page_ADDRESS:
+		start_coin_options_page();
 		return;
-	case run_font_decode_script_ADDRESS:
-		run_font_decode_script();
+	case update_coin_options_page_ADDRESS:
+		update_coin_options_page();
 		return;
-	case check_wave_table_change_ADDRESS:
-		check_wave_table_change();
+	case check_settings_changed_ADDRESS:
+		check_settings_changed();
 		return;
-	case process_wave_control_byte_ADDRESS:
-		process_wave_control_byte();
+	case handle_save_prompt_input_ADDRESS:
+		handle_save_prompt_input();
 		return;
-	case copy_wave_table_and_reset_ADDRESS:
-		copy_wave_table_and_reset();
+	case copy_edited_settings_to_use_ADDRESS:
+		copy_edited_settings_to_use();
 		return;
-	case set_wave_stop_flag_ADDRESS:
-		set_wave_stop_flag();
+	case queue_settings_save_ADDRESS:
+		queue_settings_save();
 		return;
-	case trigger_wave_stop_ADDRESS:
-		trigger_wave_stop();
+	case queue_settings_check_ADDRESS:
+		queue_settings_check();
 		return;
-	case advance_wave_position_ADDRESS:
-		advance_wave_position();
+	case retry_or_finish_settings_save_ADDRESS:
+		retry_or_finish_settings_save();
 		return;
-	case set_score_flag_ADDRESS:
-		set_score_flag();
+	case arm_page_exit_ADDRESS:
+		arm_page_exit();
 		return;
-	case reset_wave_sequence_ADDRESS:
-		reset_wave_sequence();
+	case leave_page_when_timer_ends_ADDRESS:
+		leave_page_when_timer_ends();
 		return;
 	case load_wave_palette_one_ADDRESS:
 		load_wave_palette_one();
 		return;
-	case clear_score_flags_ADDRESS:
-		clear_score_flags();
+	case leave_page_on_button_ADDRESS:
+		leave_page_on_button();
 		return;
 	case load_wave_palette_two_ADDRESS:
 		load_wave_palette_two();
@@ -1171,20 +1203,20 @@ void dispatch_wave_command_table_one(void)
 	case load_wave_palette_three_ADDRESS:
 		load_wave_palette_three();
 		return;
-	case update_dip_switch_tile_display_ADDRESS:
-		update_dip_switch_tile_display();
+	case update_input_test_screen_ADDRESS:
+		update_input_test_screen();
 		return;
-	case load_wave_palette_four_ADDRESS:
-		load_wave_palette_four();
+	case setup_sound_test_screen_ADDRESS:
+		setup_sound_test_screen();
 		return;
-	case update_wave_state_ADDRESS:
-		update_wave_state();
+	case update_sound_test_ADDRESS:
+		update_sound_test();
 		return;
 	}
 }
 
-/* Advances the wave buffer, copies the first palette record into palette RAM, sets a wave flag, and
-   queues a frequency pair. */
+/* Moves scene_step on, copies a palette record into palette RAM, flags a job as pending and queues the
+   job that loads the graphics table. */
 void load_wave_palette_one(void)
 {
 	uint16_t value = 0;
@@ -1195,11 +1227,12 @@ void load_wave_palette_one(void)
 	copy_palette_from_record(record, &ignored, &ignored_2, &ignored_3);
 	jobs_pending = 1u;
 	value = 0x1C00u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }
 
-/* Clears the score counter and active flags when the score-display mode bit is set. */
-void clear_score_flags(void)
+/* Leaves the test page when the button is pressed: clears mode_timer, game_scene, scene_timer and
+   scene_step, which sends the test mode back to scene 0. */
+void leave_page_on_button(void)
 {
 	if ((test_pressed_inputs & 0x10u) != 0u)
 	{
@@ -1210,9 +1243,10 @@ void clear_score_flags(void)
 	}
 }
 
-/* Dispatches the command at the current wave script index through the second command table, running the
-   matching wave, font, or display routine. */
-void dispatch_wave_command_table_two(void)
+/* The test mode's COLOR CHECK page: while a job is pending it does nothing, otherwise it runs the step
+   of scene_step from the page's three-step list: the common first step, the load of the second palette
+   record and leaving the page on the button. */
+void run_color_check_page(void)
 {
 	uint32_t jump_target = 0;
 
@@ -1230,50 +1264,50 @@ void dispatch_wave_command_table_two(void)
 	case bump_wave_tick_counter_ADDRESS:
 		bump_wave_tick_counter();
 		return;
-	case copy_font_table_ADDRESS:
-		copy_font_table();
+	case copy_settings_to_wave_block_ADDRESS:
+		copy_settings_to_wave_block();
 		return;
 	case start_wave_loop_ADDRESS:
 		start_wave_loop();
 		return;
-	case run_font_decode_commands_ADDRESS:
-		run_font_decode_commands();
+	case draw_game_option_lines_ADDRESS:
+		draw_game_option_lines();
 		return;
-	case reset_wave_playback_ADDRESS:
-		reset_wave_playback();
+	case start_coin_options_page_ADDRESS:
+		start_coin_options_page();
 		return;
-	case run_font_decode_script_ADDRESS:
-		run_font_decode_script();
+	case update_coin_options_page_ADDRESS:
+		update_coin_options_page();
 		return;
-	case check_wave_table_change_ADDRESS:
-		check_wave_table_change();
+	case check_settings_changed_ADDRESS:
+		check_settings_changed();
 		return;
-	case process_wave_control_byte_ADDRESS:
-		process_wave_control_byte();
+	case handle_save_prompt_input_ADDRESS:
+		handle_save_prompt_input();
 		return;
-	case copy_wave_table_and_reset_ADDRESS:
-		copy_wave_table_and_reset();
+	case copy_edited_settings_to_use_ADDRESS:
+		copy_edited_settings_to_use();
 		return;
-	case set_wave_stop_flag_ADDRESS:
-		set_wave_stop_flag();
+	case queue_settings_save_ADDRESS:
+		queue_settings_save();
 		return;
-	case trigger_wave_stop_ADDRESS:
-		trigger_wave_stop();
+	case queue_settings_check_ADDRESS:
+		queue_settings_check();
 		return;
-	case advance_wave_position_ADDRESS:
-		advance_wave_position();
+	case retry_or_finish_settings_save_ADDRESS:
+		retry_or_finish_settings_save();
 		return;
-	case set_score_flag_ADDRESS:
-		set_score_flag();
+	case arm_page_exit_ADDRESS:
+		arm_page_exit();
 		return;
-	case reset_wave_sequence_ADDRESS:
-		reset_wave_sequence();
+	case leave_page_when_timer_ends_ADDRESS:
+		leave_page_when_timer_ends();
 		return;
 	case load_wave_palette_one_ADDRESS:
 		load_wave_palette_one();
 		return;
-	case clear_score_flags_ADDRESS:
-		clear_score_flags();
+	case leave_page_on_button_ADDRESS:
+		leave_page_on_button();
 		return;
 	case load_wave_palette_two_ADDRESS:
 		load_wave_palette_two();
@@ -1281,20 +1315,19 @@ void dispatch_wave_command_table_two(void)
 	case load_wave_palette_three_ADDRESS:
 		load_wave_palette_three();
 		return;
-	case update_dip_switch_tile_display_ADDRESS:
-		update_dip_switch_tile_display();
+	case update_input_test_screen_ADDRESS:
+		update_input_test_screen();
 		return;
-	case load_wave_palette_four_ADDRESS:
-		load_wave_palette_four();
+	case setup_sound_test_screen_ADDRESS:
+		setup_sound_test_screen();
 		return;
-	case update_wave_state_ADDRESS:
-		update_wave_state();
+	case update_sound_test_ADDRESS:
+		update_sound_test();
 		return;
 	}
 }
 
-/* Advances the wave buffer, copies the second palette record into palette RAM, and queues two frequency
-   values. */
+/* Moves scene_step on, copies a second palette record into palette RAM and queues two tile data jobs. */
 void load_wave_palette_two(void)
 {
 	uint16_t value = 0;
@@ -1304,14 +1337,15 @@ void load_wave_palette_two(void)
 	record = palette_record_00e260_ADDRESS;
 	copy_palette_from_record(record, &ignored, &ignored_2, &ignored_3);
 	value = 0x1977u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	value = 0x1978u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }
 
-/* Dispatches the current wave editor command from the first command table, or returns early when the
-   editor is busy. */
-void dispatch_wave_editor_command(void)
+/* The test mode's I/O CHECK page: while a job is pending it does nothing, otherwise it runs the step of
+   scene_step from the page's three-step list: the common first step, the load of the third palette
+   record and the display of the inputs. */
+void run_io_check_page(void)
 {
 	uint32_t jump_target = 0;
 
@@ -1329,50 +1363,50 @@ void dispatch_wave_editor_command(void)
 	case bump_wave_tick_counter_ADDRESS:
 		bump_wave_tick_counter();
 		return;
-	case copy_font_table_ADDRESS:
-		copy_font_table();
+	case copy_settings_to_wave_block_ADDRESS:
+		copy_settings_to_wave_block();
 		return;
 	case start_wave_loop_ADDRESS:
 		start_wave_loop();
 		return;
-	case run_font_decode_commands_ADDRESS:
-		run_font_decode_commands();
+	case draw_game_option_lines_ADDRESS:
+		draw_game_option_lines();
 		return;
-	case reset_wave_playback_ADDRESS:
-		reset_wave_playback();
+	case start_coin_options_page_ADDRESS:
+		start_coin_options_page();
 		return;
-	case run_font_decode_script_ADDRESS:
-		run_font_decode_script();
+	case update_coin_options_page_ADDRESS:
+		update_coin_options_page();
 		return;
-	case check_wave_table_change_ADDRESS:
-		check_wave_table_change();
+	case check_settings_changed_ADDRESS:
+		check_settings_changed();
 		return;
-	case process_wave_control_byte_ADDRESS:
-		process_wave_control_byte();
+	case handle_save_prompt_input_ADDRESS:
+		handle_save_prompt_input();
 		return;
-	case copy_wave_table_and_reset_ADDRESS:
-		copy_wave_table_and_reset();
+	case copy_edited_settings_to_use_ADDRESS:
+		copy_edited_settings_to_use();
 		return;
-	case set_wave_stop_flag_ADDRESS:
-		set_wave_stop_flag();
+	case queue_settings_save_ADDRESS:
+		queue_settings_save();
 		return;
-	case trigger_wave_stop_ADDRESS:
-		trigger_wave_stop();
+	case queue_settings_check_ADDRESS:
+		queue_settings_check();
 		return;
-	case advance_wave_position_ADDRESS:
-		advance_wave_position();
+	case retry_or_finish_settings_save_ADDRESS:
+		retry_or_finish_settings_save();
 		return;
-	case set_score_flag_ADDRESS:
-		set_score_flag();
+	case arm_page_exit_ADDRESS:
+		arm_page_exit();
 		return;
-	case reset_wave_sequence_ADDRESS:
-		reset_wave_sequence();
+	case leave_page_when_timer_ends_ADDRESS:
+		leave_page_when_timer_ends();
 		return;
 	case load_wave_palette_one_ADDRESS:
 		load_wave_palette_one();
 		return;
-	case clear_score_flags_ADDRESS:
-		clear_score_flags();
+	case leave_page_on_button_ADDRESS:
+		leave_page_on_button();
 		return;
 	case load_wave_palette_two_ADDRESS:
 		load_wave_palette_two();
@@ -1380,20 +1414,19 @@ void dispatch_wave_editor_command(void)
 	case load_wave_palette_three_ADDRESS:
 		load_wave_palette_three();
 		return;
-	case update_dip_switch_tile_display_ADDRESS:
-		update_dip_switch_tile_display();
+	case update_input_test_screen_ADDRESS:
+		update_input_test_screen();
 		return;
-	case load_wave_palette_four_ADDRESS:
-		load_wave_palette_four();
+	case setup_sound_test_screen_ADDRESS:
+		setup_sound_test_screen();
 		return;
-	case update_wave_state_ADDRESS:
-		update_wave_state();
+	case update_sound_test_ADDRESS:
+		update_sound_test();
 		return;
 	}
 }
 
-/* Advances the wave buffer, copies the third palette record into palette RAM, and queues two frequency
-   values. */
+/* Moves scene_step on, copies a third palette record into palette RAM and queues two tile data jobs. */
 void load_wave_palette_three(void)
 {
 	uint16_t value = 0;
@@ -1403,15 +1436,18 @@ void load_wave_palette_three(void)
 	record = palette_record_00e19a_ADDRESS;
 	copy_palette_from_record(record, &ignored, &ignored_2, &ignored_3);
 	value = 0x1902u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	value = 0x193Fu;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }
 
-/* Writes dip switch settings to tile RAM and video RAM, updating the switch display tiles. */
-void update_dip_switch_tile_display(void)
+/* Test mode input test screen, run each frame once no job is pending: draws each player's joystick
+   picture and input marks from p1_controls to p4_controls and the coin bits of system_inputs, then the
+   remaining system_inputs bits; players 1 and 2 holding their first button together restart the test
+   mode scenes from the first one. */
+void update_input_test_screen(void)
 {
-	uint8_t coin_and_service_bits = 0, d0 = 0, pattern_index = 0, player_controls = 0;
+	uint8_t coin_and_service_bits = 0, d0 = 0, pattern_index = 0, switch_bits = 0;
 	uint32_t byte_value = 0, destination = 0, io_address = 0, io_base_address = 0;
 
 	if (jobs_pending != 0u)
@@ -1426,80 +1462,82 @@ void update_dip_switch_tile_display(void)
 	}
 	io_base_address = TILE_RAM + 0x52Au;
 	destination = TILE_RAM + 0x31Eu;
-	player_controls = p1_controls;
+	switch_bits = p1_controls;
 	coin_and_service_bits = system_inputs >> 4;
-	pattern_index = (uint8_t)player_controls;
-	write_wave_bits_to_io(player_controls, coin_and_service_bits, io_base_address);
-	copy_tile_pattern_to_vram(pattern_index, destination);
+	pattern_index = (uint8_t)switch_bits;
+	draw_player_input_marks(switch_bits, coin_and_service_bits, io_base_address);
+	draw_joystick_picture(pattern_index, destination);
 	io_base_address = TILE_RAM + 0x53Cu;
 	destination = TILE_RAM + 0x330u;
 	d0 = p2_controls;
 	coin_and_service_bits = coin_and_service_bits >> 1;
 	pattern_index = (uint8_t)d0;
-	write_wave_bits_to_io(d0, coin_and_service_bits, io_base_address);
-	copy_tile_pattern_to_vram(pattern_index, destination);
+	draw_player_input_marks(d0, coin_and_service_bits, io_base_address);
+	draw_joystick_picture(pattern_index, destination);
 	io_base_address = TILE_RAM + 0x54Eu;
 	destination = TILE_RAM + 0x342u;
 	d0 = p3_controls;
 	coin_and_service_bits = coin_and_service_bits >> 1;
 	pattern_index = (uint8_t)d0;
-	write_wave_bits_to_io(d0, coin_and_service_bits, io_base_address);
-	copy_tile_pattern_to_vram(pattern_index, destination);
+	draw_player_input_marks(d0, coin_and_service_bits, io_base_address);
+	draw_joystick_picture(pattern_index, destination);
 	io_base_address = TILE_RAM + 0x560u;
 	destination = TILE_RAM + 0x354u;
 	d0 = p4_controls;
 	coin_and_service_bits = coin_and_service_bits >> 1;
 	pattern_index = (uint8_t)d0;
-	write_wave_bits_to_io(d0, coin_and_service_bits, io_base_address);
-	copy_tile_pattern_to_vram(pattern_index, destination);
+	draw_player_input_marks(d0, coin_and_service_bits, io_base_address);
+	draw_joystick_picture(pattern_index, destination);
 	byte_value = system_inputs;
 	io_address = TILE_RAM + 0xAC8u;
-	write_bit_to_io(&byte_value, &io_address);
-	write_bit_to_io(&byte_value, &io_address);
-	write_bit_to_io(&byte_value, &io_address);
-	write_bit_to_io(&byte_value, &io_address);
+	draw_bit_mark(&byte_value, &io_address);
+	draw_bit_mark(&byte_value, &io_address);
+	draw_bit_mark(&byte_value, &io_address);
+	draw_bit_mark(&byte_value, &io_address);
 }
 
-/* Writes a value and a second value as individual bits to a series of IO registers at spaced addresses. */
-void write_wave_bits_to_io(uint32_t data_bits, uint8_t extra_bits, uint32_t io_base_address)
+/* Draws one player's input marks as a column of 0 and 1 tiles in tile RAM from the given address: four
+   bits of data_bits (the directions), a blank row, two more (the buttons), another blank row, then the
+   low bit of extra_bits (the coin). */
+void draw_player_input_marks(uint32_t data_bits, uint8_t extra_bits, uint32_t io_base_address)
 {
 	uint32_t byte_value = 0;
 
-	write_bit_to_io(&data_bits, &io_base_address);
-	write_bit_to_io(&data_bits, &io_base_address);
-	write_bit_to_io(&data_bits, &io_base_address);
-	write_bit_to_io(&data_bits, &io_base_address);
+	draw_bit_mark(&data_bits, &io_base_address);
+	draw_bit_mark(&data_bits, &io_base_address);
+	draw_bit_mark(&data_bits, &io_base_address);
+	draw_bit_mark(&data_bits, &io_base_address);
 	io_base_address += 0x80u;
-	write_bit_to_io(&data_bits, &io_base_address);
-	write_bit_to_io(&data_bits, &io_base_address);
+	draw_bit_mark(&data_bits, &io_base_address);
+	draw_bit_mark(&data_bits, &io_base_address);
 	io_base_address += 0x80u;
 	byte_value = extra_bits;
-	write_bit_to_io(&byte_value, &io_base_address);
+	draw_bit_mark(&byte_value, &io_base_address);
 }
 
-/* Shifts the least significant bit of a byte out, duplicates it across two IO registers at a base
-   address, and advances the address by 0x80. */
-void write_bit_to_io(uint32_t *p_byte_value, uint32_t *p_io_address)
+/* Draws the lowest bit of the byte as a 0 or 1 mark in the next two tile RAM bytes (the palette bits and
+   the tile code), then shifts the byte right and moves the address one tile row down. */
+void draw_bit_mark(uint32_t *p_byte_value, uint32_t *p_io_address)
 {
 	uint8_t byte_value = (uint8_t)*p_byte_value;
 	uint32_t io_address = *p_io_address;
-	uint32_t carry = 0, extend = 0;
-	uint8_t shifted_byte = 0;
+	uint32_t extend = 0;
+	uint8_t bit_value = 0;
 
-	carry = byte_value & 1u;
-	extend = carry;
+	extend = byte_value & 1u;
 	byte_value = (uint8_t)byte_value >> 1;
-	shifted_byte = m68k_shift(M68K_ROXL, 0u, 1u, extend, 8);
-	io_write8(io_address, (uint32_t)shifted_byte << 5);
-	io_write8(io_address + 1u, shifted_byte);
+	bit_value = m68k_shift(M68K_ROXL, 0u, 1u, extend, 8);
+	io_write8(io_address, (uint32_t)bit_value << 5);
+	io_write8(io_address + 1u, bit_value);
 	io_address += 0x80u;
 	*p_byte_value = (*p_byte_value & 0xFFFFFF00u) | byte_value;
 	*p_io_address = io_address;
 }
 
-/* Copies a 16-byte tile pattern from a lookup table to video RAM at the given destination, with gaps
-   between groups. */
-void copy_tile_pattern_to_vram(uint8_t pattern_index, uint32_t destination)
+/* Draws a player's joystick picture: the low four bits of pattern_index (the stick directions) pick a
+   tile list in the pattern table, whose bytes are copied into three rows of tile RAM from the
+   destination. */
+void draw_joystick_picture(uint8_t pattern_index, uint32_t destination)
 {
 	uint32_t source_address = 0;
 
@@ -1547,8 +1585,9 @@ void copy_tile_pattern_to_vram(uint8_t pattern_index, uint32_t destination)
 	io_write8(destination + 1u, mem_read8(source_address + 1u));
 }
 
-/* Dispatches the current wave editor command from the alternate command table, or returns early when the
-   editor is busy. */
+/* Runs the current step of a test mode scene from the alternate step table: while jobs are pending it
+   only calls the empty skip_wave_command, otherwise it looks scene_step up in the table and calls that
+   step's routine. */
 void dispatch_wave_editor_command_alt(void)
 {
 	uint32_t jump_target = 0;
@@ -1567,50 +1606,50 @@ void dispatch_wave_editor_command_alt(void)
 	case bump_wave_tick_counter_ADDRESS:
 		bump_wave_tick_counter();
 		return;
-	case copy_font_table_ADDRESS:
-		copy_font_table();
+	case copy_settings_to_wave_block_ADDRESS:
+		copy_settings_to_wave_block();
 		return;
 	case start_wave_loop_ADDRESS:
 		start_wave_loop();
 		return;
-	case run_font_decode_commands_ADDRESS:
-		run_font_decode_commands();
+	case draw_game_option_lines_ADDRESS:
+		draw_game_option_lines();
 		return;
-	case reset_wave_playback_ADDRESS:
-		reset_wave_playback();
+	case start_coin_options_page_ADDRESS:
+		start_coin_options_page();
 		return;
-	case run_font_decode_script_ADDRESS:
-		run_font_decode_script();
+	case update_coin_options_page_ADDRESS:
+		update_coin_options_page();
 		return;
-	case check_wave_table_change_ADDRESS:
-		check_wave_table_change();
+	case check_settings_changed_ADDRESS:
+		check_settings_changed();
 		return;
-	case process_wave_control_byte_ADDRESS:
-		process_wave_control_byte();
+	case handle_save_prompt_input_ADDRESS:
+		handle_save_prompt_input();
 		return;
-	case copy_wave_table_and_reset_ADDRESS:
-		copy_wave_table_and_reset();
+	case copy_edited_settings_to_use_ADDRESS:
+		copy_edited_settings_to_use();
 		return;
-	case set_wave_stop_flag_ADDRESS:
-		set_wave_stop_flag();
+	case queue_settings_save_ADDRESS:
+		queue_settings_save();
 		return;
-	case trigger_wave_stop_ADDRESS:
-		trigger_wave_stop();
+	case queue_settings_check_ADDRESS:
+		queue_settings_check();
 		return;
-	case advance_wave_position_ADDRESS:
-		advance_wave_position();
+	case retry_or_finish_settings_save_ADDRESS:
+		retry_or_finish_settings_save();
 		return;
-	case set_score_flag_ADDRESS:
-		set_score_flag();
+	case arm_page_exit_ADDRESS:
+		arm_page_exit();
 		return;
-	case reset_wave_sequence_ADDRESS:
-		reset_wave_sequence();
+	case leave_page_when_timer_ends_ADDRESS:
+		leave_page_when_timer_ends();
 		return;
 	case load_wave_palette_one_ADDRESS:
 		load_wave_palette_one();
 		return;
-	case clear_score_flags_ADDRESS:
-		clear_score_flags();
+	case leave_page_on_button_ADDRESS:
+		leave_page_on_button();
 		return;
 	case load_wave_palette_two_ADDRESS:
 		load_wave_palette_two();
@@ -1618,21 +1657,22 @@ void dispatch_wave_editor_command_alt(void)
 	case load_wave_palette_three_ADDRESS:
 		load_wave_palette_three();
 		return;
-	case update_dip_switch_tile_display_ADDRESS:
-		update_dip_switch_tile_display();
+	case update_input_test_screen_ADDRESS:
+		update_input_test_screen();
 		return;
-	case load_wave_palette_four_ADDRESS:
-		load_wave_palette_four();
+	case setup_sound_test_screen_ADDRESS:
+		setup_sound_test_screen();
 		return;
-	case update_wave_state_ADDRESS:
-		update_wave_state();
+	case update_sound_test_ADDRESS:
+		update_sound_test();
 		return;
 	}
 }
 
-/* Advances the wave buffer, copies the third palette record, clears the wave state bytes, queues a
-   frequency pair, and draws the score digits. */
-void load_wave_palette_four(void)
+/* Sound test screen set-up step: moves to the next scene step, loads the screen's palette, queues the
+   job that draws its tiles, clears the sound test state (sound_test_sent, sound_test_mode,
+   sound_test_code, sound_test_repeat), queues the markers for the first item and draws the code. */
+void setup_sound_test_screen(void)
 {
 	uint8_t base_value = 0;
 	uint16_t value = 0;
@@ -1642,19 +1682,21 @@ void load_wave_palette_four(void)
 	record = palette_record_00e19a_ADDRESS;
 	copy_palette_from_record(record, &ignored, &ignored_2, &ignored_3);
 	value = 0x1979u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	sound_test_sent = 0u;
 	sound_test_mode = 0u;
 	sound_test_code = 0u;
 	sound_test_repeat = 0u;
 	base_value = sound_test_mode;
-	queue_wave_frequency_pair(base_value);
-	draw_wave_counter_digits();
+	queue_sound_test_item_jobs(base_value);
+	draw_sound_test_code();
 }
 
-/* Resets the wave counters when the wave is stopped, otherwise cycles the frequency and sends start,
-   stop, or frequency commands to the sound CPU based on the wave state. */
-void update_wave_state(void)
+/* Sound test, run each frame: when bit 4 of test_pressed_inputs is newly pressed the test mode scenes
+   restart from the first one; otherwise the player may change the selected item, and sound_test_mode
+   then runs the first, second or third item (send_wave_start_command, send_wave_stop_command or
+   send_wave_sound_command). */
+void update_sound_test(void)
 {
 	if ((test_pressed_inputs & 0x10u) != 0u)
 	{
@@ -1664,7 +1706,7 @@ void update_wave_state(void)
 		scene_step = 0u;
 		return;
 	}
-	cycle_wave_frequency();
+	select_sound_test_mode();
 	switch ((uint16_t)((sound_test_mode & 3u) << 2))
 	{
 	case 0:
@@ -1679,9 +1721,10 @@ void update_wave_state(void)
 	}
 }
 
-/* Cycles through a wave frequency pair, advancing or reversing the index based on direction flags, and
-   queues the frequency into the wave sound buffer. */
-void cycle_wave_frequency(void)
+/* Sound test menu: when one of the two keys in bits 2 and 3 of test_pressed_inputs was newly pressed,
+   steps sound_test_mode back (wrapping from 0 to 2) or forward (wrapping from 2 to 0), clears
+   sound_test_sent and sound_test_repeat, and queues the jobs that redraw the old and the new item. */
+void select_sound_test_mode(void)
 {
 	uint8_t base_value = 0, test_button_flags = 0;
 	uint8_t test_input_mask = 0, previous_test_mode = 0;
@@ -1706,21 +1749,23 @@ void cycle_wave_frequency(void)
 	}
 	sound_test_sent = 0u;
 	sound_test_repeat = 0u;
-	queue_wave_frequency_pair(base_value);
+	queue_sound_test_item_jobs(base_value);
 }
 
-/* Builds two frequency words from a base value and queues them into the wave sound buffer. */
-void queue_wave_frequency_pair(uint16_t base_value)
+/* Queues two tile data jobs in the job queue that redraw sound test items: the one numbered by
+   base_value and then the one sound_test_mode selects. */
+void queue_sound_test_item_jobs(uint16_t base_value)
 {
 	base_value = (uint16_t)base_value;
 	base_value = (uint16_t)(((uint8_t)((uint32_t)base_value << 1) + 0x7Au) | 0x1900u);
-	advance_wave_buffer(base_value);
+	enqueue_job_word(base_value);
 	base_value = (uint16_t)((base_value & ~0xFFu) | sound_test_mode);
 	base_value = (uint16_t)((((base_value & ~0xFFu) | (uint8_t)((uint32_t)base_value << 1)) + 0x7Bu) | 0x1900u);
-	advance_wave_buffer(base_value);
+	enqueue_job_word(base_value);
 }
 
-/* Sends the wave start sound command byte to the sound CPU if the wave has not already been started. */
+/* Sound test, first item: the first time it runs it sends the sound board a fixed command byte through
+   send_sound_command_byte and sets sound_test_sent so that it is not sent again. */
 void send_wave_start_command(void)
 {
 	uint8_t sound_byte = 0;
@@ -1733,7 +1778,8 @@ void send_wave_start_command(void)
 	}
 }
 
-/* Sends the wave stop sound command byte to the sound CPU if the wave has not already been stopped. */
+/* Sound test, second item: the first time it runs it sends the sound board the command byte that the
+   third item also sends before its code, and sets sound_test_sent so that it is not sent again. */
 void send_wave_stop_command(void)
 {
 	uint8_t sound_byte = 0;
@@ -1746,13 +1792,14 @@ void send_wave_stop_command(void)
 	}
 }
 
-/* Updates the wave frequency timer and, when the wave sound is not yet pending, sends a sound command
-   byte with the wave parameter to the sound CPU. */
+/* Sound test, third item: lets update_sound_test_code change sound_test_code and, when sound_test_sent
+   is clear, sends that command byte and then sound_test_code to the sound board and sets
+   sound_test_sent. */
 void send_wave_sound_command(void)
 {
 	uint8_t sound_byte = 0;
 
-	update_wave_frequency_timer();
+	update_sound_test_code();
 	if (sound_test_sent != 0u)
 		return;
 	sound_test_sent = 1u;
@@ -1768,25 +1815,27 @@ void send_sound_command_byte(uint8_t sound_byte)
 	enqueue_sound_byte(sound_byte);
 }
 
-/* Decrements the wave frequency timer and adjusts the frequency value when the timer expires, then
-   redraws the score digits. */
-void update_wave_frequency_timer(void)
+/* Edits sound_test_code: a newly pressed key in bits 0 and 1 of test_pressed_inputs lowers it by one
+   (bit 0) or raises it by one (bit 1), clears sound_test_sent, starts the 30-frame wait before repeating
+   and redraws the code; a player 1 key held down then steps it again each time sound_test_repeat counts
+   out, every 8 frames. */
+void update_sound_test_code(void)
 {
-	uint8_t button_direction = 0, d0 = 0;
+	uint8_t d0 = 0, frequency_step = 0;
 	uint8_t raw_input_buttons = 0, button_bit = 0, raw_p1_buttons = 0, repeat_countdown = 0, repeat_bit = 0;
 
 	raw_input_buttons = test_pressed_inputs & 3u;
-	button_direction = raw_input_buttons;
+	frequency_step = raw_input_buttons;
 	if (raw_input_buttons != 0u)
 	{
-		button_bit = button_direction & 1u;
+		button_bit = frequency_step & 1u;
 		d0 = button_bit;
 		if (button_bit == 0u)
 			d0 = 0xFFu;
 		sound_test_code -= d0;
 		sound_test_sent = 0u;
 		sound_test_repeat = 0x1Eu;
-		draw_wave_counter_digits();
+		draw_sound_test_code();
 		return;
 	}
 	raw_p1_buttons = p1_controls & 3u;
@@ -1804,29 +1853,31 @@ void update_wave_frequency_timer(void)
 	sound_test_code -= d0;
 	sound_test_sent = 0u;
 	sound_test_repeat = 8u;
-	draw_wave_counter_digits();
+	draw_sound_test_code();
 }
 
-/* Writes three hex digits of a score value as ASCII characters into tile RAM at a fixed position. */
-void draw_wave_counter_digits(void)
+/* Draws sound_test_code as three hex digits in the text layer of tile RAM on the sound test screen, from
+   the rightmost digit to the left, each through write_hex_digit_pair. */
+void draw_sound_test_code(void)
 {
 	uint8_t digit = 0, value = 0;
-	uint16_t wave_number = 0;
+	uint16_t sound_code = 0;
 	uint32_t destination = 0;
 
 	destination = TILE_RAM + 0x5C6u;
-	wave_number = sound_test_code;
+	sound_code = sound_test_code;
 	value = 0u;
-	digit = (uint8_t)wave_number;
+	digit = (uint8_t)sound_code;
 	destination = write_hex_digit_pair(value, digit, destination);
-	digit = wave_number >> 4;
+	digit = sound_code >> 4;
 	destination = write_hex_digit_pair(value, digit, destination);
-	digit = (uint8_t)(wave_number >> 8);
+	digit = (uint8_t)(sound_code >> 8);
 	write_hex_digit_pair(value, digit, destination);
 }
 
-/* Writes two hex digits to video RAM at the destination, converting a value and a digit index into ASCII
-   characters. */
+/* Draws one hex digit at the destination in tile RAM: value goes in the first byte (the tile's palette
+   bits) and the digit's tile code in the second (A to F skip the characters between), and it returns the
+   address of the tile to the left. */
 uint32_t write_hex_digit_pair(uint8_t value, uint8_t digit, uint32_t destination)
 {
 	digit &= 0xFu;
@@ -1839,11 +1890,12 @@ uint32_t write_hex_digit_pair(uint8_t value, uint8_t digit, uint32_t destination
 	return destination;
 }
 
-/* Writes the value 0x2000 into the wave buffer at the current pointer position, resetting the pointer. */
-void reset_wave_buffer_pointer(void)
+/* Queues job 20 hex in the job queue, the job that runs the current wave command
+   (dispatch_wave_command_phase). */
+void queue_wave_command_job(void)
 {
 	uint16_t value = 0;
 
 	value = 0x2000u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }

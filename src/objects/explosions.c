@@ -29,7 +29,8 @@ void start_explosion(uint32_t object)
 	boss_phase_armed = 1u;
 }
 
-/* Resets the explosion's timers and speed when its position leaves the screen bounds. */
+/* When the object's x leaves the range 8 to 0x1F7, advances its step and scene_step, stops it and frees
+   its slot. */
 void check_explosion_bounds(uint32_t object)
 {
 	if (OBJECT(object)->x < 8u || OBJECT(object)->x >= 0x1F8u)
@@ -44,8 +45,8 @@ void check_explosion_bounds(uint32_t object)
 	}
 }
 
-/* Clears the explosion state variables to reset the explosion system. */
-void clear_explosion_state(void)
+/* Does nothing: an empty state handler (a bare return). */
+void empty_explosion_state(void)
 {
 }
 
@@ -64,13 +65,13 @@ uint32_t step_object_phase(uint32_t return_value, uint16_t phase_index, uint32_t
 	unreachable();
 }
 
-/* Loads the object's sprite and behaviour data from the parts table, sets its facing direction, and
-   advances its step counter. */
+/* Loads the object's parts data and animations pointer, sets draw_order 0x80 and countdown 0x78,
+   advances its state and returns the parts left to load. */
 uint32_t load_object_data_from_parts_table(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x33ED8u;
+	OBJECT(object)->animations = type_62_first_animation_ADDRESS;
 	data_pointer = type_62_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x80u;
@@ -79,8 +80,8 @@ uint32_t load_object_data_from_parts_table(uint32_t object)
 	return parts_remaining;
 }
 
-/* Checks the explosion's target and decrements the object's timer, clearing the target flag when it
-   expires or the target is gone. */
+/* Frees the object when its countdown runs out, when scene_step is non-zero, or when its linked object
+   has reached action 4 or later; otherwise counts its countdown down on each call. */
 void check_explosion_target(uint32_t object)
 {
 	uint32_t linked_address = 0, linked_object = 0;
@@ -135,7 +136,7 @@ uint32_t dispatch_explosion_state(uint32_t pass_through_value, uint16_t state, u
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(handlers_024988, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(explosion_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case load_explosion_parts_ADDRESS:
@@ -150,13 +151,13 @@ uint32_t dispatch_explosion_state(uint32_t pass_through_value, uint16_t state, u
 	unreachable();
 }
 
-/* Loads explosion part data from the type_minus_3_parts table into the object and increments its part
-   counter. */
+/* Loads the object's parts data from the type_minus_3_parts table, sets its animations pointer, advances
+   its state and returns the parts left to load. */
 uint32_t load_explosion_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = type_minus_3_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -173,13 +174,13 @@ void noop_empty_two(void)
 {
 }
 
-/* Unused: An empty function that does nothing. */
+/* An empty function that does nothing. */
 void noop_empty_three(void)
 {
 }
 
-/* Increments the enemy's timer byte when it has expired, and resets a related counter. */
-void advance_enemy_timer(uint32_t enemy)
+/* When the enemy's state is negative, sets it to 1, advances script_position and clears its combat bits. */
+void advance_script_on_negative_state(uint32_t enemy)
 {
 	if ((int8_t)OBJECT(enemy)->state < 0)
 	{
@@ -205,17 +206,17 @@ void dispatch_blood_effect_state(uint32_t tile_number, uint16_t state_index, uin
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(handlers_0249f8, 0xCu + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(blood_effect_states, 0xCu + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case spawn_blood_spray_ADDRESS:
 		*p_collision_tile = spawn_blood_spray(object);
 		break;
-	case clear_object_data_a_ADDRESS:
-		clear_object_data_a();
+	case empty_effect_state_ADDRESS:
+		empty_effect_state();
 		break;
-	case set_object_state_with_timer_ADDRESS:
-		set_object_state_with_timer(object);
+	case make_effect_object_hittable_ADDRESS:
+		make_effect_object_hittable(object);
 		break;
 	case check_enemy_projectile_hit_ADDRESS:
 		check_enemy_projectile_hit(tile_number, object, p_collision_tile, p_y_distance, p_spawn_type, p_target_slot);
@@ -232,17 +233,17 @@ void dispatch_dust_effect_state(uint32_t tile_number, uint16_t state_index, uint
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_024a18, 0xCu + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(dust_effect_states, 0xCu + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case spawn_dust_puff_ADDRESS:
 		*p_collision_tile = spawn_dust_puff(object);
 		break;
-	case clear_object_data_a_ADDRESS:
-		clear_object_data_a();
+	case empty_effect_state_ADDRESS:
+		empty_effect_state();
 		break;
-	case set_object_state_with_timer_ADDRESS:
-		set_object_state_with_timer(object);
+	case make_effect_object_hittable_ADDRESS:
+		make_effect_object_hittable(object);
 		break;
 	case check_enemy_projectile_hit_ADDRESS:
 		check_enemy_projectile_hit(tile_number, object, p_collision_tile, p_y_distance, p_spawn_type, p_target_slot);
@@ -259,7 +260,7 @@ void dispatch_debris_effect_state(uint16_t state_index, uint32_t object, uint32_
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_024a38, 0xCu + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(debris_effect_states, 0xCu + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case spawn_debris_burst_ADDRESS:
@@ -268,8 +269,8 @@ void dispatch_debris_effect_state(uint16_t state_index, uint32_t object, uint32_
 	case find_nearest_spawn_target_ADDRESS:
 		find_nearest_spawn_target(object, p_tile_number, p_y_distance, p_spawn_type, p_target_slot);
 		break;
-	case set_object_state_with_timer_ADDRESS:
-		set_object_state_with_timer(object);
+	case make_effect_object_hittable_ADDRESS:
+		make_effect_object_hittable(object);
 		break;
 	case check_enemy_projectile_hit_ADDRESS:
 		check_enemy_projectile_hit(*p_tile_number, object, p_collision_tile, p_y_distance, p_spawn_type, p_target_slot);
@@ -280,8 +281,8 @@ void dispatch_debris_effect_state(uint16_t state_index, uint32_t object, uint32_
 	}
 }
 
-/* Sets the object's animation and frame type, loads blood spray part data into it, and increments its
-   part counter. */
+/* Sets draw_order 8 and animation 8, loads the blood spray parts data with the shared animations
+   pointer, advances the state and returns the parts left to load. */
 uint32_t spawn_blood_spray(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
@@ -289,14 +290,14 @@ uint32_t spawn_blood_spray(uint32_t object)
 	OBJECT(object)->draw_order = 8u;
 	OBJECT(object)->animation = 8u;
 	data_pointer = part_records_024a9c_ADDRESS;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
 	return parts_remaining;
 }
 
-/* Sets the object's animation and frame type, loads part data for a dust puff effect, and increments its
-   part counter. */
+/* Sets draw_order 8 and animation 0x1A, loads the dust puff parts data with the shared animations
+   pointer, advances the state and returns the parts left to load. */
 uint32_t spawn_dust_puff(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
@@ -304,14 +305,14 @@ uint32_t spawn_dust_puff(uint32_t object)
 	OBJECT(object)->draw_order = 8u;
 	OBJECT(object)->animation = 0x1Au;
 	data_pointer = part_records_024a9c_ADDRESS;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
 	return parts_remaining;
 }
 
-/* Sets the object's animation and frame type, loads part data for a debris burst effect, and increments
-   its part counter. */
+/* Sets draw_order 8 and animation 0x1E, loads the debris burst parts data with the shared animations
+   pointer, advances the state and returns the parts left to load. */
 uint32_t spawn_debris_burst(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
@@ -319,7 +320,7 @@ uint32_t spawn_debris_burst(uint32_t object)
 	OBJECT(object)->draw_order = 8u;
 	OBJECT(object)->animation = 0x1Eu;
 	data_pointer = part_records_024aa4_ADDRESS;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->state++;
 	return parts_remaining;
@@ -336,13 +337,13 @@ void find_nearest_spawn_target(uint32_t object, uint32_t *p_tile_number, uint32_
 
 	spawn_type = 0u;
 	y_offset = 0xFFEFu;
-	find_nearest_active_sprite((uint16_t)spawn_type, y_offset, object, p_tile_number, &y_distance, p_target_slot, &zero, &negative, &overflow, &carry, &extend);
+	find_object_box_at_point((uint16_t)spawn_type, y_offset, object, p_tile_number, &y_distance, p_target_slot, &zero, &negative, &overflow, &carry, &extend);
 	if (carry)
 	{
 		OBJECT(object)->link = *p_target_slot;
 		fetch_x_offset_0_7 = spawn_type;
 		fetch_x_offset_16_31 = spawn_type;
-		clear_object_data_a();
+		empty_effect_state();
 	}
 	else
 	{
@@ -363,13 +364,14 @@ void find_nearest_spawn_target(uint32_t object, uint32_t *p_tile_number, uint32_
 }
 
 /* This function is called by the game but has an empty body, so it performs no operations on the object. */
-void clear_object_data_a(void)
+void empty_effect_state(void)
 {
 }
 
-/* Decrements the byte at offset 0x31, sets bit 7 in the flags at offset 0x60, resets the words at 0x62
-   and 0xA, clears bit 2 at offset 0x16, and sets the timer at 0x7E and the byte at offset 6. */
-void set_object_state_with_timer(uint32_t object)
+/* Steps the object's state back by one, makes it hittable but unhurtable (combat bit 7, start_health and
+   health 65,535), clears its animation-finished flag and gives it y acceleration -0x30 and draw_order
+   0x40. */
+void make_effect_object_hittable(uint32_t object)
 {
 	OBJECT(object)->state--;
 	OBJECT(object)->combat |= 0x80u;
@@ -389,7 +391,7 @@ void check_enemy_projectile_hit(uint32_t tile_number, uint32_t enemy, uint32_t *
 	uint32_t carry = 0, extend = 0;
 	uint32_t object = 0, y_position = 0;
 
-	clamp_object_y_position(enemy);
+	limit_object_fall_speed(enemy);
 	*p_y_position = 0u;
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
@@ -420,7 +422,7 @@ void check_enemy_projectile_hit(uint32_t tile_number, uint32_t enemy, uint32_t *
 /* Clamps the object's vertical position to the floor value. */
 void enforce_object_floor(uint32_t object)
 {
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 }
 
 /* Dispatches on the object's state byte to update the hit effect or step the explosion object state,
@@ -467,8 +469,8 @@ void update_hit_effect_object(uint32_t object, uint32_t *p_return_value, uint32_
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Puts the object into a hit-stun animation, sets its position, increments its frame counter and
-   activates it. */
+/* Starts the object's routine: sets its x_speed to 0x380, loads the countdown in the next object's
+   scroll_offset, advances its step and sets draw_order 8 on the object four slots on. */
 void start_hit_stun(uint32_t object)
 {
 	OBJECT(object)->x_speed = 0x380;
@@ -477,8 +479,8 @@ void start_hit_stun(uint32_t object)
 	OBJECT(object + 0x200u)->draw_order = 8u;
 }
 
-/* When the object's position drops below a threshold, resets its timer and animation state, then spawns
-   a child wave batch. */
+/* When the object's x has dropped to 0x160 or less, advances its step, sets its x_speed to 0x400 and a
+   wait of 0x10, then spawns the next child wave from the script index. */
 void reset_object_and_spawn_child(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
 	uint32_t y_position = *p_y_position;
@@ -493,12 +495,13 @@ void reset_object_and_spawn_child(uint32_t object, uint32_t *p_return_value, uin
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Looks up the hit-effect frame from the object's direction and stores it in the effect's frame fields. */
+/* Picks a flash value from a table by the object's timer and the low bits of vblank_count and stores it
+   in the target field of four of the object's parts. */
 void set_hit_effect_frame(uint32_t object)
 {
 	uint8_t effect_frame = 0;
 
-	effect_frame = mem_read8(TABLE32(data_041752, (uint32_t)(int16_t)((uint32_t)(int8_t)OBJECT(object)->timer << 2)) + ((uint8_t)vblank_count & 7u));
+	effect_frame = mem_read8(TABLE32(hit_flicker_sequence_pointers, (uint32_t)(int16_t)((uint32_t)(int8_t)OBJECT(object)->timer << 2)) + ((uint8_t)vblank_count & 7u));
 	OBJECT(object)->target = (OBJECT(object)->target & 0xFF00FFFFu) | ((effect_frame & 0xFFu) << 16u);
 	OBJECT(object + 0x180u)->target = (OBJECT(object + 0x180u)->target & 0xFF00FFFFu) | ((effect_frame & 0xFFu) << 16u);
 	OBJECT(object + 0x200u)->target = (OBJECT(object + 0x200u)->target & 0xFF00FFFFu) | ((effect_frame & 0xFFu) << 16u);
@@ -506,8 +509,8 @@ void set_hit_effect_frame(uint32_t object)
 	fetch_x_offset_0_7 = effect_frame;
 }
 
-/* Decrements the object's timer at offset 0x72, bumps a sub-counter when it reaches one, then spawns a
-   child wave batch. */
+/* Counts down the object's wait and advances its step when it expires, then spawns the next child wave
+   from the script index. */
 void tick_object_timer_spawn_child(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
 	uint32_t y_position = *p_y_position;
@@ -532,8 +535,8 @@ void update_stun_direction_spawn_child(uint32_t object, uint32_t *p_return_value
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Decrements the object's hit-stun timer and adjusts its animation position based on the timer and
-   speed. */
+/* Counts down the timer in the next object's scroll_offset and sets x_speed to 0x480 when it expires;
+   meanwhile it raises x_speed when x is below 0x168 and lowers it when x is above 0x1A8. */
 void update_hit_stun_timer(uint32_t object)
 {
 	uint16_t scroll_offset = 0;
@@ -557,9 +560,9 @@ void update_hit_stun_timer(uint32_t object)
 	OBJECT(object)->x_speed = 0x3D0;
 }
 
-/* Unused: Sets the object's speed field to a small positive or large negative value depending on a
-   threshold comparison. */
-void unreached_0417c6(uint32_t object)
+/* Unused: Sets the object's field at offset 0x7C to 8 when its field at offset 0x54 is below 0x30, or to
+   minus 8 when it is above 0x38, and leaves it alone in between. */
+void nudge_object_y_speed_into_band(uint32_t object)
 {
 	if (mem_read16(object + 0x54u) < 0x30u)
 	{
@@ -576,18 +579,17 @@ void unreached_0417c6(uint32_t object)
 void spawn_child_wave_from_index(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t extend = 0;
 	uint16_t script_index = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
 	if (OBJECT(object + 0x80u)->scroll_offset == 0u || group1_enemy_count != 0u)
 		return;
 	script_index = (uint16_t)(int8_t)OBJECT(object)->countdown_byte;
-	script_index = (uint16_t)((script_index & ~0xFFu) | TABLE8(data_041826, (uint32_t)(int16_t)script_index));
+	script_index = (uint16_t)((script_index & ~0xFFu) | TABLE8(child_wave_script_indexes, (uint32_t)(int16_t)script_index));
 	if ((uint8_t)script_index == 0xFFu)
 		return;
 	table_address = TABLE32(child_script_table_04182a, (uint32_t)(int16_t)((uint32_t)script_index << 2));
-	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data, &extend);
+	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 	*p_return_value = probe_x_0_7 & 0xFFu;
 	OBJECT(script_arguments)->link = object;
 	OBJECT(object)->countdown_byte++;
@@ -638,8 +640,8 @@ void enemy_spawn_explosion_child(uint32_t enemy)
 	nearby_player = object;
 }
 
-/* Resets the enemy's timer fields at offsets 0x78 and 0x7A to zero and clears a flag bit when the timer
-   value drops below 32. */
+/* Stops the enemy's horizontal movement (x_speed and x_acceleration cleared) once its x_speed has fallen
+   below 0x20, and clears bit 7 of the flags of the part two slots on. */
 void reset_enemy_if_timer_low(uint32_t enemy)
 {
 	if ((uint16_t)OBJECT(enemy)->x_speed < 0x20u)
@@ -671,7 +673,8 @@ void dispatch_cart_arrival_state(uint32_t cart)
 	}
 }
 
-/* Sets the cart's state to arrival, copies its target position, and advances its animation frame. */
+/* Starts the cart's arrival: sets animation 0x22, copies its speed into x_speed, launches it upward with
+   y_speed 0x300 under a negative y_acceleration and advances the step. */
 void start_cart_arrival(uint32_t cart)
 {
 	OBJECT(cart)->animation = 0x22u;
@@ -682,8 +685,9 @@ void start_cart_arrival(uint32_t cart)
 	OBJECT(cart)->step++;
 }
 
-/* Moves the cart toward its target and stops it, clearing movement flags and advancing the animation,
-   when it arrives or overshoots. */
+/* Caps the cart's upward speed and, when it reaches the landing line in action_time, snaps it there,
+   stops its vertical movement, starts slowing it horizontally, clears the animation-finished flag on its
+   three parts and advances the step. */
 void update_cart_arrival(uint32_t cart)
 {
 	uint16_t y_overshoot = 0;
@@ -711,8 +715,8 @@ void update_cart_arrival(uint32_t cart)
 	}
 }
 
-/* Checks if the enemy's position counter has reached the threshold and processes arrival logic or resets
-   the enemy's action state. */
+/* Waits while the cart's x_speed is still 0x10 or more; once it is lower, stops it, switches to
+   animation 0x26, swaps the colour overrides of the cart and its parts and advances the step. */
 void handle_enemy_arrival_state(uint32_t enemy)
 {
 	if ((uint16_t)OBJECT(enemy)->x_speed >= 0x10u)
@@ -729,14 +733,15 @@ void handle_enemy_arrival_state(uint32_t enemy)
 	OBJECT(enemy)->colour_override = OBJECT(enemy + 0x80u)->colour_override;
 }
 
-/* Checks the cart's arrival status and processes its state logic. */
+/* Does nothing: an empty handler used for the cart's last arrival step and while it is still slowing
+   down. */
 void cart_arrival_check(void)
 {
 }
 
 /* Unused: Checks a map collision for the object, sets or clears the flip bit on its sprite flags based
    on a lookup table, and decrements the object's timer, zeroing its position when it reaches zero. */
-void unreached_04b5b8(uint16_t linked_index, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t sprite_flags, uint32_t object)
+void object_mirror_from_map_table_and_clear_on_timeout(uint16_t linked_index, uint32_t tile_number, uint32_t collision_tile, uint32_t y_distance, uint32_t sprite_flags, uint32_t object)
 {
 	uint8_t flip_bit_index = 0;
 	uint32_t ignored = 0, sprite_flags_2 = 0;
@@ -746,38 +751,41 @@ void unreached_04b5b8(uint16_t linked_index, uint32_t tile_number, uint32_t coll
 	fetch_x_offset_0_7 = sprite_flags;
 	sprite_flags_2 = palettes_00fff0_ADDRESS;
 	update_map_collision_animations(tile_number, object, &collision_tile, &y_distance, &sprite_flags, &sprite_flags_2, &ignored);
-	sprite_flags = LINKED(sprite_flags, mem_read16(object + 0x74u));
+	sprite_flags = LINKED(sprite_flags, OBJECT(object)->action_time);
 	flip_bit_index = (uint8_t)(uint16_t)sprite_flags;
 	sprite_flags = LINKED(sprite_flags, (uint16_t)sprite_flags >> 4);
 	sprite_flags = LINKED(sprite_flags, (uint16_t)(sprite_flags << 1));
 	sprite_flags = LINKED(sprite_flags, data_04b612[(uint16_t)sprite_flags / 2u]);
 	if ((sprite_flags & shl32(1u, (int)(flip_bit_index & 0xFu))) != 0u)
 	{
-		mem_write8(object + 2u, mem_read8(object + 2u) | 0x80u);
-		mem_write8(object + 0x82u, mem_read8(object + 0x82u) | 0x80u);
+		OBJECT(object)->flags |= 0x80u;
+		OBJECT(object + 0x80u)->flags |= 0x80u;
 	}
 	else
 	{
-		mem_write8(object + 2u, mem_read8(object + 2u) & 0x7Fu);
-		mem_write8(object + 0x82u, mem_read8(object + 0x82u) & 0x7Fu);
+		OBJECT(object)->flags &= 0x7Fu;
+		OBJECT(object + 0x80u)->flags &= 0x7Fu;
 	}
-	countdown_timer = mem_read16(object + 0x74u);
-	mem_write16(object + 0x74u, countdown_timer - 1u);
+	countdown_timer = OBJECT(object)->action_time;
+	OBJECT(object)->action_time = countdown_timer - 1u;
 	if (countdown_timer == 0u)
 	{
-		mem_write16(object + 2u, 0u);
-		mem_write16(object + 0x60u, 0u);
-		mem_write16(object, 0u);
-		mem_write16(object + 6u, 0u);
+		OBJECT(object)->flags = 0u;
+		OBJECT(object)->contact_mask = 0u;
+		OBJECT(object)->rest_y = 0u;
+		OBJECT(object)->sprite_control = 0u;
+		OBJECT(object)->draw_order = 0u;
+		OBJECT(object)->frame_extra = 0u;
 	}
 }
 
-/* Sets up an explosion object with its graphic, animation speed, and initial frame. */
+/* Starts the object's routine: selects its table (another one for kind 0x31), takes action_time_byte
+   from a table by difficulty_rank, clears wait and advances substep. */
 void init_explosion_object(uint32_t object)
 {
-	OBJECT(object)->table = 0x15800u;
+	OBJECT(object)->table = explosion_object_part_record_ADDRESS;
 	if (OBJECT(object)->kind == 0x31u)
-		OBJECT(object)->table = 0x15854u;
+		OBJECT(object)->table = explosion_object_kind_49_part_record_ADDRESS;
 	OBJECT(object)->terrain_flags &= 0xFFu;
 	OBJECT(object)->action_time_byte = TABLE8(data_015abc, (uint32_t)(int16_t)((uint32_t)(int8_t)difficulty_rank << 1));
 	OBJECT(object)->wait = 0u;
@@ -798,7 +806,7 @@ void tick_entity_delayed_sprite(uint32_t sprite_slot, uint32_t entity, uint32_t 
 		if ((OBJECT(entity)->animation_flags & 4u) != 0u)
 		{
 			OBJECT(entity)->action_time_byte--;
-			compute_entity_sprite_speeds(entity, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &sprite_slot, &object);
+			update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &sprite_slot, &object);
 			if (OBJECT(object)->mode != 0u)
 				OBJECT(entity)->sub_step++;
 		}
@@ -812,7 +820,7 @@ void tick_entity_delayed_sprite(uint32_t sprite_slot, uint32_t entity, uint32_t 
 			if ((OBJECT(entity)->animation_flags & 4u) != 0u)
 			{
 				OBJECT(entity)->action_time_byte--;
-				compute_entity_sprite_speeds(entity, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &sprite_slot, &object);
+				update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &sprite_slot, &object);
 				if (OBJECT(object)->mode != 0u)
 					OBJECT(entity)->sub_step++;
 			}
@@ -832,7 +840,7 @@ void update_window_group(uint32_t group_object, uint32_t *p_combined_angle, uint
 	uint8_t action_time_byte = 0;
 
 	window_object = group_object;
-	lookup_sprite_table(window_object, &ignored, &facing_table_pointer, &zero);
+	get_nearest_player_object(window_object, &ignored, &facing_table_pointer, &zero);
 	compute_sprite_facing_from_offset(group_object, window_object, facing_table_pointer, &combined_angle, &facing_x_component, &ignored);
 	aim_angle = OBJECT(group_object)->aim_angle;
 	if (aim_angle != OBJECT(group_object)->angle)
@@ -861,7 +869,7 @@ void update_window_group(uint32_t group_object, uint32_t *p_combined_angle, uint
 	*p_x_component = (*p_x_component & 0xFFFF0000u) | (facing_x_component & 0xFFFFu);
 }
 
-/* Advances the explosion's animation frame and sets its active flag when the object is active. */
+/* When the object's animation has finished, advances substep and sets bit 0x10 of its script_flags. */
 void advance_explosion_frame(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
@@ -871,8 +879,9 @@ void advance_explosion_frame(uint32_t object)
 	}
 }
 
-/* Starts an explosion on an object, checking for an active explosion first, then setting the state and
-   animation frame. */
+/* Reads and clears the object's script flags: flag 2 sends it to cleanup; flag 1 starts animation 0x1A
+   and, if flag 0x10 was set too, restarts substep at 1 with a wait of 0x10 and a delay by
+   difficulty_rank, otherwise advances substep. */
 void start_explosion_state(uint32_t object)
 {
 	uint8_t saved_object_flags = 0, cleared_object_flags = 0, final_object_flags = 0;
@@ -902,14 +911,14 @@ void start_explosion_state(uint32_t object)
 	OBJECT(object)->sub_step++;
 }
 
-/* Forces the explosion to its final animation frame when the object is active. */
+/* When the object's animation has finished, jumps its substep to 6. */
 void force_explosion_final_frame(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 		OBJECT(object)->sub_step = 6u;
 }
 
-/* Advances the explosion's cleanup timer and resets its animation frame counter. */
+/* Advances the object's step and resets its substep to 0. */
 void start_explosion_cleanup(uint32_t object)
 {
 	OBJECT(object)->step++;
@@ -949,8 +958,8 @@ void update_explosion_entity(uint32_t object, uint32_t *p_x_position, uint32_t *
 	*p_direction = (*p_direction & 0xFFFF0000u) | (direction & 0xFFFFu);
 }
 
-/* Finishes the explosion cleanup by advancing its timer, resetting its animation frame, and clearing its
-   state flags. */
+/* Advances the step, resets substep, saves the angle in target_angle, sets angle 0x70 on the object's
+   parts (four when the kind is 0x31) and starts animation 0x1B. */
 void finish_explosion_cleanup(uint32_t object)
 {
 	uint8_t angle = 0;
@@ -1005,8 +1014,8 @@ void dispatch_entity_state_handler(uint32_t object, uint32_t *p_direction, uint3
 	*p_y_direction = (*p_y_direction & 0xFFFF0000u) | (y_direction & 0xFFFFu);
 }
 
-/* Restores the explosion's direction and updates its sprite type based on whether it has a saved
-   direction. */
+/* Sets action 0xC (0xD when a saved target_angle exists), resets the step to 0 and restores the saved
+   target_angle as the angle of the object's parts. */
 void restore_explosion_direction(uint32_t object)
 {
 	uint8_t angle = 0;
@@ -1025,13 +1034,13 @@ void restore_explosion_direction(uint32_t object)
 		OBJECT(object + 0x180u)->angle = angle;
 }
 
-/* Sets up a wanted-poster or boss object by writing its animation table, picking a default speed value,
-   clearing its direction and animation index, and incrementing its animation frame counter. */
+/* Starts the object's routine like init_explosion_object but with another table (and another one for
+   kind 0x31): takes action_time_byte from a table by difficulty_rank, clears wait and advances substep. */
 void init_boss_wanted_object(uint32_t object)
 {
-	OBJECT(object)->table = 0x1581Cu;
+	OBJECT(object)->table = boss_wanted_object_part_record_ADDRESS;
 	if (OBJECT(object)->kind == 0x31u)
-		OBJECT(object)->table = 0x15870u;
+		OBJECT(object)->table = boss_wanted_object_kind_49_part_record_ADDRESS;
 	OBJECT(object)->terrain_flags &= 0xFFu;
 	OBJECT(object)->action_time_byte = TABLE8(data_015abc, (uint32_t)(int16_t)((uint32_t)(int8_t)difficulty_rank << 1));
 	OBJECT(object)->wait = 0u;
@@ -1048,7 +1057,7 @@ void update_enemy_sprite_direction(uint32_t object, uint32_t *p_combined_angle, 
 	uint8_t action_time_byte = 0;
 
 	object_slot = object;
-	lookup_sprite_table(object_slot, &ignored, &sprite_offset, &zero);
+	get_nearest_player_object(object_slot, &ignored, &sprite_offset, &zero);
 	compute_sprite_facing_from_offset(object, object_slot, sprite_offset, &combined_angle, &x_component, &ignored);
 	aim_angle = OBJECT(object)->aim_angle;
 	if (aim_angle != OBJECT(object)->angle)
@@ -1077,8 +1086,9 @@ void update_enemy_sprite_direction(uint32_t object, uint32_t *p_combined_angle, 
 	*p_x_component = (*p_x_component & 0xFFFF0000u) | (x_component & 0xFFFFu);
 }
 
-/* Starts an explosion on an object using a different state value, with the same explosion-cleanup check
-   and animation setup. */
+/* Same as start_explosion_state but starts animation 0x1D: flag 2 sends it to cleanup; flag 1 starts the
+   animation and, if flag 0x10 was set too, restarts substep at 1 with a wait of 0x10, otherwise advances
+   substep. */
 void start_explosion_variant(uint32_t object)
 {
 	uint8_t saved_object_flags = 0, cleared_object_flags = 0, final_object_flags = 0;

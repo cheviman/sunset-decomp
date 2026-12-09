@@ -11,9 +11,10 @@
  */
 #include "game.h"
 
-/* Dispatches the stage-setup state machine covering stage initialization, player joins, bonus phase, and
-   wave display, then resets the wave on start. */
-void dispatch_stage_setup_state(uint32_t input_byte, uint32_t input_word, uint32_t input_word_high, uint32_t input_word_mid, uint32_t input_word_low)
+/* Runs the game mode each frame by dispatching game_scene to its scene handlers: stage init, player
+   join, the stage screen, stage start-up, the main game loop, the bounty screen, the wave display, the
+   wave main phase and the bonus stage; then lets the test switch send the game to the test mode. */
+void dispatch_game_mode_scene(uint32_t input_byte, uint32_t input_word, uint32_t input_word_high, uint32_t input_word_mid, uint32_t input_word_low)
 {
 	switch ((uint32_t)(int8_t)game_scene)
 	{
@@ -33,23 +34,24 @@ void dispatch_stage_setup_state(uint32_t input_byte, uint32_t input_word, uint32
 		run_main_game_loop(input_word_high, input_word_mid, input_word_low);
 		break;
 	case 5:
-		update_bounty_screen_state(input_byte, input_word, input_word_high, input_word_mid, input_word_low);
+		update_stage_end_scene(input_byte, input_word, input_word_high, input_word_mid, input_word_low);
 		break;
 	case 6:
-		begin_wave_display();
+		run_play_ended_scene();
 		break;
 	case 7:
-		dispatch_wave_main_phase();
+		dispatch_end_screen_step();
 		break;
 	case 8:
 		run_bonus_stage_phase_dispatch();
 		break;
 	}
-	reset_wave_on_start();
+	enter_test_mode_on_test_switch();
 }
 
-/* Resets the wave state to zero when the start flag is set and the state is not already reset. */
-void reset_wave_on_start(void)
+/* Switches to the test mode (game mode 3) and clears every scene step and timer when the test switch
+   (board_inputs bit 7) is on and the test mode is not already running. */
+void enter_test_mode_on_test_switch(void)
 {
 	if ((board_inputs & 0x80u) != 0u && game_mode != 3u)
 	{
@@ -70,81 +72,81 @@ void reset_wave_on_start(void)
 	}
 }
 
-/* Dispatches the current wave state to either the plain command dispatch or the masked dispatch,
-   depending on the phase byte. */
-void dispatch_wave_state_by_phase(void)
+/* Runs the test mode (game mode 3): the low byte of mode_step picks between two handlers that each
+   dispatch game_scene through their own table, the second after computing a mask. */
+void dispatch_test_mode_step(void)
 {
 	switch ((uint8_t)mode_step)
 	{
 	case 0:
-		dispatch_wave_state_command();
+		dispatch_test_mode_setup_scene();
 		return;
 	case 1:
-		dispatch_wave_state_with_mask();
+		dispatch_test_mode_menu_scene();
 		return;
 	}
 }
 
-/* Writes a value into the wave buffer at the current pointer and advances the pointer, wrapping to the
-   buffer start. */
-void advance_wave_buffer(uint16_t value)
+/* Appends a word to the job queue at its write pointer and moves the pointer on, wrapping to the start
+   of the queue at its end. */
+void enqueue_job_word(uint16_t value)
 {
-	uint32_t wave_buffer_pointer = 0;
+	uint32_t queue_write_pointer = 0;
 
-	wave_buffer_pointer = job_queue_write;
-	mem_write16(wave_buffer_pointer, value);
-	wave_buffer_pointer += 2u;
-	if (wave_buffer_pointer > 0x1046FFu)
-		wave_buffer_pointer = 0x104540u;
-	job_queue_write = wave_buffer_pointer;
+	queue_write_pointer = job_queue_write;
+	mem_write16(queue_write_pointer, value);
+	queue_write_pointer += 2u;
+	if (queue_write_pointer > 0x1046FFu)
+		queue_write_pointer = 0x104540u;
+	job_queue_write = queue_write_pointer;
 }
 
-/* Reads sixteen-bit values from the table at the given address and writes each into the wave buffer
-   until it hits the end sentinel. */
-void load_wave_from_table(uint32_t wave_table)
+/* Queues the 16-bit job words of a table one by one until the end mark FFFF. */
+void enqueue_job_words_from_table(uint32_t wave_table)
 {
-	uint16_t wave_entry = 0;
+	uint16_t job_word = 0;
 
 	for (;;)
 	{
-		wave_entry = mem_read16(wave_table);
+		job_word = mem_read16(wave_table);
 		wave_table += 2u;
-		if (wave_entry == 0xFFFFu)
+		if (job_word == 0xFFFFu)
 			break;
-		advance_wave_buffer(wave_entry);
+		enqueue_job_word(job_word);
 	}
 }
 
-/* Unused: Clears the wave state flag and the wave buffer start, then returns from exception. */
-void unreached_002690(void)
+/* Unused: Clears test_area_start and exception_pending, then returns from the exception. */
+void clear_test_area_start_and_exception_pending_then_rte(void)
 {
 	test_area_start = 0u;
 	exception_pending = 0u;
 	return_from_exception();
 }
 
-/* Updates wave timers, syncs the trigger byte to the hardware, checks enemy wave triggers, then
-   processes up to four wave steps and four score counters based on the active trigger flags. */
-void process_wave_triggers(void)
+/* Each frame drives the two coin counter outputs (pulse timers and board_output bits 0 and 1), detects
+   the coins put in this frame and credits them: coin slots 0 to 3 through the coinage count, slots 4 to
+   7 as one credit each, or lives_per_credit lives for a player already in the game. */
+void process_coin_inputs(void)
 {
-	uint8_t counter_index = 0, d0 = 0, output_trigger_flags = 0, wave_index = 0;
+	uint8_t counter_index = 0, d0 = 0, output_with_counter = 0, wave_index = 0;
 	uint32_t accumulator_a = 0, accumulator_b = 0, score_pointer = 0, step_counter = 0, timer_record = 0, unused = 0, value_pointer = 0;
 
 	timer_record = coin_counter_1_on_ADDRESS;
-	update_wave_timer(timer_record);
-	output_trigger_flags = board_output & ~1u;
+	update_coin_counter_pulse(timer_record);
+	output_with_counter = board_output & ~1u;
 	if (coin_counter_1_on != 0u)
-		output_trigger_flags |= 1u;
-	board_output = output_trigger_flags;
-	io_write8(IO_1C0301, output_trigger_flags);
+		output_with_counter |= 1u;
+	board_output = output_with_counter;
+	io_write8(IO_1C0301, output_with_counter);
 	timer_record = coin_counter_2_on_ADDRESS;
-	update_wave_timer(timer_record);
+	update_coin_counter_pulse(timer_record);
 	d0 = board_output & ~2u;
 	if (coin_counter_2_on != 0u)
 		d0 |= 2u;
 	board_output = d0;
 	io_write8(IO_1C0301, d0);
-	check_enemy_wave_trigger();
+	detect_new_coins();
 	if ((new_coins & 1u) != 0u)
 	{
 		step_counter = 0x104020u;
@@ -152,7 +154,7 @@ void process_wave_triggers(void)
 		accumulator_a = p1_credits_ADDRESS;
 		accumulator_b = p1_lives_ADDRESS;
 		wave_index = 0u;
-		update_wave_step(wave_index, step_counter, unused, accumulator_a, accumulator_b);
+		count_coin_toward_credit(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((new_coins & 2u) != 0u)
 	{
@@ -161,7 +163,7 @@ void process_wave_triggers(void)
 		accumulator_a = p2_credits_ADDRESS;
 		accumulator_b = p2_lives_ADDRESS;
 		wave_index = 1u;
-		update_wave_step(wave_index, step_counter, unused, accumulator_a, accumulator_b);
+		count_coin_toward_credit(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((new_coins & 4u) != 0u)
 	{
@@ -170,7 +172,7 @@ void process_wave_triggers(void)
 		accumulator_a = p3_credits_ADDRESS;
 		accumulator_b = p3_lives_ADDRESS;
 		wave_index = 2u;
-		update_wave_step(wave_index, step_counter, unused, accumulator_a, accumulator_b);
+		count_coin_toward_credit(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((new_coins & 8u) != 0u)
 	{
@@ -179,41 +181,41 @@ void process_wave_triggers(void)
 		accumulator_a = p4_credits_ADDRESS;
 		accumulator_b = p4_lives_ADDRESS;
 		wave_index = 3u;
-		update_wave_step(wave_index, step_counter, unused, accumulator_a, accumulator_b);
+		count_coin_toward_credit(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((new_coins & 0x10u) != 0u)
 	{
 		score_pointer = p1_credits_ADDRESS;
 		value_pointer = p1_lives_ADDRESS;
 		counter_index = 0u;
-		advance_score_counter(counter_index, score_pointer, value_pointer);
+		credit_coin_directly(counter_index, score_pointer, value_pointer);
 	}
 	if ((new_coins & 0x20u) != 0u)
 	{
 		score_pointer = p2_credits_ADDRESS;
 		value_pointer = p2_lives_ADDRESS;
 		counter_index = 1u;
-		advance_score_counter(counter_index, score_pointer, value_pointer);
+		credit_coin_directly(counter_index, score_pointer, value_pointer);
 	}
 	if ((new_coins & 0x40u) != 0u)
 	{
 		score_pointer = p3_credits_ADDRESS;
 		value_pointer = p3_lives_ADDRESS;
 		counter_index = 2u;
-		advance_score_counter(counter_index, score_pointer, value_pointer);
+		credit_coin_directly(counter_index, score_pointer, value_pointer);
 	}
 	if ((new_coins & 0x80u) != 0u)
 	{
 		score_pointer = p4_credits_ADDRESS;
 		value_pointer = p4_lives_ADDRESS;
 		counter_index = 3u;
-		advance_score_counter(counter_index, score_pointer, value_pointer);
+		credit_coin_directly(counter_index, score_pointer, value_pointer);
 	}
 }
 
-/* Decrements a wave timer byte, resets it to a lower value when it expires and a counter is still
-   positive, and clears the timer's active flag when it reaches a threshold. */
-void update_wave_timer(uint32_t timer_record)
+/* Drives one coin counter output: when idle and a pulse is pending it takes one, turns the counter on
+   and starts a 60-frame timer, and the counter goes off again when the timer falls to 30. */
+void update_coin_counter_pulse(uint32_t timer_record)
 {
 	uint8_t countdown = 0;
 	uint8_t timer_byte = 0;
@@ -238,9 +240,9 @@ void update_wave_timer(uint32_t timer_record)
 	}
 }
 
-/* Computes the combined trigger mask from the enemy states and sends a sound command when a trigger
-   fires and the game is not in demo mode. */
-void check_enemy_wave_trigger(void)
+/* Unless the test mode is running, sets new_coins to the coin switches pressed this frame and not in the
+   two frames before, and queues sound command 1 when there is any. */
+void detect_new_coins(void)
 {
 	uint8_t new_coin_mask = 0, value = 0;
 
@@ -265,84 +267,81 @@ void check_enemy_wave_trigger(void)
 	}
 }
 
-/* Increments a wave step counter, and when it reaches the target adds a wave value (scaled or direct) to
-   one of two accumulators, clamping at 255, then marks the wave as fired. */
-void update_wave_step(uint8_t wave_index, uint32_t step_counter, uint32_t unused, uint32_t accumulator_a, uint32_t accumulator_b)
+/* Counts one coin of a coin slot toward its coinage and, when the count reaches the coins needed (a
+   different amount for the slot's first credit), adds the credits to the player's credits, or
+   lives_per_credit times that amount to the lives of a player already in the game, saturating at 255,
+   and marks the slot as credited. */
+void count_coin_toward_credit(uint8_t wave_index, uint32_t step_counter, uint32_t unused, uint32_t accumulator_a, uint32_t accumulator_b)
 {
-	uint32_t carry = 0;
-	uint8_t d7 = 0, wave_amount = 0;
-	uint16_t step_match_offset = 0, wave_table_offset = 0;
-	uint8_t accumulator_a_current = 0, accumulator_b_current = 0;
+	uint8_t d7 = 0;
+	uint16_t coins_needed_offset = 0, credits_given_offset = 0;
+	uint8_t credits_before = 0, t1 = 0, lives_before = 0, t2 = 0;
 
-	step_match_offset = 1u;
-	wave_table_offset = 2u;
+	coins_needed_offset = 1u;
+	credits_given_offset = 2u;
 	if (first_credit_extra_coins != 0u && (slots_credited & shl32(1u, (int)(wave_index))) != 0u)
 	{
-		step_match_offset = 3u;
-		wave_table_offset = 4u;
+		coins_needed_offset = 3u;
+		credits_given_offset = 4u;
 	}
 	coin_counter_1_pulses++;
 	mem_write8(step_counter, mem_read8(step_counter) + 1u);
-	if (mem_read8(step_counter) != mem_read8(step_counter + step_match_offset))
+	if (mem_read8(step_counter) != mem_read8(step_counter + coins_needed_offset))
 		return;
 	if ((players_in_game & shl32(1u, (int)(wave_index))) == 0u)
 	{
 		credits_this_frame |= shl32(1u, (int)(wave_index));
-		d7 = mem_read8(step_counter + wave_table_offset);
-		accumulator_a_current = mem_read8(accumulator_a);
-		carry = (uint8_t)(d7 + accumulator_a_current) < d7;
-		d7 += accumulator_a_current;
-		if (carry)
+		credits_before = mem_read8(accumulator_a);
+		t1 = mem_read8(step_counter + credits_given_offset);
+		d7 = (uint8_t)(t1 + credits_before);
+		if ((uint8_t)(t1 + credits_before) < t1)
 			d7 = 0xFFu;
 		mem_write8(accumulator_a, d7);
 	}
 	else
 	{
-		wave_amount = (uint8_t)((uint32_t)lives_per_credit * mem_read8(step_counter + wave_table_offset));
-		accumulator_b_current = mem_read8(accumulator_b);
-		carry = (uint8_t)(wave_amount + accumulator_b_current) < (uint8_t)wave_amount;
-		wave_amount += accumulator_b_current;
-		if (carry)
-			wave_amount = 0xFFu;
-		mem_write8(accumulator_b, wave_amount);
+		lives_before = mem_read8(accumulator_b);
+		t2 = (uint32_t)lives_per_credit * mem_read8(step_counter + credits_given_offset);
+		d7 = (uint8_t)(t2 + lives_before);
+		if ((uint8_t)(t2 + lives_before) < t2)
+			d7 = 0xFFu;
+		mem_write8(accumulator_b, d7);
 	}
 	mem_write8(step_counter, 0u);
 	slots_credited |= shl32(1u, (int)(wave_index));
 }
 
-/* Increments a score digit at the given pointer, or adds a value from another pointer, depending on
-   which flag bit is set for the counter index. */
-void advance_score_counter(uint8_t counter_index, uint32_t score_pointer, uint32_t value_pointer)
+/* Credits a coin of the second group of coin bits directly: adds one credit (saturating at 255) when the
+   player is not in the game, otherwise adds lives_per_credit lives, and marks the slot as credited. */
+void credit_coin_directly(uint8_t counter_index, uint32_t score_pointer, uint32_t value_pointer)
 {
-	uint32_t carry = 0;
-	uint8_t counter_total = 0, d7 = 0;
-	uint8_t counter_increment = 0;
+	uint8_t d7 = 0;
+	uint8_t t1 = 0, lives_before = 0, t2 = 0;
 
 	if ((players_in_game & shl32(1u, (int)(counter_index))) == 0u)
 	{
 		credits_this_frame |= shl32(1u, (int)(counter_index));
-		d7 = mem_read8(score_pointer);
-		carry = (uint8_t)(d7 + 1u) < d7;
-		d7++;
-		if (carry)
+		t1 = mem_read8(score_pointer);
+		d7 = (uint8_t)(t1 + 1u);
+		if ((uint8_t)(t1 + 1u) < t1)
 			d7 = 0xFFu;
 		mem_write8(score_pointer, d7);
 	}
 	else
 	{
-		counter_total = lives_per_credit;
-		counter_increment = mem_read8(value_pointer);
-		carry = (uint8_t)(counter_total + counter_increment) < counter_total;
-		counter_total += counter_increment;
-		if (carry)
-			counter_total = 0xFFu;
-		mem_write8(value_pointer, counter_total);
+		lives_before = mem_read8(value_pointer);
+		t2 = lives_per_credit;
+		d7 = (uint8_t)(t2 + lives_before);
+		if ((uint8_t)(t2 + lives_before) < t2)
+			d7 = 0xFFu;
+		mem_write8(value_pointer, d7);
 	}
 	slots_credited |= shl32(1u, (int)(counter_index));
 }
 
-/* Resets the score display counters to zero and advances the low byte of the main counter. */
-void reset_score_display(void)
+/* Moves to the next step of the game mode (low byte of mode_step) and restarts the scene state at its
+   first scene and step. */
+void advance_mode_step_and_restart_scene(void)
 {
 	mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
 	game_scene = 0u;
@@ -350,7 +349,9 @@ void reset_score_display(void)
 	scene_substep = 0u;
 }
 
-/* Dispatches the wave display step, loading the stage data or advancing to the next wave sub-step. */
+/* Runs the attract step shown when players have credits, dispatching game_scene: 0 prepares the display
+   and layers, 1 loads its palette and job words, 2 draws the credited players' sprites and runs the
+   screen's timer. */
 void dispatch_wave_display_step(void)
 {
 	switch ((uint32_t)(int8_t)game_scene)
@@ -367,7 +368,9 @@ void dispatch_wave_display_step(void)
 	}
 }
 
-/* Dispatches the display state to start the sequence or reset layer priority when the wave is idle. */
+/* Dispatches scene_step of the screen's first scene: 0 clears the display and queues the job that
+   scene_step 1 waits for, 1 resets the layers and either leaves the step when nobody has credits or
+   moves on to the next scene. */
 void dispatch_display_state(void)
 {
 	switch ((uint32_t)(int8_t)scene_step)
@@ -376,13 +379,13 @@ void dispatch_display_state(void)
 		start_sequence_if_idle();
 		return;
 	case 1:
-		reset_layer_priority_on_wave_done();
+		reset_layers_then_check_credits();
 		return;
 	}
 }
 
-/* If the display sequence is not already running, clears the display RAM, advances the sequence, resets
-   the wave counter, and plays sound command zero. */
+/* When the job queue is idle, clears all display RAM, queues job word 7 (counted in jobs_pending), moves
+   to the next scene_step and plays sound command 0 if sound is enabled. */
 void start_sequence_if_idle(void)
 {
 	uint8_t sound_byte = 0;
@@ -393,15 +396,16 @@ void start_sequence_if_idle(void)
 	clear_all_display_ram();
 	jobs_pending++;
 	value = 7u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	scene_step++;
 	sound_byte = 0u;
 	play_sound_if_enabled(sound_byte, 0u);
 }
 
-/* Resets the layer priorities, scroll state and step counters when the wave playback counter is zero, or
-   advances the step counter if enemies are still active. */
-void reset_layer_priority_on_wave_done(void)
+/* When the job queue is idle, sets the three layer priority values, clears the dimming bits of
+   board_output, resets the scroll state and direction, then ends the attract step if no player has
+   credits and free play is off, otherwise moves to the next scene. */
+void reset_layers_then_check_credits(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
@@ -413,7 +417,7 @@ void reset_layer_priority_on_wave_done(void)
 	board_output &= 0xFu;
 	io_write8(IO_1C0301, board_output);
 	init_scroll_state(&ignored, &ignored_2);
-	set_scroll_direction();
+	apply_screen_flip();
 	if ((p1_credits | p2_credits | p3_credits | p4_credits | free_play) == 0u)
 	{
 		mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
@@ -425,8 +429,8 @@ void reset_layer_priority_on_wave_done(void)
 	scene_step = 0u;
 }
 
-/* Increments the display step, loads the stage palette from its record, builds the palette lookup table,
-   clears sprite RAM, and loads the wave table into the wave buffer. */
+/* Moves to the next scene, loads a palette record, builds a palette lookup table, fills the sprite RAM
+   with its pattern and queues a table of job words. */
 void load_stage_display_data(void)
 {
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, record = 0, wave_table = 0;
@@ -436,30 +440,31 @@ void load_stage_display_data(void)
 	record = palette_record_00dbbc_ADDRESS;
 	copy_palette_from_record(record, &ignored, &ignored_2, &ignored_3);
 	entry_list = colour_cycles_010da4_ADDRESS;
-	build_palette_lookup_table(entry_list);
-	clear_sprite_ram_pattern();
+	start_colour_cycles(entry_list);
+	set_ascending_sprite_priorities();
 	wave_table = queued_words_002c88_ADDRESS;
-	load_wave_from_table(wave_table);
+	enqueue_job_words_from_table(wave_table);
 }
 
-/* Dispatches the wave sub-step, writing wave sprites and loading the wave buffer or updating the score
-   display timer. */
+/* Dispatches scene_step of the credits screen's last scene: 0 draws the credited players' sprites, 1
+   runs the screen's wait timer. */
 void dispatch_wave_substep(void)
 {
 	switch ((uint32_t)(int8_t)scene_step)
 	{
 	case 0:
-		write_wave_sprites_and_load();
+		draw_credited_player_sprites();
 		return;
 	case 1:
-		update_score_display_timer();
+		update_screen_wait_timer();
 		return;
 	}
 }
 
-/* Writes sprite table entries for each active wave slot into sprite RAM, loads the wave buffer from a
-   table when no wave is queued, and resets the wave state. */
-void write_wave_sprites_and_load(void)
+/* Writes the sprite table of each player slot that has credits (or of all when free play is on) into the
+   sprite RAM, queues an extra table of job words when region_variant is 0, sets mode_timer to 14 and
+   moves to the next scene_step. */
+void draw_credited_player_sprites(void)
 {
 	uint32_t dest_address = 0, source_table = 0, wave_table = 0;
 
@@ -490,16 +495,17 @@ void write_wave_sprites_and_load(void)
 	if (region_variant == 0u)
 	{
 		wave_table = queued_words_002c94_ADDRESS;
-		load_wave_from_table(wave_table);
+		enqueue_job_words_from_table(wave_table);
 	}
 	mode_timer = 0xEu;
 	scene_timer = 0u;
 	scene_step++;
 }
 
-/* Decrements a countdown timer when the display is active, otherwise processes the display list, fills
-   sprite RAM with zeros, and advances the display page counter each time the timer expires. */
-void update_score_display_timer(void)
+/* If a coin was put in this frame, goes back one scene_step so the screen is redrawn; otherwise
+   processes the display list and a score digit row and, every 64 frames, counts mode_timer down, ending
+   with a cleared sprite RAM and the next mode step. */
+void update_screen_wait_timer(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 	uint8_t mode_timer_snapshot = 0;
@@ -509,15 +515,15 @@ void update_score_display_timer(void)
 		scene_step--;
 		return;
 	}
-	process_display_list(0u);
-	draw_third_score_digit_row(&ignored, &ignored_2, &ignored_3, &ignored_4);
+	step_colour_cycles(0u);
+	draw_all_player_statuses(&ignored, &ignored_2, &ignored_3, &ignored_4);
 	if ((vblank_count & 0x3Fu) == 0u)
 	{
 		mode_timer_snapshot = mode_timer;
 		mode_timer = mode_timer_snapshot - 1u;
 		if (mode_timer_snapshot == 1u)
 		{
-			fill_sprite_ram_zeros();
+			clear_display_entry_table();
 			mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
 			game_scene = 0u;
 			scene_step = 0u;
@@ -525,9 +531,9 @@ void update_score_display_timer(void)
 	}
 }
 
-/* Clears the score display fields, writes a masked value to the sound command register, and resets the
-   main counter. */
-void clear_score_and_sound(void)
+/* Clears the dimming bits of board_output, resets the scene steps and sets the low byte of mode_step to
+   1, restarting the attract at its first screen after a coin. */
+void restart_attract_on_coin(void)
 {
 	uint8_t masked_output = 0;
 
@@ -541,13 +547,13 @@ void clear_score_and_sound(void)
 	mode_step = (mode_step & 0xFF00u) | 0x1u;
 }
 
-/* Increments the score display sub-counter when the score is active, or clears the score and sound when
-   the score is being reset. */
-void advance_score_display_counter(void)
+/* Attract step: restarts the attract when a coin was put in this frame, otherwise moves to the next mode
+   step with the scene reset. */
+void advance_attract_step_or_restart_on_coin(void)
 {
 	if (credits_this_frame != 0u)
 	{
-		clear_score_and_sound();
+		restart_attract_on_coin();
 		return;
 	}
 	mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
@@ -555,13 +561,13 @@ void advance_score_display_counter(void)
 	scene_step = 0u;
 }
 
-/* Checks the score-entry state: clears the score display and sound when the reset flag is set, otherwise
-   resets the score state variables or dispatches the current state. */
-void reset_score_state_if_needed(void)
+/* Attract step: restarts the attract on a coin; when demo_recording is 0 runs the scene handler,
+   otherwise jumps to mode step 5 with all scene steps cleared. */
+void run_attract_step_unless_recording(void)
 {
 	if (credits_this_frame != 0u)
 	{
-		clear_score_and_sound();
+		restart_attract_on_coin();
 		return;
 	}
 	if (demo_recording == 0u)
@@ -583,7 +589,8 @@ void reset_score_state_if_needed(void)
 	scene_last_step = 0u;
 }
 
-/* Dispatches the current score state from the state variable, then clears the score entry counters. */
+/* Dispatches scene_step (its only case does nothing) and then always runs the handler that plays the
+   scene_subsubstep sequence. */
 void dispatch_score_state(void)
 {
 	switch ((uint32_t)(int8_t)scene_step)
@@ -591,12 +598,12 @@ void dispatch_score_state(void)
 	case 0:
 		break;
 	}
-	dispatch_and_clear_scores();
+	run_sequence_until_no_boss_encounter();
 }
 
-/* Dispatches the current wave state, then clears the score entry counters when the score-entry flag is
-   inactive. */
-void dispatch_and_clear_scores(void)
+/* Runs the sequence of scene_subsubstep and, once boss_encounter_state is 0, moves to the next mode step
+   and clears all scene steps. */
+void run_sequence_until_no_boss_encounter(void)
 {
 	dispatch_wave_sequence();
 	if (boss_encounter_state == 0u)
@@ -611,12 +618,14 @@ void dispatch_and_clear_scores(void)
 	}
 }
 
-/* Dispatches the wave screen state, clearing score and sound when the score flag is set. */
+/* Attract step: restarts the attract on a coin, otherwise dispatches game_scene: 0 clears the display, 1
+   sets up the layers and palette, 2 runs the star animation, 3 waits on a countdown, 4 resets the scroll
+   state and moves to the next mode step. */
 void dispatch_wave_screen_state(void)
 {
 	if (credits_this_frame != 0u)
 	{
-		clear_score_and_sound();
+		restart_attract_on_coin();
 		return;
 	}
 	switch ((uint32_t)(int8_t)game_scene)
@@ -639,8 +648,7 @@ void dispatch_wave_screen_state(void)
 	}
 }
 
-/* Increments the display step and sequence counters, queues a wave buffer entry, and clears the display
-   RAM for a scene transition. */
+/* Moves to the next scene, queues job word 7 (counted in jobs_pending) and clears all display RAM. */
 void reset_display_for_transition(void)
 {
 	uint16_t value = 0;
@@ -648,12 +656,13 @@ void reset_display_for_transition(void)
 	game_scene++;
 	jobs_pending++;
 	value = 7u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	clear_all_display_ram();
 }
 
-/* When the display sequence is idle, resets the scroll state and priority register, loads the stage
-   palette, clears sprite RAM, and zeroes the display counters. */
+/* When the job queue is idle, clears the dimming bits of board_output, resets the scroll state, loads a
+   palette record, fills the sprite RAM with its pattern and moves to the next scene with its step and
+   timer cleared. */
 void init_display_if_idle(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, record = 0;
@@ -665,18 +674,19 @@ void init_display_if_idle(void)
 		init_scroll_state(&ignored, &ignored_2);
 		record = palette_record_00dde0_ADDRESS;
 		copy_palette_from_record(record, &ignored_3, &ignored_4, &ignored_5);
-		clear_sprite_ram_pattern();
+		set_ascending_sprite_priorities();
 		game_scene++;
 		scene_timer = 0u;
 		scene_step = 0u;
 	}
 }
 
-/* Steps the wave animation sequence by processing the display list and advancing through the sprite,
-   star position, star scale and palette initialisation phases. */
+/* Processes the display list, then dispatches scene_step of the star animation: 0 loads the sprite
+   table, 1 moves two sprites apart, 2 scales them, 3 loads the final palette, sprites and job words;
+   when region_variant is set it skips to the next scene with mode_timer at 1. */
 void step_wave_animation(void)
 {
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	if (region_variant != 0u)
 	{
 		mode_timer = 1u;
@@ -700,14 +710,14 @@ void step_wave_animation(void)
 	}
 }
 
-/* Processes the display list, decrements the countdown timer, and when it reaches one, advances the
-   display sequence and clears the display RAM. */
+/* Processes the display list and counts mode_timer down; when it reaches 1 it moves to the next scene,
+   queues job word 7 and clears all display RAM. */
 void update_display_countdown(void)
 {
 	uint16_t value = 0;
 	uint8_t current_timer = 0;
 
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	current_timer = mode_timer;
 	mode_timer = current_timer - 1u;
 	if (current_timer != 1u)
@@ -715,12 +725,12 @@ void update_display_countdown(void)
 	game_scene++;
 	jobs_pending++;
 	value = 7u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	clear_all_display_ram();
 }
 
-/* Increments the score display sub-counter and resets the scroll state and counters when the scroll
-   reset flag is not set. */
+/* When the job queue is idle, moves to the next mode step, restarts the scene and its step and substep,
+   and resets the scroll state. */
 void reset_score_scroll_state(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
@@ -734,8 +744,7 @@ void reset_score_scroll_state(void)
 	init_scroll_state(&ignored, &ignored_2);
 }
 
-/* Loads a sprite table into the sprite RAM buffer from a fixed list and increments the wave frame
-   counter. */
+/* Loads a fixed sprite table into the sprite RAM buffer and moves to the next scene_step. */
 void load_wave_sprite_table(void)
 {
 	uint32_t source_table = 0;
@@ -762,12 +771,12 @@ void update_star_sprite_position(void)
    counter each frame. */
 void animate_star_scale(void)
 {
-	uint16_t d7 = 0, frame_index = 0, scale_index_x = 0, scale_step_x = 0, scale_step_y = 0, star_x_offset = 0, star_y_offset = 0;
+	uint16_t d7 = 0, scale_index_x = 0, scale_index_y = 0, scale_step_x = 0, scale_step_y = 0, star_x_offset = 0, star_y_offset = 0;
 
-	frame_index = (uint16_t)((uint32_t)scene_timer << 1);
-	scale_step_x = scale_steps_003012[frame_index / 2u];
+	scale_index_y = (uint16_t)((uint32_t)scene_timer << 1);
+	scale_step_x = star_scale_x_steps[scale_index_y / 2u];
 	star_x_offset = (uint16_t)(((int16_t)scale_step_x * 0x40u) >> 5);
-	scale_step_y = scale_steps_003042[frame_index / 2u];
+	scale_step_y = star_scale_y_steps[scale_index_y / 2u];
 	star_y_offset = (uint16_t)(((int16_t)scale_step_y * 0x35u) >> 5);
 	OBJECT(SPRITE_RAM)->sprite_x = 0x100u - star_x_offset;
 	OBJECT(SPRITE_RAM)->sprite_y = 0xC5u - star_y_offset;
@@ -784,40 +793,40 @@ void animate_star_scale(void)
 		scene_step++;
 }
 
-/* Builds the palette lookup table, loads the sprite table and wave buffer, then resets all wave state
-   variables for a fresh sequence. */
+/* Builds a palette lookup table, loads a sprite table and queues a table of job words, sets mode_timer
+   to 255 and moves to the next scene with its step and timer cleared. */
 void init_wave_palette_and_sprites(void)
 {
 	uint32_t entry_list = 0, source_table = 0, wave_table = 0;
 
 	entry_list = colour_cycles_01116a_ADDRESS;
-	build_palette_lookup_table(entry_list);
+	start_colour_cycles(entry_list);
 	source_table = sprite_list_0030a8_ADDRESS;
 	load_sprite_table_to_buffer(source_table);
 	wave_table = queued_words_0030d4_ADDRESS;
-	load_wave_from_table(wave_table);
+	enqueue_job_words_from_table(wave_table);
 	mode_timer = 0xFFu;
 	game_scene++;
 	scene_timer = 0u;
 	scene_step = 0u;
 }
 
-/* Dispatches the wave main state to its handler, or clears the score and sound when the clear flag is
-   set. */
-void dispatch_wave_main_state(uint32_t sound_number, uint32_t text_number, uint32_t stage_counter, uint32_t scroll_value, uint32_t direction)
+/* Attract step that plays a demo: restarts the attract on a coin, otherwise dispatches game_scene: 0
+   sets up the demo, 8 restarts the sequence and 1 to 7 run the same scene handlers as the game mode. */
+void dispatch_demo_scene(uint32_t sound_number, uint32_t text_number, uint32_t stage_counter, uint32_t scroll_value, uint32_t direction)
 {
 	if (credits_this_frame != 0u)
 	{
-		clear_score_and_sound();
+		restart_attract_on_coin();
 		return;
 	}
 	switch ((uint32_t)(int8_t)game_scene)
 	{
 	case 0:
-		initialize_wave_stage();
+		init_demo_scene();
 		return;
 	case 8:
-		restart_wave_sequence();
+		choose_next_attract_demo();
 		return;
 	case 1:
 		reset_player_join_state();
@@ -832,30 +841,31 @@ void dispatch_wave_main_state(uint32_t sound_number, uint32_t text_number, uint3
 		run_main_game_loop(stage_counter, scroll_value, direction);
 		return;
 	case 5:
-		update_bounty_screen_state(sound_number, text_number, stage_counter, scroll_value, direction);
+		update_stage_end_scene(sound_number, text_number, stage_counter, scroll_value, direction);
 		return;
 	case 6:
-		begin_wave_display();
+		run_play_ended_scene();
 		return;
 	case 7:
-		dispatch_wave_main_phase();
+		dispatch_end_screen_step();
 		return;
 	}
 }
 
-/* Clears the display, fills work RAM with test patterns, sets up wave buffer pointers, loads demo data
-   for the current stage, and resets wave state variables. */
-void initialize_wave_stage(void)
+/* Clears the display and work RAM, fills the four data blocks, points the four players' input logs at
+   their buffers, loads the next demo's stage, players, lives, characters and recorded input streams,
+   zeroes vblank_count and random_state and moves to the next scene. */
+void init_demo_scene(void)
 {
 	uint16_t demo_index = 0;
 	uint32_t demo_data_ptr = 0, ignored = 0, ignored_3 = 0;
 
 	clear_all_display_ram();
-	fill_work_ram_pattern();
-	fill_first_data_block(&ignored, &ignored_3);
-	fill_second_data_block(&ignored, &ignored_3);
-	fill_third_data_block(&ignored, &ignored_3);
-	fill_fourth_data_block(&ignored, &ignored_3);
+	clear_stage_progress_state();
+	clear_player_one_state(&ignored, &ignored_3);
+	clear_player_two_state(&ignored, &ignored_3);
+	clear_player_three_state(&ignored, &ignored_3);
+	clear_player_four_state(&ignored, &ignored_3);
 	input_log_p1 = 0x107004u;
 	input_log_p2 = 0x107404u;
 	input_log_p3 = 0x107804u;
@@ -877,9 +887,9 @@ void initialize_wave_stage(void)
 	players_spawning = 0u;
 	demo_index = (uint16_t)((uint32_t)demo_index << 2);
 	p1_demo_stream = demo_inputs[demo_index / 4u];
-	p2_demo_stream = rom_00326A[demo_index / 4u];
-	p3_demo_stream = rom_00326E[demo_index / 4u];
-	p4_demo_stream = rom_003272[demo_index / 4u];
+	p2_demo_stream = demo_input_stream_pointers[demo_index / 4u];
+	p3_demo_stream = TABLE32(demo_input_stream_pointers, 0x4u + demo_index);
+	p4_demo_stream = TABLE32(demo_input_stream_pointers, 0x8u + demo_index);
 	p1_demo_hold = 1u;
 	p2_demo_hold = 1u;
 	p3_demo_hold = 1u;
@@ -916,12 +926,12 @@ void begin_stage_initialization(void)
 	if (jobs_pending == 0u)
 	{
 		clear_all_display_ram();
-		fill_work_ram_pattern();
+		clear_stage_progress_state();
 		scene_step++;
 		jobs_pending++;
 		value = 7u;
-		advance_wave_buffer(value);
-		disable_interrupts();
+		enqueue_job_word(value);
+		empty_stage_start_hook();
 	}
 }
 
@@ -953,8 +963,7 @@ void reset_scroll_and_clear_state(void)
 	}
 }
 
-/* Resets the player slot flags to their initial values and processes player joins for the current
-   screen. */
+/* Sets the four players' characters to 0 to 3, moves to the next scene and processes player joins. */
 void reset_player_join_state(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
@@ -967,8 +976,9 @@ void reset_player_join_state(void)
 	process_player_joins(&ignored, &ignored_2, &ignored_3, &ignored_4);
 }
 
-/* Steps the bonus stage phase, triggering a score beep, dispatching the stage display state, or
-   resetting the round state, then checks for player joins. */
+/* Runs scene 2 of the game by scene_step: 0 plays a sound command and resets the substep, 1 sets up the
+   stage's screen (display, layers, palette banks, sprite table and a wait), 2 resets the round state;
+   player joins are processed after each step. */
 void dispatch_bonus_phase(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
@@ -1002,7 +1012,7 @@ void trigger_score_beep(void)
 /* Stops the main loop and dispatches the stage display state through its steps. */
 void dispatch_stage_display_state(void)
 {
-	stop_main_loop();
+	empty_stage_display_hook();
 	switch ((uint32_t)(int8_t)scene_substep)
 	{
 	case 0:
@@ -1023,20 +1033,21 @@ void dispatch_stage_display_state(void)
 	}
 }
 
-/* Advances the stage initialization step, clears the display, and increments the stage counter. */
+/* Queues job word 7 (counted in jobs_pending), clears all display RAM and moves to the next
+   scene_substep. */
 void advance_stage_step(void)
 {
 	uint16_t value = 0;
 
 	jobs_pending++;
 	value = 7u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	clear_all_display_ram();
 	scene_substep++;
 }
 
-/* Resets the scroll layers to their base, clears one state variable, and increments the scroll event
-   counter when the reset flag is clear. */
+/* When the job queue is idle, sets the layer priority values, clears the dimming bits of board_output,
+   resets the scroll state and palette bank counter and moves to the next scene_substep. */
 void reset_scroll_and_increment_timer(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
@@ -1054,8 +1065,9 @@ void reset_scroll_and_increment_timer(void)
 	}
 }
 
-/* Advances the palette bank, queues a scroll wave value, clears sprite RAM, and increments the stage
-   counter. */
+/* Copies one palette bank per frame while banks remain, then queues the scroll data of the stage (stage
+   number capped at 4), fills the sprite RAM with its pattern, loads the stage's sprite table and moves
+   to the next scene_substep. */
 void advance_palette_and_scroll(void)
 {
 	uint32_t more_palette_banks = 0;
@@ -1067,22 +1079,22 @@ void advance_palette_and_scroll(void)
 	clamped_stage_index = stage_number;
 	if (clamped_stage_index >= 5u)
 		clamped_stage_index = 4u;
-	queue_scroll_wave_data(clamped_stage_index);
-	clear_sprite_ram_pattern();
+	queue_init_scroll_layer_job(clamped_stage_index);
+	set_ascending_sprite_priorities();
 	load_current_sprite_table();
 	scene_substep++;
 }
 
-/* Looks up the sprite table index for the current block and loads its entries into the sprite RAM
-   buffer. */
+/* Looks up the sprite table of the current stage in a per-stage list and, unless the entry is negative,
+   loads it into the sprite RAM buffer. */
 void load_current_sprite_table(void)
 {
-	uint16_t d7 = 0, stage_index = 0;
+	uint16_t d7 = 0, sprite_list_index = 0;
 	uint32_t source_table = 0;
 	uint8_t table_entry = 0;
 
-	stage_index = stage_number;
-	table_entry = area_bytes_004cf4[stage_index];
+	sprite_list_index = stage_number;
+	table_entry = area_bytes_004cf4[sprite_list_index];
 	d7 = table_entry;
 	if ((int8_t)table_entry < 0)
 		return;
@@ -1090,8 +1102,8 @@ void load_current_sprite_table(void)
 	load_sprite_table_to_buffer(source_table);
 }
 
-/* If the palette decode flag is clear, sets the pending flag and decodes the palette entries for the
-   current block into video RAM. */
+/* Waits until screen_building is clear, then moves to the next scene_substep, starts a 272-frame
+   countdown in substep_timer and scene_subsubstep and decodes the stage's palette entry list. */
 void decode_current_palette_block(void)
 {
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
@@ -1102,7 +1114,7 @@ void decode_current_palette_block(void)
 	substep_timer = 1u;
 	scene_subsubstep = 0x10u;
 	entry_list = palette_table_00d8e2[stage_number];
-	decode_palette_entries(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
+	start_palette_fade(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
 }
 
 /* Decrements the score beep countdown each frame, plays the beep when it reaches zero, and checks for
@@ -1116,7 +1128,7 @@ void tick_score_beep_timer(void)
 	uint32_t substep_timer_halfword = 0, substep_timer_halfword_2 = 0;
 
 	if ((((uint32_t)substep_timer << 8u) | scene_subsubstep) <= 0x100u)
-		update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &carry);
+		step_palette_fade(&ignored, &ignored_2, &ignored_3, &carry);
 	if ((((uint32_t)substep_timer << 8u) | scene_subsubstep) <= 0xD0u && game_on != 0u)
 	{
 		update_player23_input_flags(&input_flags, &player3_flags);
@@ -1161,7 +1173,8 @@ void tick_score_beep_timer(void)
 	}
 }
 
-/* Resets the per-round variables and clears a block of eight work-RAM bytes to zero. */
+/* Moves to the next scene with its step and substep cleared and zeroes round_flags, stage_music and the
+   enemy counts of the eight enemy groups. */
 void reset_round_state(void)
 {
 	game_scene++;
@@ -1179,7 +1192,9 @@ void reset_round_state(void)
 	group7_enemy_count = 0u;
 }
 
-/* Propagates the pending flag, runs the wave initialization sub-step, then processes player joins. */
+/* Runs scene 3 of the game: propagates the pending flag, then by scene_step clears the stage's boss and
+   control state, loads the palette bank by bank and runs the start-up steps (init_bonus_stage,
+   advance_camera_after_event, start_waveform_sequence); player joins are processed every frame. */
 void process_wave_init_sequence(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
@@ -1209,7 +1224,9 @@ void process_wave_init_sequence(void)
 	process_player_joins(&ignored, &ignored_2, &ignored_3, &ignored_4);
 }
 
-/* On the first frame, clears the display, zeroes all per-player state fields, and plays a sound. */
+/* When the job queue is idle, queues job word 7, clears all display RAM, the boss flags, the halted
+   timed spawns and the four players' game controls, then moves to the next scene_step and plays sound
+   command 0. */
 void init_stage_frame_data(void)
 {
 	uint8_t sound_byte = 0;
@@ -1219,7 +1236,7 @@ void init_stage_frame_data(void)
 	{
 		jobs_pending++;
 		value = 7u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		clear_all_display_ram();
 		boss_defeated = 0u;
 		boss_active = 0u;
@@ -1253,8 +1270,8 @@ void init_stage_palette(void)
 	}
 }
 
-/* Advances the palette bank step counter, or increments the stage counter and sets the scroll direction
-   when the alternate palette table is exhausted. */
+/* Copies one palette bank per frame from the alternate table; when none are left it moves to the next
+   scene_step and sets the scroll direction. */
 void advance_palette_bank_step(void)
 {
 	uint32_t palette_steps_left = 0;
@@ -1263,7 +1280,7 @@ void advance_palette_bank_step(void)
 	if (palette_steps_left == 0u)
 	{
 		scene_step++;
-		set_scroll_direction();
+		apply_screen_flip();
 	}
 }
 
@@ -1303,13 +1320,14 @@ void stage_step_handler(uint16_t step, uint32_t object, uint32_t *p_column_count
 	}
 }
 
-/* Spawns an object from a part record table, setting its scroll position, size, and animation state,
-   then increments the object count. */
+/* Starts a scenery part: sets its animation set and draw order, loads its data from the part records
+   table, gives it a speed of 128 in X and -192 in Y and a 32-frame action timer, and moves it to the
+   next state; returns the loader's result. */
 uint32_t spawn_scenery_part_object(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, spawned_object_index = 0;
 
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	OBJECT(object)->animation = 0x2Du;
 	OBJECT(object)->draw_order = 2u;
 	OBJECT(object + 0x80u)->draw_order = 2u;
@@ -1322,8 +1340,9 @@ uint32_t spawn_scenery_part_object(uint32_t object)
 	return spawned_object_index;
 }
 
-/* Loads four map blocks at fixed offsets from the object's scroll position to build a multi-layer
-   background, then advances the stage counter and resets the timer. */
+/* Counts down the object's action timer and when it expires loads four map blocks at offsets from the
+   object's X to build the layer background, clears bit 7 of the flags of the following object, moves to
+   the next state and restarts the timer at 32. */
 void load_layer_background(uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data_pointer)
 {
 	uint8_t tile_offset = 0;
@@ -1334,22 +1353,22 @@ void load_layer_background(uint32_t object, uint32_t *p_column_count, uint32_t *
 	OBJECT(object)->action_time_byte = action_time_byte - 1u;
 	if (action_time_byte != 1u)
 		return;
-	source_pointer = data_025746_ADDRESS;
+	source_pointer = type_minus_91_left_block_ADDRESS;
 	tile_offset = 0xA0u;
 	tile_index = (uint16_t)(0xFFD0u + OBJECT(object)->x);
-	load_map_block_no_base(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
+	load_map_block_tiles_and_attributes(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
 	source_pointer = data_02574e_ADDRESS;
 	tile_offset = 0x80u;
 	tile_index = (uint16_t)(0xFFF0u + OBJECT(object)->x);
-	load_map_block_no_base(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
-	source_pointer = data_025762_ADDRESS;
+	load_map_block_tiles_and_attributes(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
+	source_pointer = type_minus_91_right_block_ADDRESS;
 	tile_offset = 0x60u;
 	tile_index = (uint16_t)(0x50u + OBJECT(object)->x);
-	load_map_block_no_base(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
-	source_pointer = data_025768_ADDRESS;
+	load_map_block_tiles_and_attributes(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
+	source_pointer = type_minus_91_vertical_strip_block_ADDRESS;
 	tile_offset_3 = 0x20u;
 	*p_tile_offset = (uint16_t)(0xFFD0u + OBJECT(object)->x);
-	load_map_block_with_source(source_pointer, &ignored_6, p_column_count, p_row_count, p_copy_flags, p_table_index, p_tile_offset, &tile_offset_3, p_source_data_pointer);
+	load_map_block_attributes_only(source_pointer, &ignored_6, p_column_count, p_row_count, p_copy_flags, p_table_index, p_tile_offset, &tile_offset_3, p_source_data_pointer);
 	OBJECT(object + 0x80u)->flags &= 0x7Fu;
 	OBJECT(object)->state++;
 	OBJECT(object)->action_time_byte = 0x20u;
@@ -1367,26 +1386,26 @@ void load_stage_map_blocks(uint32_t object, uint32_t *p_column_count, uint32_t *
 	OBJECT(object)->action_time_byte = action_time_byte - 1u;
 	if (action_time_byte != 1u)
 		return;
-	source_pointer = data_025804_ADDRESS;
+	source_pointer = type_minus_92_left_block_ADDRESS;
 	tile_offset = 0xA0u;
 	tile_index = (uint16_t)(0xFFD0u + OBJECT(object)->x);
-	load_map_block_no_base(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
+	load_map_block_tiles_and_attributes(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
 	source_pointer = data_02580c_ADDRESS;
 	tile_offset = 0x80u;
 	tile_index = (uint16_t)(0xFFF0u + OBJECT(object)->x);
-	load_map_block_no_base(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
-	source_pointer = data_025814_ADDRESS;
+	load_map_block_tiles_and_attributes(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
+	source_pointer = type_minus_92_middle_block_ADDRESS;
 	tile_offset = 0x80u;
 	tile_index = (uint16_t)(0x10u + OBJECT(object)->x);
-	load_map_block_no_base(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
-	source_pointer = data_025822_ADDRESS;
+	load_map_block_tiles_and_attributes(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
+	source_pointer = type_minus_92_right_block_ADDRESS;
 	tile_offset = 0x80u;
 	tile_index = (uint16_t)(0x50u + OBJECT(object)->x);
-	load_map_block_no_base(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
-	source_pointer = data_025826_ADDRESS;
+	load_map_block_tiles_and_attributes(tile_offset, source_pointer, &ignored, &ignored_2, &ignored_3, &ignored_4, &tile_index, &ignored_5);
+	source_pointer = type_minus_92_vertical_strip_block_ADDRESS;
 	tile_offset_3 = 0x20u;
 	*p_tile_offset = (uint16_t)(0xFFD0u + OBJECT(object)->x);
-	load_map_block_with_source(source_pointer, &ignored_6, p_column_count, p_row_count, p_copy_flags, p_table_index, p_tile_offset, &tile_offset_3, p_source_data_pointer);
+	load_map_block_attributes_only(source_pointer, &ignored_6, p_column_count, p_row_count, p_copy_flags, p_table_index, p_tile_offset, &tile_offset_3, p_source_data_pointer);
 	OBJECT(object + 0x80u)->flags &= 0x7Fu;
 	OBJECT(object)->state++;
 	OBJECT(object)->action_time_byte = 0x20u;
@@ -1444,19 +1463,20 @@ uint32_t type_minus_97_step_handler(uint32_t result, uint16_t step, uint32_t obj
 	return result;
 }
 
-/* Loads object data from the part records table into the object and marks the scenery wave complete. */
+/* Loads the object's data from its part records table and starts the screen flash and shake, returning
+   what the loader returned. */
 uint32_t load_part_records(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, loaded_data_size = 0;
 
 	data_pointer = part_records_0258d2_ADDRESS;
 	load_object_data_from_table(object, &loaded_data_size, &ignored, &data_pointer);
-	spawn_scenery_wave_complete(object);
+	start_screen_flash_and_shake(object);
 	return loaded_data_size;
 }
 
-/* Loads object data from the type-minus-97 parts table, sets a flag from the global value, and marks the
-   scenery wave complete. */
+/* Loads the object's data from the type-minus-97 parts table, ORs carried_part_flags into its
+   combat_detail and starts the screen flash and shake, returning what the loader returned. */
 uint32_t spawn_type_minus_97_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, object_id = 0;
@@ -1464,17 +1484,18 @@ uint32_t spawn_type_minus_97_parts(uint32_t object)
 	data_pointer = type_minus_97_parts_ADDRESS;
 	load_object_data_from_table(object, &object_id, &ignored, &data_pointer);
 	OBJECT(object)->combat_detail |= carried_part_flags;
-	spawn_scenery_wave_complete(object);
+	start_screen_flash_and_shake(object);
 	return object_id;
 }
 
-/* Sets the entity's state byte to twelve, increments its wave counter, plays sound three, and resets the
-   wave timer if it has expired. */
-void spawn_scenery_wave_complete(uint32_t entity)
+/* Switches the object to its second animation set with a high draw order, starts a 32-frame screen
+   flash, moves it to the next state, plays sound command 3 and starts a 48-frame screen shake when
+   shake_timer is not negative. */
+void start_screen_flash_and_shake(uint32_t entity)
 {
 	uint8_t sound_byte = 0;
 
-	OBJECT(entity)->animations = 0x309CCu;
+	OBJECT(entity)->animations = types_11_40_minus_97_first_animation_ADDRESS;
 	OBJECT(entity)->draw_order = 0x40u;
 	OBJECT(entity + 0x80u)->draw_order = 0x40u;
 	screen_flash_timer = 0x20u;
@@ -1488,8 +1509,8 @@ void spawn_scenery_wave_complete(uint32_t entity)
 	}
 }
 
-/* Clears the enemy's position, speed, and related fields when its hidden flag is set, effectively
-   removing it from play. */
+/* When bit 2 of the enemy's animation_flags is set, clears its sprite control, flags, contact mask, rest
+   height, draw order, frame extra and status, which takes it out of play. */
 void clear_enemy_position_if_hidden(uint32_t enemy)
 {
 	if ((OBJECT(enemy)->animation_flags & 4u) != 0u)
@@ -1510,7 +1531,7 @@ uint32_t scenery_state_handler_one(uint32_t return_value, uint16_t state, uint32
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_02591a, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_minus_25_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_scenery_state_one_ADDRESS:
@@ -1535,7 +1556,7 @@ uint32_t handle_scenery_spawn_state(uint32_t result, uint16_t state, uint32_t ob
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025932, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_minus_54_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_type_minus_26_part2_ADDRESS:
@@ -1551,7 +1572,7 @@ uint32_t handle_scenery_spawn_state(uint32_t result, uint16_t state, uint32_t ob
 		placeholder_empty_c();
 		break;
 	}
-	bounds = box_025944_ADDRESS;
+	bounds = scenery_part_bounds_box_ADDRESS;
 	check_group_bounds(object, bounds);
 	return result;
 }
@@ -1562,7 +1583,7 @@ uint32_t scenery_state_handler_three(uint32_t return_value, uint16_t state, uint
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025966, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_minus_95_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_scenery_state_three_ADDRESS:
@@ -1586,7 +1607,7 @@ uint32_t dispatch_scenery_state(uint32_t result, uint16_t state, uint32_t object
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025982, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_minus_26_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_animated_type_minus_26_ADDRESS:
@@ -1604,15 +1625,16 @@ uint32_t dispatch_scenery_state(uint32_t result, uint16_t state, uint32_t object
 	unreachable();
 }
 
-/* Sets the scenery object's state field to one and spawns it as a type-minus-26 object. */
+/* Sets the second byte of the object's link to 1 and spawns it through spawn_static_type_minus_26. */
 uint32_t spawn_scenery_state_one(uint32_t object)
 {
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF00FFu) | 0x100u;
 	return spawn_static_type_minus_26(object);
 }
 
-/* Spawns a type-minus-26 object variant by loading its parts from a table, setting its animation and
-   scroll values, and incrementing the object count. */
+/* Sets the object's link to variant 2 with target 0x4D, its animation to 1 and its animation set, loads
+   its parts from the second type-minus-26 parts table, moves it to the next state and gives the
+   following object a 900-frame action time. */
 uint32_t spawn_type_minus_26_part2(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, part_data_offset = 0;
@@ -1620,7 +1642,7 @@ uint32_t spawn_type_minus_26_part2(uint32_t object)
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF00FFu) | 0x200u;
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0x4Du;
 	OBJECT(object)->animation = 1u;
-	OBJECT(object)->animations = 0x3AB8Au;
+	OBJECT(object)->animations = common_type_minus_26_first_animation_ADDRESS;
 	data_pointer = type_minus_26_parts_2_ADDRESS;
 	load_object_data_from_table(object, &part_data_offset, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1628,22 +1650,23 @@ uint32_t spawn_type_minus_26_part2(uint32_t object)
 	return part_data_offset;
 }
 
-/* Sets the scenery object's state field to three and spawns it as a type-minus-26 object. */
+/* Sets the second byte of the object's link to 3 and spawns it through spawn_static_type_minus_26. */
 uint32_t spawn_scenery_state_three(uint32_t object)
 {
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF00FFu) | 0x300u;
 	return spawn_static_type_minus_26(object);
 }
 
-/* Spawns a type-minus-26 object by loading its parts from a table, setting its animation and scroll
-   values, and incrementing the object count. */
+/* Sets the low byte of the object's link to 0x4D, its animation to 1 and its animation set, loads its
+   parts from the type-minus-26 parts table, moves it to the next state and gives the following object a
+   900-frame action time. */
 uint32_t spawn_static_type_minus_26(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, spawned_object_index = 0;
 
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0x4Du;
 	OBJECT(object)->animation = 1u;
-	OBJECT(object)->animations = 0x3AB8Au;
+	OBJECT(object)->animations = common_type_minus_26_first_animation_ADDRESS;
 	data_pointer = type_minus_26_parts_ADDRESS;
 	load_object_data_from_table(object, &spawned_object_index, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1651,15 +1674,16 @@ uint32_t spawn_static_type_minus_26(uint32_t object)
 	return spawned_object_index;
 }
 
-/* Spawns a type-minus-26 enemy by loading its data from the parts table, sets its animation, and
-   advances the object's state. */
+/* Sets the low byte of the object's link to 0x4C, its animation to 2 and its animation set, loads its
+   parts from the type-minus-26 parts table, moves it to the next state and gives the following object a
+   900-frame action time. */
 uint32_t spawn_animated_type_minus_26(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, spawned_object_index = 0;
 
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0x4Cu;
 	OBJECT(object)->animation = 2u;
-	OBJECT(object)->animations = 0x3AB8Au;
+	OBJECT(object)->animations = common_type_minus_26_first_animation_ADDRESS;
 	data_pointer = type_minus_26_parts_ADDRESS;
 	load_object_data_from_table(object, &spawned_object_index, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1682,15 +1706,15 @@ void placeholder_empty_c(void)
 {
 }
 
-/* Copies the byte at offset 0x43 of the source object to offset 0x6C of the destination object. */
-void stream_handler_025a44(uint32_t source_object, uint32_t destination_object)
+/* Copies the low byte of the source object's link field into the destination object's colour_override. */
+void frame_command_copy_link_byte_to_colour_override(uint32_t source_object, uint32_t destination_object)
 {
 	OBJECT(destination_object)->colour_override = (uint8_t)OBJECT(source_object)->link;
 }
 
-/* Plays sound twenty with the given data, then clears the object's spawn byte at offset 0x6C through
-   stream_handler_025a5a. */
-void stream_handler_025a4c(uint32_t object, uint32_t *p_data, uint32_t *p_sound_number)
+/* Plays sound 20 through queue_or_play_sound with the stream pointer, then clears the object's
+   colour_override through script_clear_colour_override. */
+void frame_command_play_sound_and_clear_colour_override(uint32_t object, uint32_t *p_data, uint32_t *p_sound_number)
 {
 	uint32_t sound_number = *p_sound_number;
 	uint8_t sound_byte = 0;
@@ -1700,12 +1724,12 @@ void stream_handler_025a4c(uint32_t object, uint32_t *p_data, uint32_t *p_sound_
 	*p_data = sound_number;
 	queue_or_play_sound(sound_byte, sound_number);
 	sound_data = *p_data;
-	stream_handler_025a5a(object);
+	frame_command_clear_colour_override(object);
 	*p_sound_number = sound_data;
 }
 
-/* Clears the byte at offset 0x6C of the destination object to zero. */
-void stream_handler_025a5a(uint32_t destination_object)
+/* Clears the destination object's colour_override to zero. */
+void frame_command_clear_colour_override(uint32_t destination_object)
 {
 	OBJECT(destination_object)->colour_override = 0u;
 }
@@ -1791,14 +1815,14 @@ uint32_t spawn_scenery_variant_94(uint32_t object)
 	return spawn_type_minus_26_variant(object, parts_table);
 }
 
-/* Spawns a type-minus-26 enemy variant using the given parts table, sets its velocity and scroll offset,
-   and advances the object's state. */
+/* Loads the object's data from the given parts table and launches it: sets its animation set and draw
+   order, a speed of (-128, 768), an acceleration of (0, -64) and moves it to the next state. */
 uint32_t spawn_type_minus_26_variant(uint32_t object, uint32_t parts_table)
 {
 	uint32_t ignored = 0, object_id = 0;
 
 	load_object_data_from_table(object, &object_id, &ignored, &parts_table);
-	OBJECT(object)->animations = 0x3AB8Au;
+	OBJECT(object)->animations = common_type_minus_26_first_animation_ADDRESS;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->x_speed = -0x80;
 	OBJECT(object)->y_speed = 0x300;
@@ -1808,15 +1832,15 @@ uint32_t spawn_type_minus_26_variant(uint32_t object, uint32_t parts_table)
 	return object_id;
 }
 
-/* Spawns a type-minus-94 enemy by loading its data from the parts table, sets its velocity and scroll
-   offset, and advances the object's state. */
+/* Loads the object's data from the type-minus-94 parts table and launches it: sets its animation set and
+   draw order, a speed of (-256, 896), an acceleration of (0, -64) and moves it to the next state. */
 uint32_t spawn_type_minus_94(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, part_index = 0;
 
 	data_pointer = type_minus_94_parts_ADDRESS;
 	load_object_data_from_table(object, &part_index, &ignored, &data_pointer);
-	OBJECT(object)->animations = 0x3AB8Au;
+	OBJECT(object)->animations = common_type_minus_26_first_animation_ADDRESS;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->x_speed = -0x100;
 	OBJECT(object)->y_speed = 0x380;
@@ -1826,8 +1850,10 @@ uint32_t spawn_type_minus_94(uint32_t object)
 	return part_index;
 }
 
-/* Clamps the object's y position, checks for ground or sprite collision, and when the edge condition is
-   met resets the object's speed and flags and plays a sound. */
+/* Clears bit 2 of the object's animation_flags when its vertical speed is 0, clamps its Y and checks the
+   ground below; when it touches a tile of the right kind (bit 0x800 of the tile kind clear, or set when
+   contact_mask bit 0x20 is set) it snaps to the ground, stops its speed and acceleration, clears bit 7
+   of the flags of it and the following object, moves to the next state and plays sound command 0x15. */
 void check_train_car_ground(uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -1837,7 +1863,7 @@ void check_train_car_ground(uint32_t tile_number, uint32_t object, uint32_t *p_t
 
 	if ((uint16_t)OBJECT(object)->y_speed == 0u)
 		OBJECT(object)->animation_flags &= ~4u;
-	clamp_object_y_position(object);
+	limit_object_fall_speed(object);
 	*p_x_position = 0u;
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
@@ -1905,7 +1931,7 @@ void dispatch_scenery_type_1_state(uint32_t tile_number, uint16_t state, uint32_
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025bc6, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(scenery_animation_1_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case setup_scenery_type_1_ADDRESS:
@@ -1923,7 +1949,7 @@ void dispatch_scenery_type_2_state(uint32_t tile_number, uint16_t state, uint32_
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025bde, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(scenery_animation_2_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case setup_scenery_type_2_ADDRESS:
@@ -1941,7 +1967,7 @@ void run_scenery_type_3_states(uint32_t tile_number, uint16_t state, uint32_t ob
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025bf6, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(scenery_animation_3_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case setup_scenery_type_3_ADDRESS:
@@ -1959,7 +1985,7 @@ void run_scenery_type_4_states(uint32_t tile_number, uint16_t state, uint32_t ob
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025c0e, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(scenery_animation_4_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case setup_scenery_type_4_ADDRESS:
@@ -1977,7 +2003,7 @@ void run_scenery_type_5_states(uint32_t tile_number, uint16_t state, uint32_t ob
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025c26, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(scenery_animation_5_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case setup_scenery_type_5_ADDRESS:
@@ -1995,7 +2021,7 @@ void run_scenery_type_6_states(uint32_t tile_number, uint16_t state, uint32_t ob
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025c3e, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(scenery_animation_6_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case setup_scenery_type_6_ADDRESS:
@@ -2013,7 +2039,7 @@ void run_generic_object_states(uint32_t tile_number, uint16_t state, uint32_t ob
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025c56, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(scenery_animation_7_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case setup_generic_object_ADDRESS:
@@ -2034,7 +2060,7 @@ void setup_scenery_type_1(uint32_t tile_number, uint32_t object, uint32_t *p_col
 	OBJECT(object)->animation = 1u;
 	OBJECT(object)->scale = 0x20u;
 	OBJECT(object)->state++;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = part_records_025cfe_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
 	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -2049,7 +2075,7 @@ void setup_scenery_type_2(uint32_t tile_number, uint32_t object, uint32_t *p_col
 	OBJECT(object)->animation = 2u;
 	OBJECT(object)->scale = 0x1Cu;
 	OBJECT(object)->state++;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = part_records_025cfe_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
 	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -2064,7 +2090,7 @@ void setup_scenery_type_3(uint32_t tile_number, uint32_t object, uint32_t *p_col
 	OBJECT(object)->animation = 3u;
 	OBJECT(object)->scale = 0x18u;
 	OBJECT(object)->state++;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = part_records_025cfe_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
 	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -2079,7 +2105,7 @@ void setup_scenery_type_4(uint32_t tile_number, uint32_t object, uint32_t *p_col
 	OBJECT(object)->animation = 4u;
 	OBJECT(object)->scale = 0x14u;
 	OBJECT(object)->state++;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = part_records_025cfe_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
 	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -2094,7 +2120,7 @@ void setup_scenery_type_5(uint32_t tile_number, uint32_t object, uint32_t *p_col
 	OBJECT(object)->animation = 5u;
 	OBJECT(object)->scale = 0x10u;
 	OBJECT(object)->state++;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = part_records_025cfe_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
 	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -2109,7 +2135,7 @@ void setup_scenery_type_6(uint32_t tile_number, uint32_t object, uint32_t *p_col
 	OBJECT(object)->animation = 6u;
 	OBJECT(object)->scale = 0x24u;
 	OBJECT(object)->state++;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = part_records_025cfe_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
 	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -2124,14 +2150,14 @@ void setup_generic_object(uint32_t tile_number, uint32_t object, uint32_t *p_col
 	OBJECT(object)->animation = 7u;
 	OBJECT(object)->scale = 0x28u;
 	OBJECT(object)->state++;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	data_pointer = part_records_025cfe_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
 	update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-/* Resets the y position and a register, checks map collision and updates the animation flags, then sets
-   the object's facing byte based on its direction flag. */
+/* Clears the Y position and X offset, runs the map-collision animation update for the object, then sets
+   its draw_order to 16 when contact_mask bit 0x20 is set and to 64 otherwise. */
 void update_scenery_collision_state(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint8_t draw_order = 0;
@@ -2163,8 +2189,8 @@ void advance_object_timer(uint32_t object)
 		OBJECT(object)->script_position++;
 }
 
-/* Counts down the object's timer at offset 0x74; when it reaches zero it resets the timer to twelve and
-   advances the counter at offset 0x71. */
+/* Starts the object's action timer at 12 when it is 0; otherwise counts it down and, when it runs out,
+   advances the object's script_position. */
 void count_down_object_repeat_timer(uint32_t object)
 {
 	uint8_t action_time_byte = 0;
@@ -2182,7 +2208,7 @@ void count_down_object_repeat_timer(uint32_t object)
 
 /* Unused: Decreases the object's word value at offset 0x50 by eighty, increments the byte at offset
    0x71, and sets a global flag. */
-void unreached_025e00(uint32_t object)
+void step_record_subtract_80_and_continue_script(uint32_t object)
 {
 	mem_write16(object + 0x50u, mem_read16(object + 0x50u) - 0x50u);
 	mem_write8(object + 0x71u, mem_read8(object + 0x71u) + 1u);
@@ -2196,7 +2222,7 @@ void dispatch_scenery_state_table(uint32_t tile_number, uint16_t state, uint32_t
 	uint32_t bounds = 0;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_025e1a, 0x4u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(type_minus_55_states, 0x4u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case init_rider_object_ADDRESS:
@@ -2237,7 +2263,7 @@ void load_palette_and_clear_screen(uint32_t *p_fill_mask, uint32_t *p_record_bas
 void set_pose_table_pointers(void)
 {
 	layer_b_speed_x = 0x8000;
-	layer_b_speed_y = pose_008000_ADDRESS;
+	layer_b_speed_y = half_fraction_value_ADDRESS;
 }
 
 /* Parses a map block command from the picture script at the first command stream address. */
@@ -2327,52 +2353,54 @@ void load_picture_script(uint32_t *p_command_stream, uint32_t *p_record_base, ui
 	parse_map_block_command(p_command_stream, p_record_base, p_script_pointer);
 }
 
-/* Writes a wave value into the buffer at the current pointer and flags the buffer as dirty. */
-void queue_scroll_wave_data(uint16_t wave_value)
+/* Queues the job word made of the value plus 5120 (the scroll layer display setup job) and sets
+   screen_building. */
+void queue_init_scroll_layer_job(uint16_t wave_value)
 {
 	wave_value += 0x1400u;
-	advance_wave_buffer(wave_value);
+	enqueue_job_word(wave_value);
 	screen_building = 1u;
 }
 
-/* Unused: Writes a wave value into the buffer at the current pointer and flags the buffer as dirty. */
-void unreached_05adce(uint16_t wave_value)
+/* Unused: Queues the job word made of the value plus 6144 (the stage display setup job) and sets
+   screen_building. */
+void write_biased_wave_value_and_flag_screen_building(uint16_t wave_value)
 {
 	wave_value += 0x1800u;
-	advance_wave_buffer(wave_value);
+	enqueue_job_word(wave_value);
 	screen_building = 1u;
 }
 
-/* Writes an OR-combined wave value into the buffer at the current pointer and flags the buffer as dirty. */
-void queue_or_wave_data(uint16_t wave_value)
+/* Queues the job word made of the value ORed with 5376 (the scene setup job) and sets screen_building. */
+void queue_scene_setup_job(uint16_t wave_value)
 {
 	wave_value |= 0x1500u;
-	advance_wave_buffer(wave_value);
+	enqueue_job_word(wave_value);
 	screen_building = 1u;
 }
 
-/* Unused: Writes a fixed wave value into the buffer, flags the buffer as dirty, and sets a second dirty
-   flag. */
-void unreached_05ae1e(void)
+/* Unused: Queues the scene setup job word 5395 and sets screen_building and screen_fill_done. */
+void write_fixed_wave_value_and_flag_screen_fill_done(void)
 {
 	uint16_t value = 0;
 
 	value = 0x1513u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	screen_building = 1u;
 	screen_fill_done = 1u;
 }
 
-/* Adds a sound command to the wave buffer and flags that a wave sound is pending. */
-void play_wave_sound(uint16_t sound_number)
+/* Queues the job word made of the value ORed with 5632 (the screen tile fill job, the value being its
+   flags) and sets screen_building so the scenes wait until the screen is built. */
+void queue_screen_fill_job(uint16_t sound_number)
 {
 	sound_number |= 0x1600u;
-	advance_wave_buffer(sound_number);
+	enqueue_job_word(sound_number);
 	screen_building = 1u;
 }
 
-/* Clears the scroll layer tile RAM by writing zero values across rows of tile data and resetting the
-   tracking variables. */
+/* Resets the scroll of both layers: clears bit 2 of their scroll flags, zeroes the band scroll and
+   parallax variables and writes zero into 32 entries, 0x20 bytes apart, of the tile chip's scroll area. */
 void clear_scroll_layer_tiles(uint16_t count)
 {
 	uint8_t second_tile_data_byte = 0, tile_data_byte = 0;
@@ -2411,7 +2439,8 @@ void clear_scroll_layer_tiles(uint16_t count)
 	stage_script_place = layer_a_write_address;
 }
 
-/* Fills 31 blocks of tile RAM with a repeating colour pattern of two alternating pixel values. */
+/* Writes the bytes 00 and 90 alternately into the first 28 and last 28 bytes of each of 32 consecutive
+   128-byte blocks of tile RAM. */
 uint32_t init_tile_ram_pattern(void)
 {
 	uint16_t count = 0;
@@ -2500,7 +2529,7 @@ void load_graphics_table(uint32_t *p_count, uint32_t *p_source_address)
 
 	work_ram_dest = data_05d4fe;
 	count_2 = 0x1Bu;
-	source_address = 0x5D502u;
+	source_address = full_screen_tile_map_words_ADDRESS;
 	do
 	{
 		count = 0x23u;
@@ -2539,28 +2568,29 @@ void send_wave_intro_data(uint32_t *p_command_byte, uint32_t *p_data_pointer, ui
 	set_interrupt_mask_six();
 	tile_chip_control &= ~4u;
 	io_write8(TILES_603A00, tile_chip_control);
-	send_sound_stop_command();
+	unlock_eeprom();
 	checksum_address = sound_wave_block_ADDRESS;
 	compute_block_checksum(&block_checksum, &checksum_address);
 	parameter_three = (uint8_t)(script_arguments & 0xFFu);
 	parameter_four = (uint8_t)(stage_script_place & 0xFFu);
-	send_sound_wave_parameters((uint8_t)block_checksum, 0u, (uint8_t)checksum_address, parameter_three, parameter_four);
-	wait_for_vblank_status();
+	write_eeprom_checksum((uint8_t)block_checksum, 0u, (uint8_t)checksum_address, parameter_three, parameter_four);
+	wait_for_eeprom_idle();
 	tile_ram_cursor = 0x5AF9Cu;
 	data_table = sound_wave_block_ADDRESS;
-	send_sound_wave_table(data_table);
-	wait_for_vblank_status();
+	write_settings_to_eeprom(data_table);
+	wait_for_eeprom_idle();
 	*p_next_state = 0x5AFAEu;
-	send_sound_wave_data(p_command_byte, p_data_pointer, &carry);
+	lock_eeprom(p_command_byte, p_data_pointer, &carry);
 	set_interrupt_mask_zero();
 	tile_chip_control |= 4u;
 	io_write8(TILES_603A00, tile_chip_control);
 	jobs_pending = 0u;
 }
 
-/* Raises the supervisor interrupt mask, clears a flag, stores the command id, and calls the wave command
-   processing routine with the protection word and the command stream. */
-void run_wave_command_handler(uint16_t command_id, uint32_t *p_command_stream, uint32_t *p_table_address, uint32_t *p_result)
+/* Masks interrupts and the tile chip, stores the command id in protection_argument, clears
+   protection_command, reads the protection chip's word and hands it to the routine that reads the dip
+   switches for the test page. */
+void run_protection_command(uint16_t command_id, uint32_t *p_command_stream, uint32_t *p_table_address, uint32_t *p_result)
 {
 	uint16_t test_mode = 0;
 	uint32_t test_page_address = 0;
@@ -2571,8 +2601,8 @@ void run_wave_command_handler(uint16_t command_id, uint32_t *p_command_stream, u
 	protection_argument = command_id;
 	protection_command = 0u;
 	test_mode = io_read16(PROTECTION_1C0800);
-	test_page_address = set_scroll_priority_ADDRESS;
-	read_dip_switches_for_test(test_mode, test_page_address, p_command_stream, p_table_address, p_result);
+	test_page_address = store_settings_status_and_enable_tile_interrupt_ADDRESS;
+	verify_eeprom_for_test_page(test_mode, test_page_address, p_command_stream, p_table_address, p_result);
 }
 
 /* Runs the current stage setup step chosen by the phase counter, then updates all active sprite objects. */
@@ -2596,14 +2626,15 @@ void run_stage_setup_step(void)
 		execute_final_map_command();
 		break;
 	case 5:
-		tick_delay_frame_counter_b();
+		wait_then_clear_boss_encounter_state();
 		break;
 	}
 	update_active_sprite_objects();
 }
 
-/* Resets scroll state, clears sprite RAM, sets tile layer priorities, and advances the wave buffer to
-   begin the bonus stage. */
+/* Sets boss_encounter_state to 1, writes two tile chip control values, resets the scroll state, clears
+   the sprite RAM, points shared_object at its object frames, queues job word 7 (counted in jobs_pending)
+   and moves to the next scene_subsubstep. */
 void setup_bonus_stage(void)
 {
 	uint16_t value = 0;
@@ -2617,12 +2648,12 @@ void setup_bonus_stage(void)
 	shared_object = object_frames_06fc08_ADDRESS;
 	jobs_pending++;
 	value = 7u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	scene_subsubstep++;
 }
 
-/* Loads the stage palette and clears the palette bank when the stage-ready flag is set, then flags the
-   display for update. */
+/* When the job queue is idle, restarts the palette bank counter, loads the stage palette, clears a
+   palette bank and moves to the next scene_subsubstep. */
 void load_stage_palette_on_ready(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
@@ -2636,8 +2667,8 @@ void load_stage_palette_on_ready(void)
 	}
 }
 
-/* Fills a block of tile RAM and loads a batch of stage objects from a list, then increments a stage
-   counter. */
+/* Fills a block of tile RAM, loads a batch of stage objects from a list, moves to the next
+   scene_subsubstep and clears scene_minor_step. */
 void setup_stage_objects(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, object_table = 0;
@@ -2686,7 +2717,7 @@ void advance_map_script_step(void)
 	uint32_t carry = 0;
 	uint32_t command_stream = 0, ignored = 0, ignored_2 = 0;
 
-	carry = dispatch_sprite_scroll_action();
+	carry = dispatch_first_object_motion_step();
 	if (carry == 0u)
 	{
 		command_stream = picture_script_0710a6_ADDRESS;

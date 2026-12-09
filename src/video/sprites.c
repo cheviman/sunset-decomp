@@ -21,8 +21,9 @@ void load_sprite_table_to_buffer(uint32_t source_table)
 	write_sprite_table_entries(dest_address, source_table);
 }
 
-/* Copies sprite entries from a source table into a destination buffer, writing one byte and five words
-   per entry with a stride of 0x80 in the destination. */
+/* Copies a table of sprite records into consecutive objects starting at dest_address: the table's first
+   word is the record count, and each record sets the object's sprite_flags (a byte) and its sprite_code,
+   sprite_attributes, sprite_y, sprite_x and the two zoom words, one record per object block. */
 void write_sprite_table_entries(uint32_t dest_address, uint32_t source_table)
 {
 	uint16_t count = 0;
@@ -52,9 +53,10 @@ void write_sprite_table_entries(uint32_t dest_address, uint32_t source_table)
 	} while (rows_left != 0xFFFFu);
 }
 
-/* Loads four sprite data blocks from source tables into sprite RAM regions, assigning each block an
-   index. */
-void load_sprite_block_data(void)
+/* Hands each of the four players' controls (p1_game_controls to p4_game_controls) to
+   copy_controls_if_playing for that player's object, the four objects the scene sets up with
+   setup_four_player_sprites. */
+void copy_controls_to_player_objects(void)
 {
 	uint8_t channel_index = 0;
 	uint32_t object = 0, source = 0;
@@ -62,25 +64,26 @@ void load_sprite_block_data(void)
 	object = SPRITE_RAM + 0xE00u;
 	source = p1_game_controls_ADDRESS;
 	channel_index = 0u;
-	write_object_pair_if_enabled(channel_index, object, source);
+	copy_controls_if_playing(channel_index, object, source);
 	object = SPRITE_RAM + 0xF00u;
 	source = p2_game_controls_ADDRESS;
 	channel_index = 1u;
-	write_object_pair_if_enabled(channel_index, object, source);
+	copy_controls_if_playing(channel_index, object, source);
 	object = SPRITE_RAM + 0x1000u;
 	source = p3_game_controls_ADDRESS;
 	channel_index = 2u;
-	write_object_pair_if_enabled(channel_index, object, source);
+	copy_controls_if_playing(channel_index, object, source);
 	object = SPRITE_RAM + 0x1100u;
 	source = p4_game_controls_ADDRESS;
 	channel_index = 3u;
 	probe_x_8_15 = 3u;
-	write_object_pair_if_enabled(channel_index, object, source);
+	copy_controls_if_playing(channel_index, object, source);
 }
 
-/* Writes two bytes from the source table into the object's offsets 0x40 and 0x41, but only when the bit
-   for the given channel index is set in the enable mask. */
-void write_object_pair_if_enabled(uint8_t channel_index, uint32_t object, uint32_t source)
+/* When the player given by channel_index is playing (its bit in players_playing), copies the player's
+   controls and the previous frame's controls (source and the byte four after it) into the top two bytes
+   of the object's link field. */
+void copy_controls_if_playing(uint8_t channel_index, uint32_t object, uint32_t source)
 {
 	if ((players_playing & shl32(1u, (int)(channel_index))) != 0u)
 	{
@@ -89,22 +92,26 @@ void write_object_pair_if_enabled(uint8_t channel_index, uint32_t object, uint32
 	}
 }
 
-/* Reads a pointer from a data table using the current index and stores the byte value and the pointer
-   into two globals for later sprite setup. */
-void load_sprite_pointer_from_table(void)
+/* Starts the timed object script of the scene: takes the script's pointer from a table by bounty_index
+   less one, loads its first byte into timed_spawn_delay and points timed_spawn_cursor at the byte after
+   it. */
+void start_timed_spawn_script(void)
 {
-	uint32_t sprite_data_pointer = 0;
+	uint32_t spawn_script_pointer = 0;
 
-	sprite_data_pointer = TABLE32(data_0071ca, (uint32_t)(int16_t)((bounty_index - 1u) << 2));
-	timed_spawn_delay = mem_read8(sprite_data_pointer);
-	timed_spawn_cursor = sprite_data_pointer + 1u;
+	spawn_script_pointer = TABLE32(data_0071ca, (uint32_t)(int16_t)((bounty_index - 1u) << 2));
+	timed_spawn_delay = mem_read8(spawn_script_pointer);
+	timed_spawn_cursor = spawn_script_pointer + 1u;
 }
 
-/* Reads the next event from the wave sequence, finds a free slot, and sets up the next timed wave event
-   with a countdown. */
+/* Counts timed_spawn_delay down and, when it reaches 1, starts the next object of the timed object
+   script: the slot number comes from the script (a random one from 0 to 7 when it is over 7) and moves
+   on to the next free one of the eight two-block objects, whose state is set to 1 and target_angle taken
+   from the script, then the next delay is loaded and timed_spawn_count goes up; a delay of 0 ends the
+   script, advancing scene_minor_step and setting subsubstep_timer. */
 void schedule_next_wave_event(uint32_t event_data)
 {
-	uint32_t object = 0, wave_sequence_cursor = 0;
+	uint32_t object = 0, spawn_script_cursor = 0;
 	uint8_t spawn_countdown = 0;
 
 	if (timed_spawn_delay == 0u)
@@ -113,9 +120,9 @@ void schedule_next_wave_event(uint32_t event_data)
 	timed_spawn_delay = spawn_countdown - 1u;
 	if (spawn_countdown != 1u)
 		return;
-	wave_sequence_cursor = timed_spawn_cursor;
-	event_data = (event_data & ~0xFFu) | mem_read8(wave_sequence_cursor);
-	wave_sequence_cursor++;
+	spawn_script_cursor = timed_spawn_cursor;
+	event_data = (event_data & ~0xFFu) | mem_read8(spawn_script_cursor);
+	spawn_script_cursor++;
 	if ((uint8_t)event_data > 7u)
 	{
 		event_data = generate_random_seed(event_data);
@@ -129,10 +136,10 @@ void schedule_next_wave_event(uint32_t event_data)
 		event_data = (event_data + 1u) & 7u;
 	}
 	OBJECT(object)->state = 1u;
-	OBJECT(object)->target_angle = mem_read8(wave_sequence_cursor);
-	wave_sequence_cursor += 2u;
-	timed_spawn_delay = mem_read8(wave_sequence_cursor);
-	timed_spawn_cursor = wave_sequence_cursor + 1u;
+	OBJECT(object)->target_angle = mem_read8(spawn_script_cursor);
+	spawn_script_cursor += 2u;
+	timed_spawn_delay = mem_read8(spawn_script_cursor);
+	timed_spawn_cursor = spawn_script_cursor + 1u;
 	timed_spawn_count++;
 	if (timed_spawn_delay == 0u)
 	{
@@ -142,7 +149,10 @@ void schedule_next_wave_event(uint32_t event_data)
 	}
 }
 
-/* Iterates over sprite RAM entries and dispatches each active object's state, command, or event handler. */
+/* Runs the objects in the first part of sprite RAM: for each one in use, calls the handler for its kind
+   (horse rider, boss, object command, animation phase action or object event) with its state, then
+   applies its animation frame, scroll position and group members; it ends by writing the protection
+   word. */
 void run_sprite_ram_handlers(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number, uint32_t next_object)
 {
 	uint16_t state_offset = 0;
@@ -183,8 +193,9 @@ void run_sprite_ram_handlers(uint32_t flags, uint32_t extra_one, uint32_t extra_
 	write_protection_word();
 }
 
-/* Configures four sprite slots with link code 3, priority 2, position 0x4100, and assigns each a colour
-   from the player colour table. */
+/* Sets up the four player objects of the scene, two blocks each: kind 3 with two parts, status the
+   player number from 0 to 3, the low byte of speed the player's character (p1_character to
+   p4_character), and flags and contact_mask initialised on both blocks. */
 void setup_four_player_sprites(void)
 {
 	OBJECT(SPRITE_RAM + 0xE00u)->kind = 3u;
@@ -226,8 +237,8 @@ void setup_four_player_sprites(void)
 	script_arguments = SPRITE_RAM + 0x1000u;
 }
 
-/* Clears eight sprite slots in sprite RAM by writing priority and size words and zeroing their control
-   bytes. */
+/* Sets up eight two-block objects at the start of sprite RAM as kind 0 (horse rider) objects with two
+   parts, flags and contact_mask initialised on both blocks and angle set to the slot number from 0 to 7. */
 void init_sprite_slots(void)
 {
 	uint16_t count = 0;
@@ -252,8 +263,9 @@ void init_sprite_slots(void)
 	probe_x_8_15 = count;
 }
 
-/* Configures four sprite slots with link code 1, priority 2, position 0xC100, and assigns each a colour
-   from the player colour table. */
+/* Sets up four two-block objects of kind 1 (boss) with two parts, status the player number from 0 to 3,
+   the low byte of speed the player's character (p1_character to p4_character), and flags (bits 7, 6 and
+   0 set) and contact_mask initialised on both blocks. */
 void setup_four_sprites_high_priority(void)
 {
 	OBJECT(SPRITE_RAM + 0x800u)->kind = 1u;
@@ -294,8 +306,9 @@ void setup_four_sprites_high_priority(void)
 	OBJECT(SPRITE_RAM + 0xB80u)->contact_mask = 0u;
 }
 
-/* Configures two sprite slots with link code 2, priority 1, and position 0xC100. */
-void setup_two_sprites_link_one(void)
+/* Sets up two one-part objects of kind 2 (object command) with status 0 and 1, and initialises flags and
+   contact_mask on them. */
+void setup_two_command_objects(void)
 {
 	OBJECT(SPRITE_RAM + 0xC00u)->kind = 2u;
 	OBJECT(SPRITE_RAM + 0xC00u)->parts = 1u;
@@ -309,8 +322,9 @@ void setup_two_sprites_link_one(void)
 	OBJECT(SPRITE_RAM + 0xC80u)->contact_mask = 0u;
 }
 
-/* Writes fixed values to two sprite slots to configure an explosion or effect sprite pair. */
-void setup_explosion_sprite_pair(void)
+/* Sets up an object of kind 4 (object event) with two parts and initialises flags and contact_mask on it
+   and on its second block. */
+void setup_event_object_pair(void)
 {
 	OBJECT(SPRITE_RAM + 0x1200u)->kind = 4u;
 	OBJECT(SPRITE_RAM + 0x1200u)->parts = 2u;
@@ -320,18 +334,20 @@ void setup_explosion_sprite_pair(void)
 	OBJECT(SPRITE_RAM + 0x1280u)->contact_mask = 0u;
 }
 
-/* Increments a single byte at a sprite RAM address by one. */
-void increment_sprite_field(void)
+/* Steps the state of the kind 4 object that setup_event_object_pair sets up on to its next value. */
+void advance_event_object_state(void)
 {
 	OBJECT(SPRITE_RAM + 0x1200u)->state++;
 }
 
-/* Walks a data stream clearing sprite pairs with clear_sprite_pair until it reaches the 0x3F terminator
-   byte, outputting the final VRAM position and stream pointer. */
-void clear_sprites_to_terminator(uint32_t *p_output_vram_pos, uint32_t *p_data_stream)
+/* Blanks the rest of a multi-record font string: each record gives a tile RAM position and skips its
+   attribute byte, then each character blanks a glyph cell with clear_font_glyph (big or small by the
+   font the caller chose); a slash character starts the next record and a question mark ends the string,
+   handing back the final position and stream pointer. */
+void clear_font_string_records(uint32_t *p_output_vram_pos, uint32_t *p_data_stream)
 {
 	uint32_t data_stream = *p_data_stream;
-	uint8_t clear_count = 0, opcode = 0;
+	uint8_t clear_count = 0, string_char = 0;
 	uint32_t output_vram_pos = 0;
 
 	for (;;)
@@ -341,29 +357,29 @@ void clear_sprites_to_terminator(uint32_t *p_output_vram_pos, uint32_t *p_data_s
 		data_stream += 5u;
 		for (;;)
 		{
-			opcode = mem_read8(data_stream);
+			string_char = mem_read8(data_stream);
 			data_stream++;
-			if (opcode == 0x3Fu)
+			if (string_char == 0x3Fu)
 			{
-				fetch_x_offset_0_7 = opcode;
+				fetch_x_offset_0_7 = string_char;
 				*p_output_vram_pos = output_vram_pos;
 				*p_data_stream = data_stream;
 				return;
 			}
-			if (opcode == 0x2Fu)
+			if (string_char == 0x2Fu)
 				break;
 			clear_count = (uint8_t)(ground_distance_0_7 & 0xFFu);
 			output_vram_pos = (output_vram_pos & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-			output_vram_pos = clear_sprite_pair(clear_count, output_vram_pos);
+			output_vram_pos = clear_font_glyph(clear_count, output_vram_pos);
 		}
 	}
 }
 
-/* Clears one or two sprites at the tile RAM position to color zero with priority 0x10 and advances the
-   pointer. */
-uint32_t clear_sprite_pair(uint8_t clear_count, uint32_t tile_ram)
+/* Blanks one glyph cell at tile_ram: two rows of blank tiles, two tiles wide when clear_count is nonzero
+   (a big font glyph) and one wide otherwise (a small font glyph), and moves the text cursor past them. */
+uint32_t clear_font_glyph(uint8_t clear_count, uint32_t tile_ram)
 {
-	uint32_t second_sprite_base_address = 0, first_sprite_base_address = 0;
+	uint32_t big_glyph_last_byte_address = 0, small_glyph_last_byte_address = 0;
 
 	if (clear_count != 0u)
 	{
@@ -377,25 +393,25 @@ uint32_t clear_sprite_pair(uint8_t clear_count, uint32_t tile_ram)
 		mem_write8(tile_ram + 0x81u, 0x10u);
 		mem_write8(tile_ram, 0u);
 		tile_ram++;
-		second_sprite_base_address = tile_ram;
+		big_glyph_last_byte_address = tile_ram;
 		tile_ram++;
 		tile_ram_cursor = tile_ram;
-		mem_write8(second_sprite_base_address, 0x10u);
+		mem_write8(big_glyph_last_byte_address, 0x10u);
 		return tile_ram;
 	}
 	mem_write8(tile_ram + 0x80u, 0u);
 	mem_write8(tile_ram + 0x81u, 0x10u);
 	mem_write8(tile_ram, 0u);
 	tile_ram++;
-	first_sprite_base_address = tile_ram;
+	small_glyph_last_byte_address = tile_ram;
 	tile_ram++;
 	tile_ram_cursor = tile_ram;
-	mem_write8(first_sprite_base_address, 0x10u);
+	mem_write8(small_glyph_last_byte_address, 0x10u);
 	return tile_ram;
 }
 
-/* Loads the VRAM position from the record, advances past it, and draws a mixed string of character
-   glyphs and sprite digits. */
+/* Reads the tile RAM position at the start of the record into the text cursor, then draws the string
+   that follows it with draw_mixed_digit_record. */
 void draw_mixed_score_record(uint32_t record, uint32_t *p_vram_position, uint32_t *p_font_table)
 {
 	*p_vram_position = mem_read32(record);
@@ -404,8 +420,8 @@ void draw_mixed_score_record(uint32_t record, uint32_t *p_vram_position, uint32_
 	draw_mixed_digit_record(record, p_vram_position, p_font_table);
 }
 
-/* Reads two control bytes from the record and draws a mixed string of character glyphs and sprite digits
-   from the remaining data. */
+/* Reads a record's attribute byte and font byte and draws the string that follows them with
+   draw_mixed_digit_string. */
 void draw_mixed_digit_record(uint32_t record, uint32_t *p_vram_position, uint32_t *p_font_table)
 {
 	uint8_t font_index = 0, is_sprite = 0;
@@ -417,8 +433,8 @@ void draw_mixed_digit_record(uint32_t record, uint32_t *p_vram_position, uint32_
 	draw_mixed_digit_string(is_sprite, font_index, record, p_vram_position, p_font_table);
 }
 
-/* Reads a VRAM position and glyph count from the command data, then clears the matching sprite digit
-   pairs at that position. */
+/* Reads a tile RAM position, skips its attribute byte, reads the font byte and blanks the font string
+   that follows with clear_font_string. */
 void clear_score_display(uint32_t command_data)
 {
 	uint32_t vram_position = 0;
@@ -428,11 +444,13 @@ void clear_score_display(uint32_t command_data)
 	command_data += 5u;
 	ground_distance_0_7 = mem_read8(command_data);
 	command_data++;
-	clear_sprite_digits(vram_position, command_data);
+	clear_font_string(vram_position, command_data);
 }
 
-/* Draws a mixed string of character glyphs and sprite digits from the data stream, switching from glyph
-   mode to sprite-digit mode when it hits the separator byte. */
+/* Draws a font string in the font that font_index chooses (its low bit: small or big) with the attribute
+   bits from is_sprite: each character less the digit zero character is drawn with draw_font_glyph until
+   a question mark ends it, and a slash hands the remaining records, each with its own position, to
+   draw_font_string_records. */
 void draw_mixed_digit_string(uint8_t is_sprite, uint16_t font_index, uint32_t data_stream, uint32_t *p_vram_position, uint32_t *p_font_table)
 {
 	uint8_t stream_byte = 0;
@@ -451,42 +469,45 @@ void draw_mixed_digit_string(uint8_t is_sprite, uint16_t font_index, uint32_t da
 		if (stream_byte == 0x2Fu)
 			break;
 		stream_byte -= 0x30u;
-		*p_vram_position = draw_sprite_or_glyph((uint8_t)font_index, stream_byte, *p_vram_position, *p_font_table);
+		*p_vram_position = draw_font_glyph((uint8_t)font_index, stream_byte, *p_vram_position, *p_font_table);
 	}
 	ground_distance_0_7 = font_index;
-	draw_sprite_digits(*p_font_table, p_vram_position, &data_stream);
+	draw_font_string_records(*p_font_table, p_vram_position, &data_stream);
 }
 
-/* Reads digit glyphs from the data stream and clears matching sprite pairs at the tile RAM position
-   until it reaches the terminator. */
-uint32_t clear_sprite_digits(uint32_t vram_position, uint32_t data_stream)
+/* Blanks the glyph cells of a font string with clear_font_glyph, one per character, until a question
+   mark ends it; a slash hands the remaining records to clear_font_string_records, and the final position
+   is returned. */
+uint32_t clear_font_string(uint32_t vram_position, uint32_t data_stream)
 {
-	uint8_t clear_count = 0, opcode = 0;
+	uint8_t clear_count = 0, string_char = 0;
 	uint32_t result_vram_position = 0;
 
 	for (;;)
 	{
-		opcode = mem_read8(data_stream);
+		string_char = mem_read8(data_stream);
 		data_stream++;
-		if (opcode == 0x3Fu)
+		if (string_char == 0x3Fu)
 			return vram_position;
-		if (opcode == 0x2Fu)
+		if (string_char == 0x2Fu)
 			break;
 		clear_count = (uint8_t)(ground_distance_0_7 & 0xFFu);
 		vram_position = (vram_position & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-		vram_position = clear_sprite_pair(clear_count, vram_position);
+		vram_position = clear_font_glyph(clear_count, vram_position);
 	}
-	clear_sprites_to_terminator(&result_vram_position, &data_stream);
+	clear_font_string_records(&result_vram_position, &data_stream);
 	return result_vram_position;
 }
 
-/* Draws a stage's text block from its stage-text table, clearing blank cells and writing glyphs for the
-   ones with sprite data, until it reaches the end marker. */
+/* Draws the stage's text from the stage_texts_33 table, or blanks it when bit 7 of stage_index is set:
+   each record gives a tile RAM position and an attribute byte, then characters drawn as tall font glyphs
+   with draw_tall_font_glyph (blanked with clear_tall_font_glyph), until a question mark ends it and the
+   stream's end pointer is handed back. */
 void draw_stage_text_block(uint8_t stage_index, uint32_t *p_sprite_table, uint32_t *p_end_pointer)
 {
 	uint8_t priority = 0, text_byte = 0;
 	uint16_t glyph_code = 0;
-	uint32_t a4 = 0, end_pointer = 0, tile_address = 0;
+	uint32_t a4 = 0, end_pointer = 0, tile_ram_position = 0;
 
 	*p_sprite_table = draw_score_with_font_ADDRESS;
 	if ((stage_index & 0x80u) != 0u)
@@ -510,15 +531,15 @@ void draw_stage_text_block(uint8_t stage_index, uint32_t *p_sprite_table, uint32
 				if (text_byte == 0x2Fu)
 					break;
 				a4 = (a4 & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-				a4 = clear_sprite_quad_large(a4);
+				a4 = clear_tall_font_glyph(a4);
 			}
 		}
 	}
 	end_pointer = stage_texts_33[stage_index & 0x7Fu];
 	for (;;)
 	{
-		tile_address = mem_read32(end_pointer);
-		tile_ram_cursor = tile_address;
+		tile_ram_position = mem_read32(end_pointer);
+		tile_ram_cursor = tile_ram_position;
 		end_pointer += 4u;
 		probe_tile_kind_0_15 = (uint8_t)((uint32_t)mem_read8(end_pointer) << 5);
 		end_pointer++;
@@ -536,18 +557,19 @@ void draw_stage_text_block(uint8_t stage_index, uint32_t *p_sprite_table, uint32
 				break;
 			glyph_code = (uint8_t)(glyph_code - 0x30u);
 			priority = (uint8_t)(probe_tile_kind_0_15 & 0xFFu);
-			tile_address = (tile_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-			tile_address = draw_sprite_quad_large(priority, glyph_code, tile_address, *p_sprite_table);
+			tile_ram_position = (tile_ram_position & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			tile_ram_position = draw_tall_font_glyph(priority, glyph_code, tile_ram_position, *p_sprite_table);
 		}
 	}
 }
 
-/* Writes two quads of sprite data from the tile table into tile RAM at four layer offsets, applies
-   priority, and advances the tile pointer. */
-uint32_t draw_sprite_quad_large(uint8_t priority, uint16_t sprite_index, uint32_t tile_ram, uint32_t tile_data)
+/* Draws one glyph of the tall font into tile RAM at tile_ram: two tiles wide and four tall, one table
+   byte per tile with a priority byte worked out from priority and the glyph index, and moves the cursor
+   on two tiles; the blank index only skips two tiles. */
+uint32_t draw_tall_font_glyph(uint8_t priority, uint16_t sprite_index, uint32_t tile_ram, uint32_t tile_data)
 {
 	uint8_t priority_byte = 0;
-	uint32_t quad_base = 0;
+	uint32_t last_tile_byte_address = 0;
 
 	if (sprite_index == 0xFEu)
 	{
@@ -581,18 +603,18 @@ uint32_t draw_sprite_quad_large(uint8_t priority, uint16_t sprite_index, uint32_
 	mem_write8(tile_ram + 0x81u, mem_read8(tile_data + 5u + sprite_index));
 	mem_write8(tile_ram, priority_byte);
 	tile_ram++;
-	quad_base = tile_ram;
+	last_tile_byte_address = tile_ram;
 	tile_ram++;
 	tile_ram_cursor = tile_ram;
-	mem_write8(quad_base, mem_read8(tile_data + 4u + sprite_index));
+	mem_write8(last_tile_byte_address, mem_read8(tile_data + 4u + sprite_index));
 	return tile_ram;
 }
 
-/* Clears two quads of sprite data at four layer offsets in tile RAM to color zero with priority 0x10 and
-   advances the tile pointer. */
-uint32_t clear_sprite_quad_large(uint32_t tile_ram)
+/* Blanks a tall font glyph cell at tile_ram, two tiles wide and four tall, and moves the text cursor
+   past it. */
+uint32_t clear_tall_font_glyph(uint32_t tile_ram)
 {
-	uint32_t second_tile_base = 0;
+	uint32_t last_tile_byte_address = 0;
 
 	mem_write8(tile_ram + 0x180u, 0u);
 	mem_write8(tile_ram + 0x181u, 0x10u);
@@ -612,16 +634,17 @@ uint32_t clear_sprite_quad_large(uint32_t tile_ram)
 	mem_write8(tile_ram + 0x81u, 0x10u);
 	mem_write8(tile_ram, 0u);
 	tile_ram++;
-	second_tile_base = tile_ram;
+	last_tile_byte_address = tile_ram;
 	tile_ram++;
 	tile_ram_cursor = tile_ram;
-	mem_write8(second_tile_base, 0x10u);
+	mem_write8(last_tile_byte_address, 0x10u);
 	return tile_ram;
 }
 
-/* Unused: Draws sprite quads for each glyph in a text block at the given priority, reading a new tile
-   address and priority when it hits a section separator. */
-void unreached_009512(uint8_t priority, uint32_t tile_ram, uint32_t text_data)
+/* Unused: Draws a string of tall font glyphs with draw_tall_font_glyph, one per character, at the
+   priority passed in; a slash character starts a new record with its own tile RAM position and priority
+   and a question mark ends the string. */
+void draw_large_glyph_text_with_priority_and_sections(uint8_t priority, uint32_t tile_ram, uint32_t text_data)
 {
 	uint16_t glyph_code = 0;
 	uint32_t tile_data = 0;
@@ -645,13 +668,14 @@ void unreached_009512(uint8_t priority, uint32_t tile_ram, uint32_t text_data)
 		}
 		glyph_code = (uint8_t)(glyph_code - 0x30u);
 		tile_ram = (tile_ram & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-		tile_ram = draw_sprite_quad_large(priority, glyph_code, tile_ram, tile_data);
+		tile_ram = draw_tall_font_glyph(priority, glyph_code, tile_ram, tile_data);
 	}
 }
 
-/* Unused: Clears sprite quads for each glyph in a text block, reading a new tile address at section
-   separators, until the end marker. */
-void unreached_00951e(uint32_t tile_ram, uint32_t text_data)
+/* Unused: Blanks a string of tall font glyph cells with clear_tall_font_glyph, one per character; a
+   slash character starts a new record with its own tile RAM position and a question mark ends the
+   string. */
+void clear_large_glyph_text_with_sections(uint32_t tile_ram, uint32_t text_data)
 {
 	uint8_t text_byte = 0;
 
@@ -669,12 +693,14 @@ void unreached_00951e(uint32_t tile_ram, uint32_t text_data)
 			continue;
 		}
 		tile_ram = (tile_ram & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-		tile_ram = clear_sprite_quad_large(tile_ram);
+		tile_ram = clear_tall_font_glyph(tile_ram);
 	}
 }
 
-/* Computes the differences between pairs of 16-bit score values and stores them as deltas. */
-void update_score_differences(void)
+/* Works out how far each scroll layer moved this frame: the x and y scroll positions of layer A, layer B
+   and the third layer less the ones kept from the last frame, stored in the layer_a_moved, layer_b_moved
+   and third_layer_moved variables. */
+void compute_layer_movement(void)
 {
 	layer_a_moved_x = (((uint32_t)layer_a_scroll_x_high << 8u) | layer_a_scroll_x_low) - (uint16_t)(layer_a_last_x >> 16u);
 	layer_a_moved_y = (uint16_t)(layer_a_scroll_y >> 16u) - (uint16_t)(layer_a_last_y >> 16u);
@@ -684,26 +710,28 @@ void update_score_differences(void)
 	third_layer_moved_y = (uint16_t)(third_scroll_y >> 16u) - (uint16_t)(third_layer_last_y >> 16u);
 }
 
-/* Resolves sprite overlaps by checking players, linking explosion shrapnel, updating shadows, copying
-   direction and flags to upper sprites, and setting lower sprite priorities. */
+/* Runs one frame's hit checks between the objects: the first blocks' contacts with the players, then,
+   while vblank_cleared_hold is 0, the objects' hits on the players (apply_object_hits_to_players and
+   apply_late_block_hits_to_players), then the hits on the first blocks, on the main blocks and from the
+   extra blocks. */
 void resolve_all_sprite_overlaps(void)
 {
 	resolve_sprite_overlaps();
 	if (vblank_cleared_hold == 0u)
 	{
-		link_explosion_shrapnel_sprites();
-		update_sprite_shadows();
+		apply_object_hits_to_players();
+		apply_late_block_hits_to_players();
 	}
-	copy_direction_to_upper_sprites();
-	sync_flags_to_upper_sprites();
-	set_priority_for_lower_sprites();
+	apply_hits_to_first_blocks();
+	apply_hits_to_main_blocks();
+	apply_hits_from_extra_blocks();
 }
 
-/* Checks each active player sprite against the four fixed sprites and updates their priority and flip
-   when they overlap. */
+/* Checks each of the first four objects that has combat bit 7 against the four players in use, and when
+   their boxes overlap and the player's state is not 4 hands the pair to resolve_object_player_contact. */
 void resolve_sprite_overlaps(void)
 {
-	uint16_t box_height = 0, box_width = 0, box_x = 0, box_y = 0, combined_height = 0, combined_width = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, x_distance = 0, y_distance = 0;
+	uint16_t abs_x_distance = 0, abs_y_distance = 0, box_height = 0, box_width = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, x_reach = 0, y_reach = 0;
 	uint32_t object = 0, object_2 = 0;
 	uint16_t box_x_2 = 0, box_y_2 = 0, box_x_3 = 0, box_y_3 = 0, box_x_4 = 0, box_y_4 = 0, box_x_5 = 0, box_y_5 = 0;
 
@@ -719,20 +747,20 @@ void resolve_sprite_overlaps(void)
 			object_2 = SPRITE_RAM + 0x1C80u;
 			if ((OBJECT(SPRITE_RAM + 0x1C80u)->flags & 1u) != 0u)
 			{
-				combined_width = (uint16_t)(OBJECT(object_2)->box_width + box_width);
+				x_reach = (uint16_t)(OBJECT(object_2)->box_width + box_width);
 				box_x_2 = OBJECT(object_2)->box_x;
-				x_distance = (uint16_t)(box_x_2 - box_x);
+				abs_x_distance = (uint16_t)(box_x_2 - box_x);
 				if (box_x_2 < box_x)
-					x_distance = (uint16_t)(0u - x_distance);
-				if (x_distance <= combined_width)
+					abs_x_distance = (uint16_t)(0u - abs_x_distance);
+				if (abs_x_distance <= x_reach)
 				{
-					combined_height = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+					y_reach = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 					box_y_2 = OBJECT(object_2)->box_y;
-					y_distance = (uint16_t)(box_y_2 - box_y);
+					abs_y_distance = (uint16_t)(box_y_2 - box_y);
 					if (box_y_2 < box_y)
-						y_distance = (uint16_t)(0u - y_distance);
-					if (y_distance <= combined_height && OBJECT(object_2)->state != 4u)
-						update_sprite_priority_and_flip(object, object_2);
+						abs_y_distance = (uint16_t)(0u - abs_y_distance);
+					if (abs_y_distance <= y_reach && OBJECT(object_2)->state != 4u)
+						resolve_object_player_contact(object, object_2);
 				}
 			}
 			object_2 = SPRITE_RAM + 0x1F80u;
@@ -751,7 +779,7 @@ void resolve_sprite_overlaps(void)
 					if (box_y_3 < box_y)
 						d5 = (uint16_t)(0u - d5);
 					if (d5 <= d7 && OBJECT(object_2)->state != 4u)
-						update_sprite_priority_and_flip(object, object_2);
+						resolve_object_player_contact(object, object_2);
 				}
 			}
 			object_2 = SPRITE_RAM + 0x2280u;
@@ -770,7 +798,7 @@ void resolve_sprite_overlaps(void)
 					if (box_y_4 < box_y)
 						d5 = (uint16_t)(0u - d5);
 					if (d5 <= d7 && OBJECT(object_2)->state != 4u)
-						update_sprite_priority_and_flip(object, object_2);
+						resolve_object_player_contact(object, object_2);
 				}
 			}
 			object_2 = SPRITE_RAM + 0x2580u;
@@ -789,7 +817,7 @@ void resolve_sprite_overlaps(void)
 					if (box_y_5 < box_y)
 						d5 = (uint16_t)(0u - d5);
 					if (d5 <= d7 && OBJECT(object_2)->state != 4u)
-						update_sprite_priority_and_flip(object, object_2);
+						resolve_object_player_contact(object, object_2);
 				}
 			}
 		}
@@ -797,9 +825,11 @@ void resolve_sprite_overlaps(void)
 	} while (object != SPRITE_RAM + 0x200u);
 }
 
-/* Sets the sprite's layer priority and flip flag based on a state value, and updates a second sprite's
-   priority and flip when conditions are met. */
-void update_sprite_priority_and_flip(uint32_t sprite, uint32_t related_sprite)
+/* Resolves one object touching a player: an object with attack 0 is only marked as touched by that
+   player through note_player_contact; one with a nonzero attack, when the player has no hit pending,
+   sets the player's hit from the object's angle and attack and sets its combat bit 0, and marks itself
+   with a hit code of 10 or 11 chosen by the player's target_angle bits. */
+void resolve_object_player_contact(uint32_t sprite, uint32_t related_sprite)
 {
 	uint8_t attack_state = 0, priority = 0;
 	uint8_t attack_type = 0;
@@ -811,7 +841,7 @@ void update_sprite_priority_and_flip(uint32_t sprite, uint32_t related_sprite)
 		priority = 0u;
 		if ((OBJECT(sprite)->combat & 1u) == 0u)
 		{
-			set_active_sprite_priority(priority, sprite, related_sprite);
+			note_player_contact(priority, sprite, related_sprite);
 			return;
 		}
 		return;
@@ -823,13 +853,13 @@ void update_sprite_priority_and_flip(uint32_t sprite, uint32_t related_sprite)
 		if (attack_state == 0xFu && (OBJECT(related_sprite)->target_angle & 2u) != 0u)
 		{
 			priority = 0xBu;
-			set_active_sprite_priority(priority, sprite, related_sprite);
+			note_player_contact(priority, sprite, related_sprite);
 			OBJECT(related_sprite)->hit = ((OBJECT(sprite)->angle + 8u) & 0xF0u) | (OBJECT(sprite)->attack & 0xFu);
 			OBJECT(related_sprite)->combat |= 1u;
 			return;
 		}
 		priority = 0xAu;
-		set_active_sprite_priority(priority, sprite, related_sprite);
+		note_player_contact(priority, sprite, related_sprite);
 		OBJECT(related_sprite)->hit = ((OBJECT(sprite)->angle + 8u) & 0xF0u) | (OBJECT(sprite)->attack & 0xFu);
 		OBJECT(related_sprite)->combat |= 1u;
 		return;
@@ -837,44 +867,48 @@ void update_sprite_priority_and_flip(uint32_t sprite, uint32_t related_sprite)
 	if ((OBJECT(related_sprite)->target_angle & 1u) == 0u)
 	{
 		priority = 0xAu;
-		set_active_sprite_priority(priority, sprite, related_sprite);
+		note_player_contact(priority, sprite, related_sprite);
 	}
 	else
 	{
 		priority = 0xBu;
-		set_active_sprite_priority(priority, sprite, related_sprite);
+		note_player_contact(priority, sprite, related_sprite);
 	}
 	OBJECT(related_sprite)->hit = ((OBJECT(sprite)->angle + 8u) & 0xF0u) | (OBJECT(sprite)->attack & 0xFu);
 	OBJECT(related_sprite)->combat |= 1u;
 }
 
-/* Sets the sprite's priority tier (1, 2, 4 or 8) based on its sprite RAM address and enables it. */
-void set_active_sprite_priority(uint8_t priority, uint32_t sprite, uint32_t sprite_ram)
+/* Marks an object as in contact with a player: the low nibble of combat_detail becomes the player's bit
+   (1, 2, 4 or 8 by which of the four player slots it is), combat is set to 1 and hit to the code passed
+   in. */
+void note_player_contact(uint8_t priority, uint32_t sprite, uint32_t sprite_ram)
 {
-	uint8_t priority_tier = 0;
+	uint8_t player_bit = 0;
 
-	priority_tier = 1u;
+	player_bit = 1u;
 	if (sprite_ram >= SPRITE_RAM + 0x1F80u)
 	{
-		priority_tier = 2u;
+		player_bit = 2u;
 		if (sprite_ram >= SPRITE_RAM + 0x2280u)
 		{
-			priority_tier = 4u;
+			player_bit = 4u;
 			if (sprite_ram >= SPRITE_RAM + 0x2580u)
-				priority_tier = 8u;
+				player_bit = 8u;
 		}
 	}
-	OBJECT(sprite)->combat_detail = (OBJECT(sprite)->combat_detail & ~0xFu) | priority_tier;
+	OBJECT(sprite)->combat_detail = (OBJECT(sprite)->combat_detail & ~0xFu) | player_bit;
 	OBJECT(sprite)->combat = 1u;
 	OBJECT(sprite)->hit = priority;
 }
 
-/* For each visible explosion, copies its facing and colour onto nearby shrapnel sprites when they
-   overlap, falling back to further sprites if the closest ones are busy or out of range. */
-void link_explosion_shrapnel_sprites(void)
+/* For each object between the first four blocks and the players that has combat bit 7 and a box_width,
+   finds the first player in order with combat bit 7, a contact_mask bit shared in bits 4 and 5, and an
+   overlapping box, and gives the pair to copy_sprite_direction_to_target, so the player takes the
+   object's hit. */
+void apply_object_hits_to_players(void)
 {
 	bool first_candidate_rejected = false, second_candidate_rejected = false;
-	uint16_t box_height = 0, box_x = 0, box_y = 0, combined_height = 0, combined_width = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, explosion_width = 0, horizontal_distance = 0, vertical_distance = 0;
+	uint16_t abs_x_distance = 0, abs_y_distance = 0, attacker_box_width = 0, box_height = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, x_reach = 0, y_reach = 0;
 	uint32_t object = 0, object_2 = 0;
 	uint16_t box_width = 0, box_x_2 = 0, box_y_2 = 0, box_x_3 = 0, box_y_3 = 0, box_x_4 = 0, box_y_4 = 0, box_x_5 = 0, box_y_5 = 0;
 
@@ -886,7 +920,7 @@ void link_explosion_shrapnel_sprites(void)
 			box_x = OBJECT(object)->box_x;
 			box_y = OBJECT(object)->box_y;
 			box_width = OBJECT(object)->box_width;
-			explosion_width = box_width;
+			attacker_box_width = box_width;
 			if (box_width != 0u)
 			{
 				box_height = OBJECT(object)->box_height;
@@ -894,20 +928,20 @@ void link_explosion_shrapnel_sprites(void)
 				first_candidate_rejected = (OBJECT(SPRITE_RAM + 0x1C80u)->combat & 0x80u) == 0u || (OBJECT(object_2)->contact_mask & 0x30u & OBJECT(object)->contact_mask) == 0u;
 				if (!first_candidate_rejected)
 				{
-					combined_width = (uint16_t)(OBJECT(object_2)->box_width + explosion_width);
+					x_reach = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
 					box_x_2 = OBJECT(object_2)->box_x;
-					horizontal_distance = (uint16_t)(box_x_2 - box_x);
+					abs_x_distance = (uint16_t)(box_x_2 - box_x);
 					if (box_x_2 < box_x)
-						horizontal_distance = (uint16_t)(0u - horizontal_distance);
-					first_candidate_rejected = combined_width < horizontal_distance;
+						abs_x_distance = (uint16_t)(0u - abs_x_distance);
+					first_candidate_rejected = x_reach < abs_x_distance;
 					if (!first_candidate_rejected)
 					{
-						combined_height = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+						y_reach = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 						box_y_2 = OBJECT(object_2)->box_y;
-						vertical_distance = (uint16_t)(box_y_2 - box_y);
+						abs_y_distance = (uint16_t)(box_y_2 - box_y);
 						if (box_y_2 < box_y)
-							vertical_distance = (uint16_t)(0u - vertical_distance);
-						first_candidate_rejected = combined_height < vertical_distance;
+							abs_y_distance = (uint16_t)(0u - abs_y_distance);
+						first_candidate_rejected = y_reach < abs_y_distance;
 						if (!first_candidate_rejected)
 							copy_sprite_direction_to_target(object, object_2);
 					}
@@ -918,7 +952,7 @@ void link_explosion_shrapnel_sprites(void)
 					second_candidate_rejected = (OBJECT(SPRITE_RAM + 0x1F80u)->combat & 0x80u) == 0u || (OBJECT(object_2)->contact_mask & 0x30u & OBJECT(object)->contact_mask) == 0u;
 					if (!second_candidate_rejected)
 					{
-						d6 = (uint16_t)(OBJECT(object_2)->box_width + explosion_width);
+						d6 = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
 						box_x_3 = OBJECT(object_2)->box_x;
 						d4 = (uint16_t)(box_x_3 - box_x);
 						if (box_x_3 < box_x)
@@ -944,7 +978,7 @@ void link_explosion_shrapnel_sprites(void)
 							object_2 = SPRITE_RAM + 0x2580u;
 							if ((OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x80u) != 0u && (OBJECT(object_2)->contact_mask & 0x30u & OBJECT(object)->contact_mask) != 0u)
 							{
-								d6 = (uint16_t)(OBJECT(object_2)->box_width + explosion_width);
+								d6 = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
 								box_x_4 = OBJECT(object_2)->box_x;
 								d4 = (uint16_t)(box_x_4 - box_x);
 								if (box_x_4 < box_x)
@@ -963,7 +997,7 @@ void link_explosion_shrapnel_sprites(void)
 						}
 						else
 						{
-							d6 = (uint16_t)(OBJECT(object_2)->box_width + explosion_width);
+							d6 = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
 							box_x_5 = OBJECT(object_2)->box_x;
 							d4 = (uint16_t)(box_x_5 - box_x);
 							if (box_x_5 < box_x)
@@ -973,7 +1007,7 @@ void link_explosion_shrapnel_sprites(void)
 								object_2 = SPRITE_RAM + 0x2580u;
 								if ((OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x80u) != 0u && (OBJECT(object_2)->contact_mask & 0x30u & OBJECT(object)->contact_mask) != 0u)
 								{
-									d6 = (uint16_t)(OBJECT(object_2)->box_width + explosion_width);
+									d6 = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
 									box_x_4 = OBJECT(object_2)->box_x;
 									d4 = (uint16_t)(box_x_4 - box_x);
 									if (box_x_4 < box_x)
@@ -1002,7 +1036,7 @@ void link_explosion_shrapnel_sprites(void)
 									object_2 = SPRITE_RAM + 0x2580u;
 									if ((OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x80u) != 0u && (OBJECT(object_2)->contact_mask & 0x30u & OBJECT(object)->contact_mask) != 0u)
 									{
-										d6 = (uint16_t)(OBJECT(object_2)->box_width + explosion_width);
+										d6 = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
 										box_x_4 = OBJECT(object_2)->box_x;
 										d4 = (uint16_t)(box_x_4 - box_x);
 										if (box_x_4 < box_x)
@@ -1031,11 +1065,11 @@ void link_explosion_shrapnel_sprites(void)
 	} while (object != SPRITE_RAM + 0x1C80u);
 }
 
-/* If the target sprite is not busy, copies the source's facing bit and colour nibble into the target's
-   data word. */
+/* Marks the target's combat bit 0 and, if it was clear, sets the target's hit from the side the source
+   is on (bit 7, from comparing their box_x values) and the low nibble of the source's attack. */
 void copy_sprite_direction_to_target(uint32_t source, uint32_t target)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t extend = 0;
 	uint16_t box_x = 0;
 	uint8_t combat = 0;
 	uint16_t box_x_2 = 0;
@@ -1046,18 +1080,18 @@ void copy_sprite_direction_to_target(uint32_t source, uint32_t target)
 	{
 		box_x = OBJECT(target)->box_x;
 		box_x_2 = OBJECT(source)->box_x;
-		carry = box_x < box_x_2;
-		extend = carry;
+		extend = box_x < box_x_2;
 		OBJECT(target)->hit = (m68k_shift(M68K_ROXR, (uint8_t)(box_x - box_x_2), 1u, extend, 8) & 0x80u) | (OBJECT(source)->attack & 0xFu);
 	}
 }
 
-/* For each active sprite in the shadow range, copies its angle and colour onto nearby shadow sprites
-   when they are in range and not busy. */
-void update_sprite_shadows(void)
+/* For each object in the late blocks (the last fourteen run by tick_all_game_objects) that has combat
+   bit 7, finds the first player in order with combat bit 6 whose box overlaps and gives the pair to
+   copy_sprite_angle_to_target, so the player takes the object's hit. */
+void apply_late_block_hits_to_players(void)
 {
 	bool first_candidate_missed = false, second_candidate_missed = false;
-	uint16_t box_height = 0, box_width = 0, box_x = 0, box_y = 0, combined_height = 0, combined_width = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, x_distance = 0, y_distance = 0;
+	uint16_t abs_x_distance = 0, abs_y_distance = 0, box_height = 0, box_width = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, x_reach = 0, y_reach = 0;
 	uint32_t object = 0, object_2 = 0;
 	uint16_t box_x_2 = 0, box_y_2 = 0, box_x_3 = 0, box_y_3 = 0, box_x_4 = 0, box_y_4 = 0, box_x_5 = 0, box_y_5 = 0;
 
@@ -1074,20 +1108,20 @@ void update_sprite_shadows(void)
 			first_candidate_missed = (OBJECT(SPRITE_RAM + 0x1C80u)->combat & 0x40u) == 0u;
 			if (!first_candidate_missed)
 			{
-				combined_width = (uint16_t)(OBJECT(object_2)->box_width + box_width);
+				x_reach = (uint16_t)(OBJECT(object_2)->box_width + box_width);
 				box_x_2 = OBJECT(object_2)->box_x;
-				x_distance = (uint16_t)(box_x_2 - box_x);
+				abs_x_distance = (uint16_t)(box_x_2 - box_x);
 				if (box_x_2 < box_x)
-					x_distance = (uint16_t)(0u - x_distance);
-				first_candidate_missed = combined_width < x_distance;
+					abs_x_distance = (uint16_t)(0u - abs_x_distance);
+				first_candidate_missed = x_reach < abs_x_distance;
 				if (!first_candidate_missed)
 				{
-					combined_height = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+					y_reach = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 					box_y_2 = OBJECT(object_2)->box_y;
-					y_distance = (uint16_t)(box_y_2 - box_y);
+					abs_y_distance = (uint16_t)(box_y_2 - box_y);
 					if (box_y_2 < box_y)
-						y_distance = (uint16_t)(0u - y_distance);
-					first_candidate_missed = combined_height < y_distance;
+						abs_y_distance = (uint16_t)(0u - abs_y_distance);
+					first_candidate_missed = y_reach < abs_y_distance;
 					if (!first_candidate_missed)
 						copy_sprite_angle_to_target(object, object_2);
 				}
@@ -1210,8 +1244,8 @@ void update_sprite_shadows(void)
 	} while (object != SPRITE_RAM + 0x3F80u);
 }
 
-/* If the target sprite is not busy, copies the source's rotation byte (offset by 8) and colour nibble
-   into the target's data word and enables it. */
+/* Marks the target's combat bit 0 and, if it was clear, sets the target's hit from the source's angle
+   (plus 8, high nibble kept) and the low nibble of its attack, and sets the source's combat bit 0 too. */
 void copy_sprite_angle_to_target(uint32_t source, uint32_t target)
 {
 	uint8_t combat = 0;
@@ -1225,11 +1259,13 @@ void copy_sprite_angle_to_target(uint32_t source, uint32_t target)
 	}
 }
 
-/* Copies the facing direction from each active upper sprite to the lower sprites whose bounding boxes
-   overlap it. */
-void copy_direction_to_upper_sprites(void)
+/* For each of the first four objects with combat bit 6, finds the first object among the six blocks
+   after the fourteen that follow them with combat bit 7, a contact_mask bit shared in bits 4 and 5, and
+   an overlapping box, and gives the pair to copy_sprite_direction_from_target, so the first object takes
+   the hit. */
+void apply_hits_to_first_blocks(void)
 {
-	uint16_t box_height = 0, box_width = 0, box_x = 0, box_y = 0, combined_height = 0, combined_width = 0, x_overlap = 0, y_overlap = 0;
+	uint16_t box_height = 0, box_width = 0, box_x = 0, box_y = 0, combined_height = 0, combined_width = 0, x_distance = 0, y_distance = 0;
 	uint32_t object = 0, object_2 = 0;
 	uint16_t box_x_2 = 0, box_y_2 = 0;
 
@@ -1249,17 +1285,17 @@ void copy_direction_to_upper_sprites(void)
 				{
 					combined_width = (uint16_t)(OBJECT(object_2)->box_width + box_width);
 					box_x_2 = OBJECT(object_2)->box_x;
-					x_overlap = (uint16_t)(box_x_2 - box_x);
+					x_distance = (uint16_t)(box_x_2 - box_x);
 					if (box_x_2 < box_x)
-						x_overlap = (uint16_t)(0u - x_overlap);
-					if (x_overlap <= combined_width)
+						x_distance = (uint16_t)(0u - x_distance);
+					if (x_distance <= combined_width)
 					{
 						combined_height = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 						box_y_2 = OBJECT(object_2)->box_y;
-						y_overlap = (uint16_t)(box_y_2 - box_y);
+						y_distance = (uint16_t)(box_y_2 - box_y);
 						if (box_y_2 < box_y)
-							y_overlap = (uint16_t)(0u - y_overlap);
-						if (y_overlap <= combined_height)
+							y_distance = (uint16_t)(0u - y_distance);
+						if (y_distance <= combined_height)
 						{
 							copy_sprite_direction_from_target(object, object_2);
 							break;
@@ -1273,11 +1309,12 @@ void copy_direction_to_upper_sprites(void)
 	} while (object != SPRITE_RAM + 0x200u);
 }
 
-/* If the target sprite is not busy, clears its priority bits and copies the source's facing bit and
-   colour nibble into the target's data word. */
+/* Marks the source's combat bit 0 and, if it was clear, sets the target's combat bit 0, clears the low
+   nibble of its combat_detail and sets its hit from the side the source is on (bit 7, from comparing
+   their box_x values) and the low nibble of the source's attack. */
 void copy_sprite_direction_from_target(uint32_t target, uint32_t source)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t extend = 0;
 	uint16_t box_x = 0;
 	uint8_t combat = 0;
 	uint16_t box_x_2 = 0;
@@ -1290,15 +1327,15 @@ void copy_sprite_direction_from_target(uint32_t target, uint32_t source)
 		OBJECT(target)->combat_detail &= ~0xFu;
 		box_x = OBJECT(target)->box_x;
 		box_x_2 = OBJECT(source)->box_x;
-		carry = box_x < box_x_2;
-		extend = carry;
+		extend = box_x < box_x_2;
 		OBJECT(target)->hit = (m68k_shift(M68K_ROXR, (uint8_t)(box_x - box_x_2), 1u, extend, 8) & 0x80u) | (OBJECT(source)->attack & 0xFu);
 	}
 }
 
-/* Synchronises layer flags from each active lower sprite to the upper sprites whose bounding boxes
-   overlap it. */
-void sync_flags_to_upper_sprites(void)
+/* For each object of the main run of 32 blocks that has combat bit 6, finds the first object among the
+   twenty blocks after the first four with combat bit 7, a contact_mask bit shared in bits 4 and 5, and
+   an overlapping box, and gives the pair to sync_sprite_layer_flags, so the first object takes the hit. */
+void apply_hits_to_main_blocks(void)
 {
 	uint16_t box_height = 0, box_width = 0, box_x = 0, box_y = 0, combined_height = 0, combined_width = 0, x_axis_distance = 0, y_axis_distance = 0;
 	uint32_t object = 0, object_2 = 0;
@@ -1344,12 +1381,13 @@ void sync_flags_to_upper_sprites(void)
 	} while (object != SPRITE_RAM + 0x1C80u);
 }
 
-/* Copies the active flag and lower nibble of one sprite slot's control byte to a target slot, and writes
-   the signed difference of their Y positions into the target's byte at offset 0x6F. */
+/* Marks the source's combat bit 0 and, if it was clear, sets the target's combat bit 0, copies the low
+   nibble of the source's combat_detail into the target's and sets the target's hit from the side the
+   source is on (bit 7, from comparing their box_x values) and the low nibble of the source's attack. */
 void sync_sprite_layer_flags(uint32_t target_slot, uint32_t source_slot)
 {
-	uint32_t carry = 0, extend = 0;
-	uint8_t source_layer_nibble = 0;
+	uint32_t extend = 0;
+	uint8_t source_detail_nibble = 0;
 	uint16_t box_x = 0;
 	uint8_t combat = 0;
 	uint16_t box_x_2 = 0;
@@ -1359,20 +1397,21 @@ void sync_sprite_layer_flags(uint32_t target_slot, uint32_t source_slot)
 	if ((combat & 1u) == 0u)
 	{
 		OBJECT(target_slot)->combat |= 1u;
-		source_layer_nibble = OBJECT(source_slot)->combat_detail & 0xFu;
+		source_detail_nibble = OBJECT(source_slot)->combat_detail & 0xFu;
 		OBJECT(target_slot)->combat_detail &= ~0xFu;
-		OBJECT(target_slot)->combat_detail |= source_layer_nibble;
+		OBJECT(target_slot)->combat_detail |= source_detail_nibble;
 		box_x = OBJECT(target_slot)->box_x;
 		box_x_2 = OBJECT(source_slot)->box_x;
-		carry = box_x < box_x_2;
-		extend = carry;
+		extend = box_x < box_x_2;
 		OBJECT(target_slot)->hit = (m68k_shift(M68K_ROXR, (uint8_t)(box_x - box_x_2), 1u, extend, 8) & 0x80u) | (OBJECT(source_slot)->attack & 0xFu);
 	}
 }
 
-/* Sets layer priority on each lower sprite based on which upper sprite's bounding box it overlaps,
-   scanning in reverse. */
-void set_priority_for_lower_sprites(void)
+/* Scanning down from the last block of the main run to the first object, for each one with combat bit 6
+   finds the first object among the extra blocks (the four runs of eight after the players) with combat
+   bit 7 whose position is within the two boxes' size, and gives the pair to set_copy_sprite_priority, so
+   the first object takes the hit. */
+void apply_hits_from_extra_blocks(void)
 {
 	uint16_t box_height = 0, box_width = 0, box_x = 0, box_y = 0, combined_box_height = 0, combined_box_width = 0, x_overlap_distance = 0, y_overlap_distance = 0;
 	uint32_t object = 0, object_2 = 0;
@@ -1418,39 +1457,42 @@ void set_priority_for_lower_sprites(void)
 	} while (object != 0x17FF80u);
 }
 
-/* Assigns a layer priority (1, 2, 4, or 8) to a target sprite slot based on which sprite RAM region the
-   source slot belongs to, and copies the source's tile data into the target's byte at offset 0x6F. */
+/* Marks the source's combat bit 0 and, if it was clear, gives the target, when it has no hit pending or
+   cannot be hurt, a combat_detail low nibble that says which of the four runs of extra blocks the source
+   is in (1, 2, 4 or 8), combat bit 0 and a hit made from the source's angle (plus 8) and attack nibble. */
 void set_copy_sprite_priority(uint32_t target_slot, uint32_t source_slot)
 {
-	uint8_t layer_priority = 0;
+	uint8_t source_run_bit = 0;
 	uint8_t combat = 0;
 
 	combat = OBJECT(source_slot)->combat;
 	OBJECT(source_slot)->combat = combat | 1u;
 	if ((combat & 1u) != 0u)
 		return;
-	layer_priority = 1u;
+	source_run_bit = 1u;
 	if (source_slot >= SPRITE_RAM + 0x2C80u)
 	{
-		layer_priority = 2u;
+		source_run_bit = 2u;
 		if (source_slot >= SPRITE_RAM + 0x3080u)
 		{
-			layer_priority = 4u;
+			source_run_bit = 4u;
 			if (source_slot >= SPRITE_RAM + 0x3480u)
-				layer_priority = 8u;
+				source_run_bit = 8u;
 		}
 	}
 	if (OBJECT(target_slot)->health == 0xFFFFu || (OBJECT(target_slot)->combat & 1u) == 0u)
 	{
-		OBJECT(target_slot)->combat_detail = (OBJECT(target_slot)->combat_detail & ~0xFu) | layer_priority;
+		OBJECT(target_slot)->combat_detail = (OBJECT(target_slot)->combat_detail & ~0xFu) | source_run_bit;
 		OBJECT(target_slot)->combat |= 1u;
 		OBJECT(target_slot)->hit = ((OBJECT(source_slot)->angle + 8u) & 0xF0u) | (OBJECT(source_slot)->attack & 0xFu);
 	}
 }
 
-/* Scans sprite slots from the start of the sprite RAM for the nearest active one within range of the
-   given position, returning its tile number and Y distance, or clears the result when none is found. */
-void find_nearest_active_sprite(uint16_t x_offset, uint16_t y_offset, uint32_t position_object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_found_slot, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
+/* Scans the twenty blocks after the first four for the first object with combat bit 5 whose box contains
+   the point offset from position_object by x_offset and y_offset; when one is found it returns the high
+   nibble of its attack, the point's vertical distance worked out from the box's height, the object's
+   slot and the carry flag set, and with none found the carry flag is clear. */
+void find_object_box_at_point(uint16_t x_offset, uint16_t y_offset, uint32_t position_object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_found_slot, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
 {
 	uint32_t tile_number = *p_tile_number;
 	uint16_t y_distance = (uint16_t)*p_y_distance;
@@ -1539,9 +1581,11 @@ void find_nearest_active_sprite(uint16_t x_offset, uint16_t y_offset, uint32_t p
 	*p_extend = extend;
 }
 
-/* Searches backwards through sprite slots from the end of a block to find the closest active one within
-   a threshold distance of a target point, returning its slot and distance. */
-void find_closest_sprite_to_point(uint16_t target_x, uint16_t target_y, uint32_t offset_source, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_sprite_slot, uint32_t *p_sprite_found)
+/* Scans backwards through the same twenty blocks as find_object_box_at_point for the first object with
+   combat bit 4 whose box contains the point offset from offset_source by target_x and target_y,
+   returning the high nibble of its attack, the vertical distance worked out from its box, its slot and a
+   found flag. */
+void find_object_box_at_point_reverse(uint16_t target_x, uint16_t target_y, uint32_t offset_source, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_sprite_slot, uint32_t *p_sprite_found)
 {
 	uint32_t found_flags = *p_found_flags;
 	uint16_t distance = (uint16_t)*p_distance;
@@ -1614,8 +1658,10 @@ void find_closest_sprite_to_point(uint16_t target_x, uint16_t target_y, uint32_t
 	*p_sprite_found = sprite_found;
 }
 
-/* Scans sprite slots for one that is active, matches the window's type mask, and falls within the given
-   distance range, copying its priority and flags into the window. */
+/* Scans the six blocks after the fourteen that follow the first four for the first object with combat
+   bit 7, a contact_mask bit shared with the window object in bits 4 and 5, and a box overlapping the
+   window's box, and hands the pair to copy_sprite_priority_and_flags, which makes the window take its
+   hit. */
 void find_visible_sprite_in_window(uint32_t window, uint32_t *p_y_range, uint32_t *p_x_range, uint32_t *p_y_distance, uint32_t *p_sprite_slot)
 {
 	uint16_t x_range = (uint16_t)*p_x_range;
@@ -1672,32 +1718,35 @@ void find_visible_sprite_in_window(uint32_t window, uint32_t *p_y_range, uint32_
 	*p_sprite_slot = object;
 }
 
-/* Copies the priority nibble and low-nibble flags from a source sprite slot to a destination, and sets
-   the destination's enable bit. */
+/* Sets the low byte of the source's countdown to 255 and the destination's combat bit 0, copies the low
+   nibble of the source's combat_detail into the destination's and sets the destination's hit from the
+   side the source is on (bit 7, from comparing their box_x values) and the low nibble of the source's
+   attack. */
 void copy_sprite_priority_and_flags(uint32_t destination, uint32_t source)
 {
-	uint32_t carry = 0, extend = 0;
-	uint8_t source_attack_flags = 0, source_priority_nibble = 0;
+	uint32_t extend = 0;
+	uint8_t source_attack_nibble = 0, source_detail_nibble = 0;
 	uint16_t box_x = 0;
 	uint16_t box_x_2 = 0;
 
 	OBJECT(source)->countdown = (OBJECT(source)->countdown & 0xFF00u) | 0xFFu;
 	OBJECT(destination)->combat |= 1u;
-	source_priority_nibble = OBJECT(source)->combat_detail & 0xFu;
+	source_detail_nibble = OBJECT(source)->combat_detail & 0xFu;
 	OBJECT(destination)->combat_detail &= ~0xFu;
-	OBJECT(destination)->combat_detail |= source_priority_nibble;
+	OBJECT(destination)->combat_detail |= source_detail_nibble;
 	box_x = OBJECT(destination)->box_x;
 	box_x_2 = OBJECT(source)->box_x;
-	carry = box_x < box_x_2;
-	extend = carry;
-	source_attack_flags = OBJECT(source)->attack & 0xFu;
-	OBJECT(destination)->hit = (m68k_shift(M68K_ROXR, (uint8_t)(box_x - box_x_2), 1u, extend, 8) & 0x80u) | source_attack_flags;
-	fetch_x_offset_0_7 = source_attack_flags;
+	extend = box_x < box_x_2;
+	source_attack_nibble = OBJECT(source)->attack & 0xFu;
+	OBJECT(destination)->hit = (m68k_shift(M68K_ROXR, (uint8_t)(box_x - box_x_2), 1u, extend, 8) & 0x80u) | source_attack_nibble;
+	fetch_x_offset_0_7 = source_attack_nibble;
 }
 
-/* Advances a layer's horizontal scroll position by its speed, clamps it, and resets when it reaches the
-   end. */
-uint32_t advance_scroll_with_clamp(uint32_t scroll_value, uint32_t layer)
+/* Moves the object three blocks after the one given upward: adds its y_acceleration to y_speed (kept
+   above a maximum upward speed), moves y by it, and when y reaches the height in the high word of its
+   link sets sprite_y to that height and zeroes its y_acceleration and y_speed; does nothing if its flags
+   bit 6 is set or its y_acceleration is 0. */
+uint32_t rise_part_to_target_height(uint32_t scroll_value, uint32_t layer)
 {
 	uint32_t y_position_fixed = 0;
 
@@ -1722,22 +1771,22 @@ uint32_t advance_scroll_with_clamp(uint32_t scroll_value, uint32_t layer)
 	return scroll_value;
 }
 
-/* Clears the sprite table and fills it with the addresses of sprites whose animation matches a
-   particular code. */
-uint32_t collect_active_sprites(void)
+/* Clears the boss_objects table, then fills it with the address of every object in use among the
+   fourteen blocks after the first four whose kind is minus 22. */
+uint32_t collect_boss_objects(void)
 {
-	uint32_t a1 = 0, count = 0, object = 0, sprite_table_cursor = 0;
+	uint32_t a1 = 0, count = 0, object = 0, table_write_pointer = 0;
 	uint16_t slot_index = 0;
 
-	sprite_table_cursor = boss_objects_ADDRESS;
+	table_write_pointer = boss_objects_ADDRESS;
 	count = 7u;
 	do
 	{
-		mem_write16(sprite_table_cursor + 2u, 0u);
-		mem_write16(sprite_table_cursor, 0u);
+		mem_write16(table_write_pointer + 2u, 0u);
+		mem_write16(table_write_pointer, 0u);
 		slot_index = count - 1u;
 		count = slot_index;
-		sprite_table_cursor += 4u;
+		table_write_pointer += 4u;
 	} while (slot_index != 0xFFFFu);
 	a1 = boss_objects_ADDRESS;
 	object = SPRITE_RAM + 0x200u;
@@ -1755,34 +1804,35 @@ uint32_t collect_active_sprites(void)
 	return count;
 }
 
-/* Dispatches on the object's sub-type to the routine that loads its parts, resets it and clears the
-   stage, or clears the stage data. */
+/* Calls the handler for the state of a kind minus 22 object: the first loads its parts, the second sets
+   it back to state 1 (restart_object_at_first_state) and the third is the idle step. */
 uint32_t dispatch_type_minus_22(uint32_t return_value, uint16_t sub_type, uint32_t object)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_02862e, 0x8u + (uint32_t)(int16_t)sub_type);
+	jump_target = TABLE32(type_minus_22_states, 0x8u + (uint32_t)(int16_t)sub_type);
 	switch (jump_target)
 	{
 	case load_type_minus_22_parts_ADDRESS:
 		return load_type_minus_22_parts(object);
-	case reset_object_and_clear_stage_ADDRESS:
-		reset_object_and_clear_stage(object);
+	case restart_object_at_first_state_ADDRESS:
+		restart_object_at_first_state(object);
 		return return_value;
-	case clear_stage_data_ADDRESS:
-		clear_stage_data();
+	case idle_object_step_ADDRESS:
+		idle_object_step();
 		return return_value;
 	}
 	unreachable();
 }
 
-/* Loads the type minus 22 parts from its ROM table into the object, sets its state bytes, and advances
-   the part counter. */
+/* Loads the kind minus 22 object's parts from the type_minus_22_parts table with
+   load_object_data_from_table, sets its animation list, draw_order and animation, and moves it to its
+   next state. */
 uint32_t load_type_minus_22_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, part_data = 0;
 
-	OBJECT(object)->animations = 0x3BD4Cu;
+	OBJECT(object)->animations = hawkeye_hank_hatfield_first_animation_ADDRESS;
 	data_pointer = type_minus_22_parts_ADDRESS;
 	load_object_data_from_table(object, &part_data, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x10u;
@@ -1791,21 +1841,22 @@ uint32_t load_type_minus_22_parts(uint32_t object)
 	return part_data;
 }
 
-/* Resets the object's part counter to one and clears the sprite list table. */
-void reset_object_and_clear_stage(uint32_t object)
+/* Sets the object's state back to 1 and calls idle_object_step, which does nothing. */
+void restart_object_at_first_state(uint32_t object)
 {
 	OBJECT(object)->state = 1u;
-	clear_stage_data();
+	idle_object_step();
 }
 
-/* Clears the sprite list table so it can be filled again. */
-void clear_stage_data(void)
+/* Does nothing: the empty step of the kind minus 22 object's third state. */
+void idle_object_step(void)
 {
 }
 
-/* Iterates over the sprite pair table for the horizontal scroll layer, decoding entries and drawing each
-   sprite batch until the table is exhausted. */
-void draw_sprites_scroll_x(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table)
+/* Starts the objects placed along layer A's scroll: for each entry of layer_a_object_list whose position
+   layer_a_progress has reached, decodes its x and y with decode_sprite_pair_entry and hands them to
+   draw_sprite_batch with flag 1, moving the list on, until an entry is still ahead or the decode fails. */
+void place_layer_a_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table)
 {
 	uint32_t carry = 0;
 	uint16_t x_offset = 0;
@@ -1831,9 +1882,10 @@ void draw_sprites_scroll_x(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t 
 	}
 }
 
-/* Iterates over the sprite pair table for the vertical scroll layer, decoding entries and drawing each
-   sprite batch until the table is exhausted. */
-void draw_sprites_scroll_y(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table)
+/* Starts the objects placed along layer B's scroll: for each entry of layer_b_object_list whose position
+   layer_b_progress has reached, decodes its x and y with decode_sprite_pair_entry and hands them to
+   draw_sprite_batch with flag 2, moving the list on, until an entry is still ahead or the decode fails. */
+void place_layer_b_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table)
 {
 	uint32_t carry = 0;
 	uint16_t x_offset = 0;
@@ -1859,18 +1911,20 @@ void draw_sprites_scroll_y(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t 
 	}
 }
 
-/* Decodes a sprite pair entry: reads the x and y values, applies scroll offsets, and searches the sprite
-   table for a matching slot, leaving the screen coordinates and a found flag. */
+/* Decodes one entry of a scroll layer's object list: reads its x and y, each corrected by how far the
+   layer has scrolled past the entry's trigger position when the layer moves on that axis, finds the
+   entry's batch record and leaves its pointer in script_arguments. Carry is set when sprite_pair_slots
+   has no free slot for it. */
 void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t *p_y_screen, uint32_t *p_entry_pointer, uint32_t *p_carry)
 {
 	uint32_t entry_pointer = *p_entry_pointer;
 	uint32_t carry = *p_carry;
-	uint16_t count = 0, d1 = 0, scroll_offset = 0, slot_type_byte = 0, x_screen = 0, y_screen = 0;
-	uint32_t sprite_slot_pointer = 0, sprite_type_pointer = 0;
+	uint16_t batch_entry_count = 0, count = 0, d1 = 0, slot_counter = 0, x_screen = 0, y_screen = 0;
+	uint32_t batch_record_pointer = 0, sprite_slot_pointer = 0;
 	uint16_t slot_count_remaining = 0, slots_remaining = 0;
 
 	x_screen = mem_read16(entry_pointer);
-	scroll_offset = (uint16_t)x_offset;
+	slot_counter = (uint16_t)x_offset;
 	entry_pointer += 2u;
 	if ((uint16_t)(layer_a_speed_x >> 16u) != 0u)
 	{
@@ -1883,12 +1937,12 @@ void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t 
 	if ((uint16_t)(layer_a_speed_y >> 16u) != 0u)
 	{
 		if ((int16_t)(uint16_t)(layer_a_speed_y >> 16u) < 0)
-			scroll_offset = (uint16_t)(0u - scroll_offset);
-		y_screen += scroll_offset;
+			slot_counter = (uint16_t)(0u - slot_counter);
+		y_screen += slot_counter;
 	}
-	sprite_type_pointer = data_068996_ADDRESS + (int16_t)mem_read16(entry_pointer);
-	slot_type_byte = DATA16(sprite_type_pointer);
-	slot_type_byte = (uint16_t)((slot_type_byte & ~0xFFu) | (uint8_t)(slot_type_byte + 1u));
+	batch_record_pointer = layer_b_sprite_pair_templates_ADDRESS + (int16_t)mem_read16(entry_pointer);
+	batch_entry_count = DATA16(batch_record_pointer);
+	batch_entry_count = (uint16_t)((batch_entry_count & ~0xFFu) | (uint8_t)(batch_entry_count + 1u));
 	sprite_slot_pointer = sprite_pair_slots_ADDRESS;
 	d1 = 0x2Du;
 	entry_pointer += 2u;
@@ -1913,19 +1967,19 @@ void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t 
 					break;
 				}
 			}
-			script_arguments = sprite_type_pointer;
+			script_arguments = batch_record_pointer;
 		}
 		else
 		{
 			carry = 1u;
-			script_arguments = sprite_type_pointer;
+			script_arguments = batch_record_pointer;
 		}
 	}
 	else
 	{
-		carry = slot_type_byte == 0u;
-		if (slot_type_byte == 1u)
-			script_arguments = sprite_type_pointer;
+		carry = batch_entry_count == 0u;
+		if (batch_entry_count == 1u)
+			script_arguments = batch_record_pointer;
 		else
 		{
 			slot_count_remaining = d1 - 1u;
@@ -1947,12 +2001,12 @@ void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t 
 						break;
 					}
 				}
-				script_arguments = sprite_type_pointer;
+				script_arguments = batch_record_pointer;
 			}
 			else
 			{
 				carry = 1u;
-				script_arguments = sprite_type_pointer;
+				script_arguments = batch_record_pointer;
 			}
 		}
 	}
@@ -1962,8 +2016,9 @@ void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t 
 	*p_carry = carry;
 }
 
-/* Iterates over a table of sprite entries, placing each one into a free sprite slot at the running
-   position with its tile data. */
+/* Places the entries of a sprite batch table into free sprite_pair_slots: each entry gets a cleared slot
+   holding the layer flags, the running x and y (each entry's offsets are added to the last one) and its
+   tile row pointer, and advance_text_layer_row is then run on the slot. */
 void draw_sprite_batch(uint8_t flags, uint16_t start_x, uint16_t start_y, uint32_t table, uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_source_table)
 {
 	uint32_t table_full = 0;
@@ -1984,7 +2039,7 @@ void draw_sprite_batch(uint8_t flags, uint16_t start_x, uint16_t start_y, uint32
 		find_next_sprite_slot(&slot_pointer, &table_full);
 		if (table_full == 0u)
 		{
-			*p_source_table = clear_sprite_pair_slots(slot_pointer);
+			*p_source_table = clear_sprite_pair_slot(slot_pointer);
 			mem_write8(slot_pointer, flags);
 			start_x += mem_read16(table);
 			table += 2u;
@@ -2040,12 +2095,12 @@ void find_next_sprite_slot(uint32_t *p_slot_pointer, uint32_t *p_table_full)
 	*p_table_full = table_full;
 }
 
-/* Clears two consecutive sprite pair slots by writing zeros to their x, y, and size fields. */
-uint32_t clear_sprite_pair_slots(uint32_t sprite_table)
+/* Zeroes one whole twelve-byte entry of sprite_pair_slots and returns the address just past it. */
+uint32_t clear_sprite_pair_slot(uint32_t sprite_table)
 {
 	uint16_t count = 0;
 	uint32_t sprite_slot_address = 0;
-	uint16_t rows_left = 0;
+	uint16_t longs_left = 0;
 
 	sprite_slot_address = sprite_table;
 	count = 2u;
@@ -2053,15 +2108,16 @@ uint32_t clear_sprite_pair_slots(uint32_t sprite_table)
 	{
 		mem_write16(sprite_slot_address + 2u, 0u);
 		mem_write16(sprite_slot_address, 0u);
-		rows_left = count - 1u;
-		count = rows_left;
+		longs_left = count - 1u;
+		count = longs_left;
 		sprite_slot_address += 4u;
-	} while (rows_left != 0xFFFFu);
+	} while (longs_left != 0xFFFFu);
 	return sprite_slot_address;
 }
 
-/* Decrements the delay frame counter and clears a state flag when it reaches one. */
-void tick_delay_frame_counter_b(void)
+/* Last step of the stage setup sequence: counts down substep_timer (set by the previous step) and on the
+   frame it runs out clears boss_encounter_state. */
+void wait_then_clear_boss_encounter_state(void)
 {
 	uint8_t delay_frame_remaining = 0;
 
@@ -2072,25 +2128,27 @@ void tick_delay_frame_counter_b(void)
 	boss_encounter_state = 0u;
 }
 
-/* Dispatches the current sprite window action by scrolling up, scrolling down, or clearing sprite RAM
-   based on the action state. */
-uint32_t dispatch_sprite_scroll_action(void)
+/* Runs the step of the first object's motion sequence picked by scene_minor_step: launch_first_object,
+   redirect_first_object or clear_first_object_block. Returns their busy flag, which
+   advance_map_script_step waits on before it parses the next map command. */
+uint32_t dispatch_first_object_motion_step(void)
 {
 	switch ((uint32_t)(int8_t)scene_minor_step)
 	{
 	case 0:
-		return scroll_sprite_window_up();
+		return launch_first_object();
 	case 1:
-		return scroll_sprite_window_down();
+		return redirect_first_object();
 	case 2:
-		return clear_sprite_ram_batch();
+		return clear_first_object_block();
 	}
 	unreachable();
 }
 
-/* Writes sprite RAM values to scroll a sprite window upward and advances the frame counter when the
-   window is not already at the top. */
-uint32_t scroll_sprite_window_up(void)
+/* Step 0 of the first object's motion: when its frame_time is zero, gives it a leftward x_speed, a
+   y_speed and a y_acceleration, starts subsubstep_timer at 24 frames and moves to the next
+   scene_minor_step. Leaves nearby_player pointing at it and always returns busy. */
+uint32_t launch_first_object(void)
 {
 	uint32_t carry = 0;
 	uint32_t object = 0;
@@ -2109,9 +2167,10 @@ uint32_t scroll_sprite_window_up(void)
 	return carry;
 }
 
-/* Writes sprite RAM values to scroll a sprite window downward and advances the frame counter when the
-   sub-counter reaches one. */
-uint32_t scroll_sprite_window_down(void)
+/* Step 1 of the first object's motion: waits out subsubstep_timer, then points nearby_player at the
+   object, gives it a stronger leftward x_speed with no y_speed and a negative y_acceleration, sets
+   subsubstep_timer to 8 and moves to the next scene_minor_step. Always returns busy. */
+uint32_t redirect_first_object(void)
 {
 	uint32_t scroll_step_done = 0;
 	uint8_t subsubstep_remaining = 0;
@@ -2131,14 +2190,16 @@ uint32_t scroll_sprite_window_down(void)
 	return scroll_step_done;
 }
 
-/* Clears the sprite RAM entries by writing zeros, using a countdown to spread the work across frames. */
-uint32_t clear_sprite_ram_batch(void)
+/* Step 2 of the first object's motion: waits out subsubstep_timer (returning busy meanwhile), then
+   zeroes the first object's whole block in the sprite RAM, leaves nearby_player after it and returns not
+   busy so the map script goes on. */
+uint32_t clear_first_object_block(void)
 {
 	uint32_t carry = 0;
 	uint16_t count = 0;
 	uint32_t sprite_ram_address = 0;
 	uint8_t subsubstep_remaining = 0;
-	uint16_t slot_index = 0;
+	uint16_t longs_left = 0;
 
 	subsubstep_remaining = subsubstep_timer;
 	subsubstep_timer = subsubstep_remaining - 1u;
@@ -2153,10 +2214,10 @@ uint32_t clear_sprite_ram_batch(void)
 	{
 		mem_write16(sprite_ram_address + 2u, 0u);
 		mem_write16(sprite_ram_address, 0u);
-		slot_index = count - 1u;
-		count = slot_index;
+		longs_left = count - 1u;
+		count = longs_left;
 		sprite_ram_address += 4u;
-	} while (slot_index != 0xFFFFu);
+	} while (longs_left != 0xFFFFu);
 	carry = 0u;
 	nearby_player = sprite_ram_address;
 	return carry;

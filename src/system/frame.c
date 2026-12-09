@@ -11,8 +11,9 @@
  */
 #include "game.h"
 
-/* Saves the status register, raises the supervisor bit and sets the interrupt mask to level 6, then
-   restores the caller's mask and re-enables interrupts. */
+/* Trap handler that raises the interrupt mask to level 6 and keeps the other status bits, so the frame
+   interrupt cannot run until the mask is lowered again; used around the board's ROM check and the saving
+   of the settings. */
 void set_interrupt_mask_six(void)
 {
 	uint16_t caller_status = 0;
@@ -25,8 +26,9 @@ void set_interrupt_mask_six(void)
 	take_interrupts();
 }
 
-/* Saves the status register, raises the supervisor bit and clears the interrupt mask to level 0, then
-   restores the caller's mask and re-enables interrupts. */
+/* Trap handler that clears the interrupt mask to level 0 and keeps the other status bits, so the frame
+   interrupt runs again; the counterpart of the level 6 handler, used after the board's ROM check and the
+   saving of the settings. */
 void set_interrupt_mask_zero(void)
 {
 	uint16_t caller_status = 0;
@@ -39,9 +41,9 @@ void set_interrupt_mask_zero(void)
 	take_interrupts();
 }
 
-/* Enters supervisor mode, enables interrupts, clears the tile RAM display control, and runs the display
-   setup routine. */
-void reset_and_setup_display_a(uint32_t *p_out_d0, uint32_t *p_buffer)
+/* Trap handler that sets the interrupt mask to level 6, clears the tile chip control and starts the full
+   hardware test (palette, tile RAM, sound board and EEPROM checks). */
+void reset_and_run_hardware_test(uint32_t *p_out_d0, uint32_t *p_buffer)
 {
 	uint32_t ignored = 0;
 
@@ -51,9 +53,9 @@ void reset_and_setup_display_a(uint32_t *p_out_d0, uint32_t *p_buffer)
 	run_full_hardware_test(p_out_d0, p_buffer, &ignored);
 }
 
-/* Enters supervisor mode, enables interrupts, clears the tile RAM display control, and runs the
-   alternate display setup routine. */
-void reset_and_setup_display_b(uint32_t *p_out_d0, uint32_t *p_buffer)
+/* Trap handler that sets the interrupt mask to level 6, clears the tile chip control and starts the
+   game's initialisation, which ends in the job queue loop. */
+void reset_and_run_game_init(uint32_t *p_out_d0, uint32_t *p_buffer)
 {
 	uint32_t ignored = 0;
 
@@ -63,7 +65,8 @@ void reset_and_setup_display_b(uint32_t *p_out_d0, uint32_t *p_buffer)
 	init_game_and_run_display_loop(p_out_d0, p_buffer, &ignored);
 }
 
-/* Spins in an endless loop, never returning, as a final halt or trap. */
+/* Hangs in an endless loop: the handler of every unused exception vector, and where the game's checks
+   end up on a state that must never happen. */
 void halt_forever(void)
 {
 	for (;;)
@@ -71,9 +74,9 @@ void halt_forever(void)
 	}
 }
 
-/* Unused: Fills a block of tile RAM rows with a two-byte pattern of zero and the given byte, stepping by
-   a fixed stride. */
-void unreached_001ed8(uint8_t pattern_byte)
+/* Unused: Fills a column of 28 tile cells in tile RAM with the given tile code and a zero attribute
+   byte, one cell per row. */
+void fill_tile_column_with_pattern_byte(uint8_t pattern_byte)
 {
 	uint16_t count = 0;
 	uint32_t tile_write_addr = 0;
@@ -91,9 +94,11 @@ void unreached_001ed8(uint8_t pattern_byte)
 	} while (rows_left != 0xFFFFu);
 }
 
-/* Runs one main game frame: clears a tile flag, processes wave triggers, halts and restores the CPU,
-   reads inputs, updates video layers, waits for the watchdog, then dispatches the current game mode. */
-void run_main_frame_loop(void)
+/* The frame interrupt handler: it runs process_coin_inputs and, unless the previous frame is still being
+   handled (vblank_busy), counts the frame in vblank_count, sends the next queued sound command, reads
+   the inputs, updates the video layers and runs the step of the current game_mode (power-on screens,
+   attract, game or test mode), then clears credits_this_frame. */
+void handle_frame_interrupt(void)
 {
 	uint8_t command = 0, sixth_input_value = 0;
 	uint32_t input_state_a = 0, input_state_b = 0, input_state_c = 0, input_state_d = 0, saved_sound_command = 0, sprite_control_word = 0;
@@ -113,8 +118,8 @@ void run_main_frame_loop(void)
 	io_write8(TILES_603A00, tile_chip_control);
 	watchdog_status = io_read8(IO_1C0401);
 	shift_input_history();
-	process_wave_triggers();
-	halt_cpu();
+	process_coin_inputs();
+	empty_frame_interrupt_hook();
 	sprite_control_word = stack_3C;
 	probe_y_0_15 = stack_38;
 	second_probe_x_0_15 = stack_34;
@@ -160,24 +165,24 @@ void run_main_frame_loop(void)
 	switch ((uint32_t)(int8_t)game_mode)
 	{
 	case 0:
-		dispatch_wave_state();
+		dispatch_power_on_step();
 		break;
 	case 1:
-		dispatch_score_screen_state(sprite_control_word, input_state_a, input_state_b, input_state_c, input_state_d);
+		dispatch_attract_step(sprite_control_word, input_state_a, input_state_b, input_state_c, input_state_d);
 		break;
 	case 2:
-		dispatch_stage_setup_state(sprite_control_word, input_state_a, input_state_b, input_state_c, input_state_d);
+		dispatch_game_mode_scene(sprite_control_word, input_state_a, input_state_b, input_state_c, input_state_d);
 		break;
 	case 3:
-		dispatch_wave_state_by_phase();
+		dispatch_test_mode_step();
 		break;
 	}
 	credits_this_frame = 0u;
 	vblank_busy = 0u;
 }
 
-/* Shifts the saved input port readings down a history chain, pushing the current inverted input port
-   byte as the newest entry. */
+/* Moves the coin switch readings one frame back (coin_inputs into coin_inputs_last, then
+   coin_inputs_before and coin_inputs_oldest) and reads the coin switches, inverted, into coin_inputs. */
 void shift_input_history(void)
 {
 	coin_inputs_oldest = coin_inputs_before;
@@ -186,8 +191,10 @@ void shift_input_history(void)
 	coin_inputs = ~io_read8(IO_1C0101);
 }
 
-/* Reads the input ports (joysticks, buttons, dip switches), saves them into shift-history chains, and
-   passes the six values through sign-extended back to the caller. */
+/* Moves the frame history of the system switches, the board switches and the four players' controls one
+   frame back, then reads them again, inverted, into system_inputs, p1_controls to p4_controls and
+   board_inputs, and adds the first two players' controls into random_input_mix; the five values it was
+   given come back sign-extended. */
 void read_and_shift_inputs(uint8_t sixth_input_value, uint32_t *p_first_input_value, uint32_t *p_second_input_value, uint32_t *p_third_input_value, uint32_t *p_fourth_input_value, uint32_t *p_fifth_input_value)
 {
 	uint16_t first_input_value = (uint16_t)*p_first_input_value;
@@ -240,8 +247,9 @@ void read_and_shift_inputs(uint8_t sixth_input_value, uint32_t *p_first_input_va
 	*p_fifth_input_value = fifth_input_sign_extended;
 }
 
-/* Writes scroll and layer registers for both K052109 planes, uploading sprite pattern data when the
-   alternate mode flag is set. */
+/* Writes the tile layers' scroll positions to the tile chip each frame: layers A and B as one x scroll
+   or, when their scroll flags ask for parallax rows, as row bands, plus their y scroll; it also shifts
+   each layer's last x and y into the older copies, and the third scroll pair's too. */
 void update_video_layers(void)
 {
 	uint32_t dest_sprite_ram = 0, first_source_table = 0, second_source_table = 0, third_source_table = 0;
@@ -257,7 +265,7 @@ void update_video_layers(void)
 		third_source_table = layer_a_scroll_x_high_ADDRESS;
 		first_source_table = a_band_one_scroll_ADDRESS;
 		second_source_table = a_band_two_scroll_ADDRESS;
-		upload_sprite_pattern_data(dest_sprite_ram, third_source_table, first_source_table, second_source_table);
+		write_row_scroll_values(dest_sprite_ram, third_source_table, first_source_table, second_source_table);
 		a_band_one_delayed_more = a_band_one_delayed;
 		a_band_two_delayed_more = a_band_two_delayed;
 		a_band_one_delayed = a_band_one_scroll;
@@ -279,7 +287,7 @@ void update_video_layers(void)
 		third_source_table = layer_b_scroll_x_ADDRESS;
 		first_source_table = b_band_one_scroll_ADDRESS;
 		second_source_table = b_band_two_scroll_ADDRESS;
-		upload_sprite_pattern_data(dest_sprite_ram, third_source_table, first_source_table, second_source_table);
+		write_row_scroll_values(dest_sprite_ram, third_source_table, first_source_table, second_source_table);
 		b_band_one_delayed_more = b_band_one_delayed;
 		b_band_two_delayed_more = b_band_two_delayed;
 		b_band_one_delayed = b_band_one_scroll;
@@ -296,13 +304,14 @@ void update_video_layers(void)
 	third_layer_last_y = third_scroll_y;
 }
 
-/* Writes sprite pattern data from three source tables into the K053245 sprite RAM in a repeating
-   two-byte-per-line format. */
-void upload_sprite_pattern_data(uint32_t dest_sprite_ram, uint32_t third_source_table, uint32_t first_source_table, uint32_t second_source_table)
+/* Writes the 32 row scroll entries of one tile layer into the tile chip: the first rows from the first
+   band's scroll value, the next rows from the second band's (their sizes are parallax_rows_one and
+   parallax_rows_two) and the rest from the layer's own scroll value. */
+void write_row_scroll_values(uint32_t dest_sprite_ram, uint32_t third_source_table, uint32_t first_source_table, uint32_t second_source_table)
 {
 	uint16_t count = 0, count_2 = 0;
 	uint8_t first_rows_remaining = 0, second_rows_remaining = 0;
-	uint16_t first_slot_remaining = 0, second_slot_remaining = 0, third_slot_remaining = 0;
+	uint16_t band_one_entries_left = 0, band_two_entries_left = 0, rest_rows_left = 0;
 
 	count = 0x1Fu;
 	fetch_x_offset_16_31 = 0u;
@@ -316,9 +325,9 @@ void upload_sprite_pattern_data(uint32_t dest_sprite_ram, uint32_t third_source_
 		dest_sprite_ram += 0x20u;
 		if ((int8_t)first_rows_remaining < 0)
 			return;
-		first_slot_remaining = count_2 - 1u;
-		count_2 = first_slot_remaining;
-	} while (first_slot_remaining != 0xFFFFu);
+		band_one_entries_left = count_2 - 1u;
+		count_2 = band_one_entries_left;
+	} while (band_one_entries_left != 0xFFFFu);
 	fetch_x_offset_16_31 = 0u;
 	count_2 = parallax_rows_two;
 	do
@@ -330,37 +339,39 @@ void upload_sprite_pattern_data(uint32_t dest_sprite_ram, uint32_t third_source_
 		dest_sprite_ram += 0x20u;
 		if ((int8_t)second_rows_remaining < 0)
 			return;
-		second_slot_remaining = count_2 - 1u;
-		count_2 = second_slot_remaining;
-	} while (second_slot_remaining != 0xFFFFu);
+		band_two_entries_left = count_2 - 1u;
+		count_2 = band_two_entries_left;
+	} while (band_two_entries_left != 0xFFFFu);
 	do
 	{
 		io_write8(dest_sprite_ram + 2u, mem_read8(third_source_table));
 		io_write8(dest_sprite_ram, mem_read8(third_source_table + 1u));
-		third_slot_remaining = count - 1u;
-		count = third_slot_remaining;
+		rest_rows_left = count - 1u;
+		count = rest_rows_left;
 		dest_sprite_ram += 0x20u;
-	} while (third_slot_remaining != 0xFFFFu);
+	} while (rest_rows_left != 0xFFFFu);
 }
 
-/* Accumulates sprite and tile-layer scroll offsets over sub-frames, writing tile data to the K053245
-   tile RAM and storing the final accumulated scroll position. */
-void accumulate_scroll_offsets(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low, uint32_t *p_tile_write_high)
+/* The test mode's graphics ROM check, run as a job: it sums the sprite ROM into sprite_rom_sum_a and
+   sprite_rom_sum_b, then the tile ROM in its four bank settings into tile_rom_sum_a and tile_rom_sum_b,
+   with the interrupts masked and the tile chip's interrupt off, stopping early when rom_check_abort is
+   set and clearing rom_check_running at the end. */
+void check_graphics_roms(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low, uint32_t *p_tile_write_high)
 {
 	uint8_t scroll_y = 0;
-	uint32_t d0 = 0, d1 = 0, d2 = 0, tile_rom_address = 0, tile_scroll_accumulator = 0, tile_scroll_accumulator_hi = 0, tile_scroll_number = 0, tile_scroll_y = 0;
+	uint32_t d0 = 0, d1 = 0, d2 = 0, sprite_sum_a = 0, sprite_sum_b = 0, tile_rom_address = 0, tile_sum_b = 0, tile_sum_d = 0;
 
-	tile_scroll_accumulator = 0u;
-	tile_scroll_accumulator_hi = 0u;
+	sprite_sum_a = 0u;
+	sprite_sum_b = 0u;
 	scroll_y = 0u;
 	probe_y_0_15 = 0u;
 	probe_tile_number_8_15 = 0u;
-	accumulate_sprite_offsets(scroll_y, &tile_scroll_accumulator, &tile_scroll_accumulator_hi, p_tile_write_low, p_tile_write_high);
-	probe_x_0_7 = tile_scroll_accumulator;
-	probe_x_8_15 = tile_scroll_accumulator;
-	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFF00u) | (tile_scroll_accumulator_hi & 0xFF00u);
+	sum_sprite_rom(scroll_y, &sprite_sum_a, &sprite_sum_b, p_tile_write_low, p_tile_write_high);
+	probe_x_0_7 = sprite_sum_a;
+	probe_x_8_15 = sprite_sum_a;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFF00u) | (sprite_sum_b & 0xFF00u);
 	sprite_rom_sum_a = (probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u);
-	sprite_rom_sum_b = (tile_scroll_accumulator_hi & ~0xFF00u) | (second_probe_x_0_15 & 0xFF00u);
+	sprite_rom_sum_b = (sprite_sum_b & ~0xFF00u) | (second_probe_x_0_15 & 0xFF00u);
 	tile_rom_address = tile_rom_sum_a_ADDRESS;
 	set_interrupt_mask_six();
 	tile_chip_control &= ~4u;
@@ -368,54 +379,54 @@ void accumulate_scroll_offsets(uint32_t *p_scroll_x_result, uint32_t *p_tile_wri
 	d0 = 0u;
 	d2 = 0u;
 	probe_y_0_15 = 0u;
-	tile_scroll_number = 0u;
+	tile_sum_d = 0u;
 	probe_tile_number_8_15 = 0u;
 	if (rom_check_abort == 0u)
 	{
 		tile_rom_banks = 0x3210u;
 		io_write8(TILES_603E00, 0x10u);
 		io_write8(TILES_603B00, 0x32u);
-		tile_scroll_y = 0u;
-		tile_scroll_number = 0u;
-		accumulate_tile_layer_sums(&d0, &tile_scroll_y, &d2, &tile_scroll_number);
-		probe_y_0_15 = tile_scroll_y;
-		probe_tile_number_8_15 = tile_scroll_number;
+		tile_sum_b = 0u;
+		tile_sum_d = 0u;
+		sum_tile_rom_bank_setting(&d0, &tile_sum_b, &d2, &tile_sum_d);
+		probe_y_0_15 = tile_sum_b;
+		probe_tile_number_8_15 = tile_sum_d;
 		if (rom_check_abort == 0u)
 		{
 			tile_rom_banks = 0x7654u;
 			io_write8(TILES_603E00, 0x54u);
 			io_write8(TILES_603B00, 0x76u);
 			d1 = probe_y_0_15 & 0xFFFFu;
-			tile_scroll_number = (tile_scroll_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-			accumulate_tile_layer_sums(&d0, &d1, &d2, &tile_scroll_number);
+			tile_sum_d = (tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+			sum_tile_rom_bank_setting(&d0, &d1, &d2, &tile_sum_d);
 			probe_y_0_15 = d1;
-			probe_tile_number_8_15 = tile_scroll_number;
+			probe_tile_number_8_15 = tile_sum_d;
 			if (rom_check_abort == 0u)
 			{
 				tile_rom_banks = 0xBA98u;
 				io_write8(TILES_603E00, 0x98u);
 				io_write8(TILES_603B00, 0xBAu);
 				d1 = probe_y_0_15 & 0xFFFFu;
-				tile_scroll_number = (tile_scroll_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-				accumulate_tile_layer_sums(&d0, &d1, &d2, &tile_scroll_number);
+				tile_sum_d = (tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+				sum_tile_rom_bank_setting(&d0, &d1, &d2, &tile_sum_d);
 				probe_y_0_15 = d1;
-				probe_tile_number_8_15 = tile_scroll_number;
+				probe_tile_number_8_15 = tile_sum_d;
 				if (rom_check_abort == 0u)
 				{
 					tile_rom_banks = 0xFEDCu;
 					io_write8(TILES_603E00, 0xDCu);
 					io_write8(TILES_603B00, 0xFEu);
 					d1 = probe_y_0_15 & 0xFFFFu;
-					tile_scroll_number = (tile_scroll_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-					accumulate_tile_layer_sums(&d0, &d1, &d2, &tile_scroll_number);
+					tile_sum_d = (tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+					sum_tile_rom_bank_setting(&d0, &d1, &d2, &tile_sum_d);
 					probe_y_0_15 = d1;
-					probe_tile_number_8_15 = tile_scroll_number;
+					probe_tile_number_8_15 = tile_sum_d;
 				}
 			}
 		}
 	}
 	d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + probe_y_0_15);
-	d2 = (uint16_t)(d2 + ((tile_scroll_number & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)));
+	d2 = (uint16_t)(d2 + ((tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)));
 	tile_rom_sum_a = d0;
 	tile_rom_sum_b = d2;
 	tile_rom_banks = 0u;
@@ -434,85 +445,88 @@ void accumulate_scroll_offsets(uint32_t *p_scroll_x_result, uint32_t *p_tile_wri
 	*p_scroll_x_result = d0;
 }
 
-/* Reads sprite offset registers to accumulate the scrolling position, writing tile data to the K053245
-   tile RAM until the count expires or an interrupt fires. */
-void accumulate_sprite_offsets(uint16_t scroll_y, uint32_t *p_scroll_x, uint32_t *p_scroll_y_accum, uint32_t *p_tile_write_low, uint32_t *p_tile_write_high)
+/* Sums the sprite ROM for the graphics ROM check: for each address counting down it writes the address
+   to the sprite chip's ROM address ports, reads the four data byte ports and adds them into four sums,
+   until the count runs out or rom_check_abort is set; bit 4 of sprite_control_latch is set meanwhile. */
+void sum_sprite_rom(uint16_t scroll_y, uint32_t *p_scroll_x, uint32_t *p_scroll_y_accum, uint32_t *p_tile_write_low, uint32_t *p_tile_write_high)
 {
 	uint16_t scroll_x = (uint16_t)*p_scroll_x;
 	uint16_t scroll_y_accum = (uint16_t)*p_scroll_y_accum;
-	uint16_t d7 = 0, port_byte = 0, y_low_sum = 0;
-	uint32_t scroll_x_port = 0, scroll_y_port = 0, sweep_countdown = 0, tile_y_port = 0, y_low_port = 0;
-	uint8_t scroll_x_byte = 0, y_low_byte = 0, scroll_y_byte = 0, tile_y_byte = 0;
-	uint32_t countdown_before_decrement = 0;
+	uint16_t d7 = 0, port_sample = 0, rom_byte_b_sum = 0;
+	uint32_t rom_address = 0, rom_byte_a_port = 0, rom_byte_b_port = 0, rom_byte_c_port = 0, rom_byte_d_port = 0;
+	uint8_t rom_byte_a = 0, rom_byte_b = 0, rom_byte_c = 0, rom_byte_d = 0;
+	uint32_t rom_address_before_step = 0;
 
-	sweep_countdown = 0x7FFFFu;
+	rom_address = 0x7FFFFu;
 	*p_tile_write_low = 0x5A0010u;
 	*p_tile_write_high = 0x5A0014u;
-	scroll_x_port = 0x5A001Cu;
-	y_low_port = 0x5A001Du;
-	scroll_y_port = 0x5A0018u;
-	tile_y_port = 0x5A0019u;
-	port_byte = 0u;
+	rom_byte_a_port = 0x5A001Cu;
+	rom_byte_b_port = 0x5A001Du;
+	rom_byte_c_port = 0x5A0018u;
+	rom_byte_d_port = 0x5A0019u;
+	port_sample = 0u;
 	sprite_control_latch |= 0x10u;
 	io_write8(SPRITE_CONTROL_5A0009, sprite_control_latch);
 	do
 	{
-		io_write16(*p_tile_write_low, sweep_countdown);
-		sweep_countdown = (sweep_countdown << 16) | (sweep_countdown >> 16);
-		io_write16(*p_tile_write_high, sweep_countdown);
-		sweep_countdown = (sweep_countdown << 16) | (sweep_countdown >> 16);
-		scroll_x_byte = io_read8(scroll_x_port);
-		d7 = scroll_x_byte;
-		(void)scroll_x_byte;
+		io_write16(*p_tile_write_low, rom_address);
+		rom_address = (rom_address << 16) | (rom_address >> 16);
+		io_write16(*p_tile_write_high, rom_address);
+		rom_address = (rom_address << 16) | (rom_address >> 16);
+		rom_byte_a = io_read8(rom_byte_a_port);
+		d7 = rom_byte_a;
+		(void)rom_byte_a;
 		scroll_x += d7;
-		y_low_byte = io_read8(y_low_port);
-		d7 = y_low_byte;
-		(void)y_low_byte;
-		y_low_sum = (uint16_t)(probe_y_0_15 + d7);
-		probe_y_0_15 = y_low_sum;
-		scroll_y_byte = io_read8(scroll_y_port);
-		d7 = scroll_y_byte;
-		(void)scroll_y_byte;
+		rom_byte_b = io_read8(rom_byte_b_port);
+		d7 = rom_byte_b;
+		(void)rom_byte_b;
+		rom_byte_b_sum = (uint16_t)(probe_y_0_15 + d7);
+		probe_y_0_15 = rom_byte_b_sum;
+		rom_byte_c = io_read8(rom_byte_c_port);
+		d7 = rom_byte_c;
+		(void)rom_byte_c;
 		scroll_y_accum += d7;
-		tile_y_byte = io_read8(tile_y_port);
-		d7 = tile_y_byte;
-		(void)tile_y_byte;
+		rom_byte_d = io_read8(rom_byte_d_port);
+		d7 = rom_byte_d;
+		(void)rom_byte_d;
 		scroll_y = (uint16_t)(((scroll_y & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) + d7);
 		probe_tile_number_8_15 = scroll_y;
 		if (rom_check_abort != 0u)
 			break;
-		countdown_before_decrement = sweep_countdown;
-		sweep_countdown = countdown_before_decrement - 1u;
-	} while (countdown_before_decrement != 0u);
+		rom_address_before_step = rom_address;
+		rom_address = rom_address_before_step - 1u;
+	} while (rom_address_before_step != 0u);
 	sprite_control_latch &= 0xEFu;
 	io_write8(SPRITE_CONTROL_5A0009, sprite_control_latch);
-	scroll_x += y_low_sum;
+	scroll_x += rom_byte_b_sum;
 	scroll_y_accum += scroll_y;
-	nearby_player = scroll_x_port;
-	script_arguments = y_low_port;
-	stage_script_place = scroll_y_port;
-	tile_ram_cursor = tile_y_port;
-	probe_tile_kind_0_15 = sweep_countdown;
+	nearby_player = rom_byte_a_port;
+	script_arguments = rom_byte_b_port;
+	stage_script_place = rom_byte_c_port;
+	tile_ram_cursor = rom_byte_d_port;
+	probe_tile_kind_0_15 = rom_address;
 	*p_scroll_x = (*p_scroll_x & 0xFFFF0000u) | scroll_x;
 	*p_scroll_y_accum = (*p_scroll_y_accum & 0xFFFF0000u) | scroll_y_accum;
 }
 
-/* Accumulates the colour sums of each tile layer over 32 sub-frames while reading inputs and checking
-   the coin interrupt between frames. */
-void accumulate_tile_layer_sums(uint32_t *p_sum_blue, uint32_t *p_sum_green, uint32_t *p_sum_red, uint32_t *p_sum_alpha)
+/* Sums one bank setting of the tile ROM for the graphics ROM check: for each of 32 ROM windows it
+   selects the window, reads its 2048 four-byte entries through the tile RAM window adding the bytes into
+   four sums, and between windows reads the inputs and checks the coin interrupt, stopping when
+   rom_check_abort is set. */
+void sum_tile_rom_bank_setting(uint32_t *p_sum_blue, uint32_t *p_sum_green, uint32_t *p_sum_red, uint32_t *p_sum_alpha)
 {
-	uint8_t current_layer = 0;
-	uint16_t colour_sample = 0, count = 0, d7 = 0;
+	uint8_t rom_window_index = 0;
+	uint16_t colour_component = 0, count = 0, d7 = 0;
 	uint32_t shifted_input_byte = 0, tile_ram_address = 0;
-	uint8_t tile_status = 0;
-	uint16_t pixel_count = 0;
+	uint8_t board_status = 0;
+	uint16_t entries_left = 0;
 
-	current_layer = 0u;
+	rom_window_index = 0u;
 	probe_tile_kind_0_15 = 0u;
-	colour_sample = 0u;
+	colour_component = 0u;
 	do
 	{
-		io_write8(TILES_603C00, current_layer);
+		io_write8(TILES_603C00, rom_window_index);
 		count = 0x7FFu;
 		tile_ram_address = TILE_RAM;
 		board_output |= 8u;
@@ -530,22 +544,22 @@ void accumulate_tile_layer_sums(uint32_t *p_sum_blue, uint32_t *p_sum_green, uin
 			tile_ram_address += 2u;
 			d7 = io_read8(tile_ram_address);
 			*p_sum_blue = (uint16_t)(*p_sum_blue + d7);
-			pixel_count = count - 1u;
-			count = pixel_count;
+			entries_left = count - 1u;
+			count = entries_left;
 			tile_ram_address += 2u;
-		} while (pixel_count != 0xFFFFu);
-		tile_status = io_read8(IO_1C0401);
+		} while (entries_left != 0xFFFFu);
+		board_status = io_read8(IO_1C0401);
 		shifted_input_byte = probe_tile_kind_0_15 & 0xFFFFu;
 		read_and_shift_inputs((uint8_t)count, p_sum_blue, p_sum_green, p_sum_red, p_sum_alpha, &shifted_input_byte);
 		probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | (shifted_input_byte & 0xFFu);
-		check_coin_interrupt();
+		poll_rom_check_abort();
 		if (rom_check_abort != 0u)
 			break;
 		board_output &= ~8u;
 		io_write8(IO_1C0301, board_output);
-		current_layer = (uint8_t)(probe_tile_kind_0_15 + 1u);
-		probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | current_layer;
-	} while (current_layer < 0x20u);
+		rom_window_index = (uint8_t)(probe_tile_kind_0_15 + 1u);
+		probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | rom_window_index;
+	} while (rom_window_index < 0x20u);
 	board_output &= ~8u;
 	io_write8(IO_1C0301, board_output);
 	tile_ram_cursor = tile_ram_address;

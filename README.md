@@ -243,6 +243,24 @@ As of 30-11-2026:
       of jumps). 375 of the locals' names end in a number, most of them the cursors of the fill routines the original
       unrolled (`allocate_level_objects`, 65 in a row). The 22 scenarios are the same as the reference in state,
       picture and sound in every frame, and the window's `join.txt` too
+- [x] Nothing named after its address, and the names read again against the C (09-12-2026). The sound program's
+      channel record is a structure with every field named (`sound_symbols.txt`, 1,125 `->unk_XX` -> 0; its 71
+      functions, `fm_effect_run` cut out of `run_fm_channel`). The work RAM's and the Z80's last `unk_` variables,
+      the ROM's `rom_` tables, the tools' names by address (`animations_02D8A6`, `unreached_0046A2`, the frame
+      commands that were `stream_handler_`) and 166 of the 169 ROM addresses printed as numbers have names (the 3
+      left are numbers: a fill pattern, a scroll limit, a counter's start). Every function's name and comment was read
+      again against the C as it is now (with its memory and objects named): 2,619 comments written again, 935
+      functions renamed. The locals and parameters still named after a register or a number have names, the 68000's
+      and the Z80's. The core: a parameter a function hands on as it came, to one that takes an object there, is an
+      object in it too (`POINTERS_BY_USE`), 73 routines that work on memory by its address are counted as such
+      (`MEMORY_ROUTINES`), and three settings leave fewer flags in variables (`FLAG_SHIFT_X`, `FLAG_COPIES`,
+      `FLAG_DIRECT_BRANCHES`). The noise: 2,882 of 4,103 functions clean (70.2 %), 3,426 faithful (83.5 %), 96.8 %
+      of the lines faithful (93.9 % before); `unk_` variables, `rom_` tables, `unk_` fields and names by address 0;
+      names taken from a register 741 -> 287, values named by a number 372 -> 19, locals that hold a flag 1,275 ->
+      1,084, memory through a computed address 2,999 -> 2,822, casts 9,622 -> 9,572. The structure test
+      (`tools/check_structure.py`: every function's graph and the C's tree run on the same made-up outcomes, the code
+      no scenario reaches too) finds 0 problems in the 68000's 23,759 structurings and the Z80's 809. The 22
+      scenarios are the same as the reference in state, picture and sound in every frame, and the window's too
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a

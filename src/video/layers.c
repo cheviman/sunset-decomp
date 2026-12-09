@@ -11,16 +11,17 @@
  */
 #include "game.h"
 
-/* Updates the scroll layer values from the active data set, either from the current set or by stepping
-   through a timed sequence of sub-blocks. */
-uint32_t update_scroll_layer_values(uint32_t palette_value)
+/* Sets each player's game controls and keeps last frame's: from the real controls during a game or while
+   recording a demo (which also logs them), or from the demo recordings in the attract mode, where a
+   recorded start press makes the player join. */
+uint32_t update_game_controls(uint32_t palette_value)
 {
-	uint32_t a6 = 0, demo_stream_pointer = 0;
+	uint32_t a6 = 0, demo_stream_cursor = 0;
 	uint8_t p1_hold_ticks = 0, p2_hold_ticks = 0, p3_hold_ticks = 0, p4_hold_ticks = 0;
 
 	if (demo_recording != 0u)
 	{
-		palette_value = update_score_display(palette_value);
+		palette_value = record_all_player_inputs(palette_value);
 		p1_game_controls_last = p1_game_controls;
 		p2_game_controls_last = p2_game_controls;
 		p3_game_controls_last = p3_game_controls;
@@ -37,19 +38,19 @@ uint32_t update_scroll_layer_values(uint32_t palette_value)
 		p2_game_controls_last = p2_game_controls;
 		p3_game_controls_last = p3_game_controls;
 		p4_game_controls_last = p4_game_controls;
-		demo_stream_pointer = p1_demo_stream;
+		demo_stream_cursor = p1_demo_stream;
 		p1_hold_ticks = p1_demo_hold;
 		p1_demo_hold = p1_hold_ticks - 1u;
 		if (p1_hold_ticks == 1u)
 		{
-			palette_value = (palette_value & ~0xFFu) | mem_read8(demo_stream_pointer);
-			demo_stream_pointer++;
-			p1_demo_hold = mem_read8(demo_stream_pointer);
+			palette_value = (palette_value & ~0xFFu) | mem_read8(demo_stream_cursor);
+			demo_stream_cursor++;
+			p1_demo_hold = mem_read8(demo_stream_cursor);
 			start_pressed = palette_value;
 			palette_value = palette_value & ~0xC0u;
 			p1_game_controls = palette_value;
-			p1_demo_stream = demo_stream_pointer + 1u;
-			palette_value = trigger_test_pattern_once(palette_value);
+			p1_demo_stream = demo_stream_cursor + 1u;
+			palette_value = join_player_one_on_start(palette_value);
 		}
 		a6 = p2_demo_stream;
 		p2_hold_ticks = p2_demo_hold;
@@ -63,7 +64,7 @@ uint32_t update_scroll_layer_values(uint32_t palette_value)
 			palette_value = palette_value & ~0xC0u;
 			p2_game_controls = palette_value;
 			p2_demo_stream = a6 + 1u;
-			palette_value = setup_second_test_block(palette_value);
+			palette_value = join_player_two_on_start(palette_value);
 		}
 		a6 = p3_demo_stream;
 		p3_hold_ticks = p3_demo_hold;
@@ -77,7 +78,7 @@ uint32_t update_scroll_layer_values(uint32_t palette_value)
 			palette_value = palette_value & ~0xC0u;
 			p3_game_controls = palette_value;
 			p3_demo_stream = a6 + 1u;
-			palette_value = setup_third_test_block(palette_value);
+			palette_value = join_player_three_on_start(palette_value);
 		}
 		a6 = p4_demo_stream;
 		p4_hold_ticks = p4_demo_hold;
@@ -91,7 +92,7 @@ uint32_t update_scroll_layer_values(uint32_t palette_value)
 			palette_value = palette_value & ~0xC0u;
 			p4_game_controls = palette_value;
 			p4_demo_stream = a6 + 1u;
-			palette_value = setup_fourth_test_block(palette_value);
+			palette_value = join_player_four_on_start(palette_value);
 		}
 		return palette_value;
 	}
@@ -106,47 +107,48 @@ uint32_t update_scroll_layer_values(uint32_t palette_value)
 	return palette_value;
 }
 
-/* Tracks the palette entries and pushes a score digit into the wave buffer, then stores or increments
-   the digit in a two-byte hash table and sets up the fourth test block when the digit changes. */
-uint32_t update_score_display(uint32_t palette_value)
+/* Logs the controls of the four players for this frame in their input logs, each as an input and repeat
+   count pair; a changed input with start pressed makes that player join. */
+uint32_t record_all_player_inputs(uint32_t palette_value)
 {
-	uint8_t hash_count = 0;
-	uint32_t hash_entry_address = 0;
+	uint8_t next_repeat_count = 0;
+	uint32_t input_log_pointer = 0;
 	uint8_t incremented_count = 0;
 
-	palette_value = track_first_palette_entry(palette_value);
-	palette_value = track_second_palette_entry(palette_value);
-	palette_value = push_score_digit(palette_value);
-	hash_entry_address = input_log_p4;
+	palette_value = record_player_one_input(palette_value);
+	palette_value = record_player_two_input(palette_value);
+	palette_value = record_player_three_input(palette_value);
+	input_log_pointer = input_log_p4;
 	palette_value = (palette_value & ~0xFFu) | p4_controls;
 	palette_value = palette_value & ~0xBFu;
 	palette_value = palette_value | (p4_controls & 0x3Fu);
-	if ((uint8_t)palette_value == mem_read8(hash_entry_address))
+	if ((uint8_t)palette_value == mem_read8(input_log_pointer))
 	{
-		incremented_count = mem_read8(hash_entry_address + 1u) + 1u;
-		hash_count = incremented_count;
+		incremented_count = mem_read8(input_log_pointer + 1u) + 1u;
+		next_repeat_count = incremented_count;
 		if (incremented_count == 0u)
 		{
-			hash_entry_address += 2u;
-			mem_write8(hash_entry_address, palette_value);
-			mem_write8(hash_entry_address + 1u, 1u);
-			input_log_p4 = hash_entry_address;
+			input_log_pointer += 2u;
+			mem_write8(input_log_pointer, palette_value);
+			mem_write8(input_log_pointer + 1u, 1u);
+			input_log_p4 = input_log_pointer;
 			return palette_value;
 		}
-		mem_write8(hash_entry_address + 1u, hash_count);
+		mem_write8(input_log_pointer + 1u, next_repeat_count);
 		return palette_value;
 	}
-	hash_entry_address += 2u;
-	mem_write8(hash_entry_address, palette_value);
+	input_log_pointer += 2u;
+	mem_write8(input_log_pointer, palette_value);
 	start_pressed = palette_value;
-	mem_write8(hash_entry_address + 1u, 1u);
-	input_log_p4 = hash_entry_address;
-	return setup_fourth_test_block(palette_value);
+	mem_write8(input_log_pointer + 1u, 1u);
+	input_log_p4 = input_log_pointer;
+	return join_player_four_on_start(palette_value);
 }
 
-/* Tracks the first palette entry using a hash table, incrementing the count if the entry exists or
-   adding it as new and triggering the first test pattern. */
-uint32_t track_first_palette_entry(uint32_t palette_value)
+/* Adds player 1's controls to input_log_p1 as an input and repeat count pair: it counts up while the
+   input stays the same, and starts a new pair when it changes or the count overflows; a changed input
+   with start pressed makes player 1 join. */
+uint32_t record_player_one_input(uint32_t palette_value)
 {
 	uint8_t entry_count = 0;
 	uint32_t input_log_head = 0;
@@ -176,12 +178,13 @@ uint32_t track_first_palette_entry(uint32_t palette_value)
 	start_pressed = palette_value;
 	mem_write8(input_log_head + 1u, 1u);
 	input_log_p1 = input_log_head;
-	return trigger_test_pattern_once(palette_value);
+	return join_player_one_on_start(palette_value);
 }
 
-/* Tracks the second palette entry using a hash table, incrementing the count if the entry exists or
-   adding it as new and setting up the second test block. */
-uint32_t track_second_palette_entry(uint32_t palette_value)
+/* Adds player 2's controls to input_log_p2 as an input and repeat count pair: it counts up while the
+   input stays the same, and starts a new pair when it changes or the count overflows; a changed input
+   with start pressed makes player 2 join. */
+uint32_t record_player_two_input(uint32_t palette_value)
 {
 	uint8_t updated_count = 0;
 	uint32_t entry_pointer = 0;
@@ -211,12 +214,13 @@ uint32_t track_second_palette_entry(uint32_t palette_value)
 	start_pressed = palette_value;
 	mem_write8(entry_pointer + 1u, 1u);
 	input_log_p2 = entry_pointer;
-	return setup_second_test_block(palette_value);
+	return join_player_two_on_start(palette_value);
 }
 
-/* Pushes a score digit into the wave buffer, updating the buffer pointer and triggering the next test
-   block when the digit changes. */
-uint32_t push_score_digit(uint32_t digit_value)
+/* Adds player 3's controls to input_log_p3 as an input and repeat count pair: it counts up while the
+   input stays the same, and starts a new pair when it changes or the count overflows; a changed input
+   with start pressed makes player 3 join. */
+uint32_t record_player_three_input(uint32_t digit_value)
 {
 	uint8_t next_repeat_count = 0;
 	uint32_t input_log_pointer = 0;
@@ -246,12 +250,12 @@ uint32_t push_score_digit(uint32_t digit_value)
 	start_pressed = digit_value;
 	mem_write8(input_log_pointer + 1u, 1u);
 	input_log_p3 = input_log_pointer;
-	return setup_third_test_block(digit_value);
+	return join_player_three_on_start(digit_value);
 }
 
-/* Triggers the test pattern fill once when the test flag is set, passing the count to the first data
-   block filler. */
-uint32_t trigger_test_pattern_once(uint32_t pattern_count)
+/* Makes player 1 join when the input just read has start pressed and the player is not playing yet:
+   marks it as playing and entering, resets its data and gives it one life. */
+uint32_t join_player_one_on_start(uint32_t pattern_count)
 {
 	uint32_t ignored = 0;
 
@@ -259,15 +263,15 @@ uint32_t trigger_test_pattern_once(uint32_t pattern_count)
 	{
 		players_playing |= 1u;
 		players_entering |= 1u;
-		fill_first_data_block(&pattern_count, &ignored);
+		clear_player_one_state(&pattern_count, &ignored);
 		p1_lives = 1u;
 	}
 	return pattern_count;
 }
 
-/* If the test flag is set and the second block is not yet done, marks it done, fills the second data
-   block, and flags it active. */
-uint32_t setup_second_test_block(uint32_t count)
+/* Makes player 2 join when the input just read has start pressed and the player is not playing yet:
+   marks it as playing and entering, resets its data and gives it one life. */
+uint32_t join_player_two_on_start(uint32_t count)
 {
 	uint32_t ignored = 0;
 
@@ -275,15 +279,15 @@ uint32_t setup_second_test_block(uint32_t count)
 	{
 		players_playing |= 2u;
 		players_entering |= 2u;
-		fill_second_data_block(&count, &ignored);
+		clear_player_two_state(&count, &ignored);
 		p2_lives = 1u;
 	}
 	return count;
 }
 
-/* If the test flag is set and the third block is not yet done, marks it done, fills the third data
-   block, and flags it active. */
-uint32_t setup_third_test_block(uint32_t count)
+/* Makes player 3 join when the input just read has start pressed and the player is not playing yet:
+   marks it as playing and entering, resets its data and gives it one life. */
+uint32_t join_player_three_on_start(uint32_t count)
 {
 	uint32_t ignored = 0;
 
@@ -291,15 +295,15 @@ uint32_t setup_third_test_block(uint32_t count)
 	{
 		players_playing |= 4u;
 		players_entering |= 4u;
-		fill_third_data_block(&count, &ignored);
+		clear_player_three_state(&count, &ignored);
 		p3_lives = 1u;
 	}
 	return count;
 }
 
-/* If the test flag is set and the fourth block is not yet done, marks it done, fills the fourth data
-   block, and flags it active. */
-uint32_t setup_fourth_test_block(uint32_t count)
+/* Makes player 4 join when the input just read has start pressed and the player is not playing yet:
+   marks it as playing and entering, resets its data and gives it one life. */
+uint32_t join_player_four_on_start(uint32_t count)
 {
 	uint32_t ignored = 0;
 
@@ -307,123 +311,118 @@ uint32_t setup_fourth_test_block(uint32_t count)
 	{
 		players_playing |= 8u;
 		players_entering |= 8u;
-		fill_fourth_data_block(&count, &ignored);
+		clear_player_four_state(&count, &ignored);
 		p4_lives = 1u;
 	}
 	return count;
 }
 
-/* Reads a 16-bit scroll value from the computed video address and unpacks it into three five-bit fields. */
-void unreached_00b680(void)
+/* Reads the colour the colour editor has selected from palette RAM and splits it into the five-bit
+   fields colour_editor_red, colour_editor_green and colour_editor_blue. */
+void unpack_palette_colour_into_red_green_blue_editor_fields(void)
 {
-	uint32_t extend = 0;
-	uint16_t scroll_word = 0;
+	uint16_t colour_word = 0;
 	uint32_t address = 0;
 
-	compute_scroll_address(&address, &extend);
-	scroll_word = mem_read16(address);
-	colour_editor_blue = m68k_shift(M68K_ROL, scroll_word, 6u, extend, 16) & 0x1Fu;
-	colour_editor_green = (scroll_word >> 5) & 0x1Fu;
-	colour_editor_red = scroll_word & 0x1Fu;
+	address = compute_palette_entry_address();
+	colour_word = mem_read16(address);
+	colour_editor_blue = m68k_shift(M68K_ROL, colour_word, 6u, 0u, 16) & 0x1Fu;
+	colour_editor_green = (colour_word >> 5) & 0x1Fu;
+	colour_editor_red = colour_word & 0x1Fu;
 }
 
-/* Repacks three five-bit fields into a 16-bit scroll value and writes it to the computed video address. */
-void unreached_00b6b0(void)
+/* Packs colour_editor_red, colour_editor_green and colour_editor_blue back into a colour and writes it
+   to the palette entry the colour editor has selected. */
+void pack_red_green_blue_editor_fields_into_palette_colour(void)
 {
-	uint32_t extend = 0;
 	uint32_t address = 0;
 
-	compute_scroll_address(&address, &extend);
-	mem_write16(address, m68k_shift(M68K_ROR, colour_editor_blue, 6u, extend, 16) + ((uint32_t)colour_editor_green << 5) + colour_editor_red);
+	address = compute_palette_entry_address();
+	mem_write16(address, m68k_shift(M68K_ROR, colour_editor_blue, 6u, 0u, 16) + ((uint32_t)colour_editor_green << 5) + colour_editor_red);
 }
 
-/* Writes the scroll offset to the scroll layer, using the maximum value when a flag bit is set. */
-void unreached_00b6d0(void)
+/* Writes the selected palette entry as white on some frames and black on the others, by vblank_count, so
+   that the colour being edited blinks. */
+void blink_edited_palette_colour_between_black_and_white(void)
 {
-	uint32_t extend = 0;
-	uint16_t max_scroll_offset = 0;
+	uint16_t blink_colour = 0;
 	uint32_t address = 0;
 
-	compute_scroll_address(&address, &extend);
-	max_scroll_offset = 0u;
+	address = compute_palette_entry_address();
+	blink_colour = 0u;
 	if ((vblank_count & 8u) != 0u)
-		max_scroll_offset = 0x7FFFu;
-	mem_write16(address, max_scroll_offset);
+		blink_colour = 0x7FFFu;
+	mem_write16(address, blink_colour);
 }
 
-/* Computes a video memory address from the current scroll offsets and writes the carry-out flag to the
-   extend output. */
-void compute_scroll_address(uint32_t *p_address, uint32_t *p_extend)
+/* Unused: Computes the palette RAM address of the colour the colour editor has selected, from its area,
+   palette number and colour number. */
+uint32_t compute_palette_entry_address(void)
 {
-	uint32_t extend = *p_extend;
-	uint32_t carry = 0;
-	uint16_t tile_scroll_offset = 0;
+	uint32_t address = 0;
 
-	tile_scroll_offset = colour_editor_entry;
-	carry = tile_scroll_offset >> 15;
-	extend = carry;
-	*p_address = TABLE32(data_00b710, (uint32_t)(int16_t)((uint32_t)colour_editor_area << 2)) + (int16_t)((uint32_t)colour_editor_palette << 5) + (int16_t)((uint32_t)tile_scroll_offset << 1);
-	*p_extend = extend;
+	address = TABLE32(data_00b710, (uint32_t)(int16_t)((uint32_t)colour_editor_area << 2)) + (int16_t)((uint32_t)colour_editor_palette << 5) + (int16_t)((uint32_t)colour_editor_entry << 1);
+	return address;
 }
 
-/* Writes score digits and hex data for a stage result screen into the display buffer, selecting text and
-   data tables based on a stage index. */
-void unreached_00b720(void)
+/* Draws the colour editor's screen: its labels, the area name (OBJ, VF, VA or VB), then the palette,
+   colour, red, green and blue numbers, leaving the field of the current page blank on some frames so
+   that it blinks. */
+void draw_colour_editor_values_blinking_the_selected_field(void)
 {
-	uint32_t extend = 0;
 	uint8_t digit = 0;
 	uint16_t score_value = 0;
-	uint32_t buffer_pointer = 0, data_pointer = 0, ignored = 0, tile_data = 0;
+	uint32_t buffer_pointer = 0, data_pointer = 0, ignored = 0, text_position = 0;
 
 	data_pointer = text_00b842_ADDRESS;
-	read_hex_word_from_data(&ignored, &data_pointer, &extend);
+	draw_text_entry(&ignored, &data_pointer);
 	if (colour_editor_page != 0u || (vblank_count & 7u) != 0u)
 	{
 		data_pointer = TABLE32(text_table_00b876, (uint32_t)(int16_t)((uint32_t)colour_editor_area << 2));
-		read_hex_word_from_data(&ignored, &data_pointer, &extend);
+		draw_text_entry(&ignored, &data_pointer);
 	}
 	if (colour_editor_page != 1u || (vblank_count & 7u) != 0u)
 	{
 		score_value = colour_editor_palette;
 		buffer_pointer = data_00b8b2;
-		extend = write_score_digits(score_value, buffer_pointer);
+		write_two_digit_value_cells(score_value, buffer_pointer);
 	}
 	if (colour_editor_page != 2u || (vblank_count & 7u) != 0u)
 	{
 		digit = (uint8_t)colour_editor_entry;
 		buffer_pointer = data_00b8b6;
-		extend = write_bcd_digit_to_buffer(digit, buffer_pointer, extend);
+		write_one_digit_value_cell(digit, buffer_pointer);
 	}
 	if (colour_editor_page != 3u || (vblank_count & 7u) != 0u)
 	{
 		score_value = colour_editor_red;
 		buffer_pointer = data_00b8ba;
-		extend = write_score_digits(score_value, buffer_pointer);
+		write_two_digit_value_cells(score_value, buffer_pointer);
 	}
 	if (colour_editor_page != 4u || (vblank_count & 7u) != 0u)
 	{
 		score_value = colour_editor_green;
 		buffer_pointer = data_00b8be;
-		extend = write_score_digits(score_value, buffer_pointer);
+		write_two_digit_value_cells(score_value, buffer_pointer);
 	}
 	if (colour_editor_page != 5u || (vblank_count & 7u) != 0u)
 	{
 		score_value = colour_editor_blue;
 		buffer_pointer = data_00b8c2;
-		extend = write_score_digits(score_value, buffer_pointer);
+		write_two_digit_value_cells(score_value, buffer_pointer);
 	}
 	if (colour_editor_area == 1u)
 	{
-		tile_data = data_00b8c6;
-		tile_ram_cursor = tile_data;
+		text_position = data_00b8c6;
+		tile_ram_cursor = text_position;
 		fetch_x_offset_0_7 = (uint8_t)((uint32_t)colour_editor_palette << 5);
 		data_pointer = 0xB8CAu;
-		read_hex_nibbles_from_data(&tile_data, &data_pointer, &extend);
+		draw_text_entry_chars(&text_position, &data_pointer);
 	}
 }
 
-/* Sets up tile RAM as the destination and copies a block of metatile data from a source table into it
-   using the shared copy routine. */
+/* Copies a block of ten by eight metatiles into the fixed text layer's tile RAM near its top, with no
+   attribute copy. */
 uint32_t copy_text_tile_block(uint32_t source_data, uint32_t source_table, uint32_t source_pointer)
 {
 	uint8_t copy_flags = 0;
@@ -442,121 +441,125 @@ uint32_t copy_text_tile_block(uint32_t source_data, uint32_t source_table, uint3
 	return source_pointer;
 }
 
-/* Copies a nine-row section of upper small-map metatile data into tile RAM at the upper map area. */
+/* Copies a block of ten by eight metatiles from layer A's map data into layer A's tile RAM near its top,
+   with the copy options taken from layer_control_flags. */
 void load_upper_small_map_section(uint32_t map_base_address, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, tile_ram_write_cursor = 0, upper_map_tile_data_address = 0;
+	uint32_t attribute_map_destination = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, tile_ram_write_cursor = 0;
 
 	tile_ram_write_cursor = TILE_RAM + 0x1118u;
-	upper_map_tile_data_address = 0x10688Cu;
+	attribute_map_destination = 0x10688Cu;
 	copy_flags = layer_control_flags & 2u;
 	*p_source_data_pointer = layer_a_map_data;
 	second_probe_x_0_15 = 9u;
 	map_base_address = (((map_base_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 9u;
-	nearby_player = upper_map_tile_data_address;
+	nearby_player = attribute_map_destination;
 	tile_ram_cursor = tile_ram_write_cursor;
 	probe_y_0_15 = 7u;
 	copy_metatile_block(map_base_address, row_count, copy_flags, tile_ram_write_cursor, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
 }
 
-/* Copies a nine-row section of lower small-map metatile data into tile RAM at the lower map area. */
+/* Copies a block of ten by eight metatiles from layer B's map data into layer B's tile RAM near its top,
+   with the copy options taken from layer_control_flags. */
 void load_lower_small_map_section(uint32_t map_base_address, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, lower_small_map_source_address = 0, lower_small_map_tile_ram_dest = 0;
+	uint32_t attribute_map_destination = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, lower_small_map_tile_ram_dest = 0;
 
 	lower_small_map_tile_ram_dest = TILE_RAM + 0x2118u;
-	lower_small_map_source_address = 0x10688Cu;
+	attribute_map_destination = 0x10688Cu;
 	copy_flags = layer_control_flags & 0x20u;
 	*p_source_data_pointer = layer_b_map_data;
 	second_probe_x_0_15 = 9u;
 	map_base_address = (((map_base_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 9u;
-	nearby_player = lower_small_map_source_address;
+	nearby_player = attribute_map_destination;
 	tile_ram_cursor = lower_small_map_tile_ram_dest;
 	probe_y_0_15 = 7u;
 	copy_metatile_block(map_base_address, row_count, copy_flags, lower_small_map_tile_ram_dest, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
 }
 
-/* Copies a fifteen-row section of upper large-map metatile data into tile RAM at the upper map area. */
+/* Copies a whole layer, sixteen by eight metatiles, from layer A's map data into layer A's tile RAM,
+   with the copy options taken from layer_control_flags. */
 void load_upper_large_map_section(uint32_t map_base_address, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, tile_ram_write_address = 0, upper_large_map_ram_base = 0;
+	uint32_t attribute_map_destination = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, tile_ram_write_address = 0;
 
 	tile_ram_write_address = TILE_RAM + 0x1000u;
-	upper_large_map_ram_base = 0x106800u;
+	attribute_map_destination = 0x106800u;
 	copy_flags = layer_control_flags & 2u;
 	*p_source_data_pointer = layer_a_map_data;
 	second_probe_x_0_15 = 0xFu;
 	map_base_address = (((map_base_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 0xFu;
-	nearby_player = upper_large_map_ram_base;
+	nearby_player = attribute_map_destination;
 	tile_ram_cursor = tile_ram_write_address;
 	probe_y_0_15 = 7u;
 	copy_metatile_block(map_base_address, row_count, copy_flags, tile_ram_write_address, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
 }
 
-/* Copies a fifteen-row section of lower large-map metatile data into tile RAM at the lower map area. */
+/* Copies a whole layer, sixteen by eight metatiles, from layer B's map data into layer B's tile RAM,
+   with the copy options taken from layer_control_flags. */
 void load_lower_large_map_section(uint32_t map_base_address, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
 {
 	uint8_t copy_flags = 0;
 	uint16_t row_count = 0;
-	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, map_data_source_offset = 0, tile_ram_write_address = 0;
+	uint32_t attribute_map_destination = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, tile_ram_write_address = 0;
 
 	tile_ram_write_address = TILE_RAM + 0x2000u;
-	map_data_source_offset = 0x106800u;
+	attribute_map_destination = 0x106800u;
 	copy_flags = layer_control_flags & 0x20u;
 	*p_source_data_pointer = layer_b_map_data;
 	second_probe_x_0_15 = 0xFu;
 	map_base_address = (((map_base_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = 0xFu;
-	nearby_player = map_data_source_offset;
+	nearby_player = attribute_map_destination;
 	tile_ram_cursor = tile_ram_write_address;
 	probe_y_0_15 = 7u;
 	copy_metatile_block(map_base_address, row_count, copy_flags, tile_ram_write_address, *p_source_data_pointer, &ignored, &ignored_2, &ignored_3, p_source_pointer);
 }
 
-/* Reads a map block record to set the tile RAM destination, source data, row count, and column count,
-   then copies the metatile block. */
+/* Reads a map block record (tile RAM destination, layer end address, metatile source, columns and rows)
+   and copies the block into tile RAM with one-byte metatile numbers, returning the layer end address. */
 uint32_t load_map_block_from_record(uint32_t record_pointer)
 {
-	uint8_t copy_flags = 0, row_count_minus_one = 0;
-	uint16_t row_count = 0, row_index_minus_one = 0;
-	uint32_t ignored = 0, source_data = 0, tile_data_word = 0, tile_ram_destination = 0, updated_tile_index = 0, updated_tile_offset = 0;
+	uint8_t block_columns = 0, copy_flags = 0;
+	uint16_t row_count = 0, rows_minus_one = 0;
+	uint32_t ignored = 0, layer_end_address = 0, source_data = 0, tile_ram_destination = 0, updated_tile_index = 0, updated_tile_offset = 0;
 
 	tile_ram_destination = mem_read32(record_pointer);
 	record_pointer += 4u;
-	tile_data_word = mem_read32(record_pointer);
-	probe_x_0_7 = tile_data_word;
-	probe_x_8_15 = tile_data_word;
+	layer_end_address = mem_read32(record_pointer);
+	probe_x_0_7 = layer_end_address;
+	probe_x_8_15 = layer_end_address;
 	record_pointer += 4u;
 	source_data = mem_read32(record_pointer);
 	copy_flags = 0u;
 	probe_tile_number_8_15 = 0u;
 	record_pointer += 4u;
-	row_count_minus_one = mem_read8(record_pointer);
+	block_columns = mem_read8(record_pointer);
 	record_pointer++;
-	row_index_minus_one = mem_read8(record_pointer);
-	row_index_minus_one = (uint8_t)(row_index_minus_one - 1u);
-	second_probe_x_0_15 = (uint8_t)(row_count_minus_one - 1u);
-	tile_data_word = (((tile_data_word & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	rows_minus_one = mem_read8(record_pointer);
+	rows_minus_one = (uint8_t)(rows_minus_one - 1u);
+	second_probe_x_0_15 = (uint8_t)(block_columns - 1u);
+	layer_end_address = (((layer_end_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = (uint16_t)second_probe_x_0_15;
 	tile_ram_cursor = tile_ram_destination;
-	probe_y_0_15 = row_index_minus_one;
+	probe_y_0_15 = rows_minus_one;
 	record_pointer++;
-	copy_metatile_block(tile_data_word, row_count, copy_flags, tile_ram_destination, source_data, &ignored, &updated_tile_offset, &updated_tile_index, &record_pointer);
-	return tile_data_word;
+	copy_metatile_block(layer_end_address, row_count, copy_flags, tile_ram_destination, source_data, &ignored, &updated_tile_offset, &updated_tile_index, &record_pointer);
+	return layer_end_address;
 }
 
-/* Loads a map block with copy flags set to two, preserving the table index, and copies the metatile
-   block from the source table. */
-void load_map_block_copy(uint32_t tile_offset, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
+/* Loads a map block into layer A or B (the table index's low bit picks it), writing the tiles only, from
+   16-bit metatile numbers. */
+void load_map_block_tiles_only(uint32_t tile_offset, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
 {
 	*p_copy_flags = 2u;
 	probe_tile_number_8_15 = 2u;
@@ -564,9 +567,9 @@ void load_map_block_copy(uint32_t tile_offset, uint32_t *p_base_address, uint32_
 	load_map_block_from_table((uint8_t)*p_copy_flags, p_base_address, p_column_count, p_row_count, p_table_index, p_tile_index, &tile_offset, p_source_data_pointer, p_source_pointer);
 }
 
-/* Loads a map block with copy flags set to a negative value, zeroing the table index, and writes back
-   the tile offset from the loaded record. */
-void load_map_block_with_source(uint32_t source_pointer, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_source_data_pointer)
+/* Loads a map block into layer A reading metatile numbers with their attribute pointers, but writing
+   only the attributes to the work RAM map and not the tiles; hands back the tile offset it used. */
+void load_map_block_attributes_only(uint32_t source_pointer, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_source_data_pointer)
 {
 	uint32_t tile_offset = *p_tile_offset;
 
@@ -577,9 +580,9 @@ void load_map_block_with_source(uint32_t source_pointer, uint32_t *p_base_addres
 	*p_tile_offset = (*p_tile_offset & 0xFFFF0000u) | (tile_offset & 0xFFFFu);
 }
 
-/* Loads a map block with copy flags set to one and a zero table index, using a null base address and
-   reading the tile offset from the provided value. */
-void load_map_block_no_base(uint32_t tile_offset, uint32_t source_pointer, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_source_data_pointer)
+/* Loads a map block into layer A reading metatile numbers with their attribute pointers, writing both
+   the tiles and the attributes. */
+void load_map_block_tiles_and_attributes(uint32_t tile_offset, uint32_t source_pointer, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_table_index, uint32_t *p_tile_index, uint32_t *p_source_data_pointer)
 {
 	uint32_t ignored = 0;
 
@@ -589,15 +592,16 @@ void load_map_block_no_base(uint32_t tile_offset, uint32_t source_pointer, uint3
 	load_map_block_from_table((uint8_t)*p_copy_flags, &ignored, p_column_count, p_row_count, p_table_index, p_tile_index, &tile_offset, p_source_data_pointer, &source_pointer);
 }
 
-/* Looks up a map block in a table by index, calculates the tile map offset, reads the record fields, and
-   copies the metatile block. */
+/* Loads a map block into the layer the table index picks: takes the layer's scroll position, tile RAM
+   and map data from the table entry, finds where the block starts, reads its columns and rows from the
+   stream and copies it with copy_metatile_block. */
 void load_map_block_from_table(uint8_t copy_flags, uint32_t *p_base_address, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_tile_index, uint32_t *p_source_data_pointer, uint32_t *p_source_pointer)
 {
 	uint32_t table_index = *p_table_index;
 	uint16_t tile_offset = (uint16_t)*p_tile_offset;
 	uint8_t tile_index = (uint8_t)*p_tile_index;
 	uint32_t source_pointer = *p_source_pointer;
-	uint32_t block_tile_base = 0, ignored = 0, row_count_minus_one = 0, row_index_minus_one = 0, table = 0, table_data_base = 0, table_entry_pointer = 0, tile_ram_address = 0, updated_tile_index = 0, updated_tile_offset = 0;
+	uint32_t block_columns = 0, ignored = 0, layer_end_address = 0, rows_minus_one = 0, table = 0, table_data_base = 0, table_entry_pointer = 0, tile_ram_address = 0, updated_tile_index = 0, updated_tile_offset = 0;
 
 	table_index = table_index * 0x14u;
 	table_entry_pointer = data_00c3aa_ADDRESS + table_index;
@@ -609,77 +613,80 @@ void load_map_block_from_table(uint8_t copy_flags, uint32_t *p_base_address, uin
 	table = script_arguments;
 	table_entry_pointer += 4u;
 	calculate_tile_offset(tile_offset, tile_index, table, &ignored, &table_data_base, &tile_ram_address);
-	block_tile_base = DATA32(table_entry_pointer);
-	probe_x_8_15 = block_tile_base;
+	layer_end_address = DATA32(table_entry_pointer);
+	probe_x_8_15 = layer_end_address;
 	*p_source_data_pointer = mem_read32(DATA32(table_entry_pointer + 4u));
-	row_count_minus_one = mem_read8(source_pointer);
+	block_columns = mem_read8(source_pointer);
 	source_pointer++;
-	row_index_minus_one = mem_read8(source_pointer);
-	row_index_minus_one = (uint8_t)(row_index_minus_one - 1u);
-	second_probe_x_0_15 = (uint8_t)(row_count_minus_one - 1u);
-	block_tile_base = (block_tile_base & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	rows_minus_one = mem_read8(source_pointer);
+	rows_minus_one = (uint8_t)(rows_minus_one - 1u);
+	second_probe_x_0_15 = (uint8_t)(block_columns - 1u);
+	layer_end_address = (layer_end_address & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	*p_row_count = second_probe_x_0_15;
 	nearby_player = table_data_base;
 	tile_ram_cursor = tile_ram_address;
-	probe_y_0_15 = row_index_minus_one;
+	probe_y_0_15 = rows_minus_one;
 	source_pointer++;
-	copy_metatile_block(block_tile_base, (uint16_t)*p_row_count, copy_flags, tile_ram_address, *p_source_data_pointer, &table_index, &updated_tile_offset, &updated_tile_index, &source_pointer);
-	*p_base_address = block_tile_base;
-	*p_column_count = row_index_minus_one;
+	copy_metatile_block(layer_end_address, (uint16_t)*p_row_count, copy_flags, tile_ram_address, *p_source_data_pointer, &table_index, &updated_tile_offset, &updated_tile_index, &source_pointer);
+	*p_base_address = layer_end_address;
+	*p_column_count = rows_minus_one;
 	*p_table_index = table_index;
 	*p_tile_offset = updated_tile_offset;
 	*p_tile_index = (*p_tile_index & 0xFFFF0000u) | (updated_tile_index & 0xFFFFu);
 	*p_source_pointer = source_pointer;
 }
 
-/* Reads a metatile block header from the command stream and copies its rows into tile RAM through
-   copy_metatile_block. */
+/* Reads a metatile block header from the command stream (tile RAM destination, layer end address,
+   attribute map destination, metatile source, copy flags, columns and rows) and copies the block into
+   tile RAM with copy_metatile_block. */
 void load_metatile_block(uint32_t *p_result, uint32_t *p_source_data, uint32_t *p_command_stream)
 {
 	uint32_t command_stream = *p_command_stream;
-	uint8_t row_count_minus_one = 0;
-	uint16_t row_count = 0, row_index_minus_one = 0, tile_number_8 = 0;
-	uint32_t ignored = 0, metatile_header_word = 0, nearby_player_index = 0, tile_ram_base = 0, updated_tile_index = 0, updated_tile_offset = 0;
+	uint8_t block_columns = 0;
+	uint16_t copy_flags_word = 0, row_count = 0, rows_minus_one = 0;
+	uint32_t attribute_map_destination = 0, ignored = 0, layer_end_address = 0, tile_ram_base = 0, updated_tile_index = 0, updated_tile_offset = 0;
 
 	tile_ram_base = mem_read32(command_stream);
 	command_stream += 4u;
-	metatile_header_word = mem_read32(command_stream);
-	probe_x_0_7 = metatile_header_word;
-	probe_x_8_15 = metatile_header_word;
+	layer_end_address = mem_read32(command_stream);
+	probe_x_0_7 = layer_end_address;
+	probe_x_8_15 = layer_end_address;
 	command_stream += 4u;
-	nearby_player_index = mem_read32(command_stream);
+	attribute_map_destination = mem_read32(command_stream);
 	command_stream += 4u;
 	*p_source_data = mem_read32(command_stream);
 	command_stream += 4u;
-	tile_number_8 = mem_read16(command_stream);
-	probe_tile_number_8_15 = tile_number_8;
+	copy_flags_word = mem_read16(command_stream);
+	probe_tile_number_8_15 = copy_flags_word;
 	command_stream += 2u;
-	row_count_minus_one = mem_read8(command_stream);
+	block_columns = mem_read8(command_stream);
 	command_stream++;
-	row_index_minus_one = mem_read8(command_stream);
-	row_index_minus_one = (uint8_t)(row_index_minus_one - 1u);
-	second_probe_x_0_15 = (uint8_t)(row_count_minus_one - 1u);
-	metatile_header_word = (((metatile_header_word & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	rows_minus_one = mem_read8(command_stream);
+	rows_minus_one = (uint8_t)(rows_minus_one - 1u);
+	second_probe_x_0_15 = (uint8_t)(block_columns - 1u);
+	layer_end_address = (((layer_end_address & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	row_count = (uint16_t)second_probe_x_0_15;
-	nearby_player = nearby_player_index;
+	nearby_player = attribute_map_destination;
 	tile_ram_cursor = tile_ram_base;
-	probe_y_0_15 = row_index_minus_one;
+	probe_y_0_15 = rows_minus_one;
 	command_stream++;
 	*p_command_stream = command_stream;
-	copy_metatile_block(metatile_header_word, row_count, (uint8_t)tile_number_8, tile_ram_base, *p_source_data, &ignored, &updated_tile_offset, &updated_tile_index, p_command_stream);
-	*p_result = metatile_header_word;
+	copy_metatile_block(layer_end_address, row_count, (uint8_t)copy_flags_word, tile_ram_base, *p_source_data, &ignored, &updated_tile_offset, &updated_tile_index, p_command_stream);
+	*p_result = layer_end_address;
 }
 
-/* Copies rows of metatile data from a source table into tile RAM and a work buffer, advancing the source
-   pointer and returning the new offsets. */
+/* Copies a block of metatiles into tile RAM: for each metatile number read from the stream (a byte or a
+   16-bit value, by the copy flags) it writes the metatile's four rows of four tiles, moving along each
+   row of the block and down the rows and wrapping inside the layer; flag bit 0 also copies the
+   metatile's attribute bytes to the work RAM map, and bit 7 skips writing the tiles. */
 void copy_metatile_block(uint32_t source_limit, uint16_t row_count, uint8_t copy_flags, uint32_t tile_ram_base, uint32_t source_data, uint32_t *p_count, uint32_t *p_tile_ram_offset, uint32_t *p_source_offset, uint32_t *p_source_pointer)
 {
 	uint8_t adjusted_tile_ram_low_byte = 0;
 	uint16_t count = 0, count_2 = 0, source_offset = 0;
-	uint32_t a1 = 0, adjusted_tile_ram_base = 0, tile_ram_offset = 0, value = 0, work_player_ptr = 0, work_source_ptr = 0;
+	uint32_t a1 = 0, adjusted_tile_ram_base = 0, attribute_dest_pointer = 0, attribute_source_pointer = 0, tile_ram_offset = 0, value = 0;
 	uint32_t stack = 0, saved_nearby_player = 0, stack_C = 0;
-	uint16_t inner_loop_remaining = 0, rows_remaining = 0, outer_loop_remaining = 0;
-	uint32_t unrolled_tile_ram_addr = 0, unrolled_tile_ram_addr_1 = 0, unrolled_tile_ram_addr_2 = 0, unrolled_tile_ram_addr_3 = 0, unrolled_tile_ram_addr_4 = 0, unrolled_tile_ram_addr_5 = 0, unrolled_tile_ram_addr_6 = 0, unrolled_tile_ram_addr_7 = 0, unrolled_player_ptr = 0, unrolled_source_addr = 0;
+	uint16_t inner_loop_remaining = 0, row_metatiles_left = 0, outer_loop_remaining = 0;
+	uint32_t unrolled_tile_ram_addr = 0, unrolled_tile_ram_addr_1 = 0, unrolled_tile_ram_addr_2 = 0, unrolled_tile_ram_addr_3 = 0, unrolled_tile_ram_addr_4 = 0, unrolled_tile_ram_addr_5 = 0, unrolled_tile_ram_addr_6 = 0, unrolled_tile_ram_addr_7 = 0, attribute_dest_second = 0, attribute_dest_third = 0;
 
 	do
 	{
@@ -732,20 +739,20 @@ void copy_metatile_block(uint32_t source_limit, uint16_t row_count, uint8_t copy
 				}
 				if ((copy_flags & 1u) != 0u)
 				{
-					work_source_ptr = script_arguments + 1u;
-					work_player_ptr = nearby_player + 1u;
+					attribute_source_pointer = script_arguments + 1u;
+					attribute_dest_pointer = nearby_player + 1u;
 					mem_write8(nearby_player, mem_read8(script_arguments));
-					unrolled_player_ptr = work_player_ptr;
-					work_player_ptr++;
-					mem_write8(unrolled_player_ptr, mem_read8(work_source_ptr));
-					work_source_ptr++;
-					unrolled_source_addr = work_player_ptr;
-					work_player_ptr++;
-					mem_write8(unrolled_source_addr, mem_read8(work_source_ptr));
-					work_source_ptr++;
-					script_arguments = work_source_ptr + 1u;
-					mem_write8(work_player_ptr, mem_read8(work_source_ptr));
-					nearby_player = work_player_ptr + 0x3Du;
+					attribute_dest_second = attribute_dest_pointer;
+					attribute_dest_pointer++;
+					mem_write8(attribute_dest_second, mem_read8(attribute_source_pointer));
+					attribute_source_pointer++;
+					attribute_dest_third = attribute_dest_pointer;
+					attribute_dest_pointer++;
+					mem_write8(attribute_dest_third, mem_read8(attribute_source_pointer));
+					attribute_source_pointer++;
+					script_arguments = attribute_source_pointer + 1u;
+					mem_write8(attribute_dest_pointer, mem_read8(attribute_source_pointer));
+					nearby_player = attribute_dest_pointer + 0x3Du;
 				}
 				inner_loop_remaining = count_2 - 1u;
 				count_2 = inner_loop_remaining;
@@ -763,9 +770,9 @@ void copy_metatile_block(uint32_t source_limit, uint16_t row_count, uint8_t copy
 			source_offset = (source_offset + 4u) & 0x3Fu;
 			tile_ram_offset = (tile_ram_offset & ~0xFFFFu) | (uint16_t)(tile_ram_offset + source_offset);
 			nearby_player = tile_ram_offset;
-			rows_remaining = count - 1u;
-			count = rows_remaining;
-		} while (rows_remaining != 0xFFFFu);
+			row_metatiles_left = count - 1u;
+			count = row_metatiles_left;
+		} while (row_metatiles_left != 0xFFFFu);
 		a1 = saved_nearby_player;
 		tile_ram_base = stack + 0x200u;
 		tile_ram_cursor = tile_ram_base;
@@ -789,8 +796,8 @@ void copy_metatile_block(uint32_t source_limit, uint16_t row_count, uint8_t copy
 	*p_source_offset = (*p_source_offset & 0xFFFF0000u) | source_offset;
 }
 
-/* Reads a byte or word from the source table based on the read type, updating the source pointer and
-   returning the value. */
+/* Reads the next metatile number from the stream by the read type: a byte, or a 16-bit value which for
+   type 1 is split into the number and a pointer to the metatile's attribute bytes in script_arguments. */
 void read_metatile_data(uint8_t read_type, uint32_t *p_value, uint32_t *p_source)
 {
 	uint32_t read_type_masked = 0;
@@ -815,8 +822,8 @@ void read_metatile_data(uint8_t read_type, uint32_t *p_value, uint32_t *p_source
 	*p_source += 2u;
 }
 
-/* Computes the tile map offset and address from the base offset and index, storing the result in the
-   destination and buffer pointers. */
+/* Turns a layer's scroll position and the block's offsets into a position in the layer: sets the work
+   RAM attribute map address and adds the matching offset to the tile RAM address. */
 void calculate_tile_offset(uint16_t base_offset, uint16_t index, uint32_t table, uint32_t *p_value, uint32_t *p_destination, uint32_t *p_buffer)
 {
 	uint16_t value = 0;
@@ -828,12 +835,14 @@ void calculate_tile_offset(uint16_t base_offset, uint16_t index, uint32_t table,
 	*p_value = (*p_value & 0xFFFF0000u) | value;
 }
 
-/* Reads a display command header from the stream and dispatches to the matching sub-handler for rows,
-   scripts, or display lists. */
+/* Reads a display command header from the stream (the tile RAM destination, the width and height of the
+   rectangle and the sub-command), then runs the sub-command, one of fill_display_rows,
+   write_tile_run_from_stream, write_tile_pair_run_from_stream, read_tile_run_first_byte or
+   write_counting_tile_run, and returns where the stream ends. */
 uint32_t dispatch_display_command(uint32_t command_stream)
 {
 	uint8_t count = 0;
-	uint16_t command_byte = 0;
+	uint16_t rectangle_width = 0;
 	uint32_t subcommand_address = 0, tile_ram_write_pos = 0;
 
 	tile_ram_write_pos = mem_read32(command_stream);
@@ -841,12 +850,12 @@ uint32_t dispatch_display_command(uint32_t command_stream)
 	count = 0xFFu;
 	probe_tile_number_8_15 = 0xFFFFFFFFu;
 	command_stream += 4u;
-	command_byte = mem_read8(command_stream);
+	rectangle_width = mem_read8(command_stream);
 	command_stream++;
-	probe_x_0_7 = (uint16_t)(0u - (((uint32_t)command_byte << 1) - 0x80u));
+	probe_x_0_7 = (uint16_t)(0u - (((uint32_t)rectangle_width << 1) - 0x80u));
 	probe_x_8_15 = probe_x_0_7;
 	probe_y_0_15 = (uint8_t)(mem_read8(command_stream) - 1u);
-	second_probe_x_0_15 = (uint8_t)(command_byte - 1u);
+	second_probe_x_0_15 = (uint8_t)(rectangle_width - 1u);
 	command_stream++;
 	subcommand_address = TABLE32(code_table_00c532, (uint32_t)(int16_t)((uint32_t)(int8_t)mem_read8(command_stream) << 2));
 	command_stream++;
@@ -859,30 +868,31 @@ uint32_t dispatch_display_command(uint32_t command_stream)
 		nearby_player = subcommand_address;
 		skip_display_command();
 		return command_stream;
-	case execute_script_commands_ADDRESS:
+	case write_tile_run_from_stream_ADDRESS:
 		nearby_player = subcommand_address;
-		return execute_script_commands(count, tile_ram_write_pos, command_stream);
-	case decode_display_list_ADDRESS:
+		return write_tile_run_from_stream(count, tile_ram_write_pos, command_stream);
+	case write_tile_pair_run_from_stream_ADDRESS:
 		nearby_player = subcommand_address;
-		return decode_display_list(count, tile_ram_write_pos, command_stream);
-	case decode_display_list_loop_ADDRESS:
-		return decode_display_list_loop(count, tile_ram_write_pos, command_stream);
-	case execute_display_list_ADDRESS:
+		return write_tile_pair_run_from_stream(count, tile_ram_write_pos, command_stream);
+	case read_tile_run_first_byte_ADDRESS:
+		return read_tile_run_first_byte(count, tile_ram_write_pos, command_stream);
+	case write_counting_tile_run_ADDRESS:
 		nearby_player = subcommand_address;
-		return execute_display_list(count, tile_ram_write_pos, command_stream);
+		return write_counting_tile_run(count, tile_ram_write_pos, command_stream);
 	}
 	unreachable();
 }
 
-/* Fills display rows from a command stream, writing colour bytes to video RAM row by row and dispatching
-   sub-commands for jumps, calls, and returns. */
+/* Fills the rectangle of tile RAM with runs of tiles: each record is a repeat count and a tile's two
+   bytes, moving to the next row of the rectangle when a row is full, and the sub-command byte after the
+   run chains to the next fill or to another sub-command. */
 uint32_t fill_display_rows(uint16_t count, uint32_t destination, uint32_t command_stream)
 {
-	uint8_t colour_byte = 0, ground_byte = 0, repeat_count = 0;
+	uint8_t colour_byte = 0, repeat_count = 0, tile_code_byte = 0;
 	uint32_t subcommand_address = 0;
 	uint8_t repeat_before_decrement = 0;
-	uint16_t row_count_before_decrement = 0, y_remaining_before_decrement = 0, row_count_after_decrement = 0, y_remaining_after_decrement = 0;
-	uint32_t colour_vram_address = 0, ground_vram_address = 0;
+	uint16_t row_tiles_left = 0, rows_left = 0, row_tiles_left_at_run_end = 0, rows_left_after_run = 0;
+	uint32_t colour_vram_address = 0, code_vram_address = 0;
 
 	for (;;)
 	{
@@ -890,7 +900,7 @@ uint32_t fill_display_rows(uint16_t count, uint32_t destination, uint32_t comman
 		command_stream++;
 		colour_byte = mem_read8(command_stream);
 		command_stream++;
-		ground_byte = mem_read8(command_stream);
+		tile_code_byte = mem_read8(command_stream);
 		command_stream++;
 		if ((int16_t)((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) < 0)
 		{
@@ -902,27 +912,27 @@ uint32_t fill_display_rows(uint16_t count, uint32_t destination, uint32_t comman
 			colour_vram_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
 			mem_write8(colour_vram_address, colour_byte);
-			ground_vram_address = destination;
+			code_vram_address = destination;
 			destination++;
 			tile_ram_cursor = destination;
-			mem_write8(ground_vram_address, ground_byte);
+			mem_write8(code_vram_address, tile_code_byte);
 			repeat_before_decrement = repeat_count;
 			repeat_count = (uint8_t)(repeat_before_decrement - 1u);
 			if (repeat_before_decrement == 1u)
 				break;
-			row_count_before_decrement = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
-			count = row_count_before_decrement;
+			row_tiles_left = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
+			count = row_tiles_left;
 			probe_tile_number_8_15 = count;
-			if (row_count_before_decrement != 0xFFFFu)
+			if (row_tiles_left != 0xFFFFu)
 				continue;
 			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
 			tile_ram_cursor = destination;
-			y_remaining_before_decrement = probe_y_0_15 - 1u;
-			probe_y_0_15 = y_remaining_before_decrement;
-			if (y_remaining_before_decrement == 0xFFFFu)
+			rows_left = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_left;
+			if (rows_left == 0xFFFFu)
 			{
 				probe_tile_kind_0_15 = colour_byte;
-				ground_distance_0_7 = ground_byte;
+				ground_distance_0_7 = tile_code_byte;
 				fetch_x_offset_0_7 = repeat_count;
 				skip_display_command();
 				return command_stream;
@@ -930,19 +940,19 @@ uint32_t fill_display_rows(uint16_t count, uint32_t destination, uint32_t comman
 			count = (uint16_t)second_probe_x_0_15;
 			probe_tile_number_8_15 = count;
 		}
-		row_count_after_decrement = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-		count = (uint16_t)(row_count_after_decrement - 1u);
+		row_tiles_left_at_run_end = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		count = (uint16_t)(row_tiles_left_at_run_end - 1u);
 		probe_tile_number_8_15 = count;
-		if (row_count_after_decrement == 0u)
+		if (row_tiles_left_at_run_end == 0u)
 		{
 			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
 			tile_ram_cursor = destination;
-			y_remaining_after_decrement = probe_y_0_15 - 1u;
-			probe_y_0_15 = y_remaining_after_decrement;
-			if (y_remaining_after_decrement == 0xFFFFu)
+			rows_left_after_run = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_left_after_run;
+			if (rows_left_after_run == 0xFFFFu)
 			{
 				probe_tile_kind_0_15 = colour_byte;
-				ground_distance_0_7 = ground_byte;
+				ground_distance_0_7 = tile_code_byte;
 				fetch_x_offset_0_7 = repeat_count;
 				return command_stream;
 			}
@@ -956,45 +966,46 @@ uint32_t fill_display_rows(uint16_t count, uint32_t destination, uint32_t comman
 			continue;
 		case skip_display_command_ADDRESS:
 			break;
-		case execute_script_commands_ADDRESS:
+		case write_tile_run_from_stream_ADDRESS:
 			probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | colour_byte;
-			ground_distance_0_7 = ground_byte;
-			return execute_script_commands(count, destination, command_stream);
-		case decode_display_list_ADDRESS:
+			ground_distance_0_7 = tile_code_byte;
+			return write_tile_run_from_stream(count, destination, command_stream);
+		case write_tile_pair_run_from_stream_ADDRESS:
 			probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | colour_byte;
-			ground_distance_0_7 = ground_byte;
-			return decode_display_list(count, destination, command_stream);
-		case decode_display_list_loop_ADDRESS:
-			ground_distance_0_7 = ground_byte;
+			ground_distance_0_7 = tile_code_byte;
+			return write_tile_pair_run_from_stream(count, destination, command_stream);
+		case read_tile_run_first_byte_ADDRESS:
+			ground_distance_0_7 = tile_code_byte;
 			fetch_x_offset_0_7 = repeat_count;
-			return decode_display_list_loop((uint8_t)count, destination, command_stream);
-		case execute_display_list_ADDRESS:
+			return read_tile_run_first_byte((uint8_t)count, destination, command_stream);
+		case write_counting_tile_run_ADDRESS:
 			probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | colour_byte;
-			return execute_display_list(count, destination, command_stream);
+			return write_counting_tile_run(count, destination, command_stream);
 		}
 		break;
 	}
 	probe_tile_kind_0_15 = colour_byte;
-	ground_distance_0_7 = ground_byte;
+	ground_distance_0_7 = tile_code_byte;
 	fetch_x_offset_0_7 = repeat_count;
 	skip_display_command();
 	return command_stream;
 }
 
-/* This routine does nothing and returns immediately without changing any data. */
+/* Does nothing: the sub-command that ends a display command, a single return. */
 void skip_display_command(void)
 {
 }
 
-/* Executes a sequence of script commands that write bytes to a destination buffer, handling row and
-   column counters and dispatching to sub-handlers. */
-uint32_t execute_script_commands(uint16_t count, uint32_t destination, uint32_t script)
+/* Tile-stream command: writes a run of tile entries into tile RAM, each pairing the kept first byte with
+   a second byte read from the stream, wrapping to the next row of the rectangle at its edge, then
+   dispatches the stream's next command through the command table. */
+uint32_t write_tile_run_from_stream(uint16_t count, uint32_t destination, uint32_t script)
 {
 	uint8_t tiles_remaining = 0;
 	uint32_t subcommand_address = 0;
-	uint8_t saved_tiles_remaining = 0;
-	uint16_t rows_remaining = 0, prev_rows_remaining = 0, row_count = 0, prev_row_count = 0;
-	uint32_t tile_write_address = 0, data_write_address = 0;
+	uint8_t tiles_before_decrement = 0;
+	uint16_t columns_left_in_row = 0, rows_left_in_rectangle = 0, columns_left_at_command = 0, rows_left_at_command = 0;
+	uint32_t first_byte_address = 0, second_byte_address = 0;
 
 	for (;;)
 	{
@@ -1007,28 +1018,28 @@ uint32_t execute_script_commands(uint16_t count, uint32_t destination, uint32_t 
 		}
 		for (;;)
 		{
-			tile_write_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			first_byte_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
-			mem_write8(tile_write_address, probe_tile_kind_0_15);
-			data_write_address = destination;
+			mem_write8(first_byte_address, probe_tile_kind_0_15);
+			second_byte_address = destination;
 			destination++;
 			tile_ram_cursor = destination;
-			mem_write8(data_write_address, mem_read8(script));
-			saved_tiles_remaining = tiles_remaining;
-			tiles_remaining = (uint8_t)(saved_tiles_remaining - 1u);
+			mem_write8(second_byte_address, mem_read8(script));
+			tiles_before_decrement = tiles_remaining;
+			tiles_remaining = (uint8_t)(tiles_before_decrement - 1u);
 			script++;
-			if (saved_tiles_remaining == 1u)
+			if (tiles_before_decrement == 1u)
 				break;
-			rows_remaining = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
-			count = rows_remaining;
+			columns_left_in_row = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
+			count = columns_left_in_row;
 			probe_tile_number_8_15 = count;
-			if (rows_remaining != 0xFFFFu)
+			if (columns_left_in_row != 0xFFFFu)
 				continue;
 			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
 			tile_ram_cursor = destination;
-			prev_rows_remaining = probe_y_0_15 - 1u;
-			probe_y_0_15 = prev_rows_remaining;
-			if (prev_rows_remaining == 0xFFFFu)
+			rows_left_in_rectangle = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_left_in_rectangle;
+			if (rows_left_in_rectangle == 0xFFFFu)
 			{
 				fetch_x_offset_0_7 = tiles_remaining;
 				return script;
@@ -1036,16 +1047,16 @@ uint32_t execute_script_commands(uint16_t count, uint32_t destination, uint32_t 
 			count = (uint16_t)second_probe_x_0_15;
 			probe_tile_number_8_15 = count;
 		}
-		row_count = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-		count = (uint16_t)(row_count - 1u);
+		columns_left_at_command = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		count = (uint16_t)(columns_left_at_command - 1u);
 		probe_tile_number_8_15 = count;
-		if (row_count == 0u)
+		if (columns_left_at_command == 0u)
 		{
 			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
 			tile_ram_cursor = destination;
-			prev_row_count = probe_y_0_15 - 1u;
-			probe_y_0_15 = prev_row_count;
-			if (prev_row_count == 0xFFFFu)
+			rows_left_at_command = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_left_at_command;
+			if (rows_left_at_command == 0xFFFFu)
 			{
 				fetch_x_offset_0_7 = tiles_remaining;
 				return script;
@@ -1062,29 +1073,30 @@ uint32_t execute_script_commands(uint16_t count, uint32_t destination, uint32_t 
 			fetch_x_offset_0_7 = tiles_remaining;
 			skip_display_command();
 			return script;
-		case execute_script_commands_ADDRESS:
+		case write_tile_run_from_stream_ADDRESS:
 			continue;
-		case decode_display_list_ADDRESS:
-			return decode_display_list(count, destination, script);
-		case decode_display_list_loop_ADDRESS:
+		case write_tile_pair_run_from_stream_ADDRESS:
+			return write_tile_pair_run_from_stream(count, destination, script);
+		case read_tile_run_first_byte_ADDRESS:
 			fetch_x_offset_0_7 = tiles_remaining;
-			return decode_display_list_loop((uint8_t)count, destination, script);
-		case execute_display_list_ADDRESS:
-			return execute_display_list(count, destination, script);
+			return read_tile_run_first_byte((uint8_t)count, destination, script);
+		case write_counting_tile_run_ADDRESS:
+			return write_counting_tile_run(count, destination, script);
 		}
 	}
 	unreachable();
 }
 
-/* Decodes a display list from the source buffer, writing bytes to video RAM and dispatching opcodes
-   through the code table. */
-uint32_t decode_display_list(uint16_t count, uint32_t destination, uint32_t source)
+/* Tile-stream command: writes a run of tile entries into tile RAM, taking both bytes of each entry from
+   the stream, wrapping to the next row of the rectangle at its edge, then dispatches the stream's next
+   command through the command table. */
+uint32_t write_tile_pair_run_from_stream(uint16_t count, uint32_t destination, uint32_t source)
 {
 	uint8_t repeat_count = 0;
 	uint32_t subcommand_address = 0;
-	uint8_t saved_repeat = 0;
-	uint16_t rows_remaining = 0, lines_remaining = 0, inner_rows_left = 0, inner_lines_left = 0;
-	uint32_t vram_write_addr = 0, vram_data_addr = 0;
+	uint8_t repeat_before_decrement = 0;
+	uint16_t columns_left_in_row = 0, rows_left_in_rectangle = 0, columns_left_at_command = 0, rows_left_at_command = 0;
+	uint32_t first_byte_address = 0, second_byte_address = 0;
 
 	for (;;)
 	{
@@ -1097,29 +1109,29 @@ uint32_t decode_display_list(uint16_t count, uint32_t destination, uint32_t sour
 		}
 		for (;;)
 		{
-			vram_write_addr = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			first_byte_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
-			mem_write8(vram_write_addr, mem_read8(source));
-			vram_data_addr = destination;
+			mem_write8(first_byte_address, mem_read8(source));
+			second_byte_address = destination;
 			destination++;
 			tile_ram_cursor = destination;
 			source++;
-			mem_write8(vram_data_addr, mem_read8(source));
-			saved_repeat = repeat_count;
-			repeat_count = (uint8_t)(saved_repeat - 1u);
+			mem_write8(second_byte_address, mem_read8(source));
+			repeat_before_decrement = repeat_count;
+			repeat_count = (uint8_t)(repeat_before_decrement - 1u);
 			source++;
-			if (saved_repeat == 1u)
+			if (repeat_before_decrement == 1u)
 				break;
-			rows_remaining = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
-			count = rows_remaining;
+			columns_left_in_row = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
+			count = columns_left_in_row;
 			probe_tile_number_8_15 = count;
-			if (rows_remaining != 0xFFFFu)
+			if (columns_left_in_row != 0xFFFFu)
 				continue;
 			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
 			tile_ram_cursor = destination;
-			lines_remaining = probe_y_0_15 - 1u;
-			probe_y_0_15 = lines_remaining;
-			if (lines_remaining == 0xFFFFu)
+			rows_left_in_rectangle = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_left_in_rectangle;
+			if (rows_left_in_rectangle == 0xFFFFu)
 			{
 				fetch_x_offset_0_7 = repeat_count;
 				return source;
@@ -1127,16 +1139,16 @@ uint32_t decode_display_list(uint16_t count, uint32_t destination, uint32_t sour
 			count = (uint16_t)second_probe_x_0_15;
 			probe_tile_number_8_15 = count;
 		}
-		inner_rows_left = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-		count = (uint16_t)(inner_rows_left - 1u);
+		columns_left_at_command = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		count = (uint16_t)(columns_left_at_command - 1u);
 		probe_tile_number_8_15 = count;
-		if (inner_rows_left == 0u)
+		if (columns_left_at_command == 0u)
 		{
 			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
 			tile_ram_cursor = destination;
-			inner_lines_left = probe_y_0_15 - 1u;
-			probe_y_0_15 = inner_lines_left;
-			if (inner_lines_left == 0xFFFFu)
+			rows_left_at_command = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_left_at_command;
+			if (rows_left_at_command == 0xFFFFu)
 			{
 				fetch_x_offset_0_7 = repeat_count;
 				return source;
@@ -1153,23 +1165,23 @@ uint32_t decode_display_list(uint16_t count, uint32_t destination, uint32_t sour
 			fetch_x_offset_0_7 = repeat_count;
 			skip_display_command();
 			return source;
-		case execute_script_commands_ADDRESS:
-			return execute_script_commands(count, destination, source);
-		case decode_display_list_ADDRESS:
+		case write_tile_run_from_stream_ADDRESS:
+			return write_tile_run_from_stream(count, destination, source);
+		case write_tile_pair_run_from_stream_ADDRESS:
 			continue;
-		case decode_display_list_loop_ADDRESS:
+		case read_tile_run_first_byte_ADDRESS:
 			fetch_x_offset_0_7 = repeat_count;
-			return decode_display_list_loop((uint8_t)count, destination, source);
-		case execute_display_list_ADDRESS:
-			return execute_display_list(count, destination, source);
+			return read_tile_run_first_byte((uint8_t)count, destination, source);
+		case write_counting_tile_run_ADDRESS:
+			return write_counting_tile_run(count, destination, source);
 		}
 	}
 	unreachable();
 }
 
-/* Reads an opcode byte then dispatches it through the code table, looping on the loop opcode and falling
-   through to the final case otherwise. */
-uint32_t decode_display_list_loop(uint8_t count, uint32_t destination, uint32_t source)
+/* Tile-stream command: takes a new first byte for the following tile entries from the stream, then
+   dispatches the stream's next command through the command table. */
+uint32_t read_tile_run_first_byte(uint8_t count, uint32_t destination, uint32_t source)
 {
 	uint32_t subcommand_address = 0;
 
@@ -1188,38 +1200,39 @@ uint32_t decode_display_list_loop(uint8_t count, uint32_t destination, uint32_t 
 			nearby_player = subcommand_address;
 			skip_display_command();
 			return source;
-		case execute_script_commands_ADDRESS:
+		case write_tile_run_from_stream_ADDRESS:
 			nearby_player = subcommand_address;
-			return execute_script_commands(count, destination, source);
-		case decode_display_list_ADDRESS:
+			return write_tile_run_from_stream(count, destination, source);
+		case write_tile_pair_run_from_stream_ADDRESS:
 			nearby_player = subcommand_address;
-			return decode_display_list(count, destination, source);
-		case decode_display_list_loop_ADDRESS:
+			return write_tile_pair_run_from_stream(count, destination, source);
+		case read_tile_run_first_byte_ADDRESS:
 			continue;
-		case execute_display_list_ADDRESS:
+		case write_counting_tile_run_ADDRESS:
 			break;
 		}
 		break;
 	}
 	nearby_player = subcommand_address;
-	return execute_display_list(count, destination, source);
+	return write_counting_tile_run(count, destination, source);
 }
 
-/* Executes a display command list, writing bytes to video memory and branching to sub-commands until the
-   list ends. */
-uint32_t execute_display_list(uint16_t count, uint32_t destination, uint32_t command_stream)
+/* Tile-stream command: writes a run of tile entries into tile RAM with the kept first byte and second
+   bytes counting up from a start value read from the stream, wrapping to the next row of the rectangle
+   at its edge, then dispatches the next command. */
+uint32_t write_counting_tile_run(uint16_t count, uint32_t destination, uint32_t command_stream)
 {
-	uint8_t pixels_written = 0, remaining_pixels = 0;
+	uint8_t next_tile_number = 0, run_tiles_left = 0;
 	uint32_t subcommand_address = 0;
-	uint8_t current_pixels_remaining = 0;
-	uint16_t tiles_remaining = 0, rows_remaining = 0, outer_tiles_remaining = 0, outer_rows_remaining = 0;
-	uint32_t tile_ram_write_address = 0, next_tile_ram_address = 0;
+	uint8_t run_before_decrement = 0;
+	uint16_t columns_left_in_row = 0, rows_left_in_rectangle = 0, columns_left_at_command = 0, rows_left_at_command = 0;
+	uint32_t first_byte_address = 0, second_byte_address = 0;
 
 	for (;;)
 	{
-		pixels_written = mem_read8(command_stream);
+		next_tile_number = mem_read8(command_stream);
 		command_stream++;
-		remaining_pixels = mem_read8(command_stream);
+		run_tiles_left = mem_read8(command_stream);
 		command_stream++;
 		if ((int16_t)((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) < 0)
 		{
@@ -1228,49 +1241,49 @@ uint32_t execute_display_list(uint16_t count, uint32_t destination, uint32_t com
 		}
 		for (;;)
 		{
-			tile_ram_write_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			first_byte_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
-			mem_write8(tile_ram_write_address, probe_tile_kind_0_15);
-			next_tile_ram_address = destination;
+			mem_write8(first_byte_address, probe_tile_kind_0_15);
+			second_byte_address = destination;
 			destination++;
 			tile_ram_cursor = destination;
-			mem_write8(next_tile_ram_address, pixels_written);
-			pixels_written++;
-			current_pixels_remaining = remaining_pixels;
-			remaining_pixels = (uint8_t)(current_pixels_remaining - 1u);
-			if (current_pixels_remaining == 1u)
+			mem_write8(second_byte_address, next_tile_number);
+			next_tile_number++;
+			run_before_decrement = run_tiles_left;
+			run_tiles_left = (uint8_t)(run_before_decrement - 1u);
+			if (run_before_decrement == 1u)
 				break;
-			tiles_remaining = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
-			count = tiles_remaining;
+			columns_left_in_row = ((count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)) - 1u;
+			count = columns_left_in_row;
 			probe_tile_number_8_15 = count;
-			if (tiles_remaining != 0xFFFFu)
+			if (columns_left_in_row != 0xFFFFu)
 				continue;
 			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
 			tile_ram_cursor = destination;
-			rows_remaining = probe_y_0_15 - 1u;
-			probe_y_0_15 = rows_remaining;
-			if (rows_remaining == 0xFFFFu)
+			rows_left_in_rectangle = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_left_in_rectangle;
+			if (rows_left_in_rectangle == 0xFFFFu)
 			{
-				ground_distance_0_7 = pixels_written;
-				fetch_x_offset_0_7 = remaining_pixels;
+				ground_distance_0_7 = next_tile_number;
+				fetch_x_offset_0_7 = run_tiles_left;
 				return command_stream;
 			}
 			count = (uint16_t)second_probe_x_0_15;
 			probe_tile_number_8_15 = count;
 		}
-		outer_tiles_remaining = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-		count = (uint16_t)(outer_tiles_remaining - 1u);
+		columns_left_at_command = (count & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		count = (uint16_t)(columns_left_at_command - 1u);
 		probe_tile_number_8_15 = count;
-		if (outer_tiles_remaining == 0u)
+		if (columns_left_at_command == 0u)
 		{
 			destination += (int16_t)((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u));
 			tile_ram_cursor = destination;
-			outer_rows_remaining = probe_y_0_15 - 1u;
-			probe_y_0_15 = outer_rows_remaining;
-			if (outer_rows_remaining == 0xFFFFu)
+			rows_left_at_command = probe_y_0_15 - 1u;
+			probe_y_0_15 = rows_left_at_command;
+			if (rows_left_at_command == 0xFFFFu)
 			{
-				ground_distance_0_7 = pixels_written;
-				fetch_x_offset_0_7 = remaining_pixels;
+				ground_distance_0_7 = next_tile_number;
+				fetch_x_offset_0_7 = run_tiles_left;
 				return command_stream;
 			}
 		}
@@ -1282,75 +1295,75 @@ uint32_t execute_display_list(uint16_t count, uint32_t destination, uint32_t com
 		case fill_display_rows_ADDRESS:
 			return fill_display_rows(count, destination, command_stream);
 		case skip_display_command_ADDRESS:
-			ground_distance_0_7 = pixels_written;
-			fetch_x_offset_0_7 = remaining_pixels;
+			ground_distance_0_7 = next_tile_number;
+			fetch_x_offset_0_7 = run_tiles_left;
 			skip_display_command();
 			return command_stream;
-		case execute_script_commands_ADDRESS:
-			ground_distance_0_7 = pixels_written;
-			return execute_script_commands(count, destination, command_stream);
-		case decode_display_list_ADDRESS:
-			ground_distance_0_7 = pixels_written;
-			return decode_display_list(count, destination, command_stream);
-		case decode_display_list_loop_ADDRESS:
-			ground_distance_0_7 = pixels_written;
-			fetch_x_offset_0_7 = remaining_pixels;
-			return decode_display_list_loop((uint8_t)count, destination, command_stream);
-		case execute_display_list_ADDRESS:
+		case write_tile_run_from_stream_ADDRESS:
+			ground_distance_0_7 = next_tile_number;
+			return write_tile_run_from_stream(count, destination, command_stream);
+		case write_tile_pair_run_from_stream_ADDRESS:
+			ground_distance_0_7 = next_tile_number;
+			return write_tile_pair_run_from_stream(count, destination, command_stream);
+		case read_tile_run_first_byte_ADDRESS:
+			ground_distance_0_7 = next_tile_number;
+			fetch_x_offset_0_7 = run_tiles_left;
+			return read_tile_run_first_byte((uint8_t)count, destination, command_stream);
+		case write_counting_tile_run_ADDRESS:
 			continue;
 		}
 	}
 	unreachable();
 }
 
-/* Sets or clears bit 0 of the scroll layer control byte and writes the result to the tile layer
-   register. */
-void set_scroll_layer_enable(uint8_t enable_flag)
+/* Sets or clears bit 0 of tile_flip_latch, the tile chip's screen flip bit, from the low bit of the
+   argument and writes the latch to the chip. */
+void set_screen_flip(uint8_t enable_flag)
 {
 	tile_flip_latch &= ~1u;
 	tile_flip_latch |= enable_flag & 1u;
 	io_write8(TILES_603D00, tile_flip_latch);
 }
 
-/* Toggles the timer A active flag between zero and one. */
-void toggle_timer_a_flag(uint32_t unused)
+/* Toggles the sixth game option of the test-mode settings (option_five_switch) between off and on. */
+void toggle_option_five_switch(uint32_t unused)
 {
 	option_five_switch ^= 1u;
 }
 
-/* Toggles display flag A by inverting all eight bits. */
-void toggle_display_flag_a(uint32_t unused)
+/* Toggles the seventh game option of the test-mode settings (option_six_switch) between off and on. */
+void toggle_option_six_switch(uint32_t unused)
 {
 	option_six_switch ^= 0xFFu;
 }
 
-/* Toggles display flag B by inverting all eight bits. */
-void toggle_display_flag_b(uint32_t unused)
+/* Toggles the eighth game option of the test-mode settings (option_seven_switch) between off and on. */
+void toggle_option_seven_switch(uint32_t unused)
 {
 	option_seven_switch ^= 0xFFu;
 }
 
-/* Toggles display flag C by inverting all eight bits. */
-void toggle_display_flag_c(uint32_t unused)
+/* Toggles the ninth game option of the test-mode settings (option_eight_switch) between off and on. */
+void toggle_option_eight_switch(uint32_t unused)
 {
 	option_eight_switch ^= 0xFFu;
 }
 
-/* Increments a frame or animation counter by three per call. */
-void advance_frame_counter_fast(void)
+/* Advances scene_step by three, moving the current scene on by three steps. */
+void advance_scene_step_by_three(void)
 {
 	scene_step += 3u;
 }
 
-/* Increments a frame or animation counter by one per call. */
-void advance_frame_counter_slow(void)
+/* Advances scene_step by one, moving the current scene on to its next step. */
+void advance_scene_step(void)
 {
 	scene_step++;
 }
 
-/* Reads scroll layer parameters from a table into global state and re-applies the scroll layer enable
-   flag. */
-void load_scroll_parameters(uint32_t parameter_table, uint32_t unused_value)
+/* Restores the test-mode game options, the extend scores and the trailing settings longs from the
+   defaults table in the program, then applies the fifth option to the tile chip as the screen flip bit. */
+void load_default_settings(uint32_t parameter_table, uint32_t unused_value)
 {
 	uint8_t enable_flag = 0;
 
@@ -1363,16 +1376,18 @@ void load_scroll_parameters(uint32_t parameter_table, uint32_t unused_value)
 	settings_tail_two = mem_read32(parameter_table + 0x28u);
 	settings_tail_three = mem_read32(parameter_table + 0x2Cu);
 	enable_flag = option_four_switch;
-	set_scroll_layer_enable(enable_flag);
+	set_screen_flip(enable_flag);
 }
 
-/* Ticks the scroll state machine, applies camera and scroll offsets with optional auto-scroll and
-   boundary clamping, then renders the normal scroll layer. */
+/* Advances layer A by one frame: saves its previous position, then unless the camera is stopped moves it
+   by its step, advances its parallax bands, ramps its scroll speed toward the target rate, streams its
+   tile strips into tile RAM and updates its scroll values; with the camera stopped it only updates the
+   screen shake and vertical scroll. */
 void render_normal_scroll_layer(uint32_t *p_scroll_offset, uint32_t *p_camera_position, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_scroll_state)
 {
 	uint32_t sprite_flags = *p_sprite_flags;
-	uint16_t auto_scroll_delta = 0, d0 = 0;
-	uint32_t d0_2 = 0, d1 = 0, parallax_delta = 0, rate_accumulator = 0;
+	uint16_t d0 = 0, first_band_divisor = 0;
+	uint32_t d0_2 = 0, d1 = 0, parallax_step = 0, scaled_rate_step = 0;
 	uint32_t rate_step = 0, speed_x_snapshot = 0;
 
 	layer_a_prev_x = layer_a_x;
@@ -1387,12 +1402,12 @@ void render_normal_scroll_layer(uint32_t *p_scroll_offset, uint32_t *p_camera_po
 		layer_a_base_y += sprite_flags;
 		if ((layer_a_scroll_flags & 4u) != 0u)
 		{
-			parallax_delta = layer_a_speed_x;
-			auto_scroll_delta = a_parallax_divisor_one;
-			parallax_delta = auto_scroll_delta == 0u ? parallax_delta : m68k_divu(parallax_delta, auto_scroll_delta);
-			if (auto_scroll_delta == 0u)
+			parallax_step = layer_a_speed_x;
+			first_band_divisor = a_parallax_divisor_one;
+			parallax_step = first_band_divisor == 0u ? parallax_step : m68k_divu(parallax_step, first_band_divisor);
+			if (first_band_divisor == 0u)
 				halt_forever();
-			a_parallax_one += parallax_delta;
+			a_parallax_one += parallax_step;
 			d1 = layer_a_speed_x;
 			d0 = a_parallax_divisor_two;
 			d1 = d0 == 0u ? d1 : m68k_divu(d1, d0);
@@ -1403,12 +1418,12 @@ void render_normal_scroll_layer(uint32_t *p_scroll_offset, uint32_t *p_camera_po
 		if ((layer_a_scroll_flags & 1u) != 0u)
 		{
 			rate_step = layer_a_rate_step;
-			rate_accumulator = rate_step;
+			scaled_rate_step = rate_step;
 			if ((int32_t)rate_step < 0)
 			{
-				rate_accumulator = rate_accumulator << 8;
-				layer_a_speed_x += rate_accumulator;
-				layer_a_rate_x += rate_accumulator;
+				scaled_rate_step = scaled_rate_step << 8;
+				layer_a_speed_x += scaled_rate_step;
+				layer_a_rate_x += scaled_rate_step;
 				speed_x_snapshot = layer_a_speed_x;
 				d0_2 = speed_x_snapshot;
 				if ((int32_t)speed_x_snapshot < 0 || (uint16_t)(d0_2 >> 8) <= layer_a_rate_target)
@@ -1422,9 +1437,9 @@ void render_normal_scroll_layer(uint32_t *p_scroll_offset, uint32_t *p_camera_po
 			}
 			else
 			{
-				rate_accumulator = rate_accumulator << 8;
-				layer_a_speed_x += rate_accumulator;
-				layer_a_rate_x += rate_accumulator;
+				scaled_rate_step = scaled_rate_step << 8;
+				layer_a_speed_x += scaled_rate_step;
+				layer_a_rate_x += scaled_rate_step;
 				if (layer_a_rate_target <= (uint16_t)((uint32_t)layer_a_speed_x >> 8))
 				{
 					d0_2 = (uint32_t)(int16_t)layer_a_rate_target << 8;
@@ -1442,7 +1457,9 @@ void render_normal_scroll_layer(uint32_t *p_scroll_offset, uint32_t *p_camera_po
 	*p_sprite_flags = sprite_flags;
 }
 
-/* Computes the camera position from the scroll offset and ticks the scroll state machine. */
+/* Sets layer A's horizontal scroll value and both of its parallax band scroll values from their
+   positions, each reduced by a fixed screen offset, then updates its vertical scroll with the screen
+   shake. */
 void tick_scroll_camera_position(uint32_t *p_scroll_offset, uint32_t *p_camera_position, uint32_t *p_scroll_state)
 {
 	AT32(layer_a_scroll_x_high, -3) = layer_a_x - 0x15A0000u;
@@ -1451,8 +1468,8 @@ void tick_scroll_camera_position(uint32_t *p_scroll_offset, uint32_t *p_camera_p
 	tick_scroll_state_machine(p_scroll_offset, p_camera_position, p_scroll_state);
 }
 
-/* Ticks the scroll state machine, accumulates the scroll offset into the camera position, and stores the
-   resulting sub-pixel offset. */
+/* Applies the screen shake to layer A: starts from its base y, runs the shake state machine, adds the
+   shake offset to get layer A's y and stores the negated, offset result as its vertical scroll value. */
 void tick_scroll_state_machine(uint32_t *p_scroll_offset, uint32_t *p_camera_position, uint32_t *p_scroll_state)
 {
 	uint32_t camera_position = 0, scroll_offset = 0;
@@ -1472,44 +1489,45 @@ void tick_scroll_state_machine(uint32_t *p_scroll_offset, uint32_t *p_camera_pos
 	*p_camera_position = camera_position;
 }
 
-/* Ticks the scroll state machine, counting down a delay and dispatching the current state to clear
-   shots, fire bursts, or advance the scroll delay. */
+/* Steps the screen shake: counts down shake_timer (a timer with bit 7 set never runs out) and resets the
+   shake when it runs out; otherwise runs the handler for the current shake_phase, which clears the
+   shake, starts it or swings it down or up. */
 uint32_t run_scroll_state_machine(uint32_t state)
 {
-	uint32_t next_state = 0;
-	uint8_t shake_remaining = 0;
+	uint32_t phase_handler = 0;
+	uint8_t timer_before_decrement = 0;
 
 	if (shake_timer != 0u && (int8_t)shake_timer >= 0)
 	{
-		shake_remaining = shake_timer;
-		shake_timer = shake_remaining - 1u;
-		if (shake_remaining == 1u)
+		timer_before_decrement = shake_timer;
+		shake_timer = timer_before_decrement - 1u;
+		if (timer_before_decrement == 1u)
 		{
-			reset_stage_counters();
+			stop_screen_shake();
 			return state;
 		}
 	}
-	next_state = code_table_04e5ce[shake_phase];
-	switch (next_state)
+	phase_handler = code_table_04e5ce[shake_phase];
+	switch (phase_handler)
 	{
-	case clear_shot_state_ADDRESS:
-		clear_shot_state();
-		return next_state;
-	case start_shot_burst_ADDRESS:
-		start_shot_burst();
-		return next_state;
-	case tick_shot_burst_ADDRESS:
-		tick_shot_burst();
-		return next_state;
-	case tick_scroll_delay_ADDRESS:
-		tick_scroll_delay();
-		return next_state;
+	case clear_screen_shake_ADDRESS:
+		clear_screen_shake();
+		return phase_handler;
+	case start_screen_shake_ADDRESS:
+		start_screen_shake();
+		return phase_handler;
+	case swing_screen_shake_down_ADDRESS:
+		swing_screen_shake_down();
+		return phase_handler;
+	case swing_screen_shake_up_ADDRESS:
+		swing_screen_shake_up();
+		return phase_handler;
 	}
 	unreachable();
 }
 
-/* Clears the shot state fields at offsets 0x614A through 0x6154, resetting them to zero. */
-void clear_shot_state(void)
+/* Stops the screen shake by setting both layers' shake offsets and shake steps to zero. */
+void clear_screen_shake(void)
 {
 	AT32(shake_offset_a, -2) = 0u;
 	shake_step_a = 0u;
@@ -1517,9 +1535,9 @@ void clear_shot_state(void)
 	shake_step_b = 0u;
 }
 
-/* Starts a shot burst by setting the countdown to two, incrementing the stage counter, and setting the
-   shot's low word to one. */
-void start_shot_burst(void)
+/* Starts the screen shake: sets shake_step_timer to two, moves shake_phase on and sets both layers'
+   shake steps to plus one. */
+void start_screen_shake(void)
 {
 	shake_step_timer = 2u;
 	shake_phase++;
@@ -1527,15 +1545,15 @@ void start_shot_burst(void)
 	shake_step_b = 1u;
 }
 
-/* Decrements the shot burst countdown; when it reaches one, resets it to four, sets the shot's low word
-   to all-ones, and increments the stage counter. */
-void tick_shot_burst(void)
+/* Counts down shake_step_timer; when it runs out sets it to four, sets both layers' shake steps to minus
+   one and moves shake_phase on. */
+void swing_screen_shake_down(void)
 {
-	uint8_t burst_countdown = 0;
+	uint8_t timer_before_decrement = 0;
 
-	burst_countdown = shake_step_timer;
-	shake_step_timer = burst_countdown - 1u;
-	if (burst_countdown != 1u)
+	timer_before_decrement = shake_step_timer;
+	shake_step_timer = timer_before_decrement - 1u;
+	if (timer_before_decrement != 1u)
 		return;
 	shake_step_timer = 4u;
 	shake_step_a = (shake_step_a & 0xFFFF0000u) | 0xFFFFu;
@@ -1543,15 +1561,15 @@ void tick_shot_burst(void)
 	shake_phase++;
 }
 
-/* Decrements a delay counter each call and, when it reaches zero, resets it to four, decrements a second
-   counter, and sets the scroll speed and a one-frame scroll flag. */
-void tick_scroll_delay(void)
+/* Counts down shake_step_timer; when it runs out sets it to four, sets both layers' shake steps back to
+   plus one and moves shake_phase back. */
+void swing_screen_shake_up(void)
 {
-	uint8_t current_shake_step = 0;
+	uint8_t timer_before_decrement = 0;
 
-	current_shake_step = shake_step_timer;
-	shake_step_timer = current_shake_step - 1u;
-	if (current_shake_step == 1u)
+	timer_before_decrement = shake_step_timer;
+	shake_step_timer = timer_before_decrement - 1u;
+	if (timer_before_decrement == 1u)
 	{
 		shake_step_timer = 4u;
 		shake_phase--;
@@ -1560,8 +1578,9 @@ void tick_scroll_delay(void)
 	}
 }
 
-/* Computes the scroll x and y speed, zeroing them when scrolling is paused, passing raw values through
-   during a cutscene, or scaling them otherwise. */
+/* Gives layer A's horizontal and vertical scroll speed for the frame: zero while the camera is stopped,
+   its raw speeds (and the raw flag set) when the section flags or layer control bit say so, otherwise
+   its speeds scaled by the push speeds. */
 void compute_scroll_speed(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_frame_flag)
 {
 	uint32_t frame_flag = 0, x_speed = 0, y_speed = 0;
@@ -1587,11 +1606,13 @@ void compute_scroll_speed(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_
 	*p_frame_flag = frame_flag;
 }
 
-/* Renders the flipped scroll layer, updates the scroll accumulators, and handles the auto-scroll speed
-   and boundary checks. */
+/* Advances layer B by one frame like layer A: saves its previous position, moves it by its step (or by
+   its raw speed in one stage), advances its parallax bands, ramps its scroll speed toward the target
+   rate, streams its tile strips and updates its scroll values; with the camera stopped and no push
+   scrolling it only updates its shake and vertical scroll. */
 void render_flipped_scroll_layer(uint32_t *p_scroll_accumulator, uint32_t *p_scroll_x_position, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_scroll_y_position, uint32_t *p_sprite_flags, uint32_t *p_tile_value)
 {
-	uint16_t d0 = 0, parallax_divisor = 0;
+	uint16_t d0 = 0, parallax_divisor_copy = 0;
 	uint32_t ignored = 0, rate_delta = 0;
 	uint32_t rate_step = 0;
 
@@ -1599,7 +1620,7 @@ void render_flipped_scroll_layer(uint32_t *p_scroll_accumulator, uint32_t *p_scr
 	layer_b_prev_y = layer_b_base_y;
 	if (stage_number == 4u)
 	{
-		read_scroll_subpixel_offset(p_scroll_x_position, p_scroll_y_position, &ignored);
+		read_layer_b_raw_scroll_speed(p_scroll_x_position, p_scroll_y_position, &ignored);
 		fetch_x_offset_16_31 = *p_scroll_y_position;
 	}
 	else
@@ -1618,9 +1639,9 @@ void render_flipped_scroll_layer(uint32_t *p_scroll_accumulator, uint32_t *p_scr
 	if ((layer_b_scroll_flags & 4u) != 0u)
 	{
 		*p_scroll_x_position = layer_b_speed_x;
-		parallax_divisor = b_parallax_divisor_one;
-		*p_scroll_x_position = parallax_divisor == 0u ? *p_scroll_x_position : m68k_divu(*p_scroll_x_position, parallax_divisor);
-		if (parallax_divisor == 0u)
+		parallax_divisor_copy = b_parallax_divisor_one;
+		*p_scroll_x_position = parallax_divisor_copy == 0u ? *p_scroll_x_position : m68k_divu(*p_scroll_x_position, parallax_divisor_copy);
+		if (parallax_divisor_copy == 0u)
 			halt_forever();
 		b_parallax_one += *p_scroll_x_position;
 		*p_scroll_x_position = layer_b_speed_x;
@@ -1679,8 +1700,9 @@ void render_flipped_scroll_layer(uint32_t *p_scroll_accumulator, uint32_t *p_scr
 	update_scroll_accumulator_pair(p_scroll_accumulator, p_scroll_x_position);
 }
 
-/* Converts three work-RAM scroll positions to screen-relative values and then updates both scroll
-   accumulators for the next frame. */
+/* Sets layer B's horizontal scroll value and both of its parallax band scroll values from their
+   positions, each reduced by a fixed screen offset, then updates its vertical scroll with the screen
+   shake. */
 void update_scroll_accumulator_pair(uint32_t *p_x_accumulator, uint32_t *p_y_accumulator)
 {
 	layer_b_scroll_x = layer_b_x - 0x15A0000u;
@@ -1689,8 +1711,8 @@ void update_scroll_accumulator_pair(uint32_t *p_x_accumulator, uint32_t *p_y_acc
 	update_scroll_accumulator(p_x_accumulator, p_y_accumulator);
 }
 
-/* Adds the scroll speed to the accumulator, splits the result into a fractional part and a pixel
-   position, and stores both with a sub-pixel offset for smooth scrolling. */
+/* Applies the screen shake to layer B: starts from its base y, adds its shake offset to get layer B's y
+   and stores the negated, offset result as its vertical scroll value. */
 void update_scroll_accumulator(uint32_t *p_scroll_accumulator, uint32_t *p_scroll_position)
 {
 	uint32_t scroll_accumulator = 0, scroll_position = 0;
@@ -1710,8 +1732,10 @@ void update_scroll_accumulator(uint32_t *p_scroll_accumulator, uint32_t *p_scrol
 	*p_scroll_position = scroll_position;
 }
 
-/* Computes the scroll x and y speed for the active or secondary scroll layer, choosing between scaled
-   speed, raw pass-through, or sub-pixel reading based on the scroll mode. */
+/* Gives layer B's horizontal and vertical scroll speed for the frame: when push scrolling is on it first
+   copies layer A's speeds to layer B if layer B follows A; then zero while the camera is stopped, raw
+   speeds when the section flags or layer control bit say so, otherwise scaled speeds (layer A's in one
+   stage, layer B's otherwise). */
 void compute_scroll_speed_multi(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_subpixel_flag)
 {
 	uint32_t x_speed = 0, y_speed = 0;
@@ -1727,7 +1751,7 @@ void compute_scroll_speed_multi(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32
 			layer_b_rate_y = layer_a_rate_y;
 		}
 		if ((section_flags & 0x80u) != 0u || (layer_control_flags & 0x10u) != 0u)
-			read_scroll_subpixel_offset(p_x_speed, p_y_speed, p_subpixel_flag);
+			read_layer_b_raw_scroll_speed(p_x_speed, p_y_speed, p_subpixel_flag);
 		else if (stage_number == 5u)
 		{
 			x_speed = layer_a_speed_x;
@@ -1747,7 +1771,7 @@ void compute_scroll_speed_multi(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32
 		*p_y_speed = 0u;
 	}
 	else if ((section_flags & 0x80u) != 0u || (layer_control_flags & 0x10u) != 0u)
-		read_scroll_subpixel_offset(p_x_speed, p_y_speed, p_subpixel_flag);
+		read_layer_b_raw_scroll_speed(p_x_speed, p_y_speed, p_subpixel_flag);
 	else if (stage_number == 5u)
 	{
 		x_speed = layer_a_speed_x;
@@ -1762,8 +1786,9 @@ void compute_scroll_speed_multi(uint32_t *p_x_speed, uint32_t *p_y_speed, uint32
 	}
 }
 
-/* Reads the current scroll x and y positions and increments the sub-pixel offset byte. */
-void read_scroll_subpixel_offset(uint32_t *p_scroll_x, uint32_t *p_scroll_y, uint32_t *p_subpixel_offset)
+/* Returns layer B's horizontal and vertical scroll speeds unscaled and increments the caller's flag byte
+   to mark them as raw. */
+void read_layer_b_raw_scroll_speed(uint32_t *p_scroll_x, uint32_t *p_scroll_y, uint32_t *p_subpixel_offset)
 {
 	uint8_t subpixel_offset = (uint8_t)*p_subpixel_offset;
 
@@ -1773,17 +1798,19 @@ void read_scroll_subpixel_offset(uint32_t *p_scroll_x, uint32_t *p_scroll_y, uin
 	*p_subpixel_offset = (*p_subpixel_offset & 0xFFFFFF00u) | subpixel_offset;
 }
 
-/* Multiplies the horizontal and vertical speeds by a scale factor stored in work RAM to convert them
-   into scroll-rate values. */
+/* Scales a layer's horizontal and vertical speeds, in whole pixels, by push_speed_x and push_speed_y to
+   give the camera speeds. */
 void scale_scroll_speed(uint32_t x_speed, uint32_t y_speed, uint32_t *p_scaled_x_speed, uint32_t *p_scaled_y_speed)
 {
 	*p_scaled_x_speed = (uint32_t)push_speed_x * (int16_t)(x_speed >> 8);
 	*p_scaled_y_speed = (uint32_t)push_speed_y * (int16_t)(y_speed >> 8);
 }
 
-/* Renders the camera scroll phases: initial layer pass, optional extra flipped pass, then horizontal and
-   vertical catch-up loops that update the scroll state. */
-void render_scroll_phases(uint32_t *p_scroll_accumulator, uint32_t *p_result_flags, uint32_t *p_scroll_base, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state)
+/* Draws a stage's first screen: runs both layers' strip handlers, scrolls layers A and B through
+   prescroll_frames steps, then scrolls each up to its start position and resets its speeds from the
+   camera path's rates, and if layer A's map is more than one block high redraws the layers' strips until
+   scroll_pass_state reaches two; ends by clearing screen_building. */
+void prescroll_stage_layers(uint32_t *p_scroll_accumulator, uint32_t *p_result_flags, uint32_t *p_scroll_base, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state)
 {
 	uint8_t snap_flag = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, result_flags = 0, speed_factor = 0;
@@ -1793,8 +1820,8 @@ void render_scroll_phases(uint32_t *p_scroll_accumulator, uint32_t *p_result_fla
 	scroll_pass_spare_two = 0u;
 	scroll_pass_spare_three = 0u;
 	scroll_pass_state = 0u;
-	run_layer_c_handler();
-	run_sprite_scroll_handler(p_scroll_base, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
+	run_layer_a_handler();
+	run_layer_b_handler(p_scroll_base, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
 	do
 	{
 		speed_factor = 0x40000u;
@@ -1861,7 +1888,7 @@ void render_scroll_phases(uint32_t *p_scroll_accumulator, uint32_t *p_result_fla
 	if ((int8_t)result_flags > 1)
 	{
 		render_background_layer(p_x_speed, p_y_speed, p_speed_flags, p_extra_flags);
-		render_layer_with_flags(p_scroll_accumulator, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
+		render_layer_b_flipped(p_scroll_accumulator, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
 		do
 		{
 			dispatch_layer_render_normal(p_scroll_accumulator, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
@@ -1874,13 +1901,13 @@ void render_scroll_phases(uint32_t *p_scroll_accumulator, uint32_t *p_result_fla
 	*p_result_flags = result_flags;
 }
 
-/* Computes and writes the first scroll layer's tile index and speed to video hardware, storing the
-   accumulated position and sub-pixel offset. */
+/* Works out layer A's next row strip from its position and the layer control bits and stores its map
+   source, tile and offset in a_row_source, a_row_tile and a_row_offset, setting the strip's flag byte. */
 void update_scroll_layer_one(uint32_t scroll_accumulator, uint32_t *p_scroll_base, uint32_t *p_speed_flags, uint32_t *p_extra_flags)
 {
 	uint8_t flags = 0;
 	uint16_t scroll_base = 0, tile_offset = 0;
-	uint32_t extra_flags_low = 0, priority_register = 0, speed_flags_low = 0, tile_index = 0, tile_ram = 0;
+	uint32_t priority_register = 0, row_start_tile = 0, speed_flags_low = 0, tile_index = 0, tile_ram = 0;
 
 	*p_scroll_base = AT16(layer_a_map_rows, -1);
 	scroll_base = (uint16_t)(layer_a_x >> 16u);
@@ -1889,22 +1916,22 @@ void update_scroll_layer_one(uint32_t scroll_accumulator, uint32_t *p_scroll_bas
 	flags = scroll_direction_flags;
 	tile_ram = a_row_flags_ADDRESS;
 	priority_register = a_row_attribute_ADDRESS;
-	compute_scroll_offset(*p_scroll_base, scroll_base, tile_offset, flags, tile_ram, priority_register, &tile_index, &speed_flags_low, &extra_flags_low, &scroll_accumulator);
-	fetch_x_offset_0_7 = extra_flags_low;
+	compute_scroll_offset(*p_scroll_base, scroll_base, tile_offset, flags, tile_ram, priority_register, &tile_index, &speed_flags_low, &row_start_tile, &scroll_accumulator);
+	fetch_x_offset_0_7 = row_start_tile;
 	a_row_source = scroll_accumulator;
 	a_row_tile = fetch_x_offset_0_7;
 	a_row_offset = tile_index;
 	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (speed_flags_low & 0xFFFFu);
-	*p_extra_flags = (*p_extra_flags & 0xFFFF0000u) | (extra_flags_low & 0xFFFFu);
+	*p_extra_flags = (*p_extra_flags & 0xFFFF0000u) | (row_start_tile & 0xFFFFu);
 }
 
-/* Computes and writes the second scroll layer's tile index and speed to video hardware, storing the
-   accumulated position and sub-pixel offset. */
+/* Works out layer B's next row strip from its position and the layer control bits and stores its map
+   source, tile and offset in b_row_source, b_row_tile and b_row_offset, setting the strip's flag byte. */
 void update_scroll_layer_two(uint32_t scroll_accumulator, uint32_t *p_scroll_base, uint32_t *p_speed_flags, uint32_t *p_extra_flags)
 {
 	uint8_t flags = 0;
 	uint16_t scroll_base = 0, tile_offset = 0;
-	uint32_t priority_register = 0, speed_flags = 0, sub_pixel_offset = 0, tile_index = 0, tile_ram = 0;
+	uint32_t priority_register = 0, row_start_tile = 0, speed_flags = 0, tile_index = 0, tile_ram = 0;
 
 	speed_flags = layer_control_flags >> 4;
 	flags = scroll_direction_flags >> 2;
@@ -1913,22 +1940,23 @@ void update_scroll_layer_two(uint32_t scroll_accumulator, uint32_t *p_scroll_bas
 	tile_offset = (uint16_t)(layer_b_base_y >> 16u);
 	tile_ram = 0x1060BBu;
 	priority_register = b_row_attribute_ADDRESS;
-	compute_scroll_offset(*p_scroll_base, scroll_base, tile_offset, flags, tile_ram, priority_register, &tile_index, &speed_flags, &sub_pixel_offset, &scroll_accumulator);
-	fetch_x_offset_0_7 = sub_pixel_offset;
+	compute_scroll_offset(*p_scroll_base, scroll_base, tile_offset, flags, tile_ram, priority_register, &tile_index, &speed_flags, &row_start_tile, &scroll_accumulator);
+	fetch_x_offset_0_7 = row_start_tile;
 	b_row_source = scroll_accumulator;
 	b_row_tile = fetch_x_offset_0_7;
 	b_row_offset = tile_index;
 	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (speed_flags & 0xFFFFu);
-	*p_extra_flags = (*p_extra_flags & 0xFFFF0000u) | (sub_pixel_offset & 0xFFFFu);
+	*p_extra_flags = (*p_extra_flags & 0xFFFF0000u) | (row_start_tile & 0xFFFFu);
 }
 
-/* Computes the scroll tile index and sub-pixel offset from position and speed, writes the tile and
-   priority to video hardware, and accumulates the scroll position. */
+/* Works out where a layer's next row strip starts in its map from its position and the layer control and
+   scroll direction bits: sets the strip's flag byte and attribute byte in work RAM and returns the tile
+   within the block, the offset and the map source address. */
 void compute_scroll_offset(uint32_t x_position, uint16_t scroll_base, uint16_t tile_offset, uint8_t flags, uint32_t tile_ram, uint32_t priority_register, uint32_t *p_tile_index, uint32_t *p_speed, uint32_t *p_extra_offset, uint32_t *p_scroll_accumulator)
 {
 	uint16_t tile_index = (uint16_t)*p_tile_index;
 	uint8_t speed = (uint8_t)*p_speed;
-	uint16_t d0 = 0, extra_offset = 0, scroll_remainder = 0, scroll_tile_span = 0;
+	uint16_t d0 = 0, extra_offset = 0, scroll_tile_span = 0, tile_offset_excess = 0;
 	uint16_t scroll_base_copy = 0, tile_offset_copy = 0, scroll_base_shifted = 0;
 
 	flags = (uint8_t)((flags & 3u) | ((speed & 0xFu) << 2));
@@ -1939,7 +1967,7 @@ void compute_scroll_offset(uint32_t x_position, uint16_t scroll_base, uint16_t t
 		tile_index = (uint16_t)((tile_index & ~0xFFu) | 0x1Eu);
 	tile_offset += 0x11u;
 	scroll_base_copy = tile_offset;
-	scroll_remainder = (uint16_t)(scroll_base_copy - x_position);
+	tile_offset_excess = (uint16_t)(scroll_base_copy - x_position);
 	if ((int16_t)scroll_base_copy <= (int16_t)x_position)
 	{
 		tile_offset_copy = extra_offset;
@@ -1956,10 +1984,10 @@ void compute_scroll_offset(uint32_t x_position, uint16_t scroll_base, uint16_t t
 	{
 		x_position = 0u;
 		extra_offset &= ~0xFFu;
-		scroll_remainder = scroll_remainder >> 3;
-		scroll_remainder = (uint16_t)((scroll_remainder & ~0xFFu) | (uint8_t)(scroll_remainder + 1u));
-		mem_write8(priority_register, (uint8_t)scroll_remainder);
-		tile_index -= scroll_remainder;
+		tile_offset_excess = tile_offset_excess >> 3;
+		tile_offset_excess = (uint16_t)((tile_offset_excess & ~0xFFu) | (uint8_t)(tile_offset_excess + 1u));
+		mem_write8(priority_register, (uint8_t)tile_offset_excess);
+		tile_index -= tile_offset_excess;
 		mem_write8(tile_ram, 3u);
 	}
 	if ((flags & 1u) != 0u)
@@ -1983,8 +2011,8 @@ void compute_scroll_offset(uint32_t x_position, uint16_t scroll_base, uint16_t t
 	*p_extra_offset = (*p_extra_offset & 0xFFFF0000u) | extra_offset;
 }
 
-/* Computes the tile index, y offset and scroll address for the layer A background from its position and
-   flags, then stores them. */
+/* Works out layer A's next column strip from its position and the layer control bits and stores its map
+   source, tile and offset in a_column_source, a_column_tile and a_column_offset. */
 void compute_layer_a_background_scroll(uint32_t scroll_address, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_scroll_flags)
 {
 	uint32_t scroll_flags = *p_scroll_flags;
@@ -2007,8 +2035,8 @@ void compute_layer_a_background_scroll(uint32_t scroll_address, uint32_t *p_tile
 	*p_scroll_flags = (*p_scroll_flags & 0xFFFF0000u) | (scroll_flags & 0xFFFFu);
 }
 
-/* Computes the tile index, y offset and scroll address for the layer B background from its position and
-   flags, then stores them. */
+/* Works out layer B's next column strip from its position and the layer control bits and stores its map
+   source, tile and offset in b_column_source, b_column_tile and b_column_offset. */
 void compute_layer_b_background_scroll(uint32_t scroll_address, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_scroll_flags)
 {
 	uint32_t scroll_flags = *p_scroll_flags;
@@ -2031,18 +2059,19 @@ void compute_layer_b_background_scroll(uint32_t scroll_address, uint32_t *p_tile
 	*p_scroll_flags = (*p_scroll_flags & 0xFFFF0000u) | (scroll_flags & 0xFFFFu);
 }
 
-/* Computes the scroll address, tile index and y offset for a tile from its position and the scroll
-   flags. */
+/* Works out where a layer's next column strip starts in its map from its position and the layer control
+   and scroll direction bits: sets the strip's flag byte and returns the tile within the block, the
+   offset and the map source address. */
 void compute_tile_scroll_offset(uint32_t x_position, uint16_t y_position, uint16_t tile_x, uint8_t tile_flags, uint8_t scroll_flags, uint32_t tile_data, uint32_t *p_tile_index, uint32_t *p_y_offset, uint32_t *p_scroll_flags_out, uint32_t *p_scroll_address)
 {
 	uint16_t y_offset = (uint16_t)*p_y_offset;
 	uint16_t scroll_flags_out = (uint16_t)*p_scroll_flags_out;
-	uint16_t bank_shift = 0, tile_base_offset = 0, tile_y_offset = 0;
+	uint16_t map_height_blocks = 0, tile_base_offset = 0, tile_y_offset = 0;
 	uint32_t tile_index = 0;
 	uint16_t tile_x_original = 0, tile_y_position = 0;
 
 	scroll_flags = (uint8_t)((scroll_flags & 3u) | ((tile_flags & 0xFu) << 2));
-	bank_shift = (uint16_t)x_position;
+	map_height_blocks = (uint16_t)x_position;
 	tile_x += 0x11u;
 	if ((scroll_flags & 2u) == 0u)
 	{
@@ -2079,7 +2108,7 @@ void compute_tile_scroll_offset(uint32_t x_position, uint16_t y_position, uint16
 				mem_write8(tile_data, 0u);
 		}
 	}
-	bank_shift = bank_shift >> 8;
+	map_height_blocks = map_height_blocks >> 8;
 	y_offset = (uint16_t)((y_offset & ~0xFFu) | 8u);
 	tile_base_offset = 0x160u;
 	if ((scroll_flags & 1u) != 0u)
@@ -2093,7 +2122,7 @@ void compute_tile_scroll_offset(uint32_t x_position, uint16_t y_position, uint16
 	tile_y_offset = tile_y_offset >> 5;
 	tile_index = tile_y_offset >> 3;
 	scroll_flags_out |= tile_index << 7;
-	tile_index = tile_index * bank_shift;
+	tile_index = tile_index * map_height_blocks;
 	tile_index = (uint16_t)(tile_index << 6);
 	tile_y_offset &= 7u;
 	y_offset -= tile_y_offset;
@@ -2106,21 +2135,22 @@ void compute_tile_scroll_offset(uint32_t x_position, uint16_t y_position, uint16
 	*p_scroll_flags_out = (*p_scroll_flags_out & 0xFFFF0000u) | scroll_flags_out;
 }
 
-/* Accumulates the sprite scroll address and tile index for the layer A sprite scroll, stores the
-   results, and returns the y offset. */
-uint32_t accumulate_layer_a_sprite_scroll(uint32_t y_offset)
+/* Finds where layer A's next row strip goes: its start in tile RAM, stored in a_row_vram, and its
+   matching tile attribute buffer address, stored in a_row_map_cursor when layer control bit 1 is set;
+   returns the strip's byte offset. */
+uint32_t locate_layer_a_row_strip(uint32_t y_offset)
 {
 	uint8_t scroll_flags = 0, tile_x = 0;
 	uint16_t y_position = 0;
-	uint32_t sprite_scroll_address = 0, tile_index = 0;
+	uint32_t strip_vram_address = 0, tile_index = 0;
 
-	sprite_scroll_address = TILE_RAM + 0x1000u;
+	strip_vram_address = TILE_RAM + 0x1000u;
 	y_position = (uint16_t)(layer_a_x >> 16u);
 	tile_x = (uint8_t)(uint16_t)(layer_a_base_y >> 16u);
 	scroll_flags = scroll_direction_flags;
 	nearby_player = a_row_flags_ADDRESS;
-	accumulate_sprite_scroll(y_position, tile_x, scroll_flags, &y_offset, &sprite_scroll_address, &tile_index);
-	script_arguments = sprite_scroll_address;
+	locate_row_strip_address(y_position, tile_x, scroll_flags, &y_offset, &strip_vram_address, &tile_index);
+	script_arguments = strip_vram_address;
 	stage_script_place = tile_index;
 	if ((layer_control_flags & 2u) != 0u)
 		a_row_map_cursor = (tile_index & ~0xFFFFu) | (stage_script_place & 0xFFFFu);
@@ -2128,9 +2158,9 @@ uint32_t accumulate_layer_a_sprite_scroll(uint32_t y_offset)
 	return y_offset;
 }
 
-/* Accumulates the sprite scroll address and tile index for the layer B sprite scroll, stores the
-   results, and returns the y offset. */
-uint32_t accumulate_layer_b_sprite_scroll(uint32_t y_offset)
+/* Finds where layer B's next row strip goes: its start in tile RAM, stored in b_row_vram; returns the
+   strip's byte offset. */
+uint32_t locate_layer_b_row_strip(uint32_t y_offset)
 {
 	uint8_t scroll_flags = 0, tile_x = 0;
 	uint16_t y_position = 0;
@@ -2141,15 +2171,17 @@ uint32_t accumulate_layer_b_sprite_scroll(uint32_t y_offset)
 	y_position = (uint16_t)(layer_b_x >> 16u);
 	tile_x = (uint8_t)(uint16_t)(layer_b_base_y >> 16u);
 	nearby_player = 0x1060BBu;
-	accumulate_sprite_scroll(y_position, tile_x, scroll_flags, &y_offset, &tile_ram_base, &tile_index);
+	locate_row_strip_address(y_position, tile_x, scroll_flags, &y_offset, &tile_ram_base, &tile_index);
 	script_arguments = tile_ram_base;
 	stage_script_place = tile_index;
 	b_row_vram = script_arguments;
 	return y_offset;
 }
 
-/* Accumulates the sprite scroll address and tile index from position and flags for one scroll layer. */
-void accumulate_sprite_scroll(uint16_t y_position, uint16_t tile_x, uint8_t scroll_flags, uint32_t *p_y_offset, uint32_t *p_scroll_address, uint32_t *p_tile_index)
+/* Works out a row strip's start from a layer's position and scroll direction bits: its byte offset into
+   the layer's tile RAM, added to the tile RAM address passed in, and its matching address in the tile
+   attribute buffer. */
+void locate_row_strip_address(uint16_t y_position, uint16_t tile_x, uint8_t scroll_flags, uint32_t *p_y_offset, uint32_t *p_scroll_address, uint32_t *p_tile_index)
 {
 	uint16_t y_offset = 0;
 
@@ -2169,28 +2201,30 @@ void accumulate_sprite_scroll(uint16_t y_position, uint16_t tile_x, uint8_t scro
 	*p_y_offset = (*p_y_offset & 0xFFFF0000u) | y_offset;
 }
 
-/* Accumulates the sprite scroll address and tile index for the layer A wide sprite scroll with
-   horizontal wrap, stores the results, and returns the y offset. */
-uint32_t accumulate_layer_a_wide_sprite_scroll(uint32_t y_offset)
+/* Finds where layer A's next column strip goes: its start in tile RAM, stored in a_column_vram, and its
+   tile attribute buffer address, stored in a_column_map_cursor when layer control bit 1 is set; returns
+   the strip's byte offset. */
+uint32_t locate_layer_a_column_strip(uint32_t y_offset)
 {
 	uint8_t scroll_flags = 0, tile_x = 0;
 	uint16_t y_position = 0;
-	uint32_t sprite_vram_address = 0, tile_index = 0;
+	uint32_t strip_vram_address = 0, tile_index = 0;
 
-	sprite_vram_address = TILE_RAM + 0x1000u;
+	strip_vram_address = TILE_RAM + 0x1000u;
 	y_position = (uint16_t)(layer_a_x >> 16u);
 	tile_x = (uint8_t)(uint16_t)(layer_a_base_y >> 16u);
 	scroll_flags = scroll_direction_flags;
-	accumulate_sprite_scroll_wide(y_position, tile_x, scroll_flags, &y_offset, &sprite_vram_address, &tile_index);
+	locate_column_strip_address(y_position, tile_x, scroll_flags, &y_offset, &strip_vram_address, &tile_index);
 	if ((layer_control_flags & 2u) != 0u)
 		a_column_map_cursor = tile_index;
-	a_column_vram = sprite_vram_address;
+	a_column_vram = strip_vram_address;
 	return y_offset;
 }
 
-/* Accumulates the sprite scroll address and tile index for the layer B wide sprite scroll with
-   horizontal wrap, stores the results, and returns the y offset. */
-uint32_t accumulate_layer_b_wide_sprite_scroll(uint32_t y_offset)
+/* Finds where layer B's next column strip goes: its start in tile RAM, stored in b_column_vram, and when
+   layer control bit 5 is set its tile attribute buffer address, stored in a_column_map_cursor; returns
+   the strip's byte offset. */
+uint32_t locate_layer_b_column_strip(uint32_t y_offset)
 {
 	uint8_t scroll_flags = 0, tile_x = 0;
 	uint16_t y_position = 0;
@@ -2200,16 +2234,17 @@ uint32_t accumulate_layer_b_wide_sprite_scroll(uint32_t y_offset)
 	tile_ram_base = TILE_RAM + 0x2000u;
 	y_position = (uint16_t)(layer_b_x >> 16u);
 	tile_x = (uint8_t)(uint16_t)(layer_b_base_y >> 16u);
-	accumulate_sprite_scroll_wide(y_position, tile_x, scroll_flags, &y_offset, &tile_ram_base, &tile_index);
+	locate_column_strip_address(y_position, tile_x, scroll_flags, &y_offset, &tile_ram_base, &tile_index);
 	if ((layer_control_flags & 0x20u) != 0u)
 		a_column_map_cursor = tile_index;
 	b_column_vram = tile_ram_base;
 	return y_offset;
 }
 
-/* Accumulates the sprite scroll address and tile index from position and flags for a scroll layer with
-   horizontal wrap. */
-void accumulate_sprite_scroll_wide(uint16_t y_position, uint16_t tile_x, uint8_t scroll_flags, uint32_t *p_y_offset, uint32_t *p_scroll_address, uint32_t *p_tile_index)
+/* Works out a column strip's start from a layer's position and scroll direction bits, with horizontal
+   wrap: its byte offset into the layer's tile RAM, added to the tile RAM address passed in, and its
+   matching address in the tile attribute buffer. */
+void locate_column_strip_address(uint16_t y_position, uint16_t tile_x, uint8_t scroll_flags, uint32_t *p_y_offset, uint32_t *p_scroll_address, uint32_t *p_tile_index)
 {
 	uint16_t tile_line_base = 0, tile_scroll_offset = 0, y_offset = 0;
 	uint16_t adjusted_y_position = 0;
@@ -2239,8 +2274,9 @@ void accumulate_sprite_scroll_wide(uint16_t y_position, uint16_t tile_x, uint8_t
 	*p_y_offset = (*p_y_offset & 0xFFFF0000u) | y_offset;
 }
 
-/* Gathers the scroll layer parameters from the stage state and renders the tile rows into tile RAM. */
-void draw_scroll_layer_rows(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address)
+/* Draws layer A's next row strip into tile RAM: loads its map data, block table, tile RAM start
+   (a_row_vram) and map source (a_row_source) and passes them to render_scroll_layer_rows. */
+void draw_layer_a_row_strip(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address)
 {
 	uint8_t flags = 0, tile_index = 0;
 	uint32_t block_table_base = 0, source_start = 0, tile_base = 0, tile_ram_address = 0, tile_ram_end = 0;
@@ -2261,8 +2297,9 @@ void draw_scroll_layer_rows(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t
 	render_scroll_layer_rows(tile_index, flags, tile_base, tile_ram_address, source_start, block_table_base, tile_ram_end, p_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
 }
 
-/* Sets up the layer C descriptor and calls render_scroll_layer_rows to draw the layer C tile rows. */
-void render_scroll_layer_c(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_wrapped_address)
+/* Draws layer B's next row strip into tile RAM: loads its map data, block table, tile RAM start
+   (b_row_vram) and map source (b_row_source) and passes them to render_scroll_layer_rows. */
+void draw_layer_b_row_strip(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_wrapped_address)
 {
 	uint8_t flags = 0, tile_index = 0;
 	uint32_t block_table_address = 0, source_start = 0, tile_base = 0, tile_ram_address = 0, tile_ram_end = 0;
@@ -2283,12 +2320,13 @@ void render_scroll_layer_c(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t 
 	render_scroll_layer_rows(tile_index, flags, tile_base, tile_ram_address, source_start, block_table_address, tile_ram_end, p_count, p_scroll_word, p_tile_value, p_data_address, p_wrapped_address);
 }
 
-/* Renders a block of tile rows into tile RAM by copying from a source table or filling with blanks,
-   wrapping at row boundaries. */
+/* Draws a strip of tile entries into tile RAM, four tiles wide and one tile row per step: unless the
+   strip's flag byte says it is empty it copies each block's tile row from the block table, moving down
+   with wrap_scroll_address, and fills blank tiles where the map has none. */
 void render_scroll_layer_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_base, uint32_t tile_ram_address, uint32_t source_start, uint32_t source_end, uint32_t tile_ram_end, uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_wrapped_address)
 {
 	uint8_t row_count = 0;
-	uint16_t pixel_count = 0, tile_count = 0;
+	uint16_t entries_left = 0, tile_count = 0;
 
 	if ((flags & 8u) == 0u)
 	{
@@ -2305,7 +2343,7 @@ void render_scroll_layer_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_b
 		probe_tile_kind_0_15 = *p_scroll_word;
 		while (source_start <= source_end)
 		{
-			read_tile_scroll_data(tile_index, flags, tile_base, source_start, p_tile_value, p_data_address);
+			locate_block_tile_row(tile_index, flags, tile_base, source_start, p_tile_value, p_data_address);
 			do
 			{
 				*p_count = 3u;
@@ -2315,12 +2353,12 @@ void render_scroll_layer_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_b
 					(*p_data_address)++;
 					tile_ram_address++;
 					mem_write8(tile_ram_address, mem_read8(*p_data_address));
-					pixel_count = *p_count - 1u;
-					*p_count = pixel_count;
+					entries_left = *p_count - 1u;
+					*p_count = entries_left;
 					probe_tile_number_8_15 = *p_count;
 					(*p_data_address)++;
 					tile_ram_address++;
-				} while (pixel_count != 0xFFFFu);
+				} while (entries_left != 0xFFFFu);
 				tile_ram_end = (tile_ram_end & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 				wrap_scroll_address(tile_ram_end, &tile_ram_address, p_wrapped_address);
 				row_count = second_probe_x_0_15;
@@ -2345,7 +2383,8 @@ void render_scroll_layer_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_b
 	}
 }
 
-/* Wraps a scroll address past the boundary by subtracting the wrap distance. */
+/* Moves a tile RAM address on to the start of the next tile row and, if that passes the end of the
+   layer's tile RAM, wraps it back to the layer's start; stores how far past the end it went. */
 void wrap_scroll_address(uint32_t wrap_boundary, uint32_t *p_scroll_address, uint32_t *p_wrapped_address)
 {
 	*p_scroll_address += 0x78u;
@@ -2388,7 +2427,8 @@ void fill_scroll_rows_with_blank(uint32_t tile_address, uint32_t *p_count, uint3
 	*p_tile_ram_address = tile_ram_address;
 }
 
-/* Computes a scroll byte by replacing the low word and then negating the low byte. */
+/* Returns the scroll word with its low byte set to three minus the given tile index within a block: how
+   many more tile rows of the block follow the first. */
 uint32_t compute_scroll_byte(uint8_t low_byte, uint32_t scroll_word)
 {
 	scroll_word = (scroll_word & ~0xFFFFu) | low_byte;
@@ -2397,9 +2437,10 @@ uint32_t compute_scroll_byte(uint8_t low_byte, uint32_t scroll_word)
 	return scroll_word;
 }
 
-/* Reads tile scroll data from memory as a byte or word depending on the flags and returns the scaled
-   value and address. */
-void read_tile_scroll_data(uint8_t tile_index, uint8_t read_flags, uint32_t base_address, uint32_t tile_data, uint32_t *p_tile_value, uint32_t *p_data_address)
+/* Reads a block number from the map (a byte, or a word when bit 1 of the flags is set) and works out the
+   address of the given tile row of that block in the block table: the block number times 32 plus the row
+   times 8. */
+void locate_block_tile_row(uint8_t tile_index, uint8_t read_flags, uint32_t base_address, uint32_t tile_data, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint32_t tile_value = *p_tile_value;
 	uint32_t tile_scroll_address = 0;
@@ -2423,8 +2464,9 @@ void read_tile_scroll_data(uint8_t tile_index, uint8_t read_flags, uint32_t base
 	*p_tile_value = tile_value;
 }
 
-/* Sets up the layer A descriptor and calls render_scroll_tile_rows to draw the layer A tile rows. */
-void render_scroll_layer_a(uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address)
+/* Draws layer A's next column strip into tile RAM: loads its map data, block table, tile RAM start
+   (a_column_vram) and map source (a_column_source) and passes them to render_scroll_tile_rows. */
+void draw_layer_a_column_strip(uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint8_t flags = 0, tile_index = 0;
 	uint32_t map_block_pointer = 0, source_index = 0, tile_base = 0, tile_ram_address = 0;
@@ -2445,8 +2487,9 @@ void render_scroll_layer_a(uint32_t *p_row_count, uint32_t *p_scroll_word, uint3
 	render_scroll_tile_rows(tile_index, flags, tile_base, tile_ram_address, source_index, map_block_pointer, p_row_count, p_scroll_word, p_tile_value, p_data_address);
 }
 
-/* Sets up the layer B descriptor and calls render_scroll_tile_rows to draw the layer B tile rows. */
-void render_scroll_layer_b(uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address)
+/* Draws layer B's next column strip into tile RAM: loads its map data, block table, tile RAM start
+   (b_column_vram) and map source (b_column_source) and passes them to render_scroll_tile_rows. */
+void draw_layer_b_column_strip(uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint8_t flags = 0, tile_index = 0;
 	uint32_t block_table_address = 0, source_index = 0, tile_base = 0, tile_ram_address = 0;
@@ -2467,8 +2510,9 @@ void render_scroll_layer_b(uint32_t *p_row_count, uint32_t *p_scroll_word, uint3
 	render_scroll_tile_rows(tile_index, flags, tile_base, tile_ram_address, source_index, block_table_address, p_row_count, p_scroll_word, p_tile_value, p_data_address);
 }
 
-/* Renders a block of tile rows into tile RAM by copying tile data from a source table row by row or
-   filling them with blank entries, wrapping at each row boundary. */
+/* Draws one full tile row of 64 tile entries into tile RAM, four tiles per map block copied from the
+   block table and wrapped at the row end; when the strip's flag byte says it is empty or the map runs
+   out it writes blank tiles instead. */
 void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_base, uint32_t tile_ram_address, uint32_t source_index, uint32_t source_end, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_value, uint32_t *p_source_address)
 {
 	uint32_t count = *p_count;
@@ -2476,7 +2520,7 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 	uint16_t doubled_strip_count = 0;
 	uint32_t count_2 = 0, row_boundary_address = 0;
 	uint8_t x_tiles_remaining = 0;
-	uint16_t blank_slot_count = 0, rows_remaining = 0, entry_in_row = 0, scroll_rows_remaining = 0;
+	uint16_t blank_entries_left = 0, blank_pieces_left = 0, entries_left = 0, pieces_left = 0;
 	uint32_t entry_address = 0, next_entry_address = 0;
 
 	row_boundary_address = (tile_ram_address & ~0x7Fu) + 0x80u;
@@ -2493,15 +2537,15 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 				count = 3u;
 				do
 				{
-					tile_ram_address = write_tile_data_entry(tile_ram_address);
-					blank_slot_count = count - 1u;
-					count = blank_slot_count;
-				} while (blank_slot_count != 0xFFFFu);
+					tile_ram_address = write_blank_tile_entry(tile_ram_address);
+					blank_entries_left = count - 1u;
+					count = blank_entries_left;
+				} while (blank_entries_left != 0xFFFFu);
 				row_boundary_address = (row_boundary_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 				tile_ram_address = wrap_address_past_limit(tile_ram_address, row_boundary_address);
-				rows_remaining = count_2 - 1u;
-				count_2 = rows_remaining;
-			} while (rows_remaining != 0xFFFFu);
+				blank_pieces_left = count_2 - 1u;
+				count_2 = blank_pieces_left;
+			} while (blank_pieces_left != 0xFFFFu);
 			probe_tile_number_8_15 = count;
 			probe_tile_kind_0_15 = count_2;
 		}
@@ -2522,7 +2566,7 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 		count_2 = 0xFu;
 		while (source_index <= source_end)
 		{
-			read_tile_scroll_data(tile_index, flags, tile_base, source_index, p_tile_value, &source_address);
+			locate_block_tile_row(tile_index, flags, tile_base, source_index, p_tile_value, &source_address);
 			count = 3u;
 			do
 			{
@@ -2533,11 +2577,11 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 				next_entry_address = tile_ram_address;
 				tile_ram_address++;
 				mem_write8(next_entry_address, mem_read8(source_address));
-				entry_in_row = count - 1u;
-				count = entry_in_row;
+				entries_left = count - 1u;
+				count = entries_left;
 				probe_tile_number_8_15 = count;
 				source_address++;
-			} while (entry_in_row != 0xFFFFu);
+			} while (entries_left != 0xFFFFu);
 			row_boundary_address = (row_boundary_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			tile_ram_address = wrap_address_past_limit(tile_ram_address, row_boundary_address);
 			source_index++;
@@ -2552,9 +2596,9 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 				source_index += count;
 				second_probe_x_0_15 = 8u;
 			}
-			scroll_rows_remaining = count_2 - 1u;
-			count_2 = scroll_rows_remaining;
-			if (scroll_rows_remaining != 0xFFFFu)
+			pieces_left = count_2 - 1u;
+			count_2 = pieces_left;
+			if (pieces_left != 0xFFFFu)
 				continue;
 			probe_tile_kind_0_15 = count_2;
 			*p_count = count;
@@ -2571,15 +2615,15 @@ void render_scroll_tile_rows(uint8_t tile_index, uint8_t flags, uint32_t tile_ba
 				count = 3u;
 				do
 				{
-					tile_ram_address = write_tile_data_entry(tile_ram_address);
-					blank_slot_count = count - 1u;
-					count = blank_slot_count;
-				} while (blank_slot_count != 0xFFFFu);
+					tile_ram_address = write_blank_tile_entry(tile_ram_address);
+					blank_entries_left = count - 1u;
+					count = blank_entries_left;
+				} while (blank_entries_left != 0xFFFFu);
 				row_boundary_address = (row_boundary_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 				tile_ram_address = wrap_address_past_limit(tile_ram_address, row_boundary_address);
-				rows_remaining = count_2 - 1u;
-				count_2 = rows_remaining;
-			} while (rows_remaining != 0xFFFFu);
+				blank_pieces_left = count_2 - 1u;
+				count_2 = blank_pieces_left;
+			} while (blank_pieces_left != 0xFFFFu);
 			probe_tile_number_8_15 = count;
 			probe_tile_kind_0_15 = count_2;
 		}
@@ -2597,8 +2641,9 @@ uint32_t wrap_address_past_limit(uint32_t address, uint32_t limit)
 	return address;
 }
 
-/* Writes two bytes at a tile address, using special values when the tile RAM is in a particular mode. */
-uint32_t write_tile_data_entry(uint32_t tile_address)
+/* Writes one blank filler tile entry (two bytes) at a tile RAM address and returns the next address; in
+   layer B's tile RAM during one stage it writes a different filler tile instead. */
+uint32_t write_blank_tile_entry(uint32_t tile_address)
 {
 	if (stage_number != 5u || tile_address < TILE_RAM + 0x2000u)
 	{
@@ -2615,39 +2660,40 @@ uint32_t write_tile_data_entry(uint32_t tile_address)
 	return tile_address;
 }
 
-/* Builds the scroll layer's tile map, copying three metatile attribute bytes per map entry and clearing
-   the tile RAM block when the layer is disabled or its count reaches zero. */
-void build_scroll_tile_map(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_byte_offset, uint32_t *p_layer_flags, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset)
+/* Fills the tile attribute buffer in work RAM (one byte per tile) for layer A's next row strip: copies
+   four attribute bytes per block row from the block attribute table, or clears the strip when its flag
+   byte says it is empty or the map ends. */
+void fill_row_strip_attributes(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_byte_offset, uint32_t *p_layer_flags, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset)
 {
 	uint32_t layer_flags = *p_layer_flags;
-	uint8_t row_attribute = 0, row_tile_base = 0;
-	uint32_t base_address = 0, metatile_row_cursor = 0, metatile_row_end = 0, tile_ram_copy_base = 0, tile_ram_write_ptr = 0;
-	uint8_t rows_left = 0;
-	uint16_t remaining_bytes = 0, tile_count = 0;
+	uint8_t row_tile_base = 0, rows_to_copy = 0;
+	uint32_t attribute_write_ptr = 0, base_address = 0, buffer_end_address = 0, metatile_row_cursor = 0, metatile_row_end = 0;
+	uint8_t rows_before_decrement = 0;
+	uint16_t bytes_left = 0, block_rows_left = 0;
 
 	metatile_row_end = a_row_source;
 	metatile_row_cursor = layer_a_block_table;
 	row_tile_base = a_row_tile;
-	row_attribute = a_row_offset;
+	rows_to_copy = a_row_offset;
 	*p_tile_ram_pointer = a_row_flags_ADDRESS;
 	layer_flags = (layer_flags & ~0xFFu) | a_row_attribute;
-	tile_ram_write_ptr = a_row_map_cursor;
-	tile_ram_copy_base = input_log_p1_ADDRESS;
+	attribute_write_ptr = a_row_map_cursor;
+	buffer_end_address = input_log_p1_ADDRESS;
 	tile_ram_cursor = input_log_p1_ADDRESS;
 	if ((a_row_flags & 1u) == 0u)
 	{
 		layer_flags = (layer_flags & ~0xFFu) | 0x1Eu;
 		stage_script_place = metatile_row_cursor;
-		second_probe_x_0_15 = row_attribute;
+		second_probe_x_0_15 = rows_to_copy;
 		fetch_x_offset_0_7 = layer_flags;
-		clear_tile_ram_block(tile_ram_copy_base, p_count, &tile_ram_write_ptr, p_wrap_offset);
+		clear_attribute_strip(buffer_end_address, p_count, &attribute_write_ptr, p_wrap_offset);
 	}
 	else
 	{
 		if ((uint8_t)layer_flags != 0u)
 		{
 			fetch_x_offset_0_7 = layer_flags;
-			clear_tile_ram_block(tile_ram_copy_base, p_count, &tile_ram_write_ptr, p_wrap_offset);
+			clear_attribute_strip(buffer_end_address, p_count, &attribute_write_ptr, p_wrap_offset);
 		}
 		base_address = metatile_attributes_05e1da_ADDRESS;
 		*p_scroll_word = compute_scroll_byte(row_tile_base, *p_scroll_word);
@@ -2656,49 +2702,49 @@ void build_scroll_tile_map(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t 
 		{
 			if (metatile_row_cursor < metatile_row_end)
 			{
-				layer_flags = (layer_flags & ~0xFFu) | row_attribute;
-				if (row_attribute != 0u)
+				layer_flags = (layer_flags & ~0xFFu) | rows_to_copy;
+				if (rows_to_copy != 0u)
 				{
 					stage_script_place = metatile_row_cursor;
-					second_probe_x_0_15 = row_attribute;
+					second_probe_x_0_15 = rows_to_copy;
 					fetch_x_offset_0_7 = layer_flags;
-					clear_tile_ram_block(tile_ram_copy_base, p_count, &tile_ram_write_ptr, p_wrap_offset);
+					clear_attribute_strip(buffer_end_address, p_count, &attribute_write_ptr, p_wrap_offset);
 					break;
 				}
 				stage_script_place = metatile_row_cursor;
-				second_probe_x_0_15 = row_attribute;
+				second_probe_x_0_15 = rows_to_copy;
 				fetch_x_offset_0_7 = layer_flags;
 				break;
 			}
-			compute_sprite_offset_from_map(row_tile_base, base_address, metatile_row_end, p_byte_offset, &layer_flags, p_tile_ram_pointer);
+			locate_block_attribute_row(row_tile_base, base_address, metatile_row_end, p_byte_offset, &layer_flags, p_tile_ram_pointer);
 			do
 			{
 				*p_count = 3u;
 				do
 				{
 					layer_flags = (layer_flags & ~0xFFu) | mem_read8(*p_tile_ram_pointer);
-					mem_write8(tile_ram_write_ptr, layer_flags);
-					remaining_bytes = *p_count - 1u;
-					*p_count = remaining_bytes;
+					mem_write8(attribute_write_ptr, layer_flags);
+					bytes_left = *p_count - 1u;
+					*p_count = bytes_left;
 					probe_tile_number_8_15 = *p_count;
 					(*p_tile_ram_pointer)++;
-					tile_ram_write_ptr++;
-				} while (remaining_bytes != 0xFFFFu);
-				tile_ram_copy_base = (tile_ram_copy_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-				wrap_tile_address_range(tile_ram_copy_base, &tile_ram_write_ptr, p_wrap_offset);
-				rows_left = row_attribute;
-				row_attribute = (uint8_t)(rows_left - 1u);
-				if (rows_left == 1u)
+					attribute_write_ptr++;
+				} while (bytes_left != 0xFFFFu);
+				buffer_end_address = (buffer_end_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				wrap_tile_address_range(buffer_end_address, &attribute_write_ptr, p_wrap_offset);
+				rows_before_decrement = rows_to_copy;
+				rows_to_copy = (uint8_t)(rows_before_decrement - 1u);
+				if (rows_before_decrement == 1u)
 				{
 					stage_script_place = metatile_row_cursor;
-					second_probe_x_0_15 = row_attribute;
+					second_probe_x_0_15 = rows_to_copy;
 					fetch_x_offset_0_7 = layer_flags;
 					*p_layer_flags = (*p_layer_flags & 0xFFFF0000u) | (layer_flags & 0xFFFFu);
 					return;
 				}
-				tile_count = probe_tile_kind_0_15 - 1u;
-				probe_tile_kind_0_15 = tile_count;
-			} while (tile_count != 0xFFFFu);
+				block_rows_left = probe_tile_kind_0_15 - 1u;
+				probe_tile_kind_0_15 = block_rows_left;
+			} while (block_rows_left != 0xFFFFu);
 			row_tile_base = 0u;
 			*p_scroll_word = 3u;
 			probe_tile_kind_0_15 = 3u;
@@ -2708,8 +2754,8 @@ void build_scroll_tile_map(uint32_t *p_count, uint32_t *p_scroll_word, uint32_t 
 	*p_layer_flags = (*p_layer_flags & 0xFFFF0000u) | (layer_flags & 0xFFFFu);
 }
 
-/* Advances a tile address by 60 and wraps it back by a page when it reaches the limit, storing the
-   offset. */
+/* Moves a tile attribute buffer address on to the next row after four entries (adds the rest of the row)
+   and wraps it back to the start of the buffer when it passes the end, storing how far past it went. */
 void wrap_tile_address_range(uint32_t limit, uint32_t *p_tile_address, uint32_t *p_offset)
 {
 	*p_tile_address += 0x3Cu;
@@ -2721,13 +2767,13 @@ void wrap_tile_address_range(uint32_t limit, uint32_t *p_tile_address, uint32_t 
 	*p_tile_address = limit - 0x800u + *p_offset;
 }
 
-/* Fills a block of tile RAM with zeros in pages of three, advancing through the tile map and counting
-   down the page counter. */
-void clear_tile_ram_block(uint32_t tile_address, uint32_t *p_count, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset)
+/* Clears a strip of the tile attribute buffer, four bytes per row, moving down a row each time with
+   wrap_tile_address_range, for a set number of rows. */
+void clear_attribute_strip(uint32_t tile_address, uint32_t *p_count, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset)
 {
 	uint32_t count = 0;
-	uint8_t pages_remaining = 0;
-	uint16_t bytes_remaining = 0;
+	uint8_t rows_left = 0;
+	uint16_t bytes_left = 0;
 
 	do
 	{
@@ -2735,29 +2781,30 @@ void clear_tile_ram_block(uint32_t tile_address, uint32_t *p_count, uint32_t *p_
 		do
 		{
 			mem_write8(*p_tile_ram_pointer, 0u);
-			bytes_remaining = count - 1u;
-			count = bytes_remaining;
+			bytes_left = count - 1u;
+			count = bytes_left;
 			(*p_tile_ram_pointer)++;
-		} while (bytes_remaining != 0xFFFFu);
+		} while (bytes_left != 0xFFFFu);
 		tile_address = (tile_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 		wrap_tile_address_range(tile_address, p_tile_ram_pointer, p_wrap_offset);
-		pages_remaining = fetch_x_offset_0_7;
-		fetch_x_offset_0_7 = (uint8_t)(pages_remaining - 1u);
-	} while (pages_remaining != 1u);
+		rows_left = fetch_x_offset_0_7;
+		fetch_x_offset_0_7 = (uint8_t)(rows_left - 1u);
+	} while (rows_left != 1u);
 	probe_tile_number_8_15 = count;
 	*p_count = count;
 }
 
-/* Fills sprite tile RAM for up to sixteen map entries, copying three attribute bytes per entry from the
-   metatile table, or clearing the area when the map flag is off. */
-void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_attributes, uint32_t *p_colour, uint32_t *p_map_entry, uint32_t *p_metatile_table)
+/* Fills the tile attribute buffer for layer A's next column strip: copies four attribute bytes per block
+   from the block attribute table for sixteen blocks along a row of the buffer, or clears them when the
+   strip's flag byte says it is empty or the map ends. */
+void fill_column_strip_attributes(uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_attributes, uint32_t *p_colour, uint32_t *p_map_entry, uint32_t *p_metatile_table)
 {
 	uint32_t colour = *p_colour;
 	uint8_t column_offset_counter = 0, column_tile_index = 0;
 	uint16_t tile_stride_bytes = 0;
-	uint32_t base_address = 0, count = 0, count_2 = 0, layer_block_table_ptr = 0, metatile_read_ptr = 0, tile_ram_row_base = 0, tile_ram_start_address = 0, tile_ram_write_ptr = 0;
-	uint8_t fill_offset_counter = 0;
-	uint16_t inner_attribute_count = 0, clear_rows_remaining = 0, attribute_count = 0, fill_rows_remaining = 0;
+	uint32_t attribute_write_ptr = 0, base_address = 0, count = 0, count_2 = 0, layer_block_table_ptr = 0, metatile_read_ptr = 0, row_end_address = 0, row_start_address = 0;
+	uint8_t offset_before_decrement = 0;
+	uint16_t blank_bytes_left = 0, blank_pieces_left = 0, copy_bytes_left = 0, pieces_left = 0;
 
 	metatile_read_ptr = a_column_source;
 	layer_block_table_ptr = layer_a_block_table;
@@ -2767,11 +2814,11 @@ void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t
 	ground_distance_0_7 = *p_tile_attributes;
 	count = layer_a_map_rows;
 	*p_metatile_table = a_column_flags_ADDRESS;
-	tile_ram_write_ptr = a_column_map_cursor;
-	tile_ram_start_address = (tile_ram_write_ptr & ~0x3Fu) + 0x40u;
-	tile_ram_row_base = tile_ram_start_address;
-	tile_ram_cursor = tile_ram_row_base;
-	strip_fill_save = tile_ram_start_address;
+	attribute_write_ptr = a_column_map_cursor;
+	row_start_address = (attribute_write_ptr & ~0x3Fu) + 0x40u;
+	row_end_address = row_start_address;
+	tile_ram_cursor = row_end_address;
+	strip_fill_save = row_start_address;
 	if ((a_column_flags & 1u) == 0u)
 	{
 		count_2 = 0xFu;
@@ -2789,16 +2836,16 @@ void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t
 				count = 3u;
 				do
 				{
-					mem_write8(tile_ram_write_ptr, 0u);
-					inner_attribute_count = count - 1u;
-					count = inner_attribute_count;
-					tile_ram_write_ptr++;
-				} while (inner_attribute_count != 0xFFFFu);
-				tile_ram_row_base = (tile_ram_row_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-				tile_ram_write_ptr = wrap_address_by_sixty_four(tile_ram_write_ptr, tile_ram_row_base);
-				clear_rows_remaining = count_2 - 1u;
-				count_2 = clear_rows_remaining;
-			} while (clear_rows_remaining != 0xFFFFu);
+					mem_write8(attribute_write_ptr, 0u);
+					blank_bytes_left = count - 1u;
+					count = blank_bytes_left;
+					attribute_write_ptr++;
+				} while (blank_bytes_left != 0xFFFFu);
+				row_end_address = (row_end_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				attribute_write_ptr = wrap_address_by_sixty_four(attribute_write_ptr, row_end_address);
+				blank_pieces_left = count_2 - 1u;
+				count_2 = blank_pieces_left;
+			} while (blank_pieces_left != 0xFFFFu);
 			stage_script_place = layer_block_table_ptr;
 			second_probe_x_0_15 = column_offset_counter;
 			probe_tile_number_8_15 = count;
@@ -2819,32 +2866,32 @@ void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t
 		count_2 = 0xFu;
 		while (metatile_read_ptr <= layer_block_table_ptr)
 		{
-			compute_sprite_offset_from_map(column_tile_index, base_address, metatile_read_ptr, p_tile_attributes, &colour, p_map_entry);
+			locate_block_attribute_row(column_tile_index, base_address, metatile_read_ptr, p_tile_attributes, &colour, p_map_entry);
 			count = 3u;
 			do
 			{
 				colour = (colour & ~0xFFu) | mem_read8(*p_map_entry);
 				fetch_x_offset_0_7 = colour;
-				mem_write8(tile_ram_write_ptr, colour);
-				attribute_count = count - 1u;
-				count = attribute_count;
+				mem_write8(attribute_write_ptr, colour);
+				copy_bytes_left = count - 1u;
+				count = copy_bytes_left;
 				(*p_map_entry)++;
-				tile_ram_write_ptr++;
-			} while (attribute_count != 0xFFFFu);
-			tile_ram_row_base = (tile_ram_row_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-			tile_ram_write_ptr = wrap_address_by_sixty_four(tile_ram_write_ptr, tile_ram_row_base);
-			fill_offset_counter = column_offset_counter;
-			column_offset_counter = (uint8_t)(fill_offset_counter - 1u);
+				attribute_write_ptr++;
+			} while (copy_bytes_left != 0xFFFFu);
+			row_end_address = (row_end_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			attribute_write_ptr = wrap_address_by_sixty_four(attribute_write_ptr, row_end_address);
+			offset_before_decrement = column_offset_counter;
+			column_offset_counter = (uint8_t)(offset_before_decrement - 1u);
 			metatile_read_ptr += 2u;
-			if (fill_offset_counter == 1u)
+			if (offset_before_decrement == 1u)
 			{
 				count = strip_count_save;
 				metatile_read_ptr += count;
 				column_offset_counter = 8u;
 			}
-			fill_rows_remaining = count_2 - 1u;
-			count_2 = fill_rows_remaining;
-			if (fill_rows_remaining != 0xFFFFu)
+			pieces_left = count_2 - 1u;
+			count_2 = pieces_left;
+			if (pieces_left != 0xFFFFu)
 				continue;
 			stage_script_place = layer_block_table_ptr;
 			second_probe_x_0_15 = column_offset_counter;
@@ -2869,16 +2916,16 @@ void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t
 				count = 3u;
 				do
 				{
-					mem_write8(tile_ram_write_ptr, 0u);
-					inner_attribute_count = count - 1u;
-					count = inner_attribute_count;
-					tile_ram_write_ptr++;
-				} while (inner_attribute_count != 0xFFFFu);
-				tile_ram_row_base = (tile_ram_row_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-				tile_ram_write_ptr = wrap_address_by_sixty_four(tile_ram_write_ptr, tile_ram_row_base);
-				clear_rows_remaining = count_2 - 1u;
-				count_2 = clear_rows_remaining;
-			} while (clear_rows_remaining != 0xFFFFu);
+					mem_write8(attribute_write_ptr, 0u);
+					blank_bytes_left = count - 1u;
+					count = blank_bytes_left;
+					attribute_write_ptr++;
+				} while (blank_bytes_left != 0xFFFFu);
+				row_end_address = (row_end_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				attribute_write_ptr = wrap_address_by_sixty_four(attribute_write_ptr, row_end_address);
+				blank_pieces_left = count_2 - 1u;
+				count_2 = blank_pieces_left;
+			} while (blank_pieces_left != 0xFFFFu);
 			stage_script_place = layer_block_table_ptr;
 			second_probe_x_0_15 = column_offset_counter;
 			probe_tile_number_8_15 = count;
@@ -2890,7 +2937,8 @@ void fill_sprite_tiles_from_map(uint32_t *p_count, uint32_t *p_count_2, uint32_t
 	*p_colour = (*p_colour & 0xFFFF0000u) | (colour & 0xFFFFu);
 }
 
-/* Wraps an address back by 64 when it reaches or passes the limit. */
+/* Wraps a tile attribute buffer address back by one row (64 bytes) when it reaches or passes the end of
+   its row. */
 uint32_t wrap_address_by_sixty_four(uint32_t address, uint32_t limit)
 {
 	if (limit <= address)
@@ -2898,9 +2946,9 @@ uint32_t wrap_address_by_sixty_four(uint32_t address, uint32_t limit)
 	return address;
 }
 
-/* Extracts a 7-bit value from a map word, scales an index by four, and combines them into a tile RAM
-   offset and address. */
-void compute_sprite_offset_from_map(uint8_t index, uint32_t base_address, uint32_t map_entry, uint32_t *p_byte_offset, uint32_t *p_combined_result, uint32_t *p_final_address)
+/* Works out the address of a block's attribute bytes for one row: the block number from the map word
+   times 16 plus the row times 4, added to the attribute table base. */
+void locate_block_attribute_row(uint8_t index, uint32_t base_address, uint32_t map_entry, uint32_t *p_byte_offset, uint32_t *p_combined_result, uint32_t *p_final_address)
 {
 	uint16_t combined_result = 0;
 	uint32_t byte_offset = 0;
@@ -2914,7 +2962,8 @@ void compute_sprite_offset_from_map(uint8_t index, uint32_t base_address, uint32
 	*p_combined_result = (*p_combined_result & 0xFFFF0000u) | combined_result;
 }
 
-/* Renders the normal scroll layer and dispatches the layer render for the normal layer. */
+/* Refreshes layer A's tile strips for the frame: runs render_scroll_layer_normal, then
+   dispatch_layer_render_normal. */
 void render_normal_layer(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint32_t ignored = 0;
@@ -2923,7 +2972,8 @@ void render_normal_layer(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_
 	dispatch_layer_render_normal(&ignored, p_tile_index, p_x_position, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address);
 }
 
-/* Renders the flipped scroll layer and dispatches the layer render for the flipped layer. */
+/* Refreshes layer B's tile strips for the frame: runs render_scroll_layer_flipped, then
+   dispatch_layer_render_flipped. */
 void render_flipped_layer(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint32_t ignored = 0;
@@ -2932,36 +2982,38 @@ void render_flipped_layer(uint32_t *p_tile_index, uint32_t *p_x_position, uint32
 	dispatch_layer_render_flipped(&ignored, p_tile_index, p_x_position, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address);
 }
 
-/* Runs the layer C scroll layer handler with its handler record and speed flags. */
-void run_layer_c_handler(void)
+/* Runs layer A's strip handler once, with its handler record and the layer control flags without bit 7,
+   as the stage's first draw begins. */
+void run_layer_a_handler(void)
 {
 	uint32_t handler_object = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, speed_flags = 0;
 
-	handler_object = handler_records_04f352_ADDRESS;
+	handler_object = scroll_layer_records_ADDRESS;
 	speed_flags = layer_control_flags & 0x7Fu;
 	run_scroll_layer_handler(handler_object, &ignored, &ignored_2, &ignored_3, &speed_flags, &ignored_4, &ignored_5, &ignored_6);
 }
 
-/* Runs a sprite-scroll layer handler with the sprite flag set and returns the updated speed flags. */
-void run_sprite_scroll_handler(uint32_t *p_scroll_base, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state)
+/* Runs layer B's strip handler once, with its handler record and the upper nibble of the layer control
+   flags plus bit 7, and hands the resulting flags back. */
+void run_layer_b_handler(uint32_t *p_scroll_base, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state)
 {
 	uint32_t handler_object = 0, ignored = 0, ignored_2 = 0, speed_flags = 0;
 
-	handler_object = 0x4F38Au;
+	handler_object = scroll_layer_b_handler_record_ADDRESS;
 	speed_flags = (layer_control_flags >> 4) | 0x80u;
 	run_scroll_layer_handler(handler_object, p_scroll_base, &ignored, &ignored_2, &speed_flags, p_extra_flags, p_handler_type, p_scroll_state);
 	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (speed_flags & 0xFFFFu);
 }
 
-/* Merges the layer flags with the current scroll word and tile base, then calls render_scroll_layer for
-   the normal scroll layer. */
+/* Builds layer A's render flags from the layer control and scroll direction bytes and calls
+   render_scroll_layer with layer A's handler record. */
 void render_scroll_layer_normal(uint32_t *p_scroll_word, uint32_t *p_row_count, uint32_t *p_tile_value, uint32_t *p_layer_flags, uint32_t *p_tile_base, uint32_t *p_data_address, uint32_t *p_wrap_offset)
 {
 	uint32_t layer_flags = *p_layer_flags;
 	uint32_t tile_base = *p_tile_base;
 	uint32_t layer_handler = 0;
 
-	layer_handler = handler_records_04f352_ADDRESS;
+	layer_handler = scroll_layer_records_ADDRESS;
 	layer_flags = (layer_flags & ~0xFFu) | layer_control_flags;
 	layer_flags = layer_flags & ~0xF0u;
 	tile_base |= scroll_direction_flags;
@@ -2975,19 +3027,19 @@ void render_scroll_layer_normal(uint32_t *p_scroll_word, uint32_t *p_row_count, 
 }
 
 /* Unused: empty function, nothing calls it. */
-void unreached_04f270(void)
+void empty_handler_before_flipped_scroll_layer_render(void)
 {
 }
 
-/* Merges the layer flags with the current scroll word and tile base using flipped bit manipulation, then
-   calls render_scroll_layer for the flipped scroll layer. */
+/* Builds layer B's render flags from the layer control and scroll direction bytes and calls
+   render_scroll_layer with layer B's handler record. */
 void render_scroll_layer_flipped(uint32_t *p_scroll_word, uint32_t *p_row_count, uint32_t *p_tile_value, uint32_t *p_layer_flags, uint32_t *p_tile_base, uint32_t *p_data_address, uint32_t *p_wrap_offset)
 {
 	uint32_t layer_flags = *p_layer_flags;
 	uint32_t tile_base = *p_tile_base;
 	uint32_t layer_handler = 0;
 
-	layer_handler = 0x4F38Au;
+	layer_handler = scroll_layer_b_handler_record_ADDRESS;
 	layer_flags = (layer_flags & ~0xFFu) | layer_control_flags;
 	layer_flags = (layer_flags & ~0xFFu) | ((uint8_t)layer_flags >> 4);
 	layer_flags = layer_flags | 0x80u;
@@ -3001,8 +3053,9 @@ void render_scroll_layer_flipped(uint32_t *p_scroll_word, uint32_t *p_row_count,
 	render_scroll_layer(layer_handler, p_scroll_word, p_row_count, p_tile_value, p_layer_flags, p_tile_base, p_data_address, p_wrap_offset);
 }
 
-/* Renders a scroll layer by comparing the current and target scroll positions, then dispatching to the
-   appropriate scroll render or update routine based on the layer state. */
+/* Per-frame step of a layer's strip drawing: if the layer has not moved into a new block it runs the
+   handler's current step through the dispatch table, which draws or fills the strip over several frames;
+   otherwise it restarts the handler with run_scroll_layer_handler. */
 void render_scroll_layer(uint32_t layer_handler, uint32_t *p_scroll_word, uint32_t *p_row_count, uint32_t *p_tile_value, uint32_t *p_layer_flags, uint32_t *p_tile_base, uint32_t *p_data_address, uint32_t *p_wrap_offset)
 {
 	uint32_t scroll_word = *p_scroll_word;
@@ -3024,7 +3077,7 @@ void render_scroll_layer(uint32_t layer_handler, uint32_t *p_scroll_word, uint32
 		if ((uint8_t)scroll_word != cached_scroll_byte)
 		{
 			second_probe_x_0_15 = scroll_word;
-			clear_scroll_render_state();
+			noop_scroll_render_end();
 		}
 		else
 		{
@@ -3044,9 +3097,9 @@ void render_scroll_layer(uint32_t layer_handler, uint32_t *p_scroll_word, uint32
 				second_probe_x_0_15 = scroll_word;
 				dispatch_scroll_handler(layer_handler, p_row_count, p_tile_value, &layer_flags, p_tile_base, p_data_address, p_wrap_offset);
 				break;
-			case clear_scroll_render_state_ADDRESS:
+			case noop_scroll_render_end_ADDRESS:
 				second_probe_x_0_15 = scroll_word;
-				clear_scroll_render_state();
+				noop_scroll_render_end();
 				break;
 			}
 		}
@@ -3057,8 +3110,9 @@ void render_scroll_layer(uint32_t layer_handler, uint32_t *p_scroll_word, uint32
 	*p_layer_flags = layer_flags;
 }
 
-/* Runs one scroll layer handler, blitting sprite rows when the flag is set and dispatching to the
-   layer's scroll or sprite-scroll update routine. */
+/* Restarts a layer's strip handler: clears its step byte, calls copy_scroll_tile_strips when bit 2 of
+   the flags is set, then runs the layer's update routine to find the next strip's map source and its
+   tile RAM position. */
 void run_scroll_layer_handler(uint32_t handler_object, uint32_t *p_scroll_base, uint32_t *p_scroll_accumulator, uint32_t *p_column_offset, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type, uint32_t *p_scroll_state)
 {
 	uint32_t scroll_accumulator = *p_scroll_accumulator;
@@ -3068,7 +3122,7 @@ void run_scroll_layer_handler(uint32_t handler_object, uint32_t *p_scroll_base, 
 
 	mem_write8(mem_read32(handler_object + 0xCu), 0u);
 	if ((speed_flags & 4u) != 0u)
-		blit_sprite_row_strip(speed_flags, handler_object, &scroll_accumulator, p_column_offset);
+		copy_scroll_tile_strips(speed_flags, handler_object, &scroll_accumulator, p_column_offset);
 	stack = handler_object;
 	update_routine_address = mem_read32(handler_object + 0x10u);
 	*p_scroll_state = mem_read32(handler_object + 0x24u);
@@ -3085,22 +3139,23 @@ void run_scroll_layer_handler(uint32_t handler_object, uint32_t *p_scroll_base, 
 	*p_handler_type = mem_read32(stack + 0x14u);
 	switch (*p_handler_type)
 	{
-	case accumulate_layer_a_sprite_scroll_ADDRESS:
-		scroll_accumulator = accumulate_layer_a_sprite_scroll(scroll_accumulator);
+	case locate_layer_a_row_strip_ADDRESS:
+		scroll_accumulator = locate_layer_a_row_strip(scroll_accumulator);
 		break;
-	case accumulate_layer_b_sprite_scroll_ADDRESS:
-		scroll_accumulator = accumulate_layer_b_sprite_scroll(scroll_accumulator);
+	case locate_layer_b_row_strip_ADDRESS:
+		scroll_accumulator = locate_layer_b_row_strip(scroll_accumulator);
 		break;
 	}
 	*p_scroll_accumulator = scroll_accumulator;
 	*p_speed_flags = (*p_speed_flags & 0xFFFF0000u) | (speed_flags_result & 0xFFFFu);
 }
 
-/* Renders the scroll layer through the handler record when the enable flag is clear, then increments the
-   step counter. */
+/* Draws the layer's tile rows through the handler record (draw_layer_a_row_strip or
+   draw_layer_b_row_strip) only when bit 7 of the layer flags is clear, then advances the record's step
+   counter. */
 void dispatch_scroll_render_if_enabled(uint8_t flags, uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address)
 {
-	uint32_t step_counter = 0;
+	uint32_t step_counter_address = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3110,25 +3165,26 @@ void dispatch_scroll_render_if_enabled(uint8_t flags, uint32_t handler_record, u
 		jump_target = mem_read32(handler_record + 0x18u);
 		switch (jump_target)
 		{
-		case draw_scroll_layer_rows_ADDRESS:
-			draw_scroll_layer_rows(p_row_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
+		case draw_layer_a_row_strip_ADDRESS:
+			draw_layer_a_row_strip(p_row_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
 			break;
-		case render_scroll_layer_c_ADDRESS:
-			render_scroll_layer_c(p_row_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
+		case draw_layer_b_row_strip_ADDRESS:
+			draw_layer_b_row_strip(p_row_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
 			break;
 		}
 		handler_record = stack;
 	}
-	step_counter = mem_read32(handler_record + 0xCu);
-	mem_write8(step_counter, mem_read8(step_counter) + 1u);
-	clear_scroll_render_state();
+	step_counter_address = mem_read32(handler_record + 0xCu);
+	mem_write8(step_counter_address, mem_read8(step_counter_address) + 1u);
+	noop_scroll_render_end();
 }
 
-/* Renders the scroll layer through the handler record when the enable flag is set, then increments the
-   step counter. */
+/* Draws the layer's tile rows through the handler record (draw_layer_a_row_strip or
+   draw_layer_b_row_strip) only when bit 7 of the layer flags is set (the flipped layer), then advances
+   the record's step counter. */
 void dispatch_scroll_render_if_disabled(uint8_t flags, uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_tile_base, uint32_t *p_data_address)
 {
-	uint32_t step_counter = 0;
+	uint32_t step_counter_address = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3138,26 +3194,27 @@ void dispatch_scroll_render_if_disabled(uint8_t flags, uint32_t handler_record, 
 		jump_target = mem_read32(handler_record + 0x18u);
 		switch (jump_target)
 		{
-		case draw_scroll_layer_rows_ADDRESS:
-			draw_scroll_layer_rows(p_row_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
+		case draw_layer_a_row_strip_ADDRESS:
+			draw_layer_a_row_strip(p_row_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
 			break;
-		case render_scroll_layer_c_ADDRESS:
-			render_scroll_layer_c(p_row_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
+		case draw_layer_b_row_strip_ADDRESS:
+			draw_layer_b_row_strip(p_row_count, p_scroll_word, p_tile_value, p_tile_base, p_data_address);
 			break;
 		}
 		handler_record = stack;
 	}
-	step_counter = mem_read32(handler_record + 0xCu);
-	mem_write8(step_counter, mem_read8(step_counter) + 1u);
-	clear_scroll_render_state();
+	step_counter_address = mem_read32(handler_record + 0xCu);
+	mem_write8(step_counter_address, mem_read8(step_counter_address) + 1u);
+	noop_scroll_render_end();
 }
 
-/* Dispatches a scroll layer handler to build_scroll_tile_map or reset_unused_state, then advances the
-   handler's step counter. */
+/* When bit 7 of the layer flags is set it only sets the record's step counter to 2; otherwise it calls
+   fill_row_strip_attributes through the handler record (or noop_tile_map_handler for a layer without
+   one) and advances the step counter. */
 void dispatch_scroll_handler(uint32_t handler_record, uint32_t *p_count, uint32_t *p_scroll_word, uint32_t *p_byte_offset, uint32_t *p_layer_flags, uint32_t *p_tile_ram_pointer, uint32_t *p_wrap_offset)
 {
 	uint32_t layer_flags = *p_layer_flags;
-	uint32_t step_counter = 0;
+	uint32_t step_counter_address = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3170,42 +3227,45 @@ void dispatch_scroll_handler(uint32_t handler_record, uint32_t *p_count, uint32_
 	jump_target = mem_read32(handler_record + 0x1Cu);
 	switch (jump_target)
 	{
-	case build_scroll_tile_map_ADDRESS:
-		build_scroll_tile_map(p_count, p_scroll_word, p_byte_offset, &layer_flags, p_tile_ram_pointer, p_wrap_offset);
+	case fill_row_strip_attributes_ADDRESS:
+		fill_row_strip_attributes(p_count, p_scroll_word, p_byte_offset, &layer_flags, p_tile_ram_pointer, p_wrap_offset);
 		break;
-	case reset_unused_state_ADDRESS:
-		reset_unused_state();
+	case noop_tile_map_handler_ADDRESS:
+		noop_tile_map_handler();
 		break;
 	}
-	step_counter = mem_read32(stack + 0xCu);
-	mem_write8(step_counter, mem_read8(step_counter) + 1u);
-	clear_scroll_render_state();
+	step_counter_address = mem_read32(stack + 0xCu);
+	mem_write8(step_counter_address, mem_read8(step_counter_address) + 1u);
+	noop_scroll_render_end();
 	*p_layer_flags = (*p_layer_flags & 0xFFFF0000u) | (layer_flags & 0xFFFFu);
 }
 
-/* Empty function; clears or initializes unused state. */
-void clear_scroll_render_state(void)
+/* Does nothing and returns at once. It is the empty entry of the scroll render dispatch table and the
+   call that ends each scroll render handler. */
+void noop_scroll_render_end(void)
 {
 }
 
-/* Copies rows of sprite pixels from a source buffer into sprite RAM, advancing the row pointer and
-   column offset, and resets the source pointer when a terminator row is found. */
-void blit_sprite_row_strip(uint8_t flags, uint32_t sprite_data, uint32_t *p_rows_remaining, uint32_t *p_column_offset)
+/* Copies the layer's tile strips into its strip buffer: for each entry of the row list it copies eight
+   values from the layer's tile base (words instead of bytes when bit 1 of the flags is set). An entry
+   with the high bit set ends the list, so the layer's scroll position is reset to zero and the copy
+   restarts. Returns the row count and the column offset. */
+void copy_scroll_tile_strips(uint8_t flags, uint32_t sprite_data, uint32_t *p_rows_remaining, uint32_t *p_column_offset)
 {
 	uint32_t negative = 0;
 	uint16_t count = 0, dest_line_base = 0, tile_x_index = 0;
-	uint32_t count_2 = 0, dest_write_ptr = 0, pixel_row_offset = 0, pixel_step = 0, row_pixel_count = 0, source_pixel_addr = 0, source_row_ptr = 0, tile_column_offset = 0, tile_line_offset = 0;
+	uint32_t count_2 = 0, dest_write_ptr = 0, map_row_count = 0, pixel_row_offset = 0, pixel_step = 0, source_pixel_addr = 0, source_row_ptr = 0, tile_column_offset = 0, tile_line_offset = 0;
 	uint8_t row_terminator = 0;
 	uint16_t pixel_count_left = 0, rows_left = 0;
 
 	for (;;)
 	{
-		row_pixel_count = mem_read8(mem_read32(sprite_data + 0x28u));
+		map_row_count = mem_read8(mem_read32(sprite_data + 0x28u));
 		tile_x_index = mem_read16(mem_read32(sprite_data + 4u)) >> 5;
 		tile_column_offset = tile_x_index;
 		tile_x_index = tile_x_index >> 3;
-		tile_line_offset = (tile_x_index & 1u) * row_pixel_count;
-		source_row_ptr = mem_read32(mem_read32(sprite_data + 0x2Cu)) + tile_x_index * row_pixel_count;
+		tile_line_offset = (tile_x_index & 1u) * map_row_count;
+		source_row_ptr = mem_read32(mem_read32(sprite_data + 0x2Cu)) + tile_x_index * map_row_count;
 		dest_write_ptr = mem_read32(sprite_data + 0x30u);
 		dest_line_base = (uint16_t)(0x106046u + tile_line_offset);
 		tile_line_offset = tile_line_offset << 6;
@@ -3216,7 +3276,7 @@ void blit_sprite_row_strip(uint8_t flags, uint32_t sprite_data, uint32_t *p_rows
 			tile_column_offset = tile_column_offset << 1;
 		}
 		dest_write_ptr = dest_write_ptr + tile_column_offset + tile_line_offset;
-		count_2 = row_pixel_count;
+		count_2 = map_row_count;
 		fetch_x_offset_16_31 = count_2;
 		count_2 = (uint16_t)(count_2 - 1u);
 		for (;;)
@@ -3256,8 +3316,8 @@ void blit_sprite_row_strip(uint8_t flags, uint32_t sprite_data, uint32_t *p_rows
 			if (rows_left == 0xFFFFu)
 			{
 				tile_ram_cursor = dest_line_base;
-				reset_unused_state();
-				*p_rows_remaining = row_pixel_count;
+				noop_tile_map_handler();
+				*p_rows_remaining = map_row_count;
 				*p_column_offset = tile_column_offset;
 				return;
 			}
@@ -3266,33 +3326,34 @@ void blit_sprite_row_strip(uint8_t flags, uint32_t sprite_data, uint32_t *p_rows
 	}
 }
 
-/* Empty function; resets unused state variables. */
-void reset_unused_state(void)
+/* Does nothing and returns at once. It is the handler record entry for a layer that has no tile map
+   step, and it is also called at the end of the strip copy. */
+void noop_tile_map_handler(void)
 {
 }
 
-/* Sets the background layer's scroll flags from the global state and calls the layer render state
-   preparation to draw the background. */
+/* Renders layer A: copies layer_control_flags into the layer flags with bit 7 (flipped) clear and calls
+   prepare_layer_render_state with the first handler record. */
 void render_background_layer(uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_layer_flags, uint32_t *p_tile_base)
 {
 	uint32_t layer_flags = *p_layer_flags;
 	uint32_t handler_record = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	handler_record = handler_records_04f55e_ADDRESS;
+	handler_record = layer_render_records_ADDRESS;
 	layer_flags = (layer_flags & ~0xFFu) | layer_control_flags;
 	layer_flags = layer_flags & ~0x80u;
 	*p_layer_flags = layer_flags;
 	prepare_layer_render_state(handler_record, &ignored, &ignored_2, p_scroll_word, p_tile_value, p_layer_flags, p_tile_base, &ignored_3, &ignored_4);
 }
 
-/* Sets the render flags from the current scroll state and calls prepare_layer_render_state for the layer
-   at the fixed handler record. */
-void render_layer_with_flags(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_y_offset, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_scroll_flags, uint32_t *p_tile_value, uint32_t *p_data_address)
+/* Renders layer B flipped: takes the high nibble of layer_control_flags as the layer flags, sets bit 7
+   (flipped) and calls prepare_layer_render_state with the second handler record. */
+void render_layer_b_flipped(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_y_offset, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_scroll_flags, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint32_t handler_record = 0;
 
-	handler_record = 0x4F586u;
+	handler_record = background_layer_b_handler_record_ADDRESS;
 	sprite_flags = (sprite_flags & ~0xFFu) | layer_control_flags;
 	sprite_flags = (sprite_flags & ~0xFFu) | ((uint8_t)sprite_flags >> 4);
 	sprite_flags = sprite_flags | 0x80u;
@@ -3300,52 +3361,54 @@ void render_layer_with_flags(uint32_t *p_tile_index, uint32_t *p_x_position, uin
 	prepare_layer_render_state(handler_record, p_tile_index, p_x_position, p_y_offset, p_scroll_word, p_sprite_flags, p_scroll_flags, p_tile_value, p_data_address);
 }
 
-/* Merges the current scroll word into the sprite flags and calls dispatch_layer_render for the normal
-   layer render. */
+/* Layer A's step: loads the layer flags from layer_control_flags with the flipped bit clear and calls
+   dispatch_layer_render with the first handler record. */
 void dispatch_layer_render_normal(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_metatile_table)
 {
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint32_t handler_record = 0;
 
-	nearby_player = handler_records_04f55e_ADDRESS;
+	nearby_player = layer_render_records_ADDRESS;
 	sprite_flags = (sprite_flags & ~0xFFu) | layer_control_flags;
 	ground_distance_0_7 = sprite_flags & 0x7Fu;
-	handler_record = handler_records_04f55e_ADDRESS;
+	handler_record = layer_render_records_ADDRESS;
 	*p_sprite_flags = sprite_flags;
 	dispatch_layer_render(handler_record, p_tile_index, p_x_position, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address, p_metatile_table);
 }
 
 /* Unused: Empty function that nothing calls. */
-void unreached_04f49c(void)
+void empty_handler_before_flipped_layer_dispatch(void)
 {
 }
 
-/* Merges the current scroll word into the sprite flags with flipped bit manipulation and calls
-   dispatch_layer_render for the flipped layer render. */
+/* Layer B's step: loads the layer flags from the high nibble of layer_control_flags with the flipped bit
+   set and calls dispatch_layer_render with the second handler record. */
 void dispatch_layer_render_flipped(uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_metatile_table)
 {
 	uint32_t sprite_flags = *p_sprite_flags;
 	uint32_t handler_record = 0;
 
-	nearby_player = 0x4F586u;
+	nearby_player = background_layer_b_handler_record_ADDRESS;
 	sprite_flags = (sprite_flags & ~0xFFu) | layer_control_flags;
 	sprite_flags = (sprite_flags & ~0xFFu) | ((uint8_t)sprite_flags >> 4);
 	ground_distance_0_7 = (uint8_t)(sprite_flags | 0x80u);
-	handler_record = 0x4F586u;
+	handler_record = background_layer_b_handler_record_ADDRESS;
 	*p_sprite_flags = sprite_flags;
 	dispatch_layer_render(handler_record, p_tile_index, p_x_position, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address, p_metatile_table);
 }
 
-/* Reads the handler record's page byte and row counters, compares them to decide when to re-render, then
-   dispatches the scroll or sprite layer render through the code table. */
+/* Continues a layer's render sequence. Unless the step byte is 1, a layer whose speed is zero is marked
+   done (step 2) and one whose scroll position moved to another 8-pixel tile column restarts through
+   prepare_layer_render_state. Otherwise it dispatches the step byte through the step table (scroll
+   render, sprite layer handler or nothing). */
 void dispatch_layer_render(uint32_t handler_record, uint32_t *p_tile_index, uint32_t *p_x_position, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_sprite_flags, uint32_t *p_tile_value, uint32_t *p_data_address, uint32_t *p_metatile_table)
 {
 	uint32_t tile_index = *p_tile_index;
-	uint16_t previous_row = 0;
-	uint32_t a2 = 0, handler_page_ptr = 0, layer_dispatch_code = 0;
+	uint16_t layer_scroll_x = 0;
+	uint32_t a2 = 0, layer_dispatch_code = 0, step_counter_address = 0;
 
-	handler_page_ptr = mem_read32(handler_record + 0xCu);
-	tile_index = IN_PAGE(tile_index, mem_read8(handler_page_ptr));
+	step_counter_address = mem_read32(handler_record + 0xCu);
+	tile_index = IN_PAGE(tile_index, mem_read8(step_counter_address));
 	if ((uint8_t)tile_index != 1u)
 	{
 		if (mem_read32(mem_read32(handler_record)) == 0u)
@@ -3358,14 +3421,14 @@ void dispatch_layer_render(uint32_t handler_record, uint32_t *p_tile_index, uint
 			return;
 		}
 		tile_index = mem_read16(mem_read32(handler_record + 8u));
-		previous_row = mem_read16(mem_read32(handler_record + 4u));
-		probe_y_0_15 = previous_row;
-		if (previous_row != tile_index)
+		layer_scroll_x = mem_read16(mem_read32(handler_record + 4u));
+		probe_y_0_15 = layer_scroll_x;
+		if (layer_scroll_x != tile_index)
 		{
 			tile_index = tile_index >> 3;
-			previous_row = previous_row >> 3;
-			probe_y_0_15 = previous_row;
-			if (previous_row != tile_index)
+			layer_scroll_x = layer_scroll_x >> 3;
+			probe_y_0_15 = layer_scroll_x;
+			if (layer_scroll_x != tile_index)
 			{
 				*p_sprite_flags = (*p_sprite_flags & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
 				*p_tile_index = tile_index;
@@ -3373,8 +3436,8 @@ void dispatch_layer_render(uint32_t handler_record, uint32_t *p_tile_index, uint
 				return;
 			}
 		}
-		handler_page_ptr = mem_read32(handler_record + 0xCu);
-		tile_index = IN_PAGE(tile_index, mem_read8(handler_page_ptr));
+		step_counter_address = mem_read32(handler_record + 0xCu);
+		tile_index = IN_PAGE(tile_index, mem_read8(step_counter_address));
 	}
 	tile_index = (uint16_t)(int8_t)tile_index;
 	tile_index = (uint16_t)(tile_index << 2);
@@ -3394,12 +3457,12 @@ void dispatch_layer_render(uint32_t handler_record, uint32_t *p_tile_index, uint
 		run_sprite_layer_handler(handler_record, p_row_count, p_scroll_word, p_sprite_flags, p_tile_value, p_data_address, p_metatile_table);
 		*p_tile_index = tile_index;
 		return;
-	case clear_unused_flags_ADDRESS:
-		script_arguments = handler_page_ptr;
+	case noop_layer_render_end_ADDRESS:
+		script_arguments = step_counter_address;
 		stage_script_place = layer_dispatch_code;
 		probe_x_0_7 = tile_index;
 		probe_x_8_15 = tile_index;
-		clear_unused_flags();
+		noop_layer_render_end();
 		*p_tile_index = tile_index;
 		return;
 	}
@@ -3411,7 +3474,7 @@ void prepare_layer_render_state(uint32_t handler_record, uint32_t *p_tile_index,
 {
 	uint32_t y_offset = *p_y_offset;
 	uint32_t sprite_flags = *p_sprite_flags;
-	uint32_t a1 = 0, ground_distance_8 = 0, layer_dispatch_code = 0, layer_handler_record = 0, layer_scroll_handler = 0, layer_tile_map = 0, scroll_address = 0, tile_index = 0;
+	uint32_t a1 = 0, layer_dispatch_code = 0, layer_scroll_handler = 0, saved_handler_record = 0, saved_layer_flags = 0, scroll_address = 0, step_counter_address = 0, tile_index = 0;
 	uint32_t stack = 0, stack_8 = 0;
 
 	mem_write8(mem_read32(handler_record + 0xCu), 0u);
@@ -3429,23 +3492,23 @@ void prepare_layer_render_state(uint32_t handler_record, uint32_t *p_tile_index,
 		compute_layer_b_background_scroll(scroll_address, &tile_index, p_x_position, p_scroll_flags);
 		break;
 	}
-	layer_handler_record = stack;
-	*p_tile_value = mem_read32(layer_handler_record + 0x14u);
-	stack = layer_handler_record;
+	saved_handler_record = stack;
+	*p_tile_value = mem_read32(saved_handler_record + 0x14u);
+	stack = saved_handler_record;
 	switch (*p_tile_value)
 	{
-	case accumulate_layer_a_wide_sprite_scroll_ADDRESS:
-		y_offset = accumulate_layer_a_wide_sprite_scroll(y_offset);
+	case locate_layer_a_column_strip_ADDRESS:
+		y_offset = locate_layer_a_column_strip(y_offset);
 		break;
-	case accumulate_layer_b_wide_sprite_scroll_ADDRESS:
-		y_offset = accumulate_layer_b_wide_sprite_scroll(y_offset);
+	case locate_layer_b_column_strip_ADDRESS:
+		y_offset = locate_layer_b_column_strip(y_offset);
 		break;
 	}
-	ground_distance_8 = stack_8;
-	ground_distance_0_7 = ground_distance_8;
+	saved_layer_flags = stack_8;
+	ground_distance_0_7 = saved_layer_flags;
 	a1 = stack;
-	layer_tile_map = mem_read32(a1 + 0xCu);
-	tile_index = IN_PAGE(tile_index, mem_read8(layer_tile_map));
+	step_counter_address = mem_read32(a1 + 0xCu);
+	tile_index = IN_PAGE(tile_index, mem_read8(step_counter_address));
 	tile_index = (uint16_t)(int8_t)tile_index;
 	tile_index = (uint16_t)(tile_index << 2);
 	layer_dispatch_code = TABLE32(code_table_04f51c, (uint32_t)(int16_t)tile_index);
@@ -3460,26 +3523,26 @@ void prepare_layer_render_state(uint32_t handler_record, uint32_t *p_tile_index,
 		stage_script_place = layer_dispatch_code;
 		probe_x_0_7 = tile_index;
 		probe_x_8_15 = tile_index;
-		run_sprite_layer_handler(a1, &y_offset, p_scroll_word, &ground_distance_8, p_scroll_flags, p_tile_value, p_data_address);
+		run_sprite_layer_handler(a1, &y_offset, p_scroll_word, &saved_layer_flags, p_scroll_flags, p_tile_value, p_data_address);
 		break;
-	case clear_unused_flags_ADDRESS:
-		script_arguments = layer_tile_map;
+	case noop_layer_render_end_ADDRESS:
+		script_arguments = step_counter_address;
 		stage_script_place = layer_dispatch_code;
 		probe_x_0_7 = tile_index;
 		probe_x_8_15 = tile_index;
-		clear_unused_flags();
+		noop_layer_render_end();
 		break;
 	}
 	*p_tile_index = tile_index;
 	*p_y_offset = y_offset;
-	*p_sprite_flags = ground_distance_8;
+	*p_sprite_flags = saved_layer_flags;
 }
 
-/* Dispatches a scroll layer render to render_scroll_layer_a or render_scroll_layer_b, then advances the
-   step counter. */
+/* Dispatches a scroll layer render to draw_layer_a_column_strip or draw_layer_b_column_strip, then
+   advances the step counter. */
 void dispatch_scroll_render(uint32_t handler_record, uint32_t *p_row_count, uint32_t *p_scroll_word, uint32_t *p_tile_value, uint32_t *p_data_address)
 {
-	uint32_t scroll_layer_record = 0, step_pointer = 0;
+	uint32_t page_byte_pointer = 0, scroll_layer_record = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3487,26 +3550,27 @@ void dispatch_scroll_render(uint32_t handler_record, uint32_t *p_row_count, uint
 	jump_target = mem_read32(handler_record + 0x18u);
 	switch (jump_target)
 	{
-	case render_scroll_layer_a_ADDRESS:
-		render_scroll_layer_a(p_row_count, p_scroll_word, p_tile_value, p_data_address);
+	case draw_layer_a_column_strip_ADDRESS:
+		draw_layer_a_column_strip(p_row_count, p_scroll_word, p_tile_value, p_data_address);
 		break;
-	case render_scroll_layer_b_ADDRESS:
-		render_scroll_layer_b(p_row_count, p_scroll_word, p_tile_value, p_data_address);
+	case draw_layer_b_column_strip_ADDRESS:
+		draw_layer_b_column_strip(p_row_count, p_scroll_word, p_tile_value, p_data_address);
 		break;
 	}
 	scroll_layer_record = stack;
-	step_pointer = mem_read32(scroll_layer_record + 0xCu);
-	mem_write8(step_pointer, mem_read8(step_pointer) + 1u);
-	script_arguments = step_pointer;
-	clear_unused_flags();
+	page_byte_pointer = mem_read32(scroll_layer_record + 0xCu);
+	mem_write8(page_byte_pointer, mem_read8(page_byte_pointer) + 1u);
+	script_arguments = page_byte_pointer;
+	noop_layer_render_end();
 }
 
-/* Runs a sprite layer handler, filling sprite tile RAM from the map or resetting unused state, then
-   increments the object's step counter. */
+/* When bit 7 of the layer flags is set it only sets the layer's step byte to 2; otherwise it calls
+   fill_column_strip_attributes through the handler record (or noop_tile_map_handler when the layer has
+   none) and advances the step byte. */
 void run_sprite_layer_handler(uint32_t handler_object, uint32_t *p_count, uint32_t *p_count_2, uint32_t *p_tile_attributes, uint32_t *p_colour, uint32_t *p_map_entry, uint32_t *p_metatile_table)
 {
 	uint32_t colour = *p_colour;
-	uint32_t a2 = 0, step_pointer = 0;
+	uint32_t a2 = 0, page_byte_pointer = 0;
 	uint32_t stack = 0;
 	uint32_t jump_target = 0;
 
@@ -3521,38 +3585,41 @@ void run_sprite_layer_handler(uint32_t handler_object, uint32_t *p_count, uint32
 	jump_target = mem_read32(handler_object + 0x1Cu);
 	switch (jump_target)
 	{
-	case fill_sprite_tiles_from_map_ADDRESS:
-		fill_sprite_tiles_from_map(p_count, p_count_2, p_tile_attributes, &colour, p_map_entry, p_metatile_table);
+	case fill_column_strip_attributes_ADDRESS:
+		fill_column_strip_attributes(p_count, p_count_2, p_tile_attributes, &colour, p_map_entry, p_metatile_table);
 		break;
-	case reset_unused_state_ADDRESS:
-		reset_unused_state();
+	case noop_tile_map_handler_ADDRESS:
+		noop_tile_map_handler();
 		break;
 	}
-	step_pointer = mem_read32(stack + 0xCu);
-	mem_write8(step_pointer, mem_read8(step_pointer) + 1u);
-	script_arguments = step_pointer;
-	clear_unused_flags();
+	page_byte_pointer = mem_read32(stack + 0xCu);
+	mem_write8(page_byte_pointer, mem_read8(page_byte_pointer) + 1u);
+	script_arguments = page_byte_pointer;
+	noop_layer_render_end();
 	*p_colour = (*p_colour & 0xFFFF0000u) | (colour & 0xFFFFu);
 }
 
-/* Empty function; clears unused state flags. */
-void clear_unused_flags(void)
+/* Does nothing and returns at once. It is the empty entry of the layer step table and the call that ends
+   each layer step. */
+void noop_layer_render_end(void)
 {
 }
 
-/* Sets the unused state flag to 0x80. */
-void enable_unused_flag(void)
+/* Sets camera_stop_pending, which becomes camera_stopped at the end of the frame so that the camera
+   stops at its stop point. */
+void set_camera_stop_pending(void)
 {
 	camera_stop_pending = 0x80u;
 }
 
-/* Clears the unused state flag to zero. */
-void disable_unused_flag(void)
+/* Clears camera_stop_pending so that the camera is not stopped at the end of the frame. */
+void clear_camera_stop_pending(void)
 {
 	camera_stop_pending = 0u;
 }
 
-/* Sets the layer type to scroll and fetches the scroll tile line for the background layer. */
+/* Tile probe with attribute mask 8: looks up the tile attributes at the scroll object's position through
+   fetch_scroll_tile_line_simple and returns the hit in carry. */
 void fetch_scroll_line_scroll_layer(uint8_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
 	uint32_t scroll_offset = *p_scroll_offset;
@@ -3568,8 +3635,8 @@ void fetch_scroll_line_scroll_layer(uint8_t scroll_flags, uint32_t scroll_object
 	*p_carry = carry;
 }
 
-/* Sets the layer type to scroll and fetches the scroll tile line with full condition flags for the
-   background layer. */
+/* Tile probe with attribute mask 8 that also returns the zero, negative, overflow and carry results:
+   looks up the tile attributes at the scroll object's position through fetch_scroll_tile_line. */
 void fetch_scroll_line_full_scroll_layer(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_tile_wrapped)
 {
 	uint32_t scroll_flags = *p_scroll_flags;
@@ -3587,7 +3654,8 @@ void fetch_scroll_line_full_scroll_layer(uint32_t scroll_object, uint32_t *p_scr
 	*p_tile_wrapped = tile_wrapped;
 }
 
-/* Sets the layer type to map and fetches the map tile line for the overlay layer. */
+/* Tile probe with attribute mask 16: looks up the tile attributes at the scroll object's position
+   through fetch_scroll_tile_line_simple and returns the hit in carry. */
 void fetch_scroll_line_map_layer(uint8_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_carry)
 {
 	uint32_t scroll_offset = *p_scroll_offset;
@@ -3602,8 +3670,8 @@ void fetch_scroll_line_map_layer(uint8_t scroll_flags, uint32_t scroll_object, u
 	*p_carry = carry;
 }
 
-/* Sets the layer type to map and fetches the map tile line with full condition flags for the overlay
-   layer. */
+/* Tile probe with attribute mask 16 that also returns the zero, negative, overflow and carry results:
+   looks up the tile attributes at the scroll object's position through fetch_scroll_tile_line. */
 void fetch_scroll_line_full_map_layer(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_tile_wrapped, uint32_t *p_tile_position_wrapped)
 {
 	uint32_t scroll_offset = *p_scroll_offset;
@@ -3627,8 +3695,8 @@ void fetch_scroll_line_full_map_layer(uint32_t scroll_flags, uint32_t scroll_obj
 	*p_tile_position_wrapped = tile_position_wrapped;
 }
 
-/* Sets the tile size to 32 pixels and fetches the scroll tile attributes for the current line using the
-   full fetch routine. */
+/* Tile probe with attribute mask 32 that also returns the zero, negative, overflow and carry results:
+   looks up the tile attributes at the scroll object's position through fetch_scroll_tile_line. */
 void fetch_scroll_line_full(uint32_t scroll_flags, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_tile_wrapped)
 {
 	uint32_t tile_line = *p_tile_line;
@@ -3674,8 +3742,8 @@ void fetch_scroll_tile_line(uint32_t scroll_object, uint32_t *p_scroll_flags, ui
 	*p_tile_position_wrapped = tile_position_wrapped;
 }
 
-/* Sets the tile size to 32 pixels and fetches the scroll tile attributes for the current line using the
-   simple fetch routine. */
+/* Tile probe with attribute mask 32: looks up the tile attributes at the scroll object's position
+   through fetch_scroll_tile_line_simple and returns the hit in carry. */
 void fetch_scroll_line_simple(uint8_t scroll_flags, uint32_t tile_position, uint32_t scroll_object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table, uint32_t *p_carry)
 {
 	uint32_t scroll_offset = *p_scroll_offset;
@@ -3726,9 +3794,9 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 	uint32_t extend = *p_extend;
 	uint8_t subtile_column = 0;
 	uint16_t attribute_table_base = 0, subtile_row = 0;
-	uint32_t a2 = 0, protection_read_pointer = 0;
+	uint32_t a2 = 0, attribute_pointer = 0;
 	uint32_t stack = 0;
-	uint8_t masked_attribute = 0, masked_next_attribute = 0, subtile_step = 0;
+	uint8_t masked_attribute = 0, masked_next_attribute = 0, attribute_minus_two = 0;
 	uint16_t pixels_to_previous_tile = 0, pixels_to_next_tile = 0, adjusted_scroll_x = 0;
 
 	tile_fetch_step = (scroll_speed & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
@@ -3842,14 +3910,14 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 					}
 					else
 					{
-						protection_read_pointer = script_arguments - 0x40u;
-						script_arguments = protection_read_pointer;
-						if (protection_read_pointer < 0x106800u)
+						attribute_pointer = script_arguments - 0x40u;
+						script_arguments = attribute_pointer;
+						if (attribute_pointer < 0x106800u)
 						{
-							protection_read_pointer = protection_read_pointer - 0x106800u + input_log_p1_ADDRESS;
-							script_arguments = protection_read_pointer;
+							attribute_pointer = attribute_pointer - 0x106800u + input_log_p1_ADDRESS;
+							script_arguments = attribute_pointer;
 						}
-						map_base = IN_PAGE(map_base, mem_read8(protection_read_pointer));
+						map_base = IN_PAGE(map_base, mem_read8(attribute_pointer));
 						attribute_table_base = 0xE9DAu;
 						map_base = LINKED(map_base, map_base & 0xFFu);
 						map_base = LINKED(map_base, (uint16_t)(map_base << 1));
@@ -3866,10 +3934,10 @@ void fetch_scroll_tile_attributes(uint8_t tile_mask, uint32_t *p_scroll_flags, u
 							second_probe_x_0_15 = map_base;
 							tile_offset = LINKED(tile_offset, tile_offset & 7u);
 							tile_offset = (tile_offset & ~0xFFu) | (uint8_t)(tile_offset - 1u);
-							subtile_step = tile_offset - 2u;
+							attribute_minus_two = tile_offset - 2u;
 							overflow = (int8_t)tile_offset - 2u != (uint32_t)(int8_t)(tile_offset - 2u);
-							negative = subtile_step >> 7;
-							zero = subtile_step == 0u;
+							negative = attribute_minus_two >> 7;
+							zero = attribute_minus_two == 0u;
 							if ((uint8_t)tile_offset < 2u)
 							{
 								tile_index = LINKED(tile_index, tile_index & 0xFC00u);
@@ -3989,7 +4057,8 @@ void set_scroll_layer_parameters(uint32_t *p_flags, uint32_t *p_map_base, uint32
 	*p_scroll_y = scroll_y;
 }
 
-/* Packs a byte into the low half of a word taken from the high byte of a value shifted right by three. */
+/* Shifts the low byte of the value right by three and ORs the given byte into it, returning the result;
+   set_scroll_layer_parameters uses it to build a scroll layer's flag byte. */
 uint32_t combine_byte_pair(uint32_t value, uint8_t low_byte)
 {
 	value = (value & ~0xFFu) | ((uint8_t)value >> 3);
@@ -4049,8 +4118,8 @@ void adjust_scroll_position(uint16_t screen_width, uint16_t scroll_speed, uint32
 	*p_new_offset = (*p_new_offset & 0xFFFF0000u) | (new_offset & 0xFFFFu);
 }
 
-/* Subtracts a value from a base and stores the result, setting a flag byte when the result goes out of
-   range. */
+/* Range check for the tile lookup: when the position is negative or beyond the limit it loads the
+   layer's active wrap limit byte, sets bit 5 of the flags and sets the carry. */
 void subtract_and_check_range(uint32_t *p_flags, uint32_t *p_low_result, uint32_t *p_low_byte, uint32_t *p_difference, uint32_t *p_old_value, uint32_t *p_carry)
 {
 	uint8_t flags = (uint8_t)*p_flags;
@@ -4142,8 +4211,9 @@ void set_screen_offset(uint16_t x_value, uint16_t y_value, uint16_t scroll_pos, 
 	*p_carry = carry;
 }
 
-/* Checks whether an object's position is within screen boundaries using a tile offset, updating the
-   position and a tile value when out of range. */
+/* Stage 6 only: turns the object's position into layer A map coordinates and, inside a fixed area,
+   returns a tile value that marks which zone it is in, with carry set; in any other stage it just clears
+   carry. */
 void check_screen_boundary(uint32_t object, uint32_t *p_tile_value, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_carry)
 {
 	uint16_t threshold = (uint16_t)*p_threshold;
@@ -4204,7 +4274,7 @@ void check_screen_boundary(uint32_t object, uint32_t *p_tile_value, uint32_t *p_
 void init_scroll_layer_display(uint16_t row_count, uint32_t *p_scroll_index, uint32_t *p_tile_data, uint32_t *p_tile_pattern)
 {
 	uint16_t command_offset = 0;
-	uint32_t command_source = 0, command_stream = 0, ignored = 0, protection_command_word = 0;
+	uint32_t command_source = 0, command_stream = 0, first_command_stream = 0, ignored = 0;
 	uint32_t stack = 0, stack_8 = 0;
 
 	io_write8(PRIORITY_5C0709, 0x34u);
@@ -4222,11 +4292,11 @@ void init_scroll_layer_display(uint16_t row_count, uint32_t *p_scroll_index, uin
 	stack = protection_maps_ADDRESS + (int16_t)command_offset;
 	clear_tile_ram_region((uint8_t)command_offset);
 	command_source = stack;
-	protection_command_word = DATA32(command_source);
+	first_command_stream = DATA32(command_source);
 	command_source += 4u;
 	*p_tile_data = DATA32(command_source);
 	command_stream = DATA32(command_source + 4u);
-	stack_8 = protection_command_word;
+	stack_8 = first_command_stream;
 	stack = *p_tile_data;
 	dispatch_display_command(command_stream);
 	command_stream = stack_8;
@@ -4261,8 +4331,8 @@ void clear_all_sprite_ram(void)
    priorities, processing display commands, and dispatching the scene setup routine. */
 void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators, uint32_t *p_fill_mask, uint32_t *p_command_stream)
 {
-	uint8_t d0 = 0, layer_a_priority_flag = 0, layer_b_priority_flag = 0, priority_byte = 0;
-	uint32_t command_stream = 0, data_read_ptr = 0, ignored = 0, ignored_2 = 0, tile_ram_cursor_save = 0;
+	uint8_t d0 = 0, layer_a_priority_flag = 0, layer_b_priority_flag = 0, layer_priority_byte = 0;
+	uint32_t command_stream = 0, data_read_ptr = 0, first_command_stream = 0, ignored = 0, ignored_2 = 0;
 	uint32_t stack = 0, stack_8 = 0, stack_C = 0, stack_10 = 0;
 	uint32_t jump_target = 0;
 
@@ -4272,7 +4342,7 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 	clear_scroll_layer_tiles(wave_count);
 	init_scroll_state(&ignored, &ignored_2);
 	second_probe_x_0_15 = 0u;
-	reset_stage_counters();
+	stop_screen_shake();
 	layer_a_x &= 0xFFFF0000u;
 	layer_b_x &= 0xFFFF0000u;
 	layer_a_base_y &= 0xFFFF0000u;
@@ -4292,9 +4362,9 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 	data_read_ptr += 2u;
 	layer_b_base_y = (layer_b_base_y & 0xFFFFu) | ((DATA16(data_read_ptr) & 0xFFFFu) << 16u);
 	data_read_ptr += 2u;
-	priority_byte = DATA8(data_read_ptr);
-	layer_a_priority_flag = priority_byte & 0x80u;
-	io_write8(PRIORITY_5C0709, priority_byte & 0x7Fu);
+	layer_priority_byte = DATA8(data_read_ptr);
+	layer_a_priority_flag = layer_priority_byte & 0x80u;
+	io_write8(PRIORITY_5C0709, layer_priority_byte & 0x7Fu);
 	data_read_ptr++;
 	d0 = DATA8(data_read_ptr);
 	layer_b_priority_flag = d0 & 0x80u;
@@ -4305,8 +4375,8 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 	data_read_ptr++;
 	io_write8(TILES_603E00, DATA8(data_read_ptr));
 	data_read_ptr++;
-	tile_ram_cursor_save = DATA32(data_read_ptr);
-	tile_ram_cursor = tile_ram_cursor_save;
+	first_command_stream = DATA32(data_read_ptr);
+	tile_ram_cursor = first_command_stream;
 	data_read_ptr += 4u;
 	*p_fill_mask = DATA32(data_read_ptr);
 	stack_10 = layer_a_priority_flag;
@@ -4320,7 +4390,7 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 	io_write8(TILES_603403, (uint8_t)(layer_b_scroll_x >> 24u));
 	io_write8(TILES_603401, (uint8_t)(layer_b_scroll_x >> 16u));
 	io_write8(TILES_603019, (uint8_t)(layer_b_scroll_y >> 16u));
-	command_stream = tile_ram_cursor_save;
+	command_stream = first_command_stream;
 	probe_y_0_15 = stack_10;
 	process_display_command(command_stream, p_scroll_accumulators, p_fill_mask);
 	probe_y_0_15 = stack_C;
@@ -4329,8 +4399,8 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 	jump_target = DATA32(stack);
 	switch (jump_target)
 	{
-	case set_video_mode_reset_ADDRESS:
-		set_video_mode_reset();
+	case noop_tile_fill_end_ADDRESS:
+		noop_tile_fill_end();
 		break;
 	case load_palette_and_clear_screen_ADDRESS:
 		load_palette_and_clear_screen(p_fill_mask, p_command_stream);
@@ -4368,8 +4438,8 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
 	case init_scroll_layer_state_ADDRESS:
 		init_scroll_layer_state();
 		break;
-	case clear_background_color_ADDRESS:
-		clear_background_color();
+	case noop_scene_setup_ADDRESS:
+		noop_scene_setup();
 		break;
 	case init_wave_stage_scene_ADDRESS:
 		init_wave_stage_scene(p_fill_mask, p_command_stream);
@@ -4385,8 +4455,8 @@ void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators
    layers and stores the tile RAM address and source data back. */
 void process_display_command(uint32_t command_stream, uint32_t *p_tile_ram_address, uint32_t *p_source_data)
 {
-	uint16_t count = 0, row_stride = 0, tile_count = 0;
-	uint32_t tile_ram_address = 0, tile_word = 0;
+	uint16_t count = 0, row_stride = 0, rows_per_plane = 0;
+	uint32_t tile_fill_limit = 0, tile_ram_address = 0;
 
 	if (command_stream == 0xFFFFFFFFu)
 		return;
@@ -4397,35 +4467,36 @@ void process_display_command(uint32_t command_stream, uint32_t *p_tile_ram_addre
 	}
 	tile_ram_address = mem_read32(command_stream);
 	command_stream += 4u;
-	tile_word = mem_read32(command_stream);
-	probe_x_0_7 = tile_word;
-	probe_x_8_15 = tile_word;
+	tile_fill_limit = mem_read32(command_stream);
+	probe_x_0_7 = tile_fill_limit;
+	probe_x_8_15 = tile_fill_limit;
 	command_stream += 4u;
 	*p_source_data = mem_read32(command_stream);
 	second_probe_x_0_15 = 0u;
 	command_stream += 4u;
-	tile_count = mem_read8(command_stream);
+	rows_per_plane = mem_read8(command_stream);
 	command_stream++;
 	count = mem_read8(command_stream);
 	command_stream++;
 	row_stride = mem_read16(command_stream);
 	command_stream = mem_read32(command_stream + 2u);
-	tile_word = (((tile_word & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
-	tile_count = (uint16_t)tile_count;
+	tile_fill_limit = (((tile_fill_limit & ~0xFFu) | (probe_x_0_7 & 0xFFu)) & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	rows_per_plane = (uint16_t)rows_per_plane;
 	tile_ram_cursor = tile_ram_address;
 	probe_y_0_15 = 0u;
-	fill_tile_ram_layers(tile_word, count, tile_count, row_stride, tile_ram_address, *p_source_data, command_stream);
-	*p_tile_ram_address = tile_word;
+	fill_tile_ram_layers(tile_fill_limit, count, rows_per_plane, row_stride, tile_ram_address, *p_source_data, command_stream);
+	*p_tile_ram_address = tile_fill_limit;
 }
 
-/* Fills tile RAM planes with data from the source, reading row commands from a stream, then resets the
-   video mode. */
+/* Fills a block of tile RAM from the source tile data: each byte of the command stream picks a 32-byte
+   block, which is written as four rows of eight bytes, and the rows and then the planes advance with a
+   wrap at the tile RAM limit. */
 void fill_tile_ram_layers(uint32_t tile_ram_limit, uint16_t count, uint16_t rows_per_plane, uint32_t row_stride, uint32_t tile_ram_address, uint32_t source_data, uint32_t command_stream)
 {
 	uint16_t command_byte = 0, count_2 = 0;
 	uint32_t count_3 = 0;
 	uint32_t stack = 0, stack_8 = 0;
-	uint16_t pixel_count = 0, rows_remaining = 0, plane_index = 0;
+	uint16_t block_rows_left = 0, rows_remaining = 0, plane_index = 0;
 	uint32_t pixel_write_addr = 0, pixel_write_addr_1 = 0, pixel_write_addr_2 = 0, pixel_write_addr_3 = 0, pixel_write_addr_4 = 0, pixel_write_addr_5 = 0, pixel_write_addr_6 = 0, pixel_write_addr_7 = 0;
 
 	row_stride = (int16_t)row_stride;
@@ -4476,10 +4547,10 @@ void fill_tile_ram_layers(uint32_t tile_ram_limit, uint16_t count, uint16_t rows
 				mem_write8(pixel_write_addr_7, mem_read8(source_data));
 				tile_ram_address += 0x79u;
 				tile_ram_cursor = tile_ram_address;
-				pixel_count = count_3 - 1u;
-				count_3 = pixel_count;
+				block_rows_left = count_3 - 1u;
+				count_3 = block_rows_left;
 				source_data++;
-			} while (pixel_count != 0xFFFFu);
+			} while (block_rows_left != 0xFFFFu);
 			source_data = stack_8;
 			tile_ram_address -= 0x1F8u;
 			tile_ram_cursor = tile_ram_address;
@@ -4503,15 +4574,18 @@ void fill_tile_ram_layers(uint32_t tile_ram_limit, uint16_t count, uint16_t rows
 	ground_distance_0_7 = count_2;
 	fetch_x_offset_0_7 = count_3;
 	fetch_x_offset_16_31 = count_3;
-	set_video_mode_reset();
+	noop_tile_fill_end();
 }
 
-/* Resets the video hardware to its default state during initialization. */
-void set_video_mode_reset(void)
+/* Does nothing and returns at once. It ends the tile RAM fill and is also an entry of the scene setup
+   step table. */
+void noop_tile_fill_end(void)
 {
 }
 
-/* Resets the scroll layer control register and initialises its layer state variables to defaults. */
+/* Sets up layer A for a parallax scene: changes its scroll mode bits in the tile chip's control
+   register, seeds both of its parallax positions from layer A's x position, sets the parallax row counts
+   and divisors, and starts layer A scrolling at 6 pixels per frame. */
 void init_scroll_layer_state(void)
 {
 	io_write8(TILES_603900, io_read8(TILES_603900) & ~3u);
@@ -4528,13 +4602,14 @@ void init_scroll_layer_state(void)
 	a_parallax_divisor_two = 0x300u;
 }
 
-/* Clears the background colour registers to black for the current scene. */
-void clear_background_color(void)
+/* Does nothing and returns at once; it is an empty entry of the wave scene's setup step table. */
+void noop_scene_setup(void)
 {
 }
 
-/* Loads a batch of stage objects from a table, configures the tile layer, and initialises the wave scene
-   variables. */
+/* Loads the wave scene's first batch of stage objects, changes layer B's scroll mode bits, seeds its
+   parallax positions from layer B's x position and sets the parallax row counts and the layers' rate
+   targets and steps. */
 void init_wave_stage_scene(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
 	uint32_t object_table = 0;
@@ -4558,8 +4633,9 @@ void init_wave_stage_scene(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 	layer_b_rate_step = 0x40;
 }
 
-/* Loads stage objects into sprite RAM at offset 0x180, sets their sprite attributes, and initialises all
-   scroll layer speeds. */
+/* Loads a batch of scenery objects starting at the fourth object slot, sets twelve objects (four groups
+   of three) to scale 160, gives the first object of each group its scroll speed, wait and step values,
+   then calls scale_four_objects_by_height. */
 void init_sprite_ram_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 {
 	uint32_t object_ram_base = 0, object_table = 0;
@@ -4594,7 +4670,7 @@ void init_sprite_ram_batch(uint32_t *p_speed_result, uint32_t *p_data_pointer)
 	OBJECT(SPRITES_180480_ADDRESS)->scroll_speed = 0x100;
 	OBJECT(SPRITES_180480_ADDRESS)->wait = 1u;
 	OBJECT(SPRITES_180480_ADDRESS)->step = 0u;
-	set_all_scroll_speeds();
+	scale_four_objects_by_height();
 	probe_x_0_7 = 0xA0u;
 }
 
@@ -4654,8 +4730,8 @@ void clear_palette_ram(void)
 	} while (white_loop_counter != 0xFFFFu);
 }
 
-/* Fills the screen's tile background, clearing a region when flags are set or filling tile RAM with
-   alternating colour pairs otherwise. */
+/* Fills the 40 by 28 cell screen area of tile RAM with one blank background tile, or, when clear_flags
+   is nonzero, clears the region chosen by clear_tile_ram_region instead. */
 uint32_t fill_screen_tile_background(uint8_t clear_flags)
 {
 	uint8_t first_value = 0, second_value = 0;
@@ -4677,8 +4753,8 @@ uint32_t fill_screen_tile_background(uint8_t clear_flags)
 	return fill_tile_ram_pairs(first_value, second_value, pair_count, count, tile_ram_address);
 }
 
-/* Fills a region of tile RAM with alternating pairs of two byte values, choosing the start and row count
-   from the flags. */
+/* Fills 36 columns of tile RAM cells with the blank tile 16: 28 rows from the top when bit 7 of the
+   flags is set, otherwise 24 rows starting lower down. Returns the next tile RAM address. */
 uint32_t clear_tile_ram_region(uint8_t flags)
 {
 	uint8_t first_value = 0, second_value = 0;
@@ -4712,8 +4788,8 @@ uint32_t clear_tile_ram_region(uint8_t flags)
 	return fill_tile_ram_pairs(first_value, second_value, pair_count, count, tile_ram_address);
 }
 
-/* Fills tile RAM with alternating pairs of two byte values, stepping through rows and decrementing a
-   counter. */
+/* Writes a rectangle of tile RAM cells (an attribute byte and a tile byte per cell), row after row with
+   a 64-cell row stride, and returns the end address. */
 uint32_t fill_tile_ram_pairs(uint8_t first_value, uint8_t second_value, uint16_t pair_count, uint16_t count, uint32_t tile_ram_address)
 {
 	uint16_t count_2 = 0;
@@ -4764,7 +4840,7 @@ void init_stage_display(uint32_t fill_mask, uint32_t *p_scroll_index, uint32_t *
 
 /* Unused: Writes a fixed pattern of tile data into tile RAM starting at offset 0x120, building a grid of
    two-byte tile entries with bit-manipulated high bytes. */
-void unreached_05ac64(void)
+void write_sequential_tile_grid_to_tilemap_memory(void)
 {
 	uint8_t tile_high_byte = 0;
 	uint16_t count = 0, count_2 = 0, tile_code = 0;
@@ -4795,32 +4871,34 @@ void unreached_05ac64(void)
 	screen_building = 0u;
 }
 
-/* Decompresses a tile data block from a compressed table, writing decoded bytes and tile attributes into
-   work RAM and returning the address past the end marker. */
-uint32_t decompress_tile_data(uint16_t compressed_index)
+/* Draws the strings of one text table (such as the test mode menus) into tile RAM: each entry gives a
+   tile RAM address and an attribute byte followed by characters stored as the character code minus 48,
+   with 0x7F ending the entry and 0x7E the table. With bit 9 of the index set it writes blank tiles
+   instead, erasing the text. Returns the address past the end marker. */
+uint32_t draw_text_strings(uint16_t compressed_index)
 {
-	uint8_t d7 = 0, tile_color = 0, tile_command = 0;
-	uint32_t compress_read_ptr = 0, tile_write_ptr = 0;
+	uint8_t character_code = 0, d7 = 0, tile_color = 0;
+	uint32_t text_read_ptr = 0, tile_write_ptr = 0;
 
 	compressed_index = (uint16_t)((uint32_t)compressed_index << 2);
 	if ((compressed_index & 0x200u) != 0u)
 	{
-		compress_read_ptr = TABLE32(data_019ad2, compressed_index & 0x1FFu);
+		text_read_ptr = TABLE32(data_019ad2, compressed_index & 0x1FFu);
 		for (;;)
 		{
-			tile_write_ptr = mem_read32(compress_read_ptr);
-			compress_read_ptr += 4u;
-			tile_color = mem_read8(compress_read_ptr);
-			compress_read_ptr++;
+			tile_write_ptr = mem_read32(text_read_ptr);
+			text_read_ptr += 4u;
+			tile_color = mem_read8(text_read_ptr);
+			text_read_ptr++;
 			for (;;)
 			{
-				d7 = mem_read8(compress_read_ptr);
-				compress_read_ptr++;
+				d7 = mem_read8(text_read_ptr);
+				text_read_ptr++;
 				if (d7 == 0x7Eu)
 				{
 					tile_ram_cursor = tile_write_ptr;
 					fetch_x_offset_0_7 = tile_color;
-					return compress_read_ptr;
+					return text_read_ptr;
 				}
 				if (d7 == 0x7Fu)
 					break;
@@ -4831,28 +4909,28 @@ uint32_t decompress_tile_data(uint16_t compressed_index)
 			}
 		}
 	}
-	compress_read_ptr = TABLE32(data_019ad2, compressed_index);
+	text_read_ptr = TABLE32(data_019ad2, compressed_index);
 	for (;;)
 	{
-		tile_write_ptr = mem_read32(compress_read_ptr);
-		compress_read_ptr += 4u;
-		tile_color = mem_read8(compress_read_ptr);
-		compress_read_ptr++;
+		tile_write_ptr = mem_read32(text_read_ptr);
+		text_read_ptr += 4u;
+		tile_color = mem_read8(text_read_ptr);
+		text_read_ptr++;
 		for (;;)
 		{
-			tile_command = mem_read8(compress_read_ptr);
-			compress_read_ptr++;
-			if (tile_command == 0x7Eu)
+			character_code = mem_read8(text_read_ptr);
+			text_read_ptr++;
+			if (character_code == 0x7Eu)
 			{
 				tile_ram_cursor = tile_write_ptr;
 				fetch_x_offset_0_7 = tile_color;
-				return compress_read_ptr;
+				return text_read_ptr;
 			}
-			if (tile_command == 0x7Fu)
+			if (character_code == 0x7Fu)
 				break;
 			mem_write8(tile_write_ptr, tile_color);
 			tile_write_ptr++;
-			mem_write8(tile_write_ptr, tile_command - 0x30u);
+			mem_write8(tile_write_ptr, character_code - 0x30u);
 			tile_write_ptr++;
 		}
 	}
@@ -4860,7 +4938,7 @@ uint32_t decompress_tile_data(uint16_t compressed_index)
 }
 
 /* Unused: An empty function body with no operations. */
-void unreached_05acfa(void)
+void empty_handler_before_display_init_for_stage(void)
 {
 }
 
@@ -4912,8 +4990,8 @@ void init_display_with_protection(uint16_t protection_index, uint32_t *p_scroll_
 	*p_command_stream = command_stream;
 }
 
-/* Accumulates the scroll positions and speeds for the scroll layers, then ticks the camera and updates
-   the scroll accumulators for the next frame. */
+/* Advances layers A and B by their speeds and their parallax positions by their divisors, then ticks the
+   scroll camera position and the accumulator pair, returning the x accumulator. */
 uint32_t update_scroll_accumulators(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, scroll_accumulator_x = 0;
@@ -4931,8 +5009,8 @@ uint32_t update_scroll_accumulators(void)
 	return scroll_accumulator_x;
 }
 
-/* Loads the background tile layer and then draws the next tile layer if its scroll position is visible
-   on screen. */
+/* Feeds tile RAM for both scroll layers: runs load_background_layer for layer A, then the same
+   visibility check for layer B's progress record. */
 void render_scroll_tile_layers(void)
 {
 	uint32_t scroll_pointer = 0, scroll_position = 0, table_pointer = 0;
@@ -5014,8 +5092,9 @@ void load_tile_layer_if_visible(uint32_t scroll_position, uint32_t table_pointer
 	}
 }
 
-/* Steps through a list of wave commands, executing each one (set priority, fill palette, or play a
-   sound) when the countdown reaches one. */
+/* Counts down subsubstep_timer and, when it reaches 1, takes the next entry of the wave command list
+   (six bytes each: a delay and a handler) and runs it: a layer priority change or filling the palette
+   with black or white. The list ends at an entry whose delay is all ones. */
 void run_wave_command_list(uint32_t command_list)
 {
 	uint16_t command_delay = 0;

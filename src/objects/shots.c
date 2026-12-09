@@ -24,7 +24,7 @@ void shot_environment_collision_check(uint16_t y_position, uint32_t tile_number,
 		return;
 	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position_2 = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(y_position, y_position_2, tile_number, shot, p_collision_tile, p_collision_distance, p_new_y_position, p_target_slot);
+	set_rider_part_priorities_from_map(y_position, y_position_2, tile_number, shot, p_collision_tile, p_collision_distance, p_new_y_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(shot)->step)
 	{
 	case 0:
@@ -47,8 +47,9 @@ void shot_environment_collision_check(uint16_t y_position, uint32_t tile_number,
 	}
 }
 
-/* Checks if the shot hits the ground and resets its velocity or bounces it upward using
-   set_sprite_direction_vector. */
+/* Checks the shot against the ground: with none it sets action 7 and stops it, otherwise it snaps it to
+   the surface, advances its step, starts animation 5 and bounces it up at speed 0x640 in direction 8
+   (mirrored when its angle is negative). */
 void check_shot_ground_hit(uint16_t direction, uint16_t speed, uint32_t tile_number, uint32_t shot, uint32_t *p_tile_result, uint32_t *p_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_result = *p_tile_result;
@@ -92,8 +93,9 @@ void check_shot_ground_hit(uint16_t direction, uint16_t speed, uint32_t tile_num
 	*p_y_position = y_position;
 }
 
-/* Checks if the shot collides with a platform or solid tile and adjusts its velocity or bounces it
-   upward. */
+/* While the shot is falling (y_speed negative, capped at minus 0x700), checks the ground at its
+   position: a wall tile of kind 3 stops its x_speed, and on landing it snaps to the surface, stops all
+   movement, advances its step and sets flag 0x40 (stop drifting) on the part two slots on. */
 void check_shot_platform_collision(uint16_t direction, uint16_t speed, uint16_t vertical_speed, uint32_t tile_number, uint32_t shot, uint32_t *p_tile_result, uint32_t *p_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_result = *p_tile_result;
@@ -168,8 +170,9 @@ void check_shot_platform_collision(uint16_t direction, uint16_t speed, uint16_t 
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Checks for a sprite collision against the enemy, sets its type to ten or fifteen on a hit, or resets
-   its animation fields on a miss. */
+/* Checks the enemy against the ground; with none it sets action 7 and stops it, otherwise it snaps it to
+   the surface and sets its action by the tile kind: the special state for kind 8, action 0xF for kind 4
+   and action 0xE for the rest. */
 void check_explosion_hit_enemy(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_result_y_position, uint32_t *p_target_slot)
 {
 	uint32_t carry = 0, extend = 0;
@@ -211,7 +214,7 @@ void check_explosion_hit_enemy(uint16_t x_position, uint16_t y_position, uint32_
 		case 13:
 		case 14:
 		case 15:
-			set_enemy_type_ten(enemy);
+			set_enemy_action_fourteen(enemy);
 			break;
 		case 4:
 			set_enemy_type_fifteen(enemy);
@@ -221,8 +224,8 @@ void check_explosion_hit_enemy(uint16_t x_position, uint16_t y_position, uint32_
 	*p_result_y_position = (*p_result_y_position & 0xFFFF0000u) | (result_y_position & 0xFFFFu);
 }
 
-/* Sets the object's type byte to 10 and clears its animation and movement fields. */
-void set_enemy_type_ten(uint32_t object)
+/* Sets the object's action to 0xE, resets its step to 0 and stops all its movement. */
+void set_enemy_action_fourteen(uint32_t object)
 {
 	OBJECT(object)->action = 0xEu;
 	OBJECT(object)->step = 0u;
@@ -232,7 +235,7 @@ void set_enemy_type_ten(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Sets the object's type byte to 15 and clears its animation and movement fields. */
+/* Sets the object's action to 0xF, resets its step to 0 and stops all its movement. */
 void set_enemy_type_fifteen(uint32_t object)
 {
 	OBJECT(object)->action = 0xFu;
@@ -256,7 +259,7 @@ void check_light_explosion_hit(uint16_t x_position, uint32_t tile_number, uint32
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
 	{
 	case 0:
@@ -334,8 +337,9 @@ void check_shot_platform_drift(uint16_t direction, uint32_t tile_number, uint32_
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Moves the enemy's position by a direction-dependent drift speed, unless a flag at offset 0x102 blocks
-   it. */
+/* Unless flag 0x40 of the part two slots on blocks it, moves that part's sprite_x and sprite_y by minus
+   the scroll movement of layer A, or of layer B when the object's contact_mask bit 0x20 is set, so the
+   enemy's sprite follows the scrolling layer. */
 void update_enemy_drift(uint32_t object)
 {
 	if ((OBJECT(object + 0x100u)->flags & 0x40u) != 0u)
@@ -376,7 +380,7 @@ void check_heavy_explosion_hit(uint16_t x_position, uint32_t tile_number, uint32
 		return;
 	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
 	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_direction(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, enemy, p_collision_tile, p_collision_distance, p_result_y_position, p_target_slot);
 	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
 	{
 	case 0:
@@ -444,8 +448,9 @@ void check_explosion_hit_enemy_heavy(uint16_t x_position, uint16_t y_position, u
 	*p_result_y_position = result_y_position;
 }
 
-/* Checks the enemy's foot position for ground, adjusts it when no floor is found, and returns the tile
-   and distance. */
+/* While the enemy is falling (y_speed negative, capped at minus 0x700), checks the ground at its feet: a
+   wall tile of kind 3 stops its x_speed, and on landing it snaps to the surface, stops all movement and
+   advances its step. */
 void check_enemy_foot_ground(uint16_t new_x, uint16_t new_y, uint16_t old_x, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile, uint32_t *p_distance, uint32_t *p_final_y, uint32_t *p_target_slot)
 {
 	uint32_t tile = *p_tile;
@@ -561,7 +566,7 @@ void check_enemy_body_hit(uint16_t x, uint16_t y, uint32_t tile_number, uint32_t
 		case 13:
 		case 14:
 		case 15:
-			set_enemy_type_ten(enemy);
+			set_enemy_action_fourteen(enemy);
 			break;
 		case 4:
 			set_enemy_type_fifteen(enemy);
@@ -571,9 +576,9 @@ void check_enemy_body_hit(uint16_t x, uint16_t y, uint32_t tile_number, uint32_t
 	*p_final_y = (*p_final_y & 0xFFFF0000u) | (final_y & 0xFFFFu);
 }
 
-/* Clears the explosion object at offset 0x280 from the player by resetting its state and sprite data
-   when it is in the explosion state. */
-void clear_explosion_object(uint32_t object)
+/* Disables the object five slots on (offset 0x280) from the boss when it holds part_animation 6 and is
+   active: its part_animation, flags and contact_mask are cleared. */
+void clear_boss_projectile_type_a(uint32_t object)
 {
 	uint32_t object_2 = 0;
 
@@ -589,9 +594,9 @@ void clear_explosion_object(uint32_t object)
 	}
 }
 
-/* Clears the projectile object at offset 0x180 from the player by resetting its state and sprite data
-   when it is in the active projectile state. */
-void clear_projectile_object(uint32_t object)
+/* Disables the object three slots on (offset 0x180) from the boss when it holds part_animation 8 and is
+   active: its part_animation, flags and contact_mask are cleared. */
+void clear_boss_projectile_type_b(uint32_t object)
 {
 	uint32_t object_2 = 0;
 
@@ -614,10 +619,10 @@ void spawn_boss_projectile_attack(uint32_t boss, uint32_t *p_sprite_index, uint3
 	uint32_t boss_object = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(boss, p_count, &object, &no_free_slot);
+	find_free_boss_part_slot(boss, p_count, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		stack = boss;
 		boss_object = object;
 		sprite_data_source = sprite_stream_0674da_ADDRESS;
@@ -660,7 +665,7 @@ void spawn_boss_projectile_type_a(uint32_t boss, uint32_t *p_tile_value, uint32_
 	if (OBJECT(boss)->parts < 6u)
 	{
 		projectile = boss + 0x280u;
-		clear_word_array(projectile);
+		clear_object_block(projectile);
 		OBJECT(projectile)->sprite_zoom_y = 0x40u;
 		OBJECT(projectile)->sprite_zoom_x = 0x40u;
 		OBJECT(projectile)->part_animation = 6u;
@@ -707,7 +712,7 @@ void spawn_boss_projectile_type_b(uint32_t boss, uint32_t *p_tile_value, uint32_
 	if (OBJECT(boss)->parts < 4u)
 	{
 		projectile = boss + 0x180u;
-		clear_word_array(projectile);
+		clear_object_block(projectile);
 		OBJECT(projectile)->part_animation = 8u;
 		screen_y = 0u;
 		fetch_x_offset_0_7 = 0u;
@@ -775,10 +780,10 @@ void spawn_boss_projectile(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t b
 	uint32_t boss_object = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(boss, p_count, &object, &no_free_slot);
+	find_free_boss_part_slot(boss, p_count, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		OBJECT(object)->y = (y_high_byte & ~0xFFu) | (probe_y_0_15 & 0xFFu);
 		OBJECT(object)->sprite_zoom_y = x_high_byte | (probe_x_8_15 & 0xFF00u);
 		OBJECT(object)->sprite_zoom_x = x_high_byte | (probe_x_8_15 & 0xFF00u);
@@ -821,17 +826,17 @@ void spawn_boss_projectile_type2(uint8_t x_high_byte, uint16_t y_high_byte, uint
 	uint32_t boss_object = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(boss, p_count, &object, &no_free_slot);
+	find_free_boss_part_slot(boss, p_count, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		OBJECT(object)->sprite_flags = (uint8_t)OBJECT(boss)->health;
 		OBJECT(object)->y = y_high_byte;
 		OBJECT(object)->sprite_zoom_y = x_high_byte | (probe_x_8_15 & 0xFF00u);
 		OBJECT(object)->sprite_zoom_x = x_high_byte | (probe_x_8_15 & 0xFF00u);
 		stack = boss;
 		boss_object = object;
-		sprite_data_source = sprite_stream_067546_ADDRESS;
+		sprite_data_source = boss_projectile_type_two_stream_ADDRESS;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
 		object_2 = stack;
 		x = OBJECT(object_2)->x;
@@ -856,9 +861,9 @@ void spawn_boss_projectile_type2(uint8_t x_high_byte, uint16_t y_high_byte, uint
 	*p_projectile_slot = object;
 }
 
-/* Scans a group of 2 slots for one with a non-zero flag byte, returning the slot address and remaining
-   count. */
-void find_active_slot_in_group(uint32_t group, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_no_free_slot)
+/* Scans the boss's three part slots (offsets 0x280, 0x200 and 0x180) for one whose flags are zero,
+   returning its address and the remaining count, and sets no_free_slot when none is free. */
+void find_free_boss_part_slot(uint32_t group, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_no_free_slot)
 {
 	uint32_t no_free_slot = *p_no_free_slot;
 	uint32_t count = 0, object = 0;
@@ -895,14 +900,14 @@ void spawn_boss_explosion(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_s
 	uint32_t boss_object = 0, ignored = 0, ignored_2 = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(boss, &ignored, &object, &no_free_slot);
+	find_free_boss_part_slot(boss, &ignored, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		stack = boss;
-		sprite_data_source = sprite_stream_067568_ADDRESS;
+		sprite_data_source = boss_explosion_stream_ADDRESS;
 		if ((OBJECT(boss)->health & 0x10u) != 0u)
-			sprite_data_source = 0x67598u;
+			sprite_data_source = boss_explosion_stream_mid_loop_entry_ADDRESS;
 		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &ignored_2, p_sprite_flags);
 		object_2 = stack;
@@ -947,13 +952,13 @@ void spawn_boss_projectile_slot(uint32_t boss_object, uint32_t *p_sprite_index, 
 	uint32_t ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0, stack_8 = 0;
 
-	find_active_slot_in_group(boss_object, &ignored, &object, &no_free_slot);
+	find_free_boss_part_slot(boss_object, &ignored, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		stack_8 = boss_object;
 		stack = object;
-		sprite_data_source = sprite_stream_067878_ADDRESS;
+		sprite_data_source = boss_projectile_slot_stream_ADDRESS;
 		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
 		sound_byte = 0x3Bu;

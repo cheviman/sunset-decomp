@@ -17,7 +17,7 @@ void dispatch_group_part_four_states(uint32_t tile_number, uint32_t state, uint3
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_02358a, 0x10u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_four_states, 0x10u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_four_ADDRESS:
@@ -53,7 +53,7 @@ void dispatch_group_part_five_states(uint32_t tile_number, uint32_t state, uint3
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0235b6, 0x10u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_five_states, 0x10u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_five_ADDRESS:
@@ -102,13 +102,14 @@ void update_group_part_sprite_collision(uint32_t tile_number, uint32_t y_positio
 	OBJECT(object)->y = (uint16_t)(mem_read16(*p_output_slot + 0x54u) - 0x10u) + ((uint32_t)(int16_t)mem_read16(*p_output_slot + 0x42u) << 8);
 }
 
-/* Dispatches the group part's state for the right-facing part type C, spawning the part or advancing its
-   hurt and countdown timers. */
+/* Dispatches on the object's state through the type C handler table: spawn the part, advance its hurt
+   with a delay, zero its speeds, advance its hurt or clear its slot, tick the damage flash or count down
+   and clear its slot. */
 void dispatch_group_part_c_states(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023620, 0x10u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_c_states, 0x10u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_type_c_ADDRESS:
@@ -138,13 +139,14 @@ void dispatch_group_part_c_states(uint32_t tile_number, uint32_t state, uint32_t
 	}
 }
 
-/* Dispatches the group part's state for the left-facing part type D, spawning the part or advancing its
-   hurt and countdown timers. */
+/* Dispatches on the object's state through the type D handler table: spawn the part, advance its hurt
+   with a delay, zero its speeds, advance its hurt or clear its slot, tick the damage flash or count down
+   and clear its slot. */
 void dispatch_group_part_d_states(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023656, 0x10u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_d_states, 0x10u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_type_d_ADDRESS:
@@ -174,13 +176,14 @@ void dispatch_group_part_d_states(uint32_t tile_number, uint32_t state, uint32_t
 	}
 }
 
-/* Dispatches the group part's state for the right-facing part type E, spawning the part or updating its
-   hurt and countdown. */
+/* Dispatches on the object's state through the type E handler table: spawn the part, update its hurt,
+   zero its speeds, update its hurt or clear its slot, tick the damage flash or count down and clear its
+   slot. */
 void dispatch_group_part_e_states(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023682, 0x10u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_e_states, 0x10u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_type_e_ADDRESS:
@@ -210,13 +213,14 @@ void dispatch_group_part_e_states(uint32_t tile_number, uint32_t state, uint32_t
 	}
 }
 
-/* Dispatches the object's group part state through the type F handler table, spawning a left-facing part
-   or updating its hurt and flash timers. */
+/* Dispatches on the object's state through the type F handler table: spawn the part, update its hurt,
+   zero its speeds, update its hurt or clear its slot, tick the damage flash or count down and clear its
+   slot. */
 void dispatch_group_part_type_f_state(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0236ae, 0x10u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_f_states, 0x10u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_type_f_ADDRESS:
@@ -246,13 +250,14 @@ void dispatch_group_part_type_f_state(uint32_t tile_number, uint32_t state, uint
 	}
 }
 
-/* Dispatches the object's group part state through the type E handler table, spawning a right-facing
-   part or updating its hurt and flash timers. */
+/* Dispatches on the object's state through the second type E handler table: spawn the part with a
+   direction, update its hurt, zero its speeds, update its hurt or clear its slot, tick the damage flash
+   or count down and clear its slot. */
 void dispatch_group_part_type_e_state(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0236da, 0x10u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_e_directional_states, 0x10u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_type_e_dir_ADDRESS:
@@ -282,13 +287,14 @@ void dispatch_group_part_type_e_state(uint32_t tile_number, uint32_t state, uint
 	}
 }
 
-/* Dispatches the object's group part state through the directional handler table, spawning a
-   direction-aware part or updating its hurt and flash timers. */
+/* Dispatches on the object's state through the directional handler table: spawn the part with a
+   direction, update its hurt, zero its speeds, update its hurt or clear its slot, tick the damage flash
+   or count down and clear its slot. */
 void dispatch_group_part_directional_state(uint32_t tile_number, uint32_t state, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023706, 0x10u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_f_directional_states, 0x10u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_directional_ADDRESS:
@@ -318,14 +324,15 @@ void dispatch_group_part_directional_state(uint32_t tile_number, uint32_t state,
 	}
 }
 
-/* Dispatches the object's group part state through the type B handler table, spawning a left-facing part
-   with sprite flags or advancing its hurt and countdown timers. */
+/* Dispatches on the object's state through the type B handler table: spawn the part, advance its hurt
+   with a delay, zero its speeds, advance its hurt or clear its slot, tick the damage flash or count down
+   and clear its slot. */
 void dispatch_group_part_type_b_state(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_return_value, uint32_t *p_target_slot)
 {
 	uint32_t return_value = *p_return_value;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023732, 0x10u + (uint32_t)(int16_t)return_value);
+	jump_target = TABLE32(group_part_b_states, 0x10u + (uint32_t)(int16_t)return_value);
 	switch (jump_target)
 	{
 	case spawn_group_part_type_b_ADDRESS:
@@ -356,68 +363,68 @@ void dispatch_group_part_type_b_state(uint32_t tile_number, uint32_t object, uin
 	*p_return_value = return_value;
 }
 
-/* Sets the enemy's sprite type and tile, then spawns a group part from the shared part records table
-   with collision. */
+/* Marks the enemy as group part four (link byte 0xE, colour override 0x54) and spawns it from the shared
+   part records table with collision. */
 void spawn_group_part_four(uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint32_t data_table = 0, ignored = 0;
 
 	OBJECT(enemy)->link = (OBJECT(enemy)->link & 0xFFFFFF00u) | 0xEu;
 	OBJECT(enemy)->colour_override = 0x54u;
-	data_table = part_records_023834_ADDRESS;
+	data_table = common_parts_type_minus_1_ADDRESS;
 	spawn_group_part_with_collision(tile_number, enemy, data_table, p_collision_tile, p_speed, p_target_slot, &ignored, p_target_slot_out);
 }
 
-/* Sets the enemy's sprite type and tile, then spawns a group part from the shared part records table
-   with collision. */
+/* Marks the enemy as group part five (link byte 0xF, colour override 0x55) and spawns it from the shared
+   part records table with collision. */
 void spawn_group_part_five(uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_target_slot, uint32_t *p_target_slot_out)
 {
 	uint32_t data_table = 0, ignored = 0;
 
 	OBJECT(enemy)->link = (OBJECT(enemy)->link & 0xFFFFFF00u) | 0xFu;
 	OBJECT(enemy)->colour_override = 0x55u;
-	data_table = part_records_023834_ADDRESS;
+	data_table = common_parts_type_minus_1_ADDRESS;
 	spawn_group_part_with_collision(tile_number, enemy, data_table, p_collision_tile, p_speed, p_target_slot, &ignored, p_target_slot_out);
 }
 
-/* Sets the object's group type and right-facing flag, then spawns a part from the group part table with
-   collision. */
+/* Marks the object as group part C (link byte 0xC, colour override 0x52) and spawns it from the shared
+   part records table with collision. */
 void spawn_group_part_type_c(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t data_table = 0, ignored = 0;
 
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0xCu;
 	OBJECT(object)->colour_override = 0x52u;
-	data_table = part_records_023834_ADDRESS;
+	data_table = common_parts_type_minus_1_ADDRESS;
 	spawn_group_part_with_collision(tile_number, object, data_table, p_collision_tile, p_y_distance, p_y_position, &ignored, p_target_slot);
 }
 
-/* Sets the object's group type and left-facing flag, then spawns a part from the group part table with
-   collision. */
+/* Marks the object as group part D (link byte 0xD, colour override 0x54) and spawns it from the shared
+   part records table with collision. */
 void spawn_group_part_type_d(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t data_table = 0, ignored = 0;
 
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0xDu;
 	OBJECT(object)->colour_override = 0x54u;
-	data_table = part_records_023834_ADDRESS;
+	data_table = common_parts_type_minus_1_ADDRESS;
 	spawn_group_part_with_collision(tile_number, object, data_table, p_collision_tile, p_y_distance, p_y_position, &ignored, p_target_slot);
 }
 
-/* Sets the object's group type and left-facing flag, then spawns a part from the group part table with
-   collision and sprite flags. */
+/* Marks the object as group part B (link byte 0xB, colour override 0x54) and spawns it from the shared
+   part records table with collision and sprite flags. */
 void spawn_group_part_type_b(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_target_slot)
 {
 	uint32_t data_table = 0;
 
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0xBu;
 	OBJECT(object)->colour_override = 0x54u;
-	data_table = part_records_023834_ADDRESS;
+	data_table = common_parts_type_minus_1_ADDRESS;
 	spawn_group_part_with_collision(tile_number, object, data_table, p_collision_tile, p_y_distance, p_y_position, p_sprite_flags, p_target_slot);
 }
 
-/* Sets the object's group type and right-facing flag, then spawns a part from the alternate group part
-   table with collision. */
+/* Marks the object as group part E (link byte 0xE, colour override 0x52) and spawns it from the
+   alternate part records table with collision. */
 void spawn_group_part_type_e(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t data_table = 0, ignored = 0;
@@ -428,8 +435,8 @@ void spawn_group_part_type_e(uint32_t tile_number, uint32_t object, uint32_t *p_
 	spawn_group_part_with_collision(tile_number, object, data_table, p_collision_tile, p_y_distance, p_y_position, &ignored, p_target_slot);
 }
 
-/* Sets the object's group type and left-facing flag, then spawns a part from the alternate group part
-   table with collision. */
+/* Marks the object as group part F (link byte 0xF, colour override 0x53) and spawns it from the
+   alternate part records table with collision. */
 void spawn_group_part_type_f(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t data_table = 0, ignored = 0;
@@ -440,13 +447,13 @@ void spawn_group_part_type_f(uint32_t tile_number, uint32_t object, uint32_t *p_
 	spawn_group_part_with_collision(tile_number, object, data_table, p_collision_tile, p_y_distance, p_y_position, &ignored, p_target_slot);
 }
 
-/* Loads a group part's data from its table, sets its sprite type, clears its counters, runs the map
-   collision and animation update, and advances its animation frame. */
+/* Points the object at its animations, loads its data from the part records table, sets draw order 8,
+   runs the map collision and animation update and advances its state. */
 void spawn_group_part_with_collision(uint32_t tile_number, uint32_t object, uint32_t data_table, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_sprite_flags, uint32_t *p_target_slot)
 {
 	uint32_t ignored = 0;
 
-	OBJECT(object)->animations = 0x37416u;
+	OBJECT(object)->animations = common_type_minus_98_first_animation_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_table);
 	OBJECT(object)->draw_order = 8u;
 	*p_y_position = 0u;
@@ -457,8 +464,8 @@ void spawn_group_part_with_collision(uint32_t tile_number, uint32_t object, uint
 	OBJECT(object)->state++;
 }
 
-/* Sets the object's group type and right-facing flag, then spawns a part from the alternate group part
-   table with direction. */
+/* Marks the object as group part E (link byte 0xE, colour override 0x52) and spawns it from the
+   alternate part records table through spawn_group_part_with_direction. */
 void spawn_group_part_type_e_dir(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t data_table = 0;
@@ -469,8 +476,8 @@ void spawn_group_part_type_e_dir(uint32_t tile_number, uint32_t object, uint32_t
 	spawn_group_part_with_direction(tile_number, object, data_table, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-/* Sets the object's flags and loads its group part data from the direction table, then spawns the part
-   with a directional update. */
+/* Marks the object as group part F (link byte 0xF, colour override 0x53) and spawns it from the
+   alternate part records table through spawn_group_part_with_direction. */
 void spawn_group_part_directional(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t data_table = 0;
@@ -481,13 +488,13 @@ void spawn_group_part_directional(uint32_t tile_number, uint32_t object, uint32_
 	spawn_group_part_with_direction(tile_number, object, data_table, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-/* Loads a group part's data from its table, sets its sprite type, runs the map collision and animation
-   update with a fixed sprite flag, and advances its animation frame. */
+/* Points the object at its second animation set, loads its data from the part records table, sets draw
+   order 8, runs the map collision and animation update with a fixed sprite flag and advances its state. */
 void spawn_group_part_with_direction(uint32_t tile_number, uint32_t object, uint32_t data_table, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t ignored = 0, sprite_flags = 0;
 
-	OBJECT(object)->animations = 0x3F67Cu;
+	OBJECT(object)->animations = types_minus_60_minus_61_first_animation_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_table);
 	OBJECT(object)->draw_order = 8u;
 	*p_y_position = 0u;
@@ -542,7 +549,7 @@ void empty_stub_two(void)
 {
 }
 
-/* Resets the object's word fields at offsets 0x7E and 0x7C to zero. */
+/* Zeroes the object's y acceleration and y speed. */
 void zero_object_word_fields(uint32_t object)
 {
 	OBJECT(object)->y_acceleration = 0;
@@ -590,8 +597,8 @@ uint32_t advance_hurt_or_clear_slot(uint32_t return_value, uint32_t object)
 	return clear_enemy_slot_table(object);
 }
 
-/* Counts down a hurt delay and, when it reaches zero, advances the object's animation frame and sets its
-   animation state. */
+/* Counts down the object's wait and, when it reaches one (or is already zero), steps its action, reloads
+   the wait to 2 and sets its scale from a 16-step scale table, flagging its animation. */
 void advance_hurt_animation(uint32_t object)
 {
 	uint8_t wait = 0;
@@ -626,7 +633,7 @@ void check_ground_contact(uint32_t tile_number, uint32_t object, uint32_t *p_col
 
 	if (OBJECT(object)->sub_step != 0u)
 	{
-		clamp_object_y_position(object);
+		limit_object_fall_speed(object);
 		collision_y_position = 0u;
 		fetch_x_offset_0_7 = 0u;
 		y_position = 0xFFEFu;
@@ -672,7 +679,7 @@ void tick_damage_flash(uint32_t object)
 	}
 }
 
-/* Decrements a countdown byte at offset 0x74 and, when it reaches one, clears the enemy slot table. */
+/* Decrements the object's action timer and, when it reaches one, clears the enemy slot table. */
 uint32_t decrement_countdown_or_clear_slot(uint32_t return_value, uint32_t object)
 {
 	uint8_t action_time_byte = 0;
@@ -684,15 +691,16 @@ uint32_t decrement_countdown_or_clear_slot(uint32_t return_value, uint32_t objec
 	return return_value;
 }
 
-/* Checks whether the enemy is ready to spawn; when its animation flag is eleven it resets the enemy
-   state, otherwise it sets the spawn-ready flag and advances the animation frame. */
+/* Once the enemy is flagged (negative state or combat bit 1), switches it to animation 0x1A, skips two
+   script bytes and initializes its object state when its hit nibble is 0xB, otherwise sets state 1,
+   clears its combat flags and moves one step on in its script. */
 uint32_t enemy_spawn_check(uint32_t count, uint32_t enemy)
 {
 	if ((int8_t)OBJECT(enemy)->state >= 0 && (OBJECT(enemy)->combat & 1u) == 0u)
 		return count;
 	if ((OBJECT(enemy)->hit & 0xFu) == 0xBu)
 	{
-		OBJECT(enemy)->animations = 0x37416u;
+		OBJECT(enemy)->animations = common_type_minus_98_first_animation_ADDRESS;
 		OBJECT(enemy)->animation = 0x1Au;
 		OBJECT(enemy)->mirrored = 0u;
 		OBJECT(enemy)->script_position += 2u;
@@ -704,8 +712,9 @@ uint32_t enemy_spawn_check(uint32_t count, uint32_t enemy)
 	return count;
 }
 
-/* Steps the enemy's horse state, advancing its animation timer and resetting the frame and movement
-   counters when the animation changes. */
+/* Once the enemy is flagged, if its hit nibble is 0xB it starts animation 0x1D, skips two script bytes,
+   sets state 0xFD with an action timer of 0x20 and recolours and reorders its second sprite slot,
+   otherwise it sets state 1, clears its combat flags and moves one step on in its script. */
 void update_enemy_horse_state(uint32_t enemy)
 {
 	if ((int8_t)OBJECT(enemy)->state >= 0 && (OBJECT(enemy)->combat & 1u) == 0u)
@@ -730,15 +739,15 @@ void update_enemy_horse_state(uint32_t enemy)
 }
 
 /* Unused: Clears the enemy slot table when the enemy's state byte is negative. */
-void unreached_0239f6(uint32_t enemy)
+void enemy_clear_slot_table_if_flagged(uint32_t enemy)
 {
-	if ((int8_t)mem_read8(enemy + 0x31u) >= 0)
+	if ((int8_t)OBJECT(enemy)->state >= 0)
 		return;
 	clear_enemy_slot_table(enemy);
 }
 
-/* Clears a table of enemy slots to zero, storing the end pointer in a global register and returning the
-   remaining count. */
+/* Zeroes the sprite control, flags, contact mask, draw order and status of the object and of the
+   following sprite slots, as many as its parts count, and returns the remaining count. */
 uint32_t clear_enemy_slot_table(uint32_t table_base)
 {
 	uint32_t count = 0, object = 0;
@@ -772,7 +781,7 @@ void dispatch_group_part_state_table(uint16_t state_index, uint32_t object, uint
 	uint32_t jump_target = 0;
 
 	apply_scroll_speed_upper(object);
-	jump_target = TABLE32(state_handlers_023de8, 0x8u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(group_part_facing_states, 0x8u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case spawn_group_part_facing_ADDRESS:
@@ -797,7 +806,7 @@ void dispatch_group_part_walk(uint16_t state, uint32_t object, uint32_t *p_tile_
 	uint32_t tile_number = *p_tile_number;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023e04, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_walk_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_facing_walk_ADDRESS:
@@ -816,13 +825,14 @@ void dispatch_group_part_walk(uint16_t state, uint32_t object, uint32_t *p_tile_
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-/* Dispatches the group part's state to advance its animation by a large step and spawn a facing part. */
+/* Dispatches on the object's state through its handler table: spawn the part with a y offset of 5, do
+   nothing, apply the hit response or run the common rider collision handler. */
 void dispatch_group_part_large_step(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023e20, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_large_step_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_facing_large_step_ADDRESS:
@@ -841,14 +851,14 @@ void dispatch_group_part_large_step(uint16_t state, uint32_t object, uint32_t *p
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-/* Dispatches the group part's state to initialize it from a table, then clears its slot if its speed
-   fields are negative. */
+/* Dispatches on the object's state to initialize it from a part records table, do nothing, apply the hit
+   response or run the common handler, then clears its slot if its x or y position is negative. */
 void dispatch_group_part_init(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023e3c, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_init_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case init_object_with_table_ADDRESS:
@@ -869,13 +879,14 @@ void dispatch_group_part_init(uint16_t state, uint32_t object, uint32_t *p_tile_
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-/* Dispatches the group part's state to advance its animation by a medium step and spawn a facing part. */
+/* Dispatches on the object's state through its handler table: spawn the part with a y offset of 4, do
+   nothing, apply the hit response or run the common rider collision handler. */
 void dispatch_group_part_medium_step(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023e6c, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_medium_step_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
 	case spawn_group_part_facing_medium_step_ADDRESS:
@@ -894,21 +905,22 @@ void dispatch_group_part_medium_step(uint16_t state, uint32_t object, uint32_t *
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
-/* Resets the object's facing flag and animation offset, then spawns a group part with a facing-direction
-   update. */
+/* Points the table of the object's third sprite slot at a fixed record, clears the top byte of its link
+   and spawns a group part with a facing update. */
 void spawn_group_part_facing(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	OBJECT(object + 0x100u)->table = 0x152ACu;
+	OBJECT(object + 0x100u)->table = group_walk_part_record_ADDRESS;
 	OBJECT(object)->link &= 0xFFFFFFu;
 	spawn_group_part_with_facing(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-/* Advances the object's walk cycle and spawns a group part, nudging its position when the walk direction
-   flag is set. */
+/* Adds 2 to the object's y (and subtracts 2 from its x on stage 2), points the table of its second
+   sprite slot at a fixed record, sets the top byte of its link to 1 and spawns a group part with a
+   facing update. */
 void spawn_group_part_facing_walk(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	OBJECT(object)->y += 2u;
-	OBJECT(object + 0x80u)->table = 0x152ACu;
+	OBJECT(object + 0x80u)->table = group_walk_part_record_ADDRESS;
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFFu) | 0x1000000u;
 	if (stage_number != 2u)
 	{
@@ -919,34 +931,34 @@ void spawn_group_part_facing_walk(uint32_t tile_number, uint32_t object, uint32_
 	spawn_group_part_with_facing(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-/* Advances the object's animation frame by a large step and spawns a group part with a facing-direction
-   update. */
+/* Adds 5 to the object's y, points the table of its second sprite slot at a fixed record, sets the top
+   byte of its link to 1 and spawns a group part with a facing update. */
 void spawn_group_part_facing_large_step(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	OBJECT(object)->y += 5u;
-	OBJECT(object + 0x80u)->table = 0x152ACu;
+	OBJECT(object + 0x80u)->table = group_walk_part_record_ADDRESS;
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFFu) | 0x1000000u;
 	spawn_group_part_with_facing(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-/* Advances the object's animation frame by a medium step and spawns a group part with a facing-direction
-   update. */
+/* Adds 4 to the object's y, points the table of its second sprite slot at a fixed record, sets the top
+   byte of its link to 1 and spawns a group part with a facing update. */
 void spawn_group_part_facing_medium_step(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	OBJECT(object)->y += 4u;
-	OBJECT(object + 0x80u)->table = 0x152ACu;
+	OBJECT(object + 0x80u)->table = group_walk_part_record_ADDRESS;
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFFu) | 0x1000000u;
 	spawn_group_part_with_facing(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
-/* Loads a group part's data from a dedicated table, sets its collision size, runs the map collision and
-   facing-direction update, and advances its animation frame. */
+/* Points the object at its animations, sets colour override 0x28, loads its data from the part records
+   table, runs the map collision and facing update and advances its state. */
 void spawn_group_part_with_facing(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint16_t sprite_flags = 0;
 	uint32_t data_pointer = 0, ignored = 0;
 
-	OBJECT(object)->animations = 0x3820Au;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	OBJECT(object)->colour_override = 0x28u;
 	data_pointer = part_records_023f3c_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
@@ -954,7 +966,7 @@ void spawn_group_part_with_facing(uint32_t tile_number, uint32_t object, uint32_
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	sprite_flags = 0u;
-	update_map_collision_direction(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 	OBJECT(object)->state++;
 }
 
@@ -966,9 +978,9 @@ void init_object_with_table(uint32_t tile_number, uint32_t object, uint32_t *p_c
 	uint32_t data_pointer = 0, ignored = 0;
 
 	OBJECT(object)->y += 0x87u;
-	OBJECT(object + 0x80u)->table = 0x152ACu;
+	OBJECT(object + 0x80u)->table = group_walk_part_record_ADDRESS;
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFFu) | 0x1000000u;
-	OBJECT(object)->animations = 0x3820Au;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	OBJECT(object)->colour_override = 0x28u;
 	data_pointer = part_records_023f54_ADDRESS;
 	load_object_data_from_table(object, p_collision_tile, &ignored, &data_pointer);
@@ -976,7 +988,7 @@ void init_object_with_table(uint32_t tile_number, uint32_t object, uint32_t *p_c
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	sprite_flags = 0u;
-	update_map_collision_direction(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, p_spawn_type, p_target_slot);
+	set_part_priorities_from_map_tile(tile_number, sprite_flags, object, p_collision_tile, p_y_distance, p_spawn_type, p_target_slot);
 	OBJECT(object)->state++;
 }
 
@@ -993,8 +1005,8 @@ uint32_t hit_and_flash_enemy(uint32_t seed, uint16_t wave_seed, uint32_t enemy)
 	return seed;
 }
 
-/* Enqueues a wave command, generates a random seed, and picks a two- or three-frame hit sprite for the
-   enemy based on a coin-flip of the combined random values. */
+/* Enqueues a wave command if the enemy's mode calls for it, draws a random seed and puts the enemy into
+   hit action 2 or 3 chosen from the seed. */
 uint32_t apply_enemy_hit_response(uint32_t seed, uint32_t wave_seed, uint32_t enemy)
 {
 	uint8_t sprite_id = 0;
@@ -1017,8 +1029,8 @@ uint32_t apply_enemy_hit_response(uint32_t seed, uint32_t wave_seed, uint32_t en
 	return seed;
 }
 
-/* Sets the enemy's sprite to the given hit frame, decrements its counter, clears its timers, sets its
-   active flag, and plays a sound. */
+/* Puts the enemy into the given hit action, decrements its state, clears its combat flags, status and
+   step, flags its two sprite slots and plays sound 6. */
 void set_enemy_hit_sprite(uint8_t sprite_id, uint32_t enemy)
 {
 	uint8_t sound_byte = 0;
@@ -1034,7 +1046,7 @@ void set_enemy_hit_sprite(uint8_t sprite_id, uint32_t enemy)
 	queue_or_play_sound(sound_byte, 0u);
 }
 
-/* Delegates to the common group part handler shared by all group part state dispatchers. */
+/* Hands the object to run_rider_collision_handler, the fallback of the group part state tables. */
 void group_part_common_handler(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
@@ -1051,29 +1063,29 @@ uint32_t enqueue_wave_command_if_active(uint32_t command_word, uint32_t enemy)
 
 	enemy_mode = OBJECT(enemy)->hit & 0xFu;
 	if (enemy_mode == 3u || enemy_mode == 5u || enemy_mode == 4u)
-		command_word = push_wave_command(command_word, enemy);
+		command_word = queue_score_for_hit(command_word, enemy);
 	probe_y_0_15 = enemy_mode;
 	return command_word;
 }
 
-/* Dispatches the group part's state to load its animation from a table, apply a six-frame hit, or run
-   the common handler. */
+/* Dispatches on the object's state: initialize it from the part records table, do nothing, put the enemy
+   into hit action 6, or run the common spawn handler. */
 void dispatch_group_part_init_from_table(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023ff6, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_record_5_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case init_object_from_table_0x15338_ADDRESS:
-		*p_collision_tile = init_object_from_table_0x15338(object);
+	case init_object_with_part_record_5_ADDRESS:
+		*p_collision_tile = init_object_with_part_record_5(object);
 		break;
 	case skip_group_part_spawn_ADDRESS:
 		skip_group_part_spawn();
 		break;
-	case apply_enemy_six_frame_hit_ADDRESS:
-		apply_enemy_six_frame_hit(object);
+	case apply_enemy_hit_action_six_ADDRESS:
+		apply_enemy_hit_action_six(object);
 		break;
 	case common_spawn_handler_ADDRESS:
 		common_spawn_handler(object, &tile_number, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -1089,17 +1101,17 @@ void dispatch_object_spawn_states(uint16_t state, uint32_t object, uint32_t *p_w
 	uint32_t word_state = *p_word_state;
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_024012, 0x8u + (uint32_t)(int16_t)state);
+	jump_target = TABLE32(group_part_record_0_states, 0x8u + (uint32_t)(int16_t)state);
 	switch (jump_target)
 	{
-	case init_object_from_table_0x152ac_ADDRESS:
-		*p_result = init_object_from_table_0x152ac(object);
+	case init_object_with_part_record_0_ADDRESS:
+		*p_result = init_object_with_part_record_0(object);
 		break;
 	case skip_group_part_spawn_ADDRESS:
 		skip_group_part_spawn();
 		break;
-	case apply_enemy_six_frame_hit_ADDRESS:
-		apply_enemy_six_frame_hit(object);
+	case apply_enemy_hit_action_six_ADDRESS:
+		apply_enemy_hit_action_six(object);
 		break;
 	case common_spawn_handler_ADDRESS:
 		common_spawn_handler(object, &word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
@@ -1108,26 +1120,26 @@ void dispatch_object_spawn_states(uint16_t state, uint32_t object, uint32_t *p_w
 	*p_word_state = (*p_word_state & 0xFFFF0000u) | (word_state & 0xFFFFu);
 }
 
-/* Sets the object's animation pointer to a specific record and loads its data from the part records
-   table. */
-uint32_t init_object_from_table_0x15338(uint32_t object)
+/* Points the table of the object's second sprite slot at the first part record and loads the object's
+   data from that record. */
+uint32_t init_object_with_part_record_5(uint32_t object)
 {
 	uint32_t table_pointer = 0;
 
-	table_pointer = part_records_024076_ADDRESS;
-	OBJECT(object + 0x80u)->table = 0x15338u;
+	table_pointer = type_minus_21_parts_ADDRESS;
+	OBJECT(object + 0x80u)->table = type_minus_27_part_record_ADDRESS;
 	return load_object_data_with_defaults(object, table_pointer);
 }
 
-/* Increments the object's word field at offset 0x50 by 2, sets its animation pointer to a specific
-   record, and loads its data from the part records table. */
-uint32_t init_object_from_table_0x152ac(uint32_t object)
+/* Adds 2 to the object's x, points the table of its second sprite slot at a fixed record and loads its
+   data from the part records table. */
+uint32_t init_object_with_part_record_0(uint32_t object)
 {
 	uint32_t table_pointer = 0;
 
-	table_pointer = part_records_024086_ADDRESS;
+	table_pointer = type_minus_53_parts_ADDRESS;
 	OBJECT(object)->x += 2u;
-	OBJECT(object + 0x80u)->table = 0x152ACu;
+	OBJECT(object + 0x80u)->table = group_walk_part_record_ADDRESS;
 	return load_object_data_with_defaults(object, table_pointer);
 }
 
@@ -1139,7 +1151,7 @@ uint32_t load_object_data_with_defaults(uint32_t object, uint32_t table_pointer)
 	load_object_data_from_table(object, &object_id, &ignored, &table_pointer);
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFFu) | 0x1000000u;
 	OBJECT(object)->y += 3u;
-	OBJECT(object)->animations = 0x3820Au;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	OBJECT(object)->colour_override = 0x28u;
 	OBJECT(object)->draw_order = 1u;
 	OBJECT(object + 0x80u)->draw_order = 1u;
@@ -1152,9 +1164,8 @@ void skip_group_part_spawn(void)
 {
 }
 
-/* Enqueues a wave command for the enemy and sets a six-frame hit sprite, used for a specific heavy-hit
-   response. */
-void apply_enemy_six_frame_hit(uint32_t enemy)
+/* Enqueues a wave command for the enemy if its mode calls for it and puts it into hit action 6. */
+void apply_enemy_hit_action_six(uint32_t enemy)
 {
 	uint8_t sprite_id = 0;
 
@@ -1164,7 +1175,8 @@ void apply_enemy_six_frame_hit(uint32_t enemy)
 	set_enemy_hit_sprite(sprite_id, enemy);
 }
 
-/* Forwards the object and its spawn parameters to the common spawn handler. */
+/* Hands the object and its spawn parameters to run_rider_collision_handler, the fallback of the spawn
+   state tables. */
 void common_spawn_handler(uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out)
 {
 	uint32_t word_state = *p_word_state;
@@ -1224,7 +1236,7 @@ uint32_t load_object_from_part_records(uint32_t object)
 	uint32_t data_pointer = 0, ignored = 0, object_data = 0;
 
 	OBJECT(object)->link &= 0xFFFFFF00u;
-	OBJECT(object)->animations = 0x3820Au;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	data_pointer = part_records_02411e_ADDRESS;
 	load_object_data_from_table(object, &object_data, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1238,7 +1250,7 @@ uint32_t load_part_record_first_variant(uint32_t object)
 	uint32_t data_pointer = 0, ignored = 0, object_data = 0;
 
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0x1u;
-	OBJECT(object)->animations = 0x3820Au;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	data_pointer = part_records_02411e_ADDRESS;
 	load_object_data_from_table(object, &object_data, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1253,7 +1265,7 @@ uint32_t load_part_record_next_variant(uint32_t object)
 
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | 0x2u;
 	OBJECT(object)->x++;
-	OBJECT(object)->animations = 0x3820Au;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	data_pointer = part_records_02411e_ADDRESS;
 	load_object_data_from_table(object, &object_data, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1267,7 +1279,7 @@ void empty_handler_three(void)
 
 /* Unused: Dispatches on the action to load type-33 part records with variant zero (action zero) or to do
    nothing (action four). */
-void unreached_024128(uint16_t action, uint32_t object)
+void type_33_action_dispatch_load_parts_variant_zero(uint16_t action, uint32_t object)
 {
 	switch ((uint32_t)(int16_t)action)
 	{
@@ -1282,7 +1294,7 @@ void unreached_024128(uint16_t action, uint32_t object)
 
 /* Unused: Dispatches on the action to load type-33 part records with variant one (action zero) or to do
    nothing (action four). */
-void unreached_02413c(uint16_t action, uint32_t object)
+void type_33_action_dispatch_load_parts_variant_one(uint16_t action, uint32_t object)
 {
 	switch ((uint32_t)(int16_t)action)
 	{
@@ -1331,11 +1343,11 @@ void load_type_33_parts_variant_zero(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, part_count = 0;
 
-	mem_write8(object + 0x35u, 0u);
-	mem_write32(object + 0x4Cu, 0x3820Au);
+	OBJECT(object)->counter = 0u;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	data_pointer = type_minus_33_parts_ADDRESS;
 	load_object_data_from_table(object, &part_count, &ignored, &data_pointer);
-	mem_write8(object + 0x31u, mem_read8(object + 0x31u) + 1u);
+	OBJECT(object)->state++;
 }
 
 /* Sets the object's variant byte to one, loads type-33 part records into the object, and advances its
@@ -1344,11 +1356,11 @@ void load_type_33_parts_variant_one(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, part_count = 0;
 
-	mem_write8(object + 0x35u, 1u);
-	mem_write32(object + 0x4Cu, 0x3820Au);
+	OBJECT(object)->counter = 1u;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	data_pointer = type_minus_33_parts_ADDRESS;
 	load_object_data_from_table(object, &part_count, &ignored, &data_pointer);
-	mem_write8(object + 0x31u, mem_read8(object + 0x31u) + 1u);
+	OBJECT(object)->state++;
 }
 
 /* Sets the object's variant byte to two, loads type-33 part records into the object, advances its part
@@ -1358,7 +1370,7 @@ uint32_t load_type_33_parts_variant_two(uint32_t object)
 	uint32_t data_pointer = 0, ignored = 0, part_count = 0;
 
 	OBJECT(object)->counter = 2u;
-	OBJECT(object)->animations = 0x3820Au;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	data_pointer = type_minus_33_parts_ADDRESS;
 	load_object_data_from_table(object, &part_count, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1372,7 +1384,7 @@ uint32_t load_type_33_parts_variant_three(uint32_t object)
 	uint32_t data_pointer = 0, ignored = 0, part_count = 0;
 
 	OBJECT(object)->counter = 3u;
-	OBJECT(object)->animations = 0x3820Au;
+	OBJECT(object)->animations = common_type_minus_8_first_animation_ADDRESS;
 	data_pointer = type_minus_33_parts_ADDRESS;
 	load_object_data_from_table(object, &part_count, &ignored, &data_pointer);
 	OBJECT(object)->state++;
@@ -1384,7 +1396,7 @@ void empty_handler_four(void)
 {
 }
 
-/* Sets the object's state byte at offset 0x32 to 4 and advances its frame counter. */
+/* Sets the object's countdown byte to 4 and moves one step on in its script. */
 void set_object_state_four(uint32_t object)
 {
 	OBJECT(object)->countdown_byte = 4u;
@@ -1417,7 +1429,7 @@ uint32_t init_type_minus_77_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, loaded_word_count = 0;
 
-	OBJECT(object)->animations = 0x3F80Au;
+	OBJECT(object)->animations = sir_richard_rose_first_animation_ADDRESS;
 	OBJECT(object)->draw_order = 2u;
 	OBJECT(object)->animation = 0xDu;
 	OBJECT(object)->state++;
@@ -1435,7 +1447,7 @@ void update_type_minus_77_parts(uint32_t object)
 {
 	if (OBJECT(object)->y_speed < 0)
 	{
-		clamp_object_y_position(object);
+		limit_object_fall_speed(object);
 		if (OBJECT(object)->y < 0x41u)
 		{
 			OBJECT(object)->y = 0x40u;
@@ -1445,13 +1457,13 @@ void update_type_minus_77_parts(uint32_t object)
 	}
 }
 
-/* Clamps the enemy's vertical position if it goes negative, resets velocities and increments a counter
-   when the Y value at offset 0x54 is below a threshold. */
+/* While the enemy's y speed is negative, clamps its y; once y is 0x40 or less it pins y to 0x40, clears
+   its velocities and advances its state; then runs check_and_clear_enemy_slots. */
 void clamp_enemy_vertical_position(uint32_t enemy)
 {
 	if (OBJECT(enemy)->y_speed < 0)
 	{
-		clamp_object_y_position(enemy);
+		limit_object_fall_speed(enemy);
 		if (OBJECT(enemy)->y < 0x41u)
 		{
 			OBJECT(enemy)->y = 0x40u;
@@ -1464,7 +1476,7 @@ void clamp_enemy_vertical_position(uint32_t enemy)
 	check_and_clear_enemy_slots(enemy);
 }
 
-/* Clears the enemy slot table if the global flag at 0x43 is set, otherwise leaves it unchanged. */
+/* Clears the enemy slot table when the low byte of the featured object's link is nonzero. */
 void check_and_clear_enemy_slots(uint32_t table_base)
 {
 	uint32_t featured_player = 0;
@@ -1475,11 +1487,11 @@ void check_and_clear_enemy_slots(uint32_t table_base)
 		clear_enemy_slot_table(table_base);
 }
 
-/* Resets scroll state and calls render_scroll_phases to render the camera scroll phases for the rider's
-   layers. */
+/* Resets scroll state and calls prescroll_stage_layers to scroll the rider's layers into place before
+   the screen shows. */
 void render_rider_scroll(uint32_t *p_scroll_accumulator, uint32_t *p_result_flags, uint32_t *p_scroll_base, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_speed_flags, uint32_t *p_extra_flags, uint32_t *p_handler_type)
 {
-	uint32_t d1 = 0, d2 = 0, ignored = 0, layer_a_scroll_offset = 0, layer_a_scroll_step = 0;
+	uint32_t d1 = 0, d2 = 0, ignored = 0, layer_b_speed = 0, layer_b_x_step = 0;
 
 	push_speed_x = 0;
 	push_speed_y = 0;
@@ -1491,17 +1503,17 @@ void render_rider_scroll(uint32_t *p_scroll_accumulator, uint32_t *p_result_flag
 	layer_b_start_x = layer_b_x;
 	saved_layer_control = layer_control_flags;
 	layer_control_flags = (layer_control_flags | 0x11u) & 0x7Fu;
-	layer_a_scroll_offset = 0x40000u;
+	layer_b_speed = 0x40000u;
 	prescroll_frames = 0x58u;
-	layer_a_scroll_step = 0xFEA00000u;
+	layer_b_x_step = 0xFEA00000u;
 	if ((scroll_direction_flags & 1u) != 0u)
 	{
-		layer_a_scroll_offset = 0u - layer_a_scroll_offset;
-		layer_a_scroll_step = 0u - layer_a_scroll_step;
+		layer_b_speed = 0u - layer_b_speed;
+		layer_b_x_step = 0u - layer_b_x_step;
 	}
-	layer_a_x += layer_a_scroll_step;
+	layer_a_x += layer_b_x_step;
 	layer_a_x &= ~0x1FFFFFu;
-	layer_a_speed_x = layer_a_scroll_offset;
+	layer_a_speed_x = layer_b_speed;
 	d1 = 0x40000u;
 	d2 = 0xFEA00000u;
 	if ((scroll_direction_flags & 4u) != 0u)
@@ -1513,20 +1525,19 @@ void render_rider_scroll(uint32_t *p_scroll_accumulator, uint32_t *p_result_flag
 	layer_b_x &= ~0x1FFFFFu;
 	layer_b_speed_x = d1;
 	camera_stopped = 0u;
-	render_scroll_phases(p_scroll_accumulator, p_result_flags, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, &ignored);
+	prescroll_stage_layers(p_scroll_accumulator, p_result_flags, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type, &ignored);
 	camera_stopped = 1u;
 }
 
-/* Initializes the next batch of enemies for a wave from the entity's script, setting their speeds and
-   returning the spawn count. */
-void stream_handler_02b314(uint32_t enemy, uint32_t *p_return_value, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address)
+/* Starts the entity's next wave batch from the child script table of the groups code through
+   initialise_wave_batch, setting the speeds and wave data and returning the low byte the spawner leaves. */
+void frame_command_spawn_rose_children(uint32_t enemy, uint32_t *p_return_value, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_wave_data_pointer, uint32_t *p_table_address)
 {
 	uint32_t spawn_data = *p_spawn_data;
-	uint32_t extend = 0;
 	uint32_t ignored = 0, table_address = 0;
 
 	table_address = child_script_02b32a_ADDRESS;
-	initialise_wave_batch(enemy, table_address, &ignored, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_object_pointer, p_wave_data_pointer, p_table_address, &extend);
+	initialise_wave_batch(enemy, table_address, &ignored, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_object_pointer, p_wave_data_pointer, p_table_address);
 	*p_return_value = probe_x_0_7 & 0xFFu;
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
@@ -1552,12 +1563,13 @@ void dispatch_platform_snap_state(uint32_t tile_number, uint16_t state, uint32_t
 	*p_tile_line = (*p_tile_line & 0xFFFF0000u) | (tile_line & 0xFFFFu);
 }
 
-/* Initializes an object from the type minus 109 parts table, setting its speed, flags, and Y position. */
+/* Loads the object from the type minus 109 parts table, sets animation 0xF, draw order 0x40 and a y
+   acceleration, and advances its state. */
 uint32_t init_type_minus_109_parts(uint32_t object)
 {
 	uint32_t data_pointer = 0, ignored = 0, object_speed = 0;
 
-	OBJECT(object)->animations = 0x3F80Au;
+	OBJECT(object)->animations = sir_richard_rose_first_animation_ADDRESS;
 	data_pointer = type_minus_109_parts_ADDRESS;
 	load_object_data_from_table(object, &object_speed, &ignored, &data_pointer);
 	OBJECT(object)->animation = 0xFu;
@@ -1574,7 +1586,7 @@ void check_enemy_platform_snap_down(uint32_t tile_number, uint32_t enemy, uint32
 	uint32_t carry = 0, extend = 0;
 	uint32_t collision_y_position = 0, y_position = 0;
 
-	clamp_object_y_position(enemy);
+	limit_object_fall_speed(enemy);
 	collision_y_position = 0u;
 	fetch_x_offset_0_7 = 0u;
 	y_position = 0xFFF7u;
@@ -1596,17 +1608,17 @@ void check_enemy_platform_snap_down(uint32_t tile_number, uint32_t enemy, uint32
 void update_type_minus_109_parts(uint32_t object)
 {
 	if (OBJECT(object)->y_speed < 0)
-		clamp_object_y_position(object);
+		limit_object_fall_speed(object);
 }
 
-/* Unused: Increments the byte at offset 0x71 of the object. */
-void unreached_0456f0(uint32_t object)
+/* Unused: Advances the object's script position by one. */
+void group_step_advance_step_counter(uint32_t object)
 {
 	mem_write8(object + 0x71u, mem_read8(object + 0x71u) + 1u);
 }
 
-/* Adds a 16-bit value from the data stream to the object's byte at offset 0x71 and zeroes the byte at
-   offset 0x70. */
+/* Script command: moves the object's script position forward by the 16-bit script argument and clears
+   its controls. */
 void advance_object_data_pointer(uint32_t object)
 {
 	OBJECT(object)->script_position += mem_read16(script_arguments);
@@ -1650,8 +1662,9 @@ uint32_t init_object_sprite_group(uint32_t object)
 	return count;
 }
 
-/* Reads the group's spawn data, sets each member's facing and sprite direction, and resets their
-   animation frame. */
+/* Script command: reads the mirrored flag, draw order, action and speed from the script, then sets every
+   part's angle (0x40 if the group's x is below 0x100, otherwise 0xC0) and draw order, and advances the
+   script. */
 uint32_t setup_enemy_group(uint32_t group)
 {
 	uint8_t draw_order = 0, facing_angle = 0;
@@ -1745,8 +1758,8 @@ void spawn_group_from_data(uint32_t seed, uint32_t group_object, uint32_t *p_off
 	*p_count = count;
 }
 
-/* Tests the group's x position against the camera bounds and advances the animation frame when it leaves
-   the visible area. */
+/* Script command: advances the object's script position only when its x and y lie inside the rectangle
+   given by the script arguments, otherwise it stays on this command. */
 uint32_t check_group_x_bounds(uint32_t x_position, uint32_t group)
 {
 	uint16_t y = 0;
@@ -1762,8 +1775,8 @@ uint32_t check_group_x_bounds(uint32_t x_position, uint32_t group)
 	return x_position;
 }
 
-/* Tests the group's x position against the camera bounds and always advances the animation frame,
-   regardless of visibility. */
+/* Script command: skips one extra script step when the object's x and y lie inside the rectangle given
+   by the script arguments, and moves on in either case. */
 uint32_t check_group_x_and_advance(uint32_t x_position, uint32_t group)
 {
 	uint16_t y = 0;
@@ -1780,9 +1793,10 @@ uint32_t check_group_x_and_advance(uint32_t x_position, uint32_t group)
 	return x_position;
 }
 
-/* Reads the next sprite slot offset from the group's data pointer, updates the combined position and
-   speed for four sprite slots, and advances the slot counter. */
-void update_group_sprite_speeds(uint32_t group, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y)
+/* Script command: reads a slot offset from the script, finds the player nearest to the group for the
+   object at that offset with store_nearest_player, which stores that player's number and the distance in
+   it, and advances the script. */
+void store_nearest_player_for_script_slot(uint32_t group, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y)
 {
 	uint32_t speed_x = *p_speed_x;
 	uint32_t speed_y = *p_speed_y;
@@ -1791,14 +1805,14 @@ void update_group_sprite_speeds(uint32_t group, uint32_t *p_x_position, uint32_t
 	script_offset = mem_read16(script_arguments);
 	sprite = group + (int16_t)script_offset;
 	script_arguments += 2u;
-	update_entity_sprite_speeds(group, sprite, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &script_offset);
+	store_nearest_player(group, sprite, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &script_offset);
 	OBJECT(group)->script_position++;
 	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
 	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
 }
 
-/* Reads the group data to find a member's flag and advances the animation frame if the flag is set,
-   otherwise just advances it. */
+/* Script command: reads an offset from the script and skips one extra script step when the byte 0x12 of
+   the object at that offset is nonzero, then moves on. */
 void group_check_member_flag(uint32_t group)
 {
 	uint32_t member_data_pointer = 0;
@@ -1818,24 +1832,24 @@ void spawn_group_facing_player(uint32_t player, uint32_t *p_speed, uint32_t *p_c
 	uint16_t count = (uint16_t)*p_count;
 	uint32_t zero = 0;
 	uint8_t facing_direction = 0;
-	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, script_cursor = 0, sprite_slot_object = 0, target_sprite_object = 0;
+	uint32_t a6 = 0, ignored = 0, ignored_2 = 0, script_cursor = 0, sprite_table_entry = 0, target_sprite_object = 0;
 	uint16_t remaining_sprites = 0;
 
 	script_cursor = script_arguments + 2u;
 	target_sprite_object = player + (int16_t)mem_read16(script_arguments);
-	lookup_sprite_table(target_sprite_object, &ignored, &a6, &zero);
+	get_nearest_player_object(target_sprite_object, &ignored, &a6, &zero);
 	if (zero == 0u)
 	{
 		compute_sprite_facing_from_offset(player, target_sprite_object, a6, &speed, &ignored_2, &ignored);
 		count = (uint16_t)(mem_read16(script_cursor) - 1u);
-		sprite_slot_object = target_sprite_object;
+		sprite_table_entry = target_sprite_object;
 		facing_direction = OBJECT(target_sprite_object)->aim_angle;
 		script_cursor += 2u;
 		do
 		{
-			OBJECT(sprite_slot_object)->aim_angle = facing_direction;
-			OBJECT(sprite_slot_object)->angle = facing_direction;
-			sprite_slot_object += 0x80u;
+			OBJECT(sprite_table_entry)->aim_angle = facing_direction;
+			OBJECT(sprite_table_entry)->angle = facing_direction;
+			sprite_table_entry += 0x80u;
 			remaining_sprites = count - 1u;
 			count = remaining_sprites;
 			fetch_x_offset_0_7 = count;
@@ -1847,7 +1861,7 @@ void spawn_group_facing_player(uint32_t player, uint32_t *p_speed, uint32_t *p_c
 	*p_count = (*p_count & 0xFFFF0000u) | count;
 }
 
-/* Clears a specific flag bit on every member of the enemy group and advances the animation frame. */
+/* Script command: clears animation_flags bit 2 on every part of the group and advances the script. */
 void clear_group_member_flags(uint32_t group)
 {
 	uint16_t count = 0;
@@ -1866,8 +1880,8 @@ void clear_group_member_flags(uint32_t group)
 	OBJECT(group)->script_position++;
 }
 
-/* Reads the group data to check a member's flag but does not advance the animation frame, leaving that
-   to the caller. */
+/* Script command: waits until animation_flags bit 2 of the object at the script's offset is set, then
+   advances the script. */
 void group_check_member_flag_no_advance(uint32_t group)
 {
 	uint16_t group_member_index = 0;
@@ -1878,9 +1892,9 @@ void group_check_member_flag_no_advance(uint32_t group)
 		OBJECT(group)->script_position++;
 }
 
-/* Writes a state value from the script stream into the object, clears a related byte, and advances the
-   script cursor by one. */
-void set_object_state_and_delay(uint32_t object)
+/* Script command: starts the animation given by the script argument, clears the animation flags and
+   advances the script. */
+void start_animation_from_script(uint32_t object)
 {
 	OBJECT(object)->animation = (uint8_t)mem_read16(script_arguments);
 	OBJECT(object)->animation_flags = 0u;
@@ -1990,8 +2004,8 @@ void randomise_group_spacing(uint16_t base_offset, uint32_t *p_spacing, uint32_t
 	*p_offset = offset;
 }
 
-/* Loads a value from the script stream into the object's delay register and counts it down each frame;
-   when the countdown reaches one it advances the script cursor and resets the counter. */
+/* Script command: on its first run loads the wait from a byte table at the script's pointer, indexed by
+   difficulty_rank, then counts it down each frame and advances the script when it expires. */
 void load_delay_and_count_down(uint32_t object)
 {
 	uint8_t wait = 0;
@@ -2013,7 +2027,7 @@ void load_delay_and_count_down(uint32_t object)
 }
 
 /* Unused: Copies the source data block into the group object and increments its member counter. */
-void unreached_045984(uint32_t group_object, uint32_t source_data)
+void group_step_copy_member_data_and_count(uint32_t group_object, uint32_t source_data)
 {
 	uint16_t offset = 0;
 
@@ -2023,8 +2037,8 @@ void unreached_045984(uint32_t group_object, uint32_t source_data)
 	mem_write8(group_object + 0x71u, mem_read8(group_object + 0x71u) + 1u);
 }
 
-/* Reads the next speed value from a table, updates the sprite's direction vector, and increments its
-   animation frame counter. */
+/* Script command: reads a speed from the script into the sprite's speed, sets its direction vector from
+   it and advances the script. */
 void update_sprite_direction_frame(uint32_t sprite, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint32_t speed = 0;

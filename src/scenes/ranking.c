@@ -11,8 +11,10 @@
  */
 #include "game.h"
 
-/* Runs the main game loop each frame, updating the layer priority, display list, scroll layers, and wave
-   channels, dispatching the stage handler, and processing player joins. */
+/* Runs one frame of game_scene 4: flashes the layer priorities while the screen flash timer runs,
+   processes the display list and scroll layers, then by scene_step runs normal play, one of the bounty
+   tally steps or the hand-over to the stage-end scene, and finally checks extra lives, the end of play
+   and player joins. */
 void run_main_game_loop(uint32_t stage_state, uint32_t display_list, uint32_t camera_state)
 {
 	uint8_t flash_timer_copy = 0;
@@ -36,116 +38,116 @@ void run_main_game_loop(uint32_t stage_state, uint32_t display_list, uint32_t ca
 				io_write8(PRIORITY_5C0713, 0xCu);
 				io_write8(PRIORITY_5C0715, 0x36u);
 			}
-			display_list = process_display_list(display_list);
-			update_scroll_layer_values(0u);
+			display_list = step_colour_cycles(display_list);
+			update_game_controls(0u);
 			propagate_pending_flag();
-			skip_main_loop_step();
+			empty_main_game_loop_hook();
 			switch ((uint32_t)(int8_t)scene_step)
 			{
 			case 0:
 				run_gameplay_stage(stage_state, display_list, camera_state);
 				break;
 			case 1:
-				update_scoreboard_percentages(stage_state, display_list, camera_state);
+				compute_bounty_shares(stage_state, display_list, camera_state);
 				break;
 			case 2:
-				render_scoreboard_screen(stage_state, display_list, camera_state);
+				run_tally_wait_frame(stage_state, display_list, camera_state);
 				break;
 			case 3:
 				show_bounty_results_screen(stage_state, display_list, camera_state);
 				break;
 			case 4:
-				play_bounty_reward_sounds(stage_state, display_list, camera_state);
+				pay_bounty_to_winner(stage_state, display_list, camera_state);
 				break;
 			case 5:
 				end_bounty_tally_delay(stage_state, display_list, camera_state);
 				break;
 			case 6:
-				stop_waveform_sequence();
+				finish_bounty_tally();
 				break;
 			}
-			tick_wave_channels();
-			update_boss_entrance_timer();
+			check_extra_lives();
+			process_dying_players_and_continues();
 			process_player_joins(&ignored, &ignored_2, &ignored_3, &ignored_4);
 			return;
 		}
 		io_write8(PRIORITY_5C0713, 4u);
 		io_write8(PRIORITY_5C0715, 0x25u);
-		display_list = process_display_list(display_list);
-		update_scroll_layer_values(0u);
+		display_list = step_colour_cycles(display_list);
+		update_game_controls(0u);
 		propagate_pending_flag();
-		skip_main_loop_step();
+		empty_main_game_loop_hook();
 		switch ((uint32_t)(int8_t)scene_step)
 		{
 		case 0:
 			run_gameplay_stage(stage_state, display_list, camera_state);
 			break;
 		case 1:
-			update_scoreboard_percentages(stage_state, display_list, camera_state);
+			compute_bounty_shares(stage_state, display_list, camera_state);
 			break;
 		case 2:
-			render_scoreboard_screen(stage_state, display_list, camera_state);
+			run_tally_wait_frame(stage_state, display_list, camera_state);
 			break;
 		case 3:
 			show_bounty_results_screen(stage_state, display_list, camera_state);
 			break;
 		case 4:
-			play_bounty_reward_sounds(stage_state, display_list, camera_state);
+			pay_bounty_to_winner(stage_state, display_list, camera_state);
 			break;
 		case 5:
 			end_bounty_tally_delay(stage_state, display_list, camera_state);
 			break;
 		case 6:
-			stop_waveform_sequence();
+			finish_bounty_tally();
 			break;
 		}
-		tick_wave_channels();
-		update_boss_entrance_timer();
+		check_extra_lives();
+		process_dying_players_and_continues();
 		process_player_joins(&ignored, &ignored_2, &ignored_3, &ignored_4);
 		return;
 	}
-	display_list = process_display_list(display_list);
-	update_scroll_layer_values(0u);
+	display_list = step_colour_cycles(display_list);
+	update_game_controls(0u);
 	propagate_pending_flag();
-	skip_main_loop_step();
+	empty_main_game_loop_hook();
 	switch ((uint32_t)(int8_t)scene_step)
 	{
 	case 0:
 		run_gameplay_stage(stage_state, display_list, camera_state);
 		break;
 	case 1:
-		update_scoreboard_percentages(stage_state, display_list, camera_state);
+		compute_bounty_shares(stage_state, display_list, camera_state);
 		break;
 	case 2:
-		render_scoreboard_screen(stage_state, display_list, camera_state);
+		run_tally_wait_frame(stage_state, display_list, camera_state);
 		break;
 	case 3:
 		show_bounty_results_screen(stage_state, display_list, camera_state);
 		break;
 	case 4:
-		play_bounty_reward_sounds(stage_state, display_list, camera_state);
+		pay_bounty_to_winner(stage_state, display_list, camera_state);
 		break;
 	case 5:
 		end_bounty_tally_delay(stage_state, display_list, camera_state);
 		break;
 	case 6:
-		stop_waveform_sequence();
+		finish_bounty_tally();
 		break;
 	}
-	tick_wave_channels();
-	update_boss_entrance_timer();
+	check_extra_lives();
+	process_dying_players_and_continues();
 	process_player_joins(&ignored, &ignored_2, &ignored_3, &ignored_4);
 }
 
-/* Runs the standard gameplay stage, drawing the score digits, ticking a countdown timer, rendering the
-   scroll and camera, then processing the stage objects. */
+/* Runs one frame of normal play: draws the score digits, queues job 0xFC3 when scene_timer runs out,
+   updates the scroll and camera and runs a stage frame. */
 void run_gameplay_stage(uint32_t stage_state, uint32_t display_list, uint32_t camera_state)
 {
 	uint16_t value = 0;
 	uint32_t score_digit_row_base = 0, score_digit_state = 0, scroll_state_a = 0, scroll_state_b = 0;
 	uint8_t timer_snapshot = 0;
 
-	draw_third_score_digit_row(&display_list, &camera_state, &score_digit_state, &score_digit_row_base);
+	draw_all_player_statuses(&display_list, &camera_state, &score_digit_state, &score_digit_row_base);
 	if (scene_timer != 0u)
 	{
 		timer_snapshot = scene_timer;
@@ -153,23 +155,25 @@ void run_gameplay_stage(uint32_t stage_state, uint32_t display_list, uint32_t ca
 		if (timer_snapshot == 1u)
 		{
 			value = 0xFC3u;
-			advance_wave_buffer(value);
+			enqueue_job_word(value);
 		}
 	}
 	render_scroll_and_camera(&scroll_state_a, &scroll_state_b, &stage_state, &display_list, &camera_state, &score_digit_state, &score_digit_row_base);
-	run_score_screen_frame(scroll_state_a, scroll_state_b, stage_state, display_list, camera_state, score_digit_state, score_digit_row_base);
+	run_stage_frame(scroll_state_a, scroll_state_b, stage_state, display_list, camera_state, score_digit_state, score_digit_row_base);
 }
 
-/* Renders the score display, then computes each player's percentage of the total score and distributes
-   rounding remainders so the four percentages add to exactly one hundred. */
-void update_scoreboard_percentages(uint32_t scroll_command_byte, uint32_t camera_x, uint32_t camera_y)
+/* Starts the bounty tally: moves to the next step, clears the rider timer flag and scene_timer, runs a
+   stage frame, then works out each player's percentage of the damage done to the boss into
+   bounty_share_p1 to p4, corrects the rounding so the shares add up to 100 and sets bounty_winner_bit to
+   the player with the largest share. */
+void compute_bounty_shares(uint32_t scroll_command_byte, uint32_t camera_x, uint32_t camera_y)
 {
-	uint8_t current_floor_amount = 0, rounding_remainder = 0;
-	uint16_t best_slot_index = 0, player_slot_index = 0, total_bounty = 0;
-	uint32_t a5 = 0, d1 = 0, floor_entry_pointer = 0, player1_bounty_scaled = 0, player2_bounty_scaled = 0, player3_bounty_scaled = 0, player4_bounty_scaled = 0, scroll_state_a = 0, scroll_state_b = 0, share_entry_pointer = 0;
-	uint16_t total_bounty_raw = 0;
+	uint8_t best_share_percent = 0, rounding_remainder = 0;
+	uint16_t best_slot_index = 0, player_slot_index = 0, total_boss_damage = 0;
+	uint32_t a5 = 0, best_share_pointer = 0, d1 = 0, p1_damage_scaled = 0, p2_damage_scaled = 0, p3_damage_scaled = 0, p4_damage_scaled = 0, scroll_state_a = 0, scroll_state_b = 0, share_pointer = 0;
+	uint16_t boss_damage_sum = 0;
 
-	draw_third_score_digit_row(&camera_x, &camera_y, &scroll_state_b, &a5);
+	draw_all_player_statuses(&camera_x, &camera_y, &scroll_state_b, &a5);
 	scene_step++;
 	rider_timer_expired = 0u;
 	scene_timer = 0u;
@@ -177,15 +181,15 @@ void update_scoreboard_percentages(uint32_t scroll_command_byte, uint32_t camera
 	io_write8(PRIORITY_5C0715, 0x25u);
 	io_write8(PRIORITY_5C070B, 0x26u);
 	render_scroll_and_camera(&scroll_state_a, &d1, &scroll_command_byte, &camera_x, &camera_y, &scroll_state_b, &a5);
-	run_score_screen_frame(scroll_state_a, d1, scroll_command_byte, camera_x, camera_y, scroll_state_b, a5);
+	run_stage_frame(scroll_state_a, d1, scroll_command_byte, camera_x, camera_y, scroll_state_b, a5);
 	clear_extra_sprite_slots();
-	player1_bounty_scaled = boss_damage_p1;
-	player2_bounty_scaled = boss_damage_p2;
-	player3_bounty_scaled = boss_damage_p3;
-	player4_bounty_scaled = boss_damage_p4;
-	total_bounty_raw = player1_bounty_scaled + player2_bounty_scaled + player3_bounty_scaled + player4_bounty_scaled;
-	total_bounty = total_bounty_raw;
-	if (total_bounty_raw == 0u)
+	p1_damage_scaled = boss_damage_p1;
+	p2_damage_scaled = boss_damage_p2;
+	p3_damage_scaled = boss_damage_p3;
+	p4_damage_scaled = boss_damage_p4;
+	boss_damage_sum = p1_damage_scaled + p2_damage_scaled + p3_damage_scaled + p4_damage_scaled;
+	total_boss_damage = boss_damage_sum;
+	if (boss_damage_sum == 0u)
 	{
 		bounty_share_p1 = 0u;
 		bounty_share_p2 = 0u;
@@ -195,102 +199,103 @@ void update_scoreboard_percentages(uint32_t scroll_command_byte, uint32_t camera
 	}
 	else
 	{
-		player1_bounty_scaled = player1_bounty_scaled << 8;
-		player1_bounty_scaled = total_bounty == 0u ? player1_bounty_scaled : m68k_divu(player1_bounty_scaled, total_bounty);
-		if (total_bounty == 0u)
+		p1_damage_scaled = p1_damage_scaled << 8;
+		p1_damage_scaled = total_boss_damage == 0u ? p1_damage_scaled : m68k_divu(p1_damage_scaled, total_boss_damage);
+		if (total_boss_damage == 0u)
 			halt_forever();
-		player1_bounty_scaled = (uint16_t)player1_bounty_scaled * 0x64u;
-		bounty_share_p1 = player1_bounty_scaled;
-		player2_bounty_scaled = player2_bounty_scaled << 8;
-		player2_bounty_scaled = total_bounty == 0u ? player2_bounty_scaled : m68k_divu(player2_bounty_scaled, total_bounty);
-		if (total_bounty == 0u)
+		p1_damage_scaled = (uint16_t)p1_damage_scaled * 0x64u;
+		bounty_share_p1 = p1_damage_scaled;
+		p2_damage_scaled = p2_damage_scaled << 8;
+		p2_damage_scaled = total_boss_damage == 0u ? p2_damage_scaled : m68k_divu(p2_damage_scaled, total_boss_damage);
+		if (total_boss_damage == 0u)
 			halt_forever();
-		player2_bounty_scaled = (uint16_t)player2_bounty_scaled * 0x64u;
-		bounty_share_p2 = player2_bounty_scaled;
-		player3_bounty_scaled = player3_bounty_scaled << 8;
-		player3_bounty_scaled = total_bounty == 0u ? player3_bounty_scaled : m68k_divu(player3_bounty_scaled, total_bounty);
-		if (total_bounty == 0u)
+		p2_damage_scaled = (uint16_t)p2_damage_scaled * 0x64u;
+		bounty_share_p2 = p2_damage_scaled;
+		p3_damage_scaled = p3_damage_scaled << 8;
+		p3_damage_scaled = total_boss_damage == 0u ? p3_damage_scaled : m68k_divu(p3_damage_scaled, total_boss_damage);
+		if (total_boss_damage == 0u)
 			halt_forever();
-		player3_bounty_scaled = (uint16_t)player3_bounty_scaled * 0x64u;
-		bounty_share_p3 = player3_bounty_scaled;
-		player4_bounty_scaled = player4_bounty_scaled << 8;
-		player4_bounty_scaled = total_bounty == 0u ? player4_bounty_scaled : m68k_divu(player4_bounty_scaled, total_bounty);
-		if (total_bounty == 0u)
+		p3_damage_scaled = (uint16_t)p3_damage_scaled * 0x64u;
+		bounty_share_p3 = p3_damage_scaled;
+		p4_damage_scaled = p4_damage_scaled << 8;
+		p4_damage_scaled = total_boss_damage == 0u ? p4_damage_scaled : m68k_divu(p4_damage_scaled, total_boss_damage);
+		if (total_boss_damage == 0u)
 			halt_forever();
-		player4_bounty_scaled = (uint16_t)player4_bounty_scaled * 0x64u;
-		bounty_share_p4 = player4_bounty_scaled;
-		rounding_remainder = (uint8_t)(uint16_t)(0u - (((uint16_t)player1_bounty_scaled >> 8) + ((uint16_t)player2_bounty_scaled >> 8) + ((uint16_t)player3_bounty_scaled >> 8) + ((uint16_t)player4_bounty_scaled >> 8)) + 0x64u);
+		p4_damage_scaled = (uint16_t)p4_damage_scaled * 0x64u;
+		bounty_share_p4 = p4_damage_scaled;
+		rounding_remainder = (uint8_t)(uint16_t)(0u - (((uint16_t)p1_damage_scaled >> 8) + ((uint16_t)p2_damage_scaled >> 8) + ((uint16_t)p3_damage_scaled >> 8) + ((uint16_t)p4_damage_scaled >> 8)) + 0x64u);
 	}
 	player_slot_index = 0u;
-	share_entry_pointer = bounty_share_p1_ADDRESS;
-	floor_entry_pointer = bounty_share_floor_ADDRESS;
+	share_pointer = bounty_share_p1_ADDRESS;
+	best_share_pointer = bounty_share_floor_ADDRESS;
 	bounty_share_floor = 0u;
 	best_slot_index = 0u;
 	do
 	{
 		if ((players_playing & shl32(1u, (int)(player_slot_index & 7u))) != 0u)
 		{
-			current_floor_amount = mem_read8(floor_entry_pointer);
-			if (current_floor_amount <= mem_read8(share_entry_pointer))
+			best_share_percent = mem_read8(best_share_pointer);
+			if (best_share_percent <= mem_read8(share_pointer))
 			{
-				if (current_floor_amount < mem_read8(share_entry_pointer))
+				if (best_share_percent < mem_read8(share_pointer))
 				{
 					best_slot_index = (uint16_t)player_slot_index;
-					floor_entry_pointer = share_entry_pointer;
+					best_share_pointer = share_pointer;
 				}
-				else if (current_floor_amount > 1u)
+				else if (best_share_percent > 1u)
 				{
-					if (mem_read16(floor_entry_pointer) <= mem_read16(share_entry_pointer))
+					if (mem_read16(best_share_pointer) <= mem_read16(share_pointer))
 					{
-						mem_write8(floor_entry_pointer, mem_read8(floor_entry_pointer) - 1u);
-						mem_write8(share_entry_pointer, mem_read8(share_entry_pointer) + 1u);
-						mem_write8(share_entry_pointer + 1u, 0u);
+						mem_write8(best_share_pointer, mem_read8(best_share_pointer) - 1u);
+						mem_write8(share_pointer, mem_read8(share_pointer) + 1u);
+						mem_write8(share_pointer + 1u, 0u);
 						best_slot_index = (uint16_t)player_slot_index;
-						floor_entry_pointer = share_entry_pointer;
+						best_share_pointer = share_pointer;
 					}
 					else
 					{
-						mem_write8(floor_entry_pointer, mem_read8(floor_entry_pointer) + 1u);
-						mem_write8(floor_entry_pointer + 1u, 0u);
-						mem_write8(share_entry_pointer, mem_read8(share_entry_pointer) - 1u);
+						mem_write8(best_share_pointer, mem_read8(best_share_pointer) + 1u);
+						mem_write8(best_share_pointer + 1u, 0u);
+						mem_write8(share_pointer, mem_read8(share_pointer) - 1u);
 					}
 				}
-				else if (mem_read16(floor_entry_pointer) <= mem_read16(share_entry_pointer))
+				else if (mem_read16(best_share_pointer) <= mem_read16(share_pointer))
 				{
 					best_slot_index = (uint16_t)player_slot_index;
-					floor_entry_pointer = share_entry_pointer;
+					best_share_pointer = share_pointer;
 				}
 			}
 		}
 		player_slot_index++;
-		share_entry_pointer += 2u;
+		share_pointer += 2u;
 	} while (player_slot_index < 4u);
-	mem_write8(floor_entry_pointer, mem_read8(floor_entry_pointer) + rounding_remainder);
-	bounty_winner_bit = TABLE8(data_005302, (uint32_t)(int16_t)best_slot_index);
+	mem_write8(best_share_pointer, mem_read8(best_share_pointer) + rounding_remainder);
+	bounty_winner_bit = TABLE8(player_slot_bit_masks, (uint32_t)(int16_t)best_slot_index);
 }
 
-/* Draws the score digits and renders the scroll layers and sprites for the scoreboard display without
-   updating the percentage totals. */
-void render_scoreboard_screen(uint32_t scroll_command_byte, uint32_t camera_x, uint32_t camera_y)
+/* Draws the score digits, updates the scroll and camera and runs a tally frame; this bounty tally step
+   only waits, another routine moves scene_step on. */
+void run_tally_wait_frame(uint32_t scroll_command_byte, uint32_t camera_x, uint32_t camera_y)
 {
 	uint32_t camera_x_snapshot = 0, camera_y_snapshot = 0, frame_flags = 0, tile_row_cursor = 0;
 
-	draw_third_score_digit_row(&camera_x, &camera_y, &camera_y_snapshot, &tile_row_cursor);
+	draw_all_player_statuses(&camera_x, &camera_y, &camera_y_snapshot, &tile_row_cursor);
 	render_scroll_and_camera(&frame_flags, &camera_x_snapshot, &scroll_command_byte, &camera_x, &camera_y, &camera_y_snapshot, &tile_row_cursor);
-	run_score_screen_frame_alt(frame_flags, camera_x_snapshot, scroll_command_byte, camera_x, camera_y, camera_y_snapshot, tile_row_cursor);
+	run_tally_frame(frame_flags, camera_x_snapshot, scroll_command_byte, camera_x, camera_y, camera_y_snapshot, tile_row_cursor);
 }
 
-/* Draws the bounty results screen, fading in the scroll and showing the wanted outlaw's name, reward,
-   and per-player score tallies with 1UP/2UP/3UP/4UP ratios. */
+/* Once rider_timer_expired is set, counts scene_timer down and darkens the screen, then moves to the
+   next step and draws the results: the winner's text, the outlaw's name, the stage's reward and each
+   playing player's share of the damage as 1UP to 4UP percentages, and sets the payout to 100 ticks; it
+   runs a tally frame on every call. */
 void show_bounty_results_screen(uint32_t camera_x, uint32_t camera_y, uint32_t vertical_speed)
 {
-	uint32_t extend = 0;
 	uint8_t digit_count = 0;
-	uint16_t d7 = 0, player_slot = 0;
-	uint32_t a4 = 0, camera_x_snapshot = 0, camera_y_snapshot = 0, data_pointer = 0, frame_flags = 0, ignored = 0, ignored_2 = 0, record = 0, tile_ram_address = 0, tile_row_cursor = 0;
+	uint16_t d7 = 0, winner_index = 0;
+	uint32_t a4 = 0, camera_x_snapshot = 0, camera_y_snapshot = 0, data_pointer = 0, frame_flags = 0, ignored = 0, ignored_2 = 0, ratio_tile_position = 0, record = 0, tile_row_cursor = 0;
 	uint8_t countdown_ticks = 0;
 
-	draw_third_score_digit_row(&camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
+	draw_all_player_statuses(&camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
 	if (rider_timer_expired != 0u)
 	{
 		countdown_ticks = scene_timer;
@@ -298,7 +303,7 @@ void show_bounty_results_screen(uint32_t camera_x, uint32_t camera_y, uint32_t v
 		if (countdown_ticks > 1u)
 		{
 			render_scroll_and_camera(&frame_flags, &camera_x_snapshot, &camera_x, &camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
-			run_score_screen_frame_alt(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
+			run_tally_frame(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
 			return;
 		}
 		if (board_output < 0x70u)
@@ -307,12 +312,12 @@ void show_bounty_results_screen(uint32_t camera_x, uint32_t camera_y, uint32_t v
 			io_write8(IO_1C0301, board_output);
 			scene_timer = 8u;
 			render_scroll_and_camera(&frame_flags, &camera_x_snapshot, &camera_x, &camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
-			run_score_screen_frame_alt(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
+			run_tally_frame(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
 			return;
 		}
 		scene_step++;
-		player_slot = bounty_winner_bit & 0xFu;
-		record = tally_player_texts[data_0054e4[player_slot]];
+		winner_index = bounty_winner_bit & 0xFu;
+		record = tally_player_texts[data_0054e4[winner_index]];
 		draw_mixed_score_record(record, &ignored, &ignored_2);
 		d7 = bounty_winner_bit & 0xFu;
 		d7 = (uint16_t)((uint32_t)data_0054e4[d7] << 2);
@@ -325,16 +330,16 @@ void show_bounty_results_screen(uint32_t camera_x, uint32_t camera_y, uint32_t v
 		{
 			scene_timer++;
 			data_pointer = tally_ratio_1up_text_ADDRESS;
-			read_hex_word_from_data(&tile_ram_address, &data_pointer, &extend);
+			draw_text_entry(&ratio_tile_position, &data_pointer);
 			digit_count = (uint8_t)(bounty_share_p1 >> 8u);
-			tile_ram_address = (tile_ram_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-			write_score_digit_row(digit_count, tile_ram_address, &camera_y_snapshot, &tile_row_cursor);
+			ratio_tile_position = (ratio_tile_position & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			write_score_digit_row(digit_count, ratio_tile_position, &camera_y_snapshot, &tile_row_cursor);
 		}
 		if (bounty_share_p2 != 0u || (players_playing & 2u) != 0u)
 		{
 			scene_timer++;
 			data_pointer = tally_ratio_2up_text_ADDRESS;
-			read_hex_word_from_data(&a4, &data_pointer, &extend);
+			draw_text_entry(&a4, &data_pointer);
 			digit_count = (uint8_t)(bounty_share_p2 >> 8u);
 			a4 = (a4 & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			write_score_digit_row(digit_count, a4, &camera_y_snapshot, &tile_row_cursor);
@@ -343,7 +348,7 @@ void show_bounty_results_screen(uint32_t camera_x, uint32_t camera_y, uint32_t v
 		{
 			scene_timer++;
 			data_pointer = tally_ratio_3up_text_ADDRESS;
-			read_hex_word_from_data(&a4, &data_pointer, &extend);
+			draw_text_entry(&a4, &data_pointer);
 			digit_count = (uint8_t)(bounty_share_p3 >> 8u);
 			a4 = (a4 & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			write_score_digit_row(digit_count, a4, &camera_y_snapshot, &tile_row_cursor);
@@ -352,7 +357,7 @@ void show_bounty_results_screen(uint32_t camera_x, uint32_t camera_y, uint32_t v
 		{
 			scene_timer++;
 			data_pointer = tally_ratio_4up_text_ADDRESS;
-			read_hex_word_from_data(&a4, &data_pointer, &extend);
+			draw_text_entry(&a4, &data_pointer);
 			digit_count = (uint8_t)(bounty_share_p4 >> 8u);
 			a4 = (a4 & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			write_score_digit_row(digit_count, a4, &camera_y_snapshot, &tile_row_cursor);
@@ -360,17 +365,18 @@ void show_bounty_results_screen(uint32_t camera_x, uint32_t camera_y, uint32_t v
 		if (scene_timer != 0u)
 		{
 			data_pointer = tally_ratio_text_ADDRESS;
-			read_hex_word_from_data(&ignored, &data_pointer, &extend);
+			draw_text_entry(&ignored, &data_pointer);
 		}
 		scene_timer = 0u;
 		bounty_ticks_left = 0x64u;
 		bounty_tick_delay = 0x20u;
 	}
 	render_scroll_and_camera(&frame_flags, &camera_x_snapshot, &camera_x, &camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
-	run_score_screen_frame_alt(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
+	run_tally_frame(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
 }
 
-/* Writes a score digit row to VRAM, encoding the digit count in BCD and appending a command terminator. */
+/* Writes a text record for one player's percentage into the text buffer: a start command, the digits of
+   the value and an end command. */
 void write_score_digit_row(uint8_t digit_count, uint32_t output_buffer, uint32_t *p_vram_pointer, uint32_t *p_bcd_result)
 {
 	uint8_t digit_value = 0;
@@ -380,35 +386,36 @@ void write_score_digit_row(uint8_t digit_count, uint32_t output_buffer, uint32_t
 	mem_write8(output_buffer, 0xF5u);
 	digit_value = 4u;
 	output_buffer++;
-	write_digit_row_bcd_only(digit_value, digit_count, p_vram_pointer, &output_buffer, p_bcd_result);
+	write_digit_row_without_blanking(digit_value, digit_count, p_vram_pointer, &output_buffer, p_bcd_result);
 	output_buffer = LINKED(output_buffer, tile_ram_cursor & 0xFFFFu);
 	mem_write8(output_buffer, 0x81u);
 	mem_write8(output_buffer + 1u, 0xF7u);
 }
 
-/* Plays sound effects during the bounty reward tally, advancing the sound sequence and triggering the
-   reward chime at the end. */
-void play_bounty_reward_sounds(uint32_t camera_x, uint32_t camera_y, uint32_t vertical_speed)
+/* Pays the bounty out in 100 ticks: every 2 frames it queues a job built from bounty_winner_bit and the
+   stage's reward entry, with a coin sound on every other tick; after the last tick it sets scene_timer
+   to 32, moves to the next step and plays sound command 0xFE; it runs a tally frame on every call. */
+void pay_bounty_to_winner(uint32_t camera_x, uint32_t camera_y, uint32_t vertical_speed)
 {
 	uint8_t sound_byte = 0;
-	uint16_t wave_command = 0;
+	uint16_t payout_job = 0;
 	uint32_t camera_x_snapshot = 0, camera_y_snapshot = 0, frame_flags = 0, ignored = 0, tile_row_cursor = 0;
 	uint8_t tick_delay_counter = 0;
 	uint16_t ticks_remaining = 0;
 
-	draw_third_score_digit_row(&camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
+	draw_all_player_statuses(&camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
 	tick_delay_counter = bounty_tick_delay;
 	bounty_tick_delay = tick_delay_counter - 1u;
 	if (tick_delay_counter > 1u)
 	{
 		render_scroll_and_camera(&frame_flags, &camera_x_snapshot, &camera_x, &camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
-		run_score_screen_frame_alt(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
+		run_tally_frame(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
 		return;
 	}
 	fetch_x_offset_16_31 = 0u;
-	wave_command = (uint8_t)((uint32_t)bounty_winner_bit << 4);
-	wave_command = wave_command | data_005720[stage_number] | 0x400u;
-	advance_wave_buffer(wave_command);
+	payout_job = (uint8_t)((uint32_t)bounty_winner_bit << 4);
+	payout_job = payout_job | bounty_stage_reward_codes[stage_number] | 0x400u;
+	enqueue_job_word(payout_job);
 	if ((bounty_ticks_left & 1u) == 0u)
 	{
 		sound_byte = 0x25u;
@@ -425,18 +432,18 @@ void play_bounty_reward_sounds(uint32_t camera_x, uint32_t camera_y, uint32_t ve
 		queue_or_play_sound(sound_byte, ignored);
 	}
 	render_scroll_and_camera(&frame_flags, &camera_x_snapshot, &camera_x, &camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
-	run_score_screen_frame_alt(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
+	run_tally_frame(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
 }
 
-/* Runs the final delay of the bounty tally, then advances the wave buffer and increments the state
-   counter to move on. */
+/* Counts scene_timer down while running tally frames; when it ends it moves to the next step and queues
+   job 1 (counted in jobs_pending). */
 void end_bounty_tally_delay(uint32_t camera_x, uint32_t camera_y, uint32_t vertical_speed)
 {
 	uint16_t value = 0;
 	uint32_t camera_x_snapshot = 0, camera_y_snapshot = 0, frame_flags = 0, tile_row_cursor = 0;
 	uint8_t countdown_ticks = 0;
 
-	draw_third_score_digit_row(&camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
+	draw_all_player_statuses(&camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
 	countdown_ticks = scene_timer;
 	scene_timer = countdown_ticks - 1u;
 	if (countdown_ticks <= 1u)
@@ -444,10 +451,10 @@ void end_bounty_tally_delay(uint32_t camera_x, uint32_t camera_y, uint32_t verti
 		scene_step++;
 		jobs_pending++;
 		value = 1u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 	}
 	render_scroll_and_camera(&frame_flags, &camera_x_snapshot, &camera_x, &camera_y, &vertical_speed, &camera_y_snapshot, &tile_row_cursor);
-	run_score_screen_frame_alt(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
+	run_tally_frame(frame_flags, camera_x_snapshot, camera_x, camera_y, vertical_speed, camera_y_snapshot, tile_row_cursor);
 }
 
 /* Inserts the first player's score into the high-score table at the correct position. */
@@ -477,9 +484,8 @@ void insert_player_three_high_score(uint32_t *p_high_score_table, uint32_t *p_sl
 	insert_high_score(score, &ignored, &ignored_2, p_high_score_table, p_slot_count);
 }
 
-/* Inserts the current score into the high-score table, passing through the table's last-score and
-   slot-count pointers. */
-void insert_game_high_score(uint32_t *p_last_score_count, uint32_t *p_score_slot_count)
+/* Inserts the fourth player's score into the high-score table at the correct position. */
+void insert_player_four_high_score(uint32_t *p_last_score_count, uint32_t *p_score_slot_count)
 {
 	uint32_t ignored = 0, ignored_2 = 0, score = 0;
 
@@ -487,53 +493,55 @@ void insert_game_high_score(uint32_t *p_last_score_count, uint32_t *p_score_slot
 	insert_high_score(score, &ignored, &ignored_2, p_last_score_count, p_score_slot_count);
 }
 
-/* Dispatches on the wave state to insert scores and advance, initialize the wave screen, or advance the
-   score-entry timer. */
-void handle_wave_state(void)
+/* Runs the ranking set-up by scene_subsubstep: 0 inserts the players' scores into the table, 1 sets up
+   the ranking screen, 2 moves on once the screen has been built. */
+void dispatch_ranking_setup_step(void)
 {
 	switch ((uint32_t)(int8_t)scene_subsubstep)
 	{
 	case 0:
-		insert_scores_and_advance();
+		insert_scores_into_ranking();
 		return;
 	case 1:
-		init_wave_screen();
+		set_up_ranking_screen();
 		return;
 	case 2:
-		advance_score_entry_timer();
+		enter_ranking_screen_when_built();
 		return;
 	}
 }
 
-/* Inserts stored scores into the high-score table, increments rank counters, and advances the wave
-   buffer or resets it. */
-void insert_scores_and_advance(void)
+/* Sends sound command zero, clears the display RAM and inserts each player's score into the high-score
+   table, keeping their ranks right when a later score pushes an earlier one down; if nobody made the
+   table it queues four jobs and moves to the next scene_step, otherwise it queues job 7 and goes on to
+   the screen set-up. */
+void insert_scores_into_ranking(void)
 {
 	uint8_t sound_byte = 0;
 	uint16_t value = 0;
-	uint32_t ignored = 0, ignored_3 = 0, ignored_4 = 0, score = 0, score_entry_count = 0, slot_index = 0;
+	uint32_t any_score_inserted = 0, ignored = 0, ignored_3 = 0, ignored_4 = 0, score = 0, slot_index = 0;
 
 	sound_byte = 0u;
 	queue_or_play_sound(sound_byte, 0u);
 	clear_all_display_ram();
-	score_entry_count = 0u;
+	any_score_inserted = 0u;
 	score = p1_score;
-	insert_high_score(score, &score_entry_count, &slot_index, &ignored_3, &ignored_4);
+	insert_high_score(score, &any_score_inserted, &slot_index, &ignored_3, &ignored_4);
 	hiscore_rank_p1 = slot_index;
 	score = p2_score;
-	insert_high_score(score, &score_entry_count, &slot_index, &ignored_3, &ignored_4);
+	insert_high_score(score, &any_score_inserted, &slot_index, &ignored_3, &ignored_4);
 	hiscore_rank_p2 = slot_index;
 	if ((uint8_t)slot_index <= hiscore_rank_p1)
 		hiscore_rank_p1++;
 	score = p3_score;
-	insert_high_score(score, &score_entry_count, &slot_index, &ignored_3, &ignored_4);
+	insert_high_score(score, &any_score_inserted, &slot_index, &ignored_3, &ignored_4);
 	hiscore_rank_p3 = slot_index;
 	if ((uint8_t)slot_index <= hiscore_rank_p1)
 		hiscore_rank_p1++;
 	if ((uint8_t)slot_index <= hiscore_rank_p2)
 		hiscore_rank_p2++;
 	score = p4_score;
-	insert_high_score(score, &score_entry_count, &slot_index, &ignored_3, &ignored_4);
+	insert_high_score(score, &any_score_inserted, &slot_index, &ignored_3, &ignored_4);
 	hiscore_rank_p4 = slot_index;
 	if ((uint8_t)slot_index <= hiscore_rank_p1)
 		hiscore_rank_p1++;
@@ -541,16 +549,16 @@ void insert_scores_and_advance(void)
 		hiscore_rank_p2++;
 	if ((uint8_t)slot_index <= hiscore_rank_p3)
 		hiscore_rank_p3++;
-	if (score_entry_count == 0u)
+	if (any_score_inserted == 0u)
 	{
 		value = 0x501u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		value = 0x502u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		value = 0x504u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		value = 0x508u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		scene_step++;
 		scene_timer = 0u;
 		step_timer = 0u;
@@ -561,19 +569,19 @@ void insert_scores_and_advance(void)
 	}
 	jobs_pending++;
 	value = 7u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	scene_subsubstep++;
 	sound_byte = 0x96u;
 	queue_or_play_sound(sound_byte, ignored);
 }
 
-/* Inserts a score into the ten-entry high-score table at the correct position, shifting lower scores
-   down. */
+/* Inserts a score into the ten-entry high-score table at its place by score, shifting the lower entries
+   down and giving the new entry the default initials; it reports whether it was inserted and its slot. */
 void insert_high_score(uint32_t score, uint32_t *p_inserted, uint32_t *p_slot_index, uint32_t *p_slot_count, uint32_t *p_last_score)
 {
 	uint32_t last_score = *p_last_score;
 	uint16_t slot_index = 0;
-	uint32_t displaced_score = 0, shift_scratch = 0, slot_count = 0, table_cursor = 0;
+	uint32_t displaced_score = 0, initials_to_shift = 0, slot_count = 0, table_cursor = 0;
 
 	table_cursor = 0x104400u;
 	slot_count = 0u;
@@ -584,14 +592,14 @@ void insert_high_score(uint32_t score, uint32_t *p_inserted, uint32_t *p_slot_in
 			*p_inserted = 1u;
 			slot_index = (uint16_t)slot_count;
 			second_probe_x_0_15 = slot_index;
-			shift_scratch = 0x4141413Fu;
+			initials_to_shift = 0x4141413Fu;
 			do
 			{
 				last_score = mem_read32(table_cursor);
 				displaced_score = mem_read32(table_cursor + 4u);
-				mem_write32(table_cursor, shift_scratch);
+				mem_write32(table_cursor, initials_to_shift);
 				mem_write32(table_cursor + 4u, score);
-				shift_scratch = last_score;
+				initials_to_shift = last_score;
 				score = displaced_score;
 				table_cursor += 8u;
 				slot_count = (uint16_t)(slot_count + 1u);
@@ -615,12 +623,13 @@ void insert_high_score(uint32_t score, uint32_t *p_inserted, uint32_t *p_slot_in
 	*p_last_score = last_score;
 }
 
-/* Sets layer priorities, loads the palette, builds colour lookup tables, and starts the wave screen when
-   not already active. */
-void init_wave_screen(void)
+/* Once the jobs are done, sets the layer priorities, resets the dimming and scroll state, loads the
+   ranking palette and two colour cycle tables, queues job 6912, sets screen_building and moves to the
+   next scene_subsubstep. */
+void set_up_ranking_screen(void)
 {
 	uint8_t output_mask = 0;
-	uint16_t wave_delay = 0;
+	uint16_t job_value = 0;
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, record = 0;
 
 	if (jobs_pending != 0u)
@@ -637,17 +646,18 @@ void init_wave_screen(void)
 	record = palette_record_00da40_ADDRESS;
 	copy_palette_from_record(record, &ignored_3, &ignored_4, &ignored_5);
 	entry_list = colour_cycles_010da4_ADDRESS;
-	build_palette_lookup_table(entry_list);
-	entry_list = colour_cycles_011098_ADDRESS;
-	build_palette_lookup_table(entry_list);
-	wave_delay = 0u;
-	wave_delay += 0x1B00u;
-	advance_wave_buffer(wave_delay);
+	start_colour_cycles(entry_list);
+	entry_list = wave_screen_colour_cycles_ADDRESS;
+	start_colour_cycles(entry_list);
+	job_value = 0u;
+	job_value += 0x1B00u;
+	enqueue_job_word(job_value);
 	screen_building = 1u;
 }
 
-/* Increments the score-entry timer when the game is not in test mode. */
-void advance_score_entry_timer(void)
+/* Once the screen has been built, moves to the next scene_substep and clears substep_timer and
+   scene_subsubstep. */
+void enter_ranking_screen_when_built(void)
 {
 	if (screen_building == 0u)
 	{
@@ -657,30 +667,31 @@ void advance_score_entry_timer(void)
 	}
 }
 
-/* Processes the display list and then draws the ranking screen, updates the score countdown, or draws
-   the wave score summary depending on the current display mode. */
-void refresh_score_screen(void)
+/* Processes the display list, then by scene_subsubstep draws the initials entry screen, runs the
+   initials entry or finishes it. */
+void run_ranking_screen(void)
 {
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	switch ((uint32_t)(int8_t)scene_subsubstep)
 	{
 	case 0:
-		draw_ranking_high_scores();
+		start_initials_entry();
 		return;
 	case 1:
-		update_score_countdown();
+		run_initials_entry();
 		return;
 	case 2:
-		draw_wave_score_summary();
+		finish_initials_entry();
 		return;
 	}
 }
 
-/* Draws the ranking screen by placing initials and scores for each valid player entry, setting
-   visibility flags, and resetting the display timer. */
-void draw_ranking_high_scores(void)
+/* Draws the enter-initials text and, for each player whose rank is in the top ten, flags them in
+   initials_entry_active and draws their 1UP to 4UP label, rank and score; then sets the time limit to 20
+   and moves to the next scene_subsubstep. */
+void start_initials_entry(void)
 {
-	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, record = 0, tile_cursor = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, record = 0, text_tile_position = 0;
 
 	record = enter_initials_text_ADDRESS;
 	draw_mixed_score_record(record, &ignored, &ignored_2);
@@ -689,10 +700,10 @@ void draw_ranking_high_scores(void)
 		initials_entry_active |= 1u;
 		record = initials_1up_text_ADDRESS;
 		draw_mixed_score_record(record, &ignored, &ignored_2);
-		tile_cursor = data_00a768;
-		tile_ram_cursor = tile_cursor;
+		text_tile_position = data_00a768;
+		tile_ram_cursor = text_tile_position;
 		record = ranking_texts[hiscore_rank_p1];
-		draw_mixed_digit_record(record, &tile_cursor, &ignored_2);
+		draw_mixed_digit_record(record, &text_tile_position, &ignored_2);
 		record = p1_score_ADDRESS;
 		a4 = data_00a7dc;
 		tile_ram_cursor = a4;
@@ -746,28 +757,29 @@ void draw_ranking_high_scores(void)
 	minor_step_timer = 0u;
 }
 
-/* Counts down the four players' scores when their counters are active, then ticks the shared countdown
-   timer and draws the remaining time as a score. */
-void update_score_countdown(void)
+/* Runs the initials entry for each player who made the table, redrawing their letters; when everyone has
+   finished or the 20 second limit (counted down once per 60 frames and drawn) runs out it plays a sound
+   and moves to the next scene_subsubstep. */
+void run_initials_entry(void)
 {
 	uint8_t down_buttons = 0, priority = 0, score_value = 0, sound_byte = 0, sound_table_index = 0, up_buttons = 0;
-	uint32_t a0 = 0, a4 = 0, ignored = 0, ignored_2 = 0, initials_pointer = 0, label_cursor = 0, record = 0;
-	uint8_t minor_step_countdown = 0;
-	uint16_t combined_timer = 0;
+	uint32_t a0 = 0, a4 = 0, ignored = 0, ignored_2 = 0, initials_entry = 0, label_tile_position = 0, record = 0;
+	uint8_t frame_in_second = 0;
+	uint16_t seconds_left = 0;
 	uint32_t subsubstep_timer_halfword = 0;
 
 	if (hiscore_rank_p1 < 0xAu)
 	{
-		initials_pointer = initials_entry_p1_ADDRESS;
+		initials_entry = initials_entry_p1_ADDRESS;
 		sound_table_index = p1_character;
 		up_buttons = p1_game_controls;
 		down_buttons = p1_game_controls_last;
-		change_object_counter(sound_table_index, up_buttons, down_buttons, initials_pointer);
+		update_initials_entry(sound_table_index, up_buttons, down_buttons, initials_entry);
 		if (initials_entry_p1 < 0)
 			initials_entry_active &= ~1u;
-		label_cursor = data_00aa6c;
-		tile_ram_cursor = label_cursor;
-		draw_score_label(initials_pointer, label_cursor);
+		label_tile_position = data_00aa6c;
+		tile_ram_cursor = label_tile_position;
+		draw_initials_text(initials_entry, label_tile_position);
 	}
 	if (hiscore_rank_p2 < 0xAu)
 	{
@@ -775,12 +787,12 @@ void update_score_countdown(void)
 		sound_table_index = p2_character;
 		up_buttons = p2_game_controls;
 		down_buttons = p2_game_controls_last;
-		change_object_counter(sound_table_index, up_buttons, down_buttons, a0);
+		update_initials_entry(sound_table_index, up_buttons, down_buttons, a0);
 		if (initials_entry_p2 < 0)
 			initials_entry_active &= ~2u;
 		a4 = data_00aa70;
 		tile_ram_cursor = a4;
-		draw_score_label(a0, a4);
+		draw_initials_text(a0, a4);
 	}
 	if (hiscore_rank_p3 < 0xAu)
 	{
@@ -788,12 +800,12 @@ void update_score_countdown(void)
 		sound_table_index = p3_character;
 		up_buttons = p3_game_controls;
 		down_buttons = p3_game_controls_last;
-		change_object_counter(sound_table_index, up_buttons, down_buttons, a0);
+		update_initials_entry(sound_table_index, up_buttons, down_buttons, a0);
 		if (initials_entry_p3 < 0)
 			initials_entry_active &= ~4u;
 		a4 = data_00aa74;
 		tile_ram_cursor = a4;
-		draw_score_label(a0, a4);
+		draw_initials_text(a0, a4);
 	}
 	if (hiscore_rank_p4 < 0xAu)
 	{
@@ -801,12 +813,12 @@ void update_score_countdown(void)
 		sound_table_index = p4_character;
 		up_buttons = p4_game_controls;
 		down_buttons = p4_game_controls_last;
-		change_object_counter(sound_table_index, up_buttons, down_buttons, a0);
+		update_initials_entry(sound_table_index, up_buttons, down_buttons, a0);
 		if (initials_entry_p4 < 0)
 			initials_entry_active &= ~8u;
 		a4 = data_00aa78;
 		tile_ram_cursor = a4;
-		draw_score_label(a0, a4);
+		draw_initials_text(a0, a4);
 	}
 	if (initials_entry_active == 0u)
 	{
@@ -817,16 +829,16 @@ void update_score_countdown(void)
 		queue_or_play_sound(sound_byte, 0u);
 		return;
 	}
-	minor_step_countdown = minor_step_timer;
-	minor_step_timer = minor_step_countdown - 1u;
-	if (minor_step_countdown <= 1u)
+	frame_in_second = minor_step_timer;
+	minor_step_timer = frame_in_second - 1u;
+	if (frame_in_second <= 1u)
 	{
 		minor_step_timer = 0x3Bu;
-		combined_timer = (((uint32_t)subsubstep_timer << 8u) | scene_minor_step);
-		subsubstep_timer_halfword = combined_timer - 1u;
+		seconds_left = (((uint32_t)subsubstep_timer << 8u) | scene_minor_step);
+		subsubstep_timer_halfword = seconds_left - 1u;
 		subsubstep_timer = (uint8_t)(subsubstep_timer_halfword >> 8u);
 		scene_minor_step = (uint8_t)subsubstep_timer_halfword;
-		if (combined_timer == 0u)
+		if (seconds_left == 0u)
 		{
 			scene_subsubstep++;
 			subsubstep_timer = 0u;
@@ -845,20 +857,22 @@ void update_score_countdown(void)
 	draw_score_with_font(priority, score_value, a4);
 }
 
-/* Adjusts the object's timer counter up or down based on the up and down button states, clamps it to a
-   range, and plays a sound when the timer changes. */
-void change_object_counter(uint8_t sound_table_index, uint8_t up_buttons, uint8_t down_buttons, uint32_t object)
+/* Reads one player's controls for the initials entry: a button press accepts the current letter and
+   moves to the next one (the entry is done after the third), and the two joystick bits raise or lower
+   the current letter through 32 values, repeating every 12 frames while held, with a sound each time; it
+   does nothing once the entry is done. */
+void update_initials_entry(uint8_t sound_table_index, uint8_t up_buttons, uint8_t down_buttons, uint32_t object)
 {
-	uint8_t active_direction_mask = 0, raw_direction_mask = 0, sound_byte = 0;
-	uint16_t d7 = 0, timer_slot_offset = 0;
-	uint8_t counter_byte = 0, repeat_delay = 0, down_repeat_delay = 0;
-	uint32_t counter_address = 0, decrement_counter_address = 0;
+	uint8_t newly_pressed_directions = 0, newly_pressed_keys = 0, sound_byte = 0;
+	uint16_t d7 = 0, letter_slot = 0;
+	uint8_t letter_before_step = 0, repeat_frames_up = 0, repeat_frames_down = 0;
+	uint32_t letter_address = 0, lower_letter_address = 0;
 
 	if ((int8_t)mem_read8(object) < 0)
 		return;
-	raw_direction_mask = (up_buttons ^ down_buttons) & up_buttons;
-	active_direction_mask = (uint8_t)raw_direction_mask;
-	if ((raw_direction_mask & 0x30u) != 0u)
+	newly_pressed_keys = (up_buttons ^ down_buttons) & up_buttons;
+	newly_pressed_directions = (uint8_t)newly_pressed_keys;
+	if ((newly_pressed_keys & 0x30u) != 0u)
 	{
 		mem_write8(object, mem_read8(object) + 1u);
 		if (mem_read8(object) >= 3u)
@@ -867,26 +881,26 @@ void change_object_counter(uint8_t sound_table_index, uint8_t up_buttons, uint8_
 		queue_or_play_sound(sound_byte, 0u);
 		return;
 	}
-	if ((active_direction_mask & 4u) != 0u)
+	if ((newly_pressed_directions & 4u) != 0u)
 	{
 		mem_write8(object + 4u, 0xCu);
-		timer_slot_offset = mem_read8(object);
-		counter_address = object + 1u + timer_slot_offset;
-		mem_write8(counter_address, mem_read8(counter_address) + 1u);
-		if (mem_read8(object + 1u + timer_slot_offset) > 0x1Fu)
-			mem_write8(object + 1u + timer_slot_offset, 0u);
+		letter_slot = mem_read8(object);
+		letter_address = object + 1u + letter_slot;
+		mem_write8(letter_address, mem_read8(letter_address) + 1u);
+		if (mem_read8(object + 1u + letter_slot) > 0x1Fu)
+			mem_write8(object + 1u + letter_slot, 0u);
 		sound_byte = 0x25u;
 		queue_or_play_sound(sound_byte, 0u);
 		return;
 	}
-	if ((active_direction_mask & 8u) != 0u)
+	if ((newly_pressed_directions & 8u) != 0u)
 	{
 		mem_write8(object + 4u, 0xCu);
 		d7 = mem_read8(object);
-		decrement_counter_address = object + 1u + d7;
-		counter_byte = mem_read8(decrement_counter_address);
-		mem_write8(decrement_counter_address, counter_byte - 1u);
-		if (counter_byte == 0u)
+		lower_letter_address = object + 1u + d7;
+		letter_before_step = mem_read8(lower_letter_address);
+		mem_write8(lower_letter_address, letter_before_step - 1u);
+		if (letter_before_step == 0u)
 			mem_write8(object + 1u + d7, 0x1Fu);
 		sound_byte = 0x25u;
 		queue_or_play_sound(sound_byte, 0u);
@@ -894,40 +908,41 @@ void change_object_counter(uint8_t sound_table_index, uint8_t up_buttons, uint8_
 	}
 	if ((up_buttons & 4u) != 0u)
 	{
-		repeat_delay = mem_read8(object + 4u);
-		mem_write8(object + 4u, repeat_delay - 1u);
-		if (repeat_delay > 1u)
+		repeat_frames_up = mem_read8(object + 4u);
+		mem_write8(object + 4u, repeat_frames_up - 1u);
+		if (repeat_frames_up > 1u)
 			return;
 		mem_write8(object + 4u, 0xCu);
-		timer_slot_offset = mem_read8(object);
-		counter_address = object + 1u + timer_slot_offset;
-		mem_write8(counter_address, mem_read8(counter_address) + 1u);
-		if (mem_read8(object + 1u + timer_slot_offset) > 0x1Fu)
-			mem_write8(object + 1u + timer_slot_offset, 0u);
+		letter_slot = mem_read8(object);
+		letter_address = object + 1u + letter_slot;
+		mem_write8(letter_address, mem_read8(letter_address) + 1u);
+		if (mem_read8(object + 1u + letter_slot) > 0x1Fu)
+			mem_write8(object + 1u + letter_slot, 0u);
 		sound_byte = 0x25u;
 		queue_or_play_sound(sound_byte, 0u);
 		return;
 	}
 	if ((up_buttons & 8u) == 0u)
 		return;
-	down_repeat_delay = mem_read8(object + 4u);
-	mem_write8(object + 4u, down_repeat_delay - 1u);
-	if (down_repeat_delay > 1u)
+	repeat_frames_down = mem_read8(object + 4u);
+	mem_write8(object + 4u, repeat_frames_down - 1u);
+	if (repeat_frames_down > 1u)
 		return;
 	mem_write8(object + 4u, 0xCu);
 	d7 = mem_read8(object);
-	decrement_counter_address = object + 1u + d7;
-	counter_byte = mem_read8(decrement_counter_address);
-	mem_write8(decrement_counter_address, counter_byte - 1u);
-	if (counter_byte == 0u)
+	lower_letter_address = object + 1u + d7;
+	letter_before_step = mem_read8(lower_letter_address);
+	mem_write8(lower_letter_address, letter_before_step - 1u);
+	if (letter_before_step == 0u)
 		mem_write8(object + 1u + d7, 0x1Fu);
 	sound_byte = 0x25u;
 	queue_or_play_sound(sound_byte, 0u);
 }
 
-/* Copies a two-byte label from a lookup table, optionally highlights the first character, then draws the
-   label string at a VRAM position. */
-void draw_score_label(uint32_t label_data, uint32_t vram_position)
+/* Copies the three entered letters of an initials entry through a table into a text buffer with a
+   terminator, blanks the letter under the entry's cursor on alternate frames while the entry is active,
+   and draws the text at the given position. */
+void draw_initials_text(uint32_t label_data, uint32_t vram_position)
 {
 	uint8_t font_index = 0, is_sprite = 0;
 	uint16_t count = 0;
@@ -954,30 +969,31 @@ void draw_score_label(uint32_t label_data, uint32_t vram_position)
 	draw_mixed_digit_string(is_sprite, font_index, data_stream, &vram_position, &ignored);
 }
 
-/* Draws the wave score display for each active player slot, writes their score entries into the result
-   buffer, and resets the wave scoring state for the next round. */
-void draw_wave_score_summary(void)
+/* Draws the time as zero, marks each ranked player's entry as done and redraws it, and after a pause of
+   64 frames stores each player's initials in the table, queues jobs 0x501 to 0x508, moves to the next
+   scene_step and clears the step values and timers. */
+void finish_initials_entry(void)
 {
-	uint8_t d0 = 0, priority = 0, rank_index = 0, score_value = 0;
+	uint8_t d0 = 0, hiscore_rank = 0, priority = 0, score_value = 0;
 	uint16_t value = 0;
-	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, label_data = 0, record = 0, score_data = 0, vram_position = 0;
-	uint16_t combined_step_counter = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, label_data = 0, label_tile_position = 0, record = 0, score_data = 0;
+	uint16_t pause_frames_left = 0;
 	uint32_t subsubstep_timer_halfword = 0;
 
 	record = text_00aa5a_ADDRESS;
 	draw_mixed_score_record(record, &ignored, &ignored_2);
-	vram_position = data_00aa68;
-	tile_ram_cursor = vram_position;
+	label_tile_position = data_00aa68;
+	tile_ram_cursor = label_tile_position;
 	score_value = 0u;
 	priority = 4u;
-	draw_score_with_font(priority, score_value, vram_position);
+	draw_score_with_font(priority, score_value, label_tile_position);
 	if (hiscore_rank_p1 < 0xAu)
 	{
 		label_data = initials_entry_p1_ADDRESS;
 		initials_entry_p1 = -1;
 		a4 = data_00aa6c;
 		tile_ram_cursor = a4;
-		draw_score_label(label_data, a4);
+		draw_initials_text(label_data, a4);
 	}
 	if (hiscore_rank_p2 < 0xAu)
 	{
@@ -985,7 +1001,7 @@ void draw_wave_score_summary(void)
 		initials_entry_p2 = -1;
 		a4 = data_00aa70;
 		tile_ram_cursor = a4;
-		draw_score_label(label_data, a4);
+		draw_initials_text(label_data, a4);
 	}
 	if (hiscore_rank_p3 < 0xAu)
 	{
@@ -993,7 +1009,7 @@ void draw_wave_score_summary(void)
 		initials_entry_p3 = -1;
 		a4 = data_00aa74;
 		tile_ram_cursor = a4;
-		draw_score_label(label_data, a4);
+		draw_initials_text(label_data, a4);
 	}
 	if (hiscore_rank_p4 < 0xAu)
 	{
@@ -1001,46 +1017,46 @@ void draw_wave_score_summary(void)
 		initials_entry_p4 = -1;
 		a4 = data_00aa78;
 		tile_ram_cursor = a4;
-		draw_score_label(label_data, a4);
+		draw_initials_text(label_data, a4);
 	}
-	combined_step_counter = (((uint32_t)subsubstep_timer << 8u) | scene_minor_step);
-	subsubstep_timer_halfword = combined_step_counter - 1u;
+	pause_frames_left = (((uint32_t)subsubstep_timer << 8u) | scene_minor_step);
+	subsubstep_timer_halfword = pause_frames_left - 1u;
 	subsubstep_timer = (uint8_t)(subsubstep_timer_halfword >> 8u);
 	scene_minor_step = (uint8_t)subsubstep_timer_halfword;
-	if (combined_step_counter > 1u)
+	if (pause_frames_left > 1u)
 		return;
-	rank_index = hiscore_rank_p1;
-	if (rank_index < 0xAu)
+	hiscore_rank = hiscore_rank_p1;
+	if (hiscore_rank < 0xAu)
 	{
 		score_data = initials_entry_p1_ADDRESS;
-		write_score_entry_line(rank_index, score_data);
+		store_initials_in_table(hiscore_rank, score_data);
 	}
 	d0 = hiscore_rank_p2;
 	if (d0 < 0xAu)
 	{
 		score_data = initials_entry_p2_ADDRESS;
-		write_score_entry_line(d0, score_data);
+		store_initials_in_table(d0, score_data);
 	}
 	d0 = hiscore_rank_p3;
 	if (d0 < 0xAu)
 	{
 		score_data = initials_entry_p3_ADDRESS;
-		write_score_entry_line(d0, score_data);
+		store_initials_in_table(d0, score_data);
 	}
 	d0 = hiscore_rank_p4;
 	if (d0 < 0xAu)
 	{
 		score_data = initials_entry_p4_ADDRESS;
-		write_score_entry_line(d0, score_data);
+		store_initials_in_table(d0, score_data);
 	}
 	value = 0x501u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	value = 0x502u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	value = 0x504u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	value = 0x508u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	scene_step++;
 	scene_timer = 0u;
 	step_timer = 0u;
@@ -1053,9 +1069,9 @@ void draw_wave_score_summary(void)
 	scene_last_step = 0u;
 }
 
-/* Writes two BCD digits from the score data into one line of the high-score entry buffer, terminated by
-   a marker. */
-void write_score_entry_line(uint8_t entry_index, uint32_t score_data)
+/* Writes a player's three entered letters, converted to characters, into the high-score table entry at
+   the given rank and ends them with a terminator. */
+void store_initials_in_table(uint8_t entry_index, uint32_t score_data)
 {
 	uint16_t count = 0;
 	uint32_t entry_buffer_cursor = 0, score_source_cursor = 0;
@@ -1075,7 +1091,8 @@ void write_score_entry_line(uint8_t entry_index, uint32_t score_data)
 	mem_write8(entry_buffer_cursor, 0x3Fu);
 }
 
-/* Copies the default high-score table into the work-RAM score display buffer at startup. */
+/* Copies the ten default high-score entries into the high-score table in work RAM and sets top_score to
+   the best one. */
 void load_default_high_scores(void)
 {
 	uint16_t count = 0;
@@ -1112,46 +1129,46 @@ void load_default_high_scores(void)
 		count = remaining_score_count;
 		work_ram_write_cursor++;
 	} while (remaining_score_count != 0xFFFFu);
-	top_score = rom_00AC80;
+	top_score = default_best_high_score[0];
 }
 
-/* Dispatches on the wave state to advance and clear the display, initialize video for the wave, or tick
-   the score-entry timer. */
-void handle_wave_init_state(void)
+/* Runs the set-up of the high score list display by scene_subsubstep: 0 clears the screen, 1 sets up the
+   video, 2 moves on once the screen has been built. */
+void dispatch_high_score_display_setup(void)
 {
 	switch ((uint32_t)(int8_t)scene_subsubstep)
 	{
 	case 0:
-		advance_wave_and_clear();
+		start_high_score_display();
 		return;
 	case 1:
-		init_video_for_wave();
+		set_up_high_score_display();
 		return;
 	case 2:
-		tick_score_entry_timer();
+		enter_high_score_display_when_built();
 		return;
 	}
 }
 
-/* Increments the wave counter, advances the wave buffer, clears all display RAM, and bumps the screen
-   state. */
-void advance_wave_and_clear(void)
+/* Queues job 7, clears all display RAM and moves to the next scene_subsubstep. */
+void start_high_score_display(void)
 {
 	uint16_t value = 0;
 
 	jobs_pending++;
 	value = 7u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	clear_all_display_ram();
 	scene_subsubstep++;
 }
 
-/* Resets the layer priorities and scroll, loads the wave's palette and colour lookup tables, and queues
-   the wave's start value into the wave buffer. */
-void init_video_for_wave(void)
+/* Once the jobs are done, sets the layer priorities, resets the dimming and scroll state, loads the
+   list's palette and two colour cycle tables, queues job 6912, sets screen_building and moves to the
+   next scene_subsubstep. */
+void set_up_high_score_display(void)
 {
 	uint8_t saved_output_flags = 0;
-	uint16_t wave_delay = 0;
+	uint16_t job_value = 0;
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, record = 0;
 
 	if (jobs_pending != 0u)
@@ -1168,17 +1185,18 @@ void init_video_for_wave(void)
 	record = palette_record_00da40_ADDRESS;
 	copy_palette_from_record(record, &ignored_3, &ignored_4, &ignored_5);
 	entry_list = colour_cycles_010da4_ADDRESS;
-	build_palette_lookup_table(entry_list);
-	entry_list = colour_cycles_011098_ADDRESS;
-	build_palette_lookup_table(entry_list);
-	wave_delay = 0u;
-	wave_delay += 0x1B00u;
-	advance_wave_buffer(wave_delay);
+	start_colour_cycles(entry_list);
+	entry_list = wave_screen_colour_cycles_ADDRESS;
+	start_colour_cycles(entry_list);
+	job_value = 0u;
+	job_value += 0x1B00u;
+	enqueue_job_word(job_value);
 	screen_building = 1u;
 }
 
-/* Increments the score-entry timer when the game is not in test mode. */
-void tick_score_entry_timer(void)
+/* Once the screen has been built, moves to the next scene_substep and clears substep_timer and
+   scene_subsubstep. */
+void enter_high_score_display_when_built(void)
 {
 	if (screen_building == 0u)
 	{
@@ -1188,25 +1206,24 @@ void tick_score_entry_timer(void)
 	}
 }
 
-/* Processes the display list and then draws the next high-score entry, resetting the score counters when
-   the entry count exceeds twenty. */
-void process_and_draw_high_scores(void)
+/* Processes the display list and then runs one step of the high score list display. */
+void run_high_score_display(void)
 {
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	switch ((uint32_t)(int8_t)scene_subsubstep)
 	{
 	case 0:
 		break;
 	}
-	draw_high_score_and_reset();
+	step_high_score_display();
 }
 
-/* Draws the next high-score entry, advances the sound buffer base, and resets the score counters when
-   the entry count exceeds twenty. */
-void draw_high_score_and_reset(void)
+/* Draws the next line of the high score list, advances the sound buffer base and, once substep_timer
+   passes 20, moves to the next game_scene and clears the step values. */
+void step_high_score_display(void)
 {
-	draw_high_score_entry();
-	advance_sound_buffer_base();
+	draw_next_high_score_line();
+	scroll_layer_b_one_pixel();
 	if (substep_timer > 0x14u)
 	{
 		game_scene++;
@@ -1219,9 +1236,10 @@ void draw_high_score_and_reset(void)
 	}
 }
 
-/* Draws a single high-score entry line with its mixed digit string and sprite score digits, then
-   advances to the next entry slot. */
-void draw_high_score_entry(void)
+/* When the scrolling layer is on a line boundary, draws the text record for the current line
+   (substep_timer) and, for the lines that are table entries, the entry's initials and its score; then
+   moves to the next line. */
+void draw_next_high_score_line(void)
 {
 	uint8_t entry_slot_index = 0, font_index = 0, is_sprite = 0, priority = 0;
 	uint32_t data_stream = 0, digit_data = 0, ignored = 0, record = 0, tile_ram_cursor_copy = 0;
@@ -1245,14 +1263,14 @@ void draw_high_score_entry(void)
 		tile_ram_cursor = tile_ram_cursor_copy;
 		digit_data = 0x104408u + (int16_t)((substep_timer - 3u) << 3);
 		priority = 3u;
-		draw_high_score_digits(priority, tile_ram_cursor_copy, digit_data);
+		draw_high_score_value(priority, tile_ram_cursor_copy, digit_data);
 	}
 	substep_timer++;
 }
 
-/* Unpacks BCD digit bytes from the digit data, then draws each digit as a sprite quad row into tile RAM
-   at the given priority, inserting a blank between rows. */
-void draw_high_score_digits(uint8_t priority, uint32_t tile_ram, uint32_t digit_data)
+/* Draws a high score value as sprites: unpacks the eight BCD digits, skips the leading zeros and draws
+   each digit as a sprite quad row, with a separator after every three digits from the right. */
+void draw_high_score_value(uint8_t priority, uint32_t tile_ram, uint32_t digit_data)
 {
 	uint8_t sprite_index = 0;
 	uint16_t count = 0, count_2 = 0;
@@ -1275,7 +1293,7 @@ void draw_high_score_digits(uint8_t priority, uint32_t tile_ram, uint32_t digit_
 	priority = (uint8_t)((uint32_t)priority << 5);
 	sprite_index = 0x2Eu;
 	tile_data = font_0091b0_ADDRESS;
-	tile_ram = draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+	tile_ram = draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 	count_2 = 7u;
 	for (;;)
 	{
@@ -1288,12 +1306,12 @@ void draw_high_score_digits(uint8_t priority, uint32_t tile_ram, uint32_t digit_
 				sprite_index = mem_read8(digit_stack_pointer);
 				tile_data = font_0091b0_ADDRESS;
 				digit_stack_pointer++;
-				tile_ram = draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+				tile_ram = draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 				if (count_2 == 6u || count_2 == 3u)
 				{
 					sprite_index = 0xFCu;
 					tile_data = font_0091b0_ADDRESS;
-					tile_ram = draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+					tile_ram = draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 				}
 				sprite_column_count = count_2 - 1u;
 				count_2 = sprite_column_count;
@@ -1306,7 +1324,7 @@ void draw_high_score_digits(uint8_t priority, uint32_t tile_ram, uint32_t digit_
 		if (sprite_column_remaining == 0xFFFFu)
 		{
 			tile_data = font_0091b0_ADDRESS;
-			draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+			draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 			break;
 		}
 	}
@@ -1320,15 +1338,16 @@ void setup_wave_spawn_table(void)
 	init_wave_spawn_pointers();
 }
 
-/* Runs one frame of the score screen by updating score differences, calculating rank nibbles, ticking
-   game objects, drawing sprites, writing the protection word, and resolving overlaps. */
-void run_score_screen_frame(uint32_t score, uint32_t scroll_flags, uint32_t map_base, uint32_t frame_value, uint32_t tile_index, uint32_t tile_offset, uint32_t tile_data_table)
+/* Runs one frame of the stage: updates the score differences, calculates the difficulty rank, steps the
+   wave entities and all game objects, updates the riders' mounts, checks riding and boss spawns and the
+   camera bounds, draws the sprites, writes the protection word and resolves sprite overlaps. */
+void run_stage_frame(uint32_t score, uint32_t scroll_flags, uint32_t map_base, uint32_t frame_value, uint32_t tile_index, uint32_t tile_offset, uint32_t tile_data_table)
 {
 	uint32_t tile_data_scratch = 0;
 
-	skip_score_screen_step();
-	update_score_differences();
-	score = calc_rank_score_nibble(score);
+	empty_scene_dispatch_hook();
+	compute_layer_movement();
+	score = calculate_difficulty_rank(score);
 	run_wave_entity_step_loop(&score, &scroll_flags, &map_base, &frame_value, &tile_index, &tile_offset, &tile_data_scratch, &tile_data_table);
 	tick_game_objects_and_clear_flag(score, map_base, &scroll_flags, &frame_value, &tile_index, &tile_offset, &tile_data_scratch, &tile_data_table);
 	update_riding_and_draw(scroll_flags, frame_value, tile_index, tile_offset, tile_data_scratch, tile_data_table);
@@ -1336,15 +1355,15 @@ void run_score_screen_frame(uint32_t score, uint32_t scroll_flags, uint32_t map_
 	resolve_all_sprite_overlaps();
 }
 
-/* Runs one frame of the score screen, updating score differences and rank digits, ticking objects,
-   drawing sprites, writing the protection word and resolving overlaps. */
-void run_score_screen_frame_alt(uint32_t score, uint32_t scroll_flags, uint32_t map_base, uint32_t frame_value, uint32_t tile_index, uint32_t tile_offset, uint32_t tile_data_table)
+/* Runs one frame of the bounty tally: the same as run_stage_frame but it only applies the mount speeds
+   and draws, without the riding check, boss spawn or camera bounds. */
+void run_tally_frame(uint32_t score, uint32_t scroll_flags, uint32_t map_base, uint32_t frame_value, uint32_t tile_index, uint32_t tile_offset, uint32_t tile_data_table)
 {
 	uint32_t tile_data_scratch = 0;
 
-	skip_score_screen_step();
-	update_score_differences();
-	score = calc_rank_score_nibble(score);
+	empty_scene_dispatch_hook();
+	compute_layer_movement();
+	score = calculate_difficulty_rank(score);
 	run_wave_entity_step_loop(&score, &scroll_flags, &map_base, &frame_value, &tile_index, &tile_offset, &tile_data_scratch, &tile_data_table);
 	tick_game_objects_and_clear_flag(score, map_base, &scroll_flags, &frame_value, &tile_index, &tile_offset, &tile_data_scratch, &tile_data_table);
 	update_mounts_and_draw(scroll_flags, frame_value, tile_index, tile_offset, tile_data_scratch, tile_data_table);
@@ -1352,50 +1371,50 @@ void run_score_screen_frame_alt(uint32_t score, uint32_t scroll_flags, uint32_t 
 	resolve_all_sprite_overlaps();
 }
 
-/* Counts the set bits of a flags byte, looks up a rank table entry for a digit position, adds a score
-   offset, clamps to the nibble range, and stores the result. */
-uint32_t calc_rank_score_nibble(uint32_t score)
+/* Counts the players in play into player_count, adds up the lives they have lost (capped at 8), takes
+   the base from the difficulty setting and adds the rank step for the stage (plus 8 on the second loop),
+   clamps it, uses zero in the attract and stores the result divided by 16 in difficulty_rank. */
+uint32_t calculate_difficulty_rank(uint32_t score)
 {
-	uint32_t carry = 0;
-	uint8_t player_count_local = 0, players_playing_mask = 0;
-	uint16_t d7 = 0, lives_lost_accum = 0;
+	uint8_t lives_lost_total = 0, players_playing_mask = 0;
+	uint16_t d7 = 0, difficulty_index = 0;
 	uint32_t rank_step_pointer = 0;
-	uint8_t p2_lives_lost_val = 0, p3_lives_lost_val = 0, rank_step_score = 0, p4_lives_lost_val = 0;
+	uint8_t p2_lives_lost_val = 0, t1 = 0, p3_lives_lost_val = 0, t2 = 0, rank_step_score = 0, t3 = 0, p4_lives_lost_val = 0, t4 = 0;
 
 	players_playing_mask = players_playing;
-	player_count_local = 0u;
+	lives_lost_total = 0u;
 	if ((players_playing_mask & 1u) != 0u)
-		player_count_local++;
+		lives_lost_total++;
 	if ((players_playing_mask & 2u) != 0u)
-		player_count_local++;
+		lives_lost_total++;
 	if ((players_playing_mask & 4u) != 0u)
-		player_count_local++;
+		lives_lost_total++;
 	if ((players_playing_mask & 8u) != 0u)
-		player_count_local++;
-	player_count = player_count_local;
-	lives_lost_accum = difficulty_in_use;
-	score = (score & ~0xFFu) | rank_bases[lives_lost_accum];
+		lives_lost_total++;
+	player_count = lives_lost_total;
+	difficulty_index = difficulty_in_use;
+	score = (score & ~0xFFu) | rank_bases[difficulty_index];
 	d7 = p1_lives_lost;
 	p2_lives_lost_val = p2_lives_lost;
-	carry = (uint8_t)(d7 + p2_lives_lost_val) < d7;
-	d7 = (uint8_t)(d7 + p2_lives_lost_val);
-	if (carry)
+	t1 = (uint8_t)d7;
+	d7 = (uint8_t)(t1 + p2_lives_lost_val);
+	if ((uint8_t)(t1 + p2_lives_lost_val) < t1)
 		d7 = 8u;
 	else
 	{
 		p3_lives_lost_val = p3_lives_lost;
-		carry = (uint8_t)(d7 + p3_lives_lost_val) < d7;
-		d7 = (uint8_t)(d7 + p3_lives_lost_val);
-		if (carry)
+		t2 = (uint8_t)d7;
+		d7 = (uint8_t)(t2 + p3_lives_lost_val);
+		if ((uint8_t)(t2 + p3_lives_lost_val) < t2)
 		{
 			d7 = 8u;
 			rank_step_pointer = rank_steps[d7 & 0x3FFFu];
 			d7 = stage_number;
 			d7 = (uint8_t)(d7 + second_loop);
 			rank_step_score = mem_read8(rank_step_pointer + d7);
-			carry = (uint8_t)(score + rank_step_score) < (uint8_t)score;
-			score = (score & ~0xFFu) | (uint8_t)(score + rank_step_score);
-			if (carry)
+			t3 = score;
+			score = (score & ~0xFFu) | (uint8_t)(t3 + rank_step_score);
+			if ((uint8_t)(t3 + rank_step_score) < t3)
 				score = (score & ~0xFFu) | 0xF0u;
 			if (game_on == 0u)
 				score = 0u;
@@ -1404,18 +1423,18 @@ uint32_t calc_rank_score_nibble(uint32_t score)
 			return score;
 		}
 		p4_lives_lost_val = p4_lives_lost;
-		carry = (uint8_t)(d7 + p4_lives_lost_val) < d7;
-		d7 = (uint8_t)(d7 + p4_lives_lost_val);
-		if (carry || d7 > 8u)
+		t4 = (uint8_t)d7;
+		d7 = (uint8_t)(t4 + p4_lives_lost_val);
+		if ((uint8_t)(t4 + p4_lives_lost_val) < t4 || d7 > 8u)
 		{
 			d7 = 8u;
 			rank_step_pointer = rank_steps[d7 & 0x3FFFu];
 			d7 = stage_number;
 			d7 = (uint8_t)(d7 + second_loop);
 			rank_step_score = mem_read8(rank_step_pointer + d7);
-			carry = (uint8_t)(score + rank_step_score) < (uint8_t)score;
-			score = (score & ~0xFFu) | (uint8_t)(score + rank_step_score);
-			if (carry)
+			t3 = score;
+			score = (score & ~0xFFu) | (uint8_t)(t3 + rank_step_score);
+			if ((uint8_t)(t3 + rank_step_score) < t3)
 				score = (score & ~0xFFu) | 0xF0u;
 			if (game_on == 0u)
 				score = 0u;
@@ -1428,9 +1447,9 @@ uint32_t calc_rank_score_nibble(uint32_t score)
 	d7 = stage_number;
 	d7 = (uint8_t)(d7 + second_loop);
 	rank_step_score = mem_read8(rank_step_pointer + d7);
-	carry = (uint8_t)(score + rank_step_score) < (uint8_t)score;
-	score = (score & ~0xFFu) | (uint8_t)(score + rank_step_score);
-	if (carry)
+	t3 = score;
+	score = (score & ~0xFFu) | (uint8_t)(t3 + rank_step_score);
+	if ((uint8_t)(t3 + rank_step_score) < t3)
 		score = (score & ~0xFFu) | 0xF0u;
 	if (game_on == 0u)
 		score = 0u;
@@ -1439,63 +1458,63 @@ uint32_t calc_rank_score_nibble(uint32_t score)
 	return score;
 }
 
-/* Flushes sprite RAM and draws Steve's name text as digit sprites when the flush completes, then sets
-   the timer. */
-void draw_steve_name_digits(void)
+/* Once the sprite RAM update is complete, draws Steve's name text as sprites, sets substep_timer to 180
+   frames and moves to the next scene_subsubstep. */
+void draw_steve_name_text(void)
 {
 	uint32_t update_complete = 0;
 	uint32_t data_stream = 0, data_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	step_palette_fade(&ignored, &ignored_2, &ignored_3, &update_complete);
 	if (update_complete)
 	{
 		data_stream = steve_name_text_ADDRESS;
 		data_table = font_0091b0_ADDRESS;
-		draw_sprite_digits(data_table, &ignored_4, &data_stream);
+		draw_font_string_records(data_table, &ignored_4, &data_stream);
 		substep_timer = 0xB4u;
 		scene_subsubstep++;
 	}
 }
 
-/* Flushes sprite RAM and draws Billy's name text as digit sprites when the flush completes, then sets
-   the timer. */
-void draw_billy_name_digits(void)
+/* Once the sprite RAM update is complete, draws Billy's name text as sprites, sets substep_timer to 180
+   frames and moves to the next scene_subsubstep. */
+void draw_billy_name_text(void)
 {
 	uint32_t update_complete = 0;
 	uint32_t data_stream = 0, data_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	step_palette_fade(&ignored, &ignored_2, &ignored_3, &update_complete);
 	if (update_complete)
 	{
 		data_stream = billy_name_text_ADDRESS;
 		data_table = font_0091b0_ADDRESS;
-		draw_sprite_digits(data_table, &ignored_4, &data_stream);
+		draw_font_string_records(data_table, &ignored_4, &data_stream);
 		substep_timer = 0xB4u;
 		scene_subsubstep++;
 	}
 }
 
-/* Flushes sprite RAM and draws Bob's name text as digit sprites when the flush completes, then sets the
-   timer. */
-void draw_bob_name_digits(void)
+/* Once the sprite RAM update is complete, draws Bob's name text as sprites, sets substep_timer to 180
+   frames and moves to the next scene_subsubstep. */
+void draw_bob_name_text(void)
 {
 	uint32_t update_complete = 0;
 	uint32_t data_stream = 0, data_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	step_palette_fade(&ignored, &ignored_2, &ignored_3, &update_complete);
 	if (update_complete)
 	{
 		data_stream = bob_name_text_ADDRESS;
 		data_table = font_0091b0_ADDRESS;
-		draw_sprite_digits(data_table, &ignored_4, &data_stream);
+		draw_font_string_records(data_table, &ignored_4, &data_stream);
 		substep_timer = 0xB4u;
 		scene_subsubstep++;
 	}
 }
 
-/* Decrements the transition timer and, when it expires, draws the Bob name text, decompresses a palette,
-   and advances the wave step. */
-void show_bob_name_transition(void)
+/* Counts substep_timer down; when it ends clears the sprites of Bob's name text, decompresses a fade
+   palette, sets substep_timer to 30 and moves to the next scene_subsubstep. */
+void clear_bob_name_and_change_palette(void)
 {
 	uint32_t data_stream = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, source = 0;
 	uint8_t timer_count = 0;
@@ -1505,22 +1524,22 @@ void show_bob_name_transition(void)
 	if (timer_count == 1u)
 	{
 		data_stream = bob_name_text_ADDRESS;
-		clear_sprites_to_terminator(&ignored, &data_stream);
+		clear_font_string_records(&ignored, &data_stream);
 		source = fade_06ebbc_ADDRESS;
-		decompress_palette_records(source, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
+		start_palette_fade_from_records(source, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
 		scene_subsubstep++;
 		substep_timer = 0x1Eu;
 	}
 }
 
-/* Flushes the sprite RAM buffer and, when it was pending, sets a delay counter to thirty and advances
-   the scene step. */
+/* Once the sprite RAM update is complete, sets substep_timer to 30 frames and moves to the next
+   scene_subsubstep. */
 void flush_sprites_and_set_short_delay(void)
 {
 	uint32_t update_complete = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	step_palette_fade(&ignored, &ignored_2, &ignored_3, &update_complete);
 	if (update_complete)
 	{
 		substep_timer = 0x1Eu;
@@ -1528,9 +1547,9 @@ void flush_sprites_and_set_short_delay(void)
 	}
 }
 
-/* Executes the next map command and decompresses palette records when no wave flag is set, without
-   running a wave command list. */
-void advance_wave_sequence_three(void)
+/* Runs the next map block command and, once none is pending, decompresses a fade palette and moves to
+   the next scene_subsubstep. */
+void run_map_commands_then_change_palette(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source = 0;
 
@@ -1538,24 +1557,24 @@ void advance_wave_sequence_three(void)
 	if ((uint8_t)map_command_delay == 0u)
 	{
 		source = fade_06eeca_ADDRESS;
-		decompress_palette_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
+		start_palette_fade_from_records(source, &ignored, &ignored_2, &ignored_3, &ignored_4);
 		scene_subsubstep++;
 	}
 }
 
-/* Flushes sprite RAM and draws Cormano's name text as digit sprites when the flush completes, then sets
-   the timer. */
-void draw_cormano_name_digits(void)
+/* Once the sprite RAM update is complete, draws Cormano's name text as sprites, sets substep_timer to
+   180 frames and moves to the next scene_subsubstep. */
+void draw_cormano_name_text(void)
 {
 	uint32_t update_complete = 0;
 	uint32_t data_stream = 0, data_table = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	step_palette_fade(&ignored, &ignored_2, &ignored_3, &update_complete);
 	if (update_complete)
 	{
 		data_stream = cormano_name_text_ADDRESS;
 		data_table = font_0091b0_ADDRESS;
-		draw_sprite_digits(data_table, &ignored_4, &data_stream);
+		draw_font_string_records(data_table, &ignored_4, &data_stream);
 		substep_timer = 0xB4u;
 		scene_subsubstep++;
 	}

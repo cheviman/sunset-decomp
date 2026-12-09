@@ -250,7 +250,7 @@ void sound_reset(void)
 	z80_write8(PCM_FA02, 0u);
 	z80_write8(PCM_FA03, 0u);
 	z80_block(81);
-	unk_F698 = z80_read8(PCM_FA00);
+	first_command_at_reset = z80_read8(PCM_FA00);
 	a_alt = 0x83u;
 	z80_write8(PCM_FA02, 0u);
 	for (uint32_t place = 0; place < 0xF000u; place++)

@@ -51,8 +51,8 @@ void update_wave_spawner_objects(uint32_t object, uint32_t *p_count, uint32_t *p
 	*p_frame_countdown = (*p_frame_countdown & 0xFFFF0000u) | (frame_countdown & 0xFFFFu);
 }
 
-/* Updates a wave spawner object when the player is active, loading frame data or running the wave
-   spawner depending on the spawner's type. */
+/* When the object's state is non-negative, dispatches the spawner on the high byte of its terrain_flags:
+   0 loads its frame data, 1 runs update_wave_spawner. */
 void update_wave_object(uint32_t player, uint32_t spawner, uint32_t *p_frame_countdown, uint32_t *p_spawn_direction, uint32_t *p_spawn_speed_x, uint32_t *p_spawn_speed_y, uint32_t *p_frame_table)
 {
 	uint32_t frame_countdown = *p_frame_countdown;
@@ -72,8 +72,9 @@ void update_wave_object(uint32_t player, uint32_t spawner, uint32_t *p_frame_cou
 	*p_frame_countdown = (*p_frame_countdown & 0xFFFF0000u) | (frame_countdown & 0xFFFFu);
 }
 
-/* Reads a byte from the frame table at the current frame index into the object's data byte, reads a
-   second byte from the alternate table, and increments the object's frame counter. */
+/* Loads the spawner's per-difficulty values: the byte for difficulty_rank from the first table into the
+   low byte of terrain_flags, the byte from the second table into colour_priority, and moves the high
+   byte of terrain_flags up by one. */
 void load_frame_data(uint32_t object, uint32_t frame_table)
 {
 	uint16_t difficulty_offset = 0;
@@ -179,14 +180,16 @@ void set_frame_byte(uint32_t object)
 	OBJECT(object)->terrain_flags = (OBJECT(object)->terrain_flags & 0xFF00u) | 0x1u;
 }
 
-/* Sets the object's sprite timer to 2 and decrements its count at offset 0x36. */
+/* Sets the object's script_flags to 2 and decrements the high byte of its terrain_flags, sending the
+   spawner back to its loading phase. */
 void decrement_sprite_timer(uint32_t object)
 {
 	OBJECT(object)->script_flags = 2u;
 	OBJECT(object)->terrain_flags = (OBJECT(object)->terrain_flags & 0xFFu) | (((uint8_t)(OBJECT(object)->terrain_flags >> 8u) - 1u & 0xFFu) << 8u);
 }
 
-/* Sets the object's sprite timer to 2 and decrements its count at offset 0x36. */
+/* Sets the object's script_flags to 2 and decrements the high byte of its terrain_flags, sending the
+   spawner back to its loading phase. */
 void reset_sprite_timer(uint32_t object)
 {
 	OBJECT(object)->script_flags = 2u;
@@ -365,8 +368,8 @@ uint32_t load_sprite_table(uint8_t direction, uint16_t x_position, uint16_t x_of
 	return count;
 }
 
-/* Finds a free sprite slot, clears preceding entries, writes the sprite's attributes and velocity from
-   the data record, and returns the slot and direction. */
+/* Finds a free object slot in the sprite RAM (setting carry when none is left), clears it, and fills in
+   its kind, speed, angle, speed vector and position from the 8-byte data record. */
 void init_sprite_from_data(uint32_t data, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_x_component, uint32_t *p_sprite_slot, uint32_t *p_carry)
 {
 	uint32_t direction = *p_direction;
@@ -519,8 +522,8 @@ void init_sprite_from_data(uint32_t data, uint32_t *p_direction, uint32_t *p_spe
 	*p_carry = carry;
 }
 
-/* Clears a block of sprite RAM entries by zeroing their coordinates, then zeroes the remaining sprite
-   slots in the upper range. */
+/* Frees the sprite RAM object slots from 81 up (clear_sprite_ram_block does the top ones) by zeroing
+   their flags, contact mask, sprite control and draw order. */
 void clear_extra_sprite_slots(void)
 {
 	uint32_t object = 0;
@@ -539,7 +542,8 @@ void clear_extra_sprite_slots(void)
 	} while (object < SPRITE_RAM + 0x3880u);
 }
 
-/* Clears a block of sprite RAM entries by zeroing their coordinates. */
+/* Frees the sprite RAM object slots 113 to 126 by zeroing their flags, contact mask, rest_y, sprite
+   control, draw order and frame extra. */
 void clear_sprite_ram_block(void)
 {
 	uint32_t object = 0;
@@ -557,27 +561,29 @@ void clear_sprite_ram_block(void)
 	} while (object < SPRITE_RAM + 0x3F80u);
 }
 
-/* Adds a velocity value to an entity's accumulated position when its velocity flag is set. */
-void apply_entity_velocity(uint16_t velocity, uint32_t entity)
+/* When the entity's combat_detail bit 7 is set and its low nibble is non-zero, adds the given damage to
+   the boss damage total of the player that nibble selects. */
+void add_boss_damage_to_player(uint16_t velocity, uint32_t entity)
 {
 	uint16_t damage_index = 0;
-	uint16_t slot_number = 0;
+	uint16_t damage_source = 0;
 	uint32_t damage_address = 0;
 
 	if ((OBJECT(entity)->combat_detail & 0x80u) != 0u)
 	{
-		slot_number = OBJECT(entity)->combat_detail & 0xFu;
-		damage_index = slot_number;
-		if (slot_number != 0u)
+		damage_source = OBJECT(entity)->combat_detail & 0xFu;
+		damage_index = damage_source;
+		if (damage_source != 0u)
 		{
-			damage_address = boss_damage_p1_ADDRESS + (uint16_t)((uint32_t)data_014132[damage_index] << 1);
+			damage_address = boss_damage_p1_ADDRESS + (uint16_t)((uint32_t)damage_player_by_hit_mask[damage_index] << 1);
 			mem_write16(damage_address, mem_read16(damage_address) + velocity);
 		}
 	}
 }
 
-/* Resets the animation state of each entity in a group to frame zero. */
-uint32_t reset_entity_animation(uint32_t entity_group)
+/* For each part of the group that is not excluded (combat_detail bit 4, contact_mask bit 7), saves its
+   colour unless a colour_hold is running and switches its colour index to 0x1D. */
+uint32_t set_group_hit_flash_colour(uint32_t entity_group)
 {
 	uint8_t colour = 0;
 	uint32_t count = 0, object = 0;
@@ -603,9 +609,10 @@ uint32_t reset_entity_animation(uint32_t entity_group)
 	return count;
 }
 
-/* Decrements the entity's spawn timer and, when it reaches one, checks spawn readiness and starts each
-   sub-entity's animation. */
-void tick_entity_spawn_timer(uint32_t entity, uint32_t *p_count, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_spawn_flags)
+/* When the group's colour_hold runs out, decides by check_group_hit_flash_phase whether the group blinks
+   this frame, restores each eligible part's saved colour and gives it colour index 0x1E when it should
+   blink. */
+void tick_group_hit_flash_timer(uint32_t entity, uint32_t *p_count, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_spawn_flags)
 {
 	uint32_t count = *p_count;
 	uint32_t object = 0;
@@ -622,14 +629,14 @@ void tick_entity_spawn_timer(uint32_t entity, uint32_t *p_count, uint32_t *p_spa
 	count = OBJECT(entity)->parts;
 	count = (uint16_t)(count - 1u);
 	*p_spawn_flags = (*p_spawn_flags & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
-	check_entity_spawn_ready(entity, p_spawn_ready, p_spawn_index, p_spawn_flags);
+	check_group_hit_flash_phase(entity, p_spawn_ready, p_spawn_index, p_spawn_flags);
 	do
 	{
 		if ((OBJECT(object)->combat_detail & 0x10u) == 0u && (OBJECT(object)->contact_mask & 0x80u) == 0u)
 		{
 			OBJECT(object)->colour = OBJECT(object)->saved_colour;
 			*p_spawn_ready = probe_y_0_15 & 0xFFu;
-			start_entity_animation((uint8_t)*p_spawn_ready, object);
+			set_entity_second_flash_colour((uint8_t)*p_spawn_ready, object);
 		}
 		part_count = count - 1u;
 		count = part_count;
@@ -639,9 +646,10 @@ void tick_entity_spawn_timer(uint32_t entity, uint32_t *p_count, uint32_t *p_spa
 	*p_count = count;
 }
 
-/* Checks whether the entity's spawn timer has expired and the direction is non-negative, then sets the
-   spawn-ready flag and computes the spawn bitmask from the entity's data. */
-void check_entity_spawn_ready(uint32_t entity, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_spawn_flags)
+/* For an entity with start_health and a non-negative state, sets its colour_hold to 1 and tests a blink
+   pattern, picked by its remaining health in eighths, against the frame count; sets the ready flag when
+   the pattern's bit is on. */
+void check_group_hit_flash_phase(uint32_t entity, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_spawn_flags)
 {
 	uint32_t spawn_flags = *p_spawn_flags;
 	uint32_t health_ratio = 0;
@@ -659,7 +667,7 @@ void check_entity_spawn_ready(uint32_t entity, uint32_t *p_spawn_ready, uint32_t
 		if (start_health == 0u)
 			halt_forever();
 		OBJECT(entity)->colour_hold = 1u;
-		spawn_flags = (spawn_flags & ~0xFFFFu) | TABLE16(data_014214, (uint32_t)(int16_t)(health_ratio << 1));
+		spawn_flags = (spawn_flags & ~0xFFFFu) | TABLE16(health_blink_frame_masks, (uint32_t)(int16_t)(health_ratio << 1));
 		fetch_x_offset_0_7 = spawn_flags;
 		if ((spawn_flags & shl32(1u, (int)((uint8_t)vblank_count & 0xFu))) != 0u)
 		{
@@ -670,16 +678,17 @@ void check_entity_spawn_ready(uint32_t entity, uint32_t *p_spawn_ready, uint32_t
 	*p_spawn_flags = (*p_spawn_flags & 0xFFFF0000u) | (spawn_flags & 0xFFFFu);
 }
 
-/* Starts an entity's animation cycle when the enabled flag is set. */
-void start_entity_animation(uint8_t enabled, uint32_t entity)
+/* When enabled is non-zero, sets the entity's colour index to 0x1E, keeping its palette bits. */
+void set_entity_second_flash_colour(uint8_t enabled, uint32_t entity)
 {
 	if (enabled != 0u)
 		OBJECT(entity)->colour = (OBJECT(entity)->colour & 0xE0u) | 0x1Eu;
 }
 
-/* Steps a wave spawner entity's timer, clearing its state and respawning when the timer expires, or
-   playing a sound and restarting its animation when the timer is still running. */
-void update_spawner_timer(uint32_t entity)
+/* Processes a hit on an entity: clears it at once when the boss has died, ignores it when nothing hit
+   it, plays only a sound when its health is 65,535 (cannot be hurt), otherwise takes 2 off its health,
+   retiring it when the health runs out or else playing the hit sound and flashing it. */
+void process_entity_hit(uint32_t entity)
 {
 	uint8_t sound_byte = 0;
 	uint16_t health = 0;
@@ -689,12 +698,12 @@ void update_spawner_timer(uint32_t entity)
 	{
 		OBJECT(entity)->combat &= 0x3Eu;
 		OBJECT(entity)->state = 0xFFu;
-		update_entity_animation_delay(entity);
+		tick_entity_hit_flash_timer(entity);
 		return;
 	}
 	if ((OBJECT(entity)->combat & 1u) == 0u)
 	{
-		update_entity_animation_delay(entity);
+		tick_entity_hit_flash_timer(entity);
 		return;
 	}
 	if (OBJECT(entity)->health == 0xFFFFu)
@@ -716,28 +725,28 @@ void update_spawner_timer(uint32_t entity)
 		return;
 	}
 	OBJECT(entity)->combat |= 2u;
-	play_sound_and_restart_entity(entity);
+	play_hit_sound_and_flash_entity(entity);
 }
 
-/* Unused: Decrements the entity's timer and either resets it with a respawn enqueue or plays a sound and
-   restarts the entity's animation. */
-void unreached_014282(uint32_t entity)
+/* Unused: takes 3 off the entity's health and retires it when the health runs out, otherwise plays the
+   hit sound and flashes it. */
+void take_three_health_then_die_or_play_hurt_reaction(uint32_t entity)
 {
 	uint16_t timer_ticks = 0;
 
-	timer_ticks = mem_read16(entity + 0xAu);
-	mem_write16(entity + 0xAu, timer_ticks - 3u);
+	timer_ticks = OBJECT(entity)->health;
+	OBJECT(entity)->health = timer_ticks - 3u;
 	if (timer_ticks <= 3u)
 	{
 		reset_entity_and_enqueue(entity);
 		return;
 	}
-	play_sound_and_restart_entity(entity);
+	play_hit_sound_and_flash_entity(entity);
 }
 
-/* Plays a sound when a flag is set, sends the entity's sprite attribute, and restarts its animation and
-   resets its state when another flag is clear. */
-void play_sound_and_restart_entity(uint32_t entity)
+/* Plays sound 0x52 when combat_detail bit 7 is set, sends the entity's sprite attribute byte, and unless
+   combat_detail bit 4 is set switches it to its hit colour with a colour_hold of 2. */
+void play_hit_sound_and_flash_entity(uint32_t entity)
 {
 	uint8_t sound_byte = 0;
 
@@ -746,16 +755,16 @@ void play_sound_and_restart_entity(uint32_t entity)
 		sound_byte = 0x52u;
 		queue_or_play_sound(sound_byte, 0u);
 	}
-	send_sprite_attribute_byte(entity);
+	queue_fixed_score_for_hit(entity);
 	if ((OBJECT(entity)->combat_detail & 0x10u) == 0u)
 	{
-		restart_entity_animation(entity);
+		set_entity_hit_flash_colour(entity);
 		OBJECT(entity)->colour_hold = 2u;
 	}
 }
 
-/* Clears the entity's spawn state, sets its direction to a default, and pushes a spawn command into the
-   wave buffer. */
+/* Retires an entity whose health ran out: clears combat bits 6 and 7, sets flags bit 3, sets state 0xFF,
+   ends its colour hold and pushes a wave command carrying its hit kind into the wave buffer. */
 void reset_entity_and_enqueue(uint32_t entity)
 {
 	uint16_t value = 0, wave_command = 0;
@@ -764,15 +773,16 @@ void reset_entity_and_enqueue(uint32_t entity)
 	OBJECT(entity)->combat &= 0x3Fu;
 	OBJECT(entity)->flags |= 8u;
 	OBJECT(entity)->state = 0xFFu;
-	update_entity_animation_delay(entity);
+	tick_entity_hit_flash_timer(entity);
 	wave_command = 0x402u;
 	stack = wave_command;
 	value = (uint16_t)(((OBJECT(entity)->combat_detail & 0xFu) << 4) | stack);
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 }
 
-/* Restarts an entity's animation from the beginning frame. */
-void restart_entity_animation(uint32_t entity)
+/* Saves the entity's colour unless a colour_hold is running and switches its colour index to 0x1D,
+   keeping its palette bits. */
+void set_entity_hit_flash_colour(uint32_t entity)
 {
 	uint8_t colour = 0;
 
@@ -782,8 +792,8 @@ void restart_entity_animation(uint32_t entity)
 	OBJECT(entity)->colour = (colour & 0xE0u) | 0x1Du;
 }
 
-/* Decrements an entity's animation delay counter and restarts its animation when the delay expires. */
-void update_entity_animation_delay(uint32_t entity)
+/* Counts the entity's colour_hold down and, when it ends, puts its saved colour back. */
+void tick_entity_hit_flash_timer(uint32_t entity)
 {
 	uint8_t colour_hold = 0;
 
@@ -796,28 +806,29 @@ void update_entity_animation_delay(uint32_t entity)
 	}
 }
 
-/* Updates an entity's screen position by adding its scroll velocity to the accumulated sub-pixel
-   offsets. */
+/* Moves the entity by its speed: adds each acceleration to its speed and each speed (8.8) to its
+   fixed-point x and y position, updating x, y and their fractions. */
 uint32_t update_entity_scroll_position(uint32_t entity)
 {
-	uint32_t y_velocity_pixels = 0;
-	uint32_t x_position_pixels = 0, y_position_pixels = 0;
+	uint32_t y_step_fixed = 0;
+	uint32_t new_x_fixed = 0, new_y_fixed = 0;
 
 	OBJECT(entity)->x_speed += OBJECT(entity)->x_acceleration;
-	x_position_pixels = OBJECT(entity)->x_fixed + ((uint32_t)OBJECT(entity)->x_speed << 8);
-	OBJECT(entity)->x_fraction = x_position_pixels;
-	OBJECT(entity)->x = x_position_pixels >> 16;
+	new_x_fixed = OBJECT(entity)->x_fixed + ((uint32_t)OBJECT(entity)->x_speed << 8);
+	OBJECT(entity)->x_fraction = new_x_fixed;
+	OBJECT(entity)->x = new_x_fixed >> 16;
 	OBJECT(entity)->y_speed += OBJECT(entity)->y_acceleration;
-	y_velocity_pixels = (uint32_t)OBJECT(entity)->y_speed << 8;
-	y_position_pixels = OBJECT(entity)->y_fixed + y_velocity_pixels;
-	OBJECT(entity)->y_fraction = y_position_pixels;
-	OBJECT(entity)->y = y_position_pixels >> 16;
-	return y_velocity_pixels;
+	y_step_fixed = (uint32_t)OBJECT(entity)->y_speed << 8;
+	new_y_fixed = OBJECT(entity)->y_fixed + y_step_fixed;
+	OBJECT(entity)->y_fraction = new_y_fixed;
+	OBJECT(entity)->y = new_y_fixed >> 16;
+	return y_step_fixed;
 }
 
-/* Adds the group's per-frame speed offset to the group position and writes the result back to the
-   group's speed fields. */
-uint32_t apply_group_speed_offset(uint32_t scroll_offset, uint32_t group)
+/* When flags bit 4 is set the object moves with the scroll: adds the scroll's vertical movement to its y
+   and takes the horizontal movement off its x, using layer B's movement when flags bit 5 is set and
+   layer A's otherwise. */
+uint32_t apply_scroll_movement_to_object(uint32_t scroll_offset, uint32_t group)
 {
 	if ((OBJECT(group)->flags & 0x10u) == 0u)
 		return scroll_offset;
@@ -847,7 +858,7 @@ void update_group_members(uint32_t *p_count, uint32_t *p_sprite_y, uint32_t *p_g
 	uint32_t group = *p_group;
 	uint32_t count = 0, group_counts_base = 0, object = 0;
 	uint16_t member_count = 0, next_count = 0;
-	uint32_t y_offset = 0;
+	uint32_t group_count_address = 0;
 
 	object = group;
 	count = OBJECT(group)->parts;
@@ -891,8 +902,8 @@ void update_group_members(uint32_t *p_count, uint32_t *p_sprite_y, uint32_t *p_g
 		group_position = OBJECT(group)->ride_state;
 		if (group_position <= 7u && enemy_group_counts(group_position) != 0u)
 		{
-			y_offset = group_counts_base + group_position;
-			mem_write8(y_offset, mem_read8(y_offset) - 1u);
+			group_count_address = group_counts_base + group_position;
+			mem_write8(group_count_address, mem_read8(group_count_address) - 1u);
 		}
 		do
 		{
@@ -921,7 +932,7 @@ void check_entity_group_bounds(uint32_t entity)
 {
 	uint32_t bounds = 0;
 
-	bounds = box_014486_ADDRESS;
+	bounds = entity_group_bounds_box_ADDRESS;
 	check_group_bounds(entity, bounds);
 }
 
@@ -953,65 +964,67 @@ void check_group_bounds(uint32_t group, uint32_t bounds)
 	OBJECT(group)->draw_order = 0u;
 }
 
-/* Steps the group's current animation frame toward the next frame, wrapping around and adjusting the
-   step direction when the range is exceeded. */
-uint32_t step_group_sprite_frame(uint32_t frame_index, uint32_t group)
+/* Turns the group's angle toward its target angle by up to turn_speed per call, snapping to the target
+   when it is within one step, and returns the new angle. */
+uint32_t turn_group_angle_toward_target(uint32_t frame_index, uint32_t group)
 {
-	uint8_t current_frame = 0, frame_step = 0, target_frame = 0;
-	uint8_t frame_delta = 0;
+	uint8_t current_angle = 0, goal_angle = 0, turn_step = 0;
+	uint8_t angle_difference = 0;
 
-	current_frame = OBJECT(group)->angle;
-	target_frame = OBJECT(group)->target_angle;
-	if (current_frame == target_frame)
+	current_angle = OBJECT(group)->angle;
+	goal_angle = OBJECT(group)->target_angle;
+	if (current_angle == goal_angle)
 	{
-		frame_index = (frame_index & ~0xFFu) | current_frame;
-		probe_tile_kind_0_15 = current_frame;
+		frame_index = (frame_index & ~0xFFu) | current_angle;
+		probe_tile_kind_0_15 = current_angle;
 		return frame_index;
 	}
-	frame_step = OBJECT(group)->turn_speed;
-	frame_index = (frame_index & ~0xFFu) | target_frame;
-	frame_delta = frame_index - current_frame;
-	frame_index = (frame_index & ~0xFFu) | frame_delta;
-	if ((int8_t)frame_delta < 0)
+	turn_step = OBJECT(group)->turn_speed;
+	frame_index = (frame_index & ~0xFFu) | goal_angle;
+	angle_difference = frame_index - current_angle;
+	frame_index = (frame_index & ~0xFFu) | angle_difference;
+	if ((int8_t)angle_difference < 0)
 	{
 		frame_index = (frame_index & ~0xFFu) | (uint8_t)(0u - frame_index);
-		frame_step = (uint8_t)(0u - frame_step);
+		turn_step = (uint8_t)(0u - turn_step);
 	}
 	if (OBJECT(group)->turn_speed <= (uint8_t)frame_index)
-		current_frame += frame_step;
+		current_angle += turn_step;
 	else
-		current_frame = (uint8_t)target_frame;
-	frame_index = (frame_index & ~0xFFu) | current_frame;
-	probe_tile_kind_0_15 = current_frame;
+		current_angle = (uint8_t)goal_angle;
+	frame_index = (frame_index & ~0xFFu) | current_angle;
+	probe_tile_kind_0_15 = current_angle;
 	return frame_index;
 }
 
-/* Unused: Compares two frame values from the group and computes the absolute difference, but the result
-   is never used. */
-void unreached_014500(uint32_t group)
+/* Unused: computes the absolute difference between the group's angle and its target angle and discards
+   it. */
+void turn_angle_toward_target_angle_by_turn_speed(uint32_t group)
 {
-	uint8_t absolute_difference = 0, frame_high = 0, frame_low = 0;
-	uint8_t frame_difference = 0;
+	uint8_t absolute_difference = 0, current_angle = 0, goal_angle = 0;
+	uint8_t angle_difference = 0;
 
-	frame_low = mem_read8(group + 0x26u);
-	frame_high = mem_read8(group + 0x27u);
-	if (frame_low == frame_high)
+	current_angle = mem_read8(group + 0x26u);
+	goal_angle = mem_read8(group + 0x27u);
+	if (current_angle == goal_angle)
 		return;
-	frame_difference = frame_high - frame_low;
-	absolute_difference = frame_difference;
-	if ((int8_t)frame_difference < 0)
+	angle_difference = goal_angle - current_angle;
+	absolute_difference = angle_difference;
+	if ((int8_t)angle_difference < 0)
 		absolute_difference = (uint8_t)(0u - absolute_difference);
 }
 
-/* Sets the enemy's state byte to 0x1C, then increments the enemy counter and initializes the enemy. */
-uint32_t spawn_enemy_type_0x1c(uint32_t count, uint32_t enemy)
+/* Sets the enemy's animation to 0x1C, then advances its script_position and prepares it with
+   init_enemy_object_state. */
+uint32_t start_enemy_animation_28(uint32_t count, uint32_t enemy)
 {
 	OBJECT(enemy)->animation = 0x1Cu;
 	return increment_enemy_counter_and_init(count, enemy);
 }
 
-/* Sets the enemy's state byte to 0x1B, then increments the enemy counter and initializes the enemy. */
-uint32_t spawn_enemy_type_0x1b(uint32_t count, uint32_t enemy)
+/* Sets the enemy's animation to 0x1B, then advances its script_position and prepares it with
+   init_enemy_object_state. */
+uint32_t start_enemy_animation_27(uint32_t count, uint32_t enemy)
 {
 	OBJECT(enemy)->animation = 0x1Bu;
 	return increment_enemy_counter_and_init(count, enemy);
@@ -1037,13 +1050,13 @@ uint32_t init_enemy_object_state(uint32_t count, uint32_t enemy)
 	OBJECT(enemy)->animation_flags = 0u;
 	OBJECT(enemy)->combat = 0u;
 	OBJECT(enemy)->colour_override = 0x3Fu;
-	count = update_sprite_frame_counter(count, enemy);
+	count = reset_part_priorities(count, enemy);
 	OBJECT(enemy)->draw_order = 0x40u;
 	return count;
 }
 
-/* Spawns a horse for the enemy by copying its direction, setting the gallop animation and speed, and
-   advancing the enemy's animation timer. */
+/* Makes the enemy ready to fight: copies its link byte to attack, sets combat bit 7, clears hit,
+   restores health from start_health, sets countdown to 0x1A4 and advances its state and script_position. */
 void spawn_enemy_horse(uint32_t enemy)
 {
 	OBJECT(enemy)->attack = (uint8_t)OBJECT(enemy)->link;
@@ -1055,8 +1068,9 @@ void spawn_enemy_horse(uint32_t enemy)
 	OBJECT(enemy)->script_position++;
 }
 
-/* Searches through sprite slot ranges for a free direction slot and advances the enemy's sprite index by
-   two. */
+/* Looks through four fixed object slots for one in use whose target_angle has the bit for this enemy's
+   link direction clear, leaves it in nearby_player, and advances script_position by 2 when one is found
+   and by 1 otherwise. */
 void advance_enemy_sprite_slot(uint32_t enemy)
 {
 	uint32_t carry = 0;
@@ -1105,15 +1119,16 @@ uint32_t check_enemy_direction_bit(uint8_t direction_bit, uint32_t enemy)
 	return carry;
 }
 
-/* Sets the enemy's speed to sixty and advances its animation timer by one. */
-void set_enemy_speed(uint32_t enemy)
+/* Sets the enemy's countdown to 60 frames and advances its script_position. */
+void start_enemy_countdown(uint32_t enemy)
 {
 	OBJECT(enemy)->countdown = 0x3Cu;
 	OBJECT(enemy)->script_position++;
 }
 
-/* Resets the dying enemy's death state or advances its fall timer, transitioning to a ground landing
-   when the timer expires. */
+/* When the enemy's state is negative, starts its death state; otherwise counts its countdown down and
+   keeps running its movement until it is in action 2 or 3 with the countdown run out, then stops it,
+   clears its action, starts animation 7 and advances script_position. */
 void update_dying_enemy_fall(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot)
 {
 	uint32_t x_position = *p_x_position;
@@ -1121,7 +1136,7 @@ void update_dying_enemy_fall(uint32_t enemy, uint32_t *p_x_position, uint32_t *p
 	uint32_t target_slot = *p_target_slot;
 
 	if ((int8_t)OBJECT(enemy)->state < 0)
-		reset_enemy_death_state(enemy);
+		start_enemy_death_state(enemy);
 	else
 	{
 		OBJECT(enemy)->countdown--;
@@ -1158,15 +1173,15 @@ void update_enemy_death_or_move(uint32_t enemy, uint32_t *p_x_position, uint32_t
 	uint32_t y_position = *p_y_position;
 
 	if ((int8_t)OBJECT(enemy)->state < 0)
-		reset_enemy_death_state(enemy);
+		start_enemy_death_state(enemy);
 	else
 		run_rider_direction_handler(enemy, p_x_position, &y_position, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
-/* Resets the enemy's death state by clearing its timers and velocities, setting the sprite to frame 8,
-   and playing a sound. */
-void reset_enemy_death_state(uint32_t enemy)
+/* Puts the enemy into its dying state: sets script_position and action to 8, clears its combat bits,
+   step and speeds, sets state 1 and plays sound 6. */
+void start_enemy_death_state(uint32_t enemy)
 {
 	uint8_t sound_byte = 0;
 
@@ -1183,13 +1198,13 @@ void reset_enemy_death_state(uint32_t enemy)
 	queue_or_play_sound(sound_byte, 0u);
 }
 
-/* Resets the enemy's death state when its timer has expired, otherwise increments a counter each frame
-   while a bit is set. */
-void update_enemy_death_timer(uint32_t enemy)
+/* Starts the enemy's death state when its state is negative; otherwise advances script_position once its
+   animation has finished. */
+void wait_enemy_animation_end(uint32_t enemy)
 {
 	if ((int8_t)OBJECT(enemy)->state < 0)
 	{
-		reset_enemy_death_state(enemy);
+		start_enemy_death_state(enemy);
 		return;
 	}
 	if ((OBJECT(enemy)->animation_flags & 4u) != 0u)
@@ -1201,11 +1216,11 @@ void dispatch_enemy_type_0x0e_state(uint16_t state_index, uint32_t enemy, uint32
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023b8a, 0x10u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(enemy_horse_e_states, 0x10u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
-	case spawn_enemy_type_0x0e_ADDRESS:
-		spawn_enemy_type_0x0e(enemy, p_spawn_count, p_spawn_result);
+	case spawn_type_14_with_colour_82_ADDRESS:
+		spawn_type_14_with_colour_82(enemy, p_spawn_count, p_spawn_result);
 		break;
 	case update_enemy_horse_timer_ADDRESS:
 		update_enemy_horse_timer(enemy);
@@ -1213,8 +1228,8 @@ void dispatch_enemy_type_0x0e_state(uint16_t state_index, uint32_t enemy, uint32
 	case update_enemy_horse_position_ADDRESS:
 		update_enemy_horse_position(enemy);
 		break;
-	case reset_enemy_horse_state_ADDRESS:
-		reset_enemy_horse_state();
+	case empty_enemy_horse_state_ADDRESS:
+		empty_enemy_horse_state();
 		break;
 	case update_enemy_spawn_timer_ADDRESS:
 		update_enemy_spawn_timer(enemy);
@@ -1234,11 +1249,11 @@ void dispatch_enemy_type_0x0f_state(uint16_t state_index, uint32_t enemy, uint32
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_023bbc, 0x10u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(enemy_horse_f_states, 0x10u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
-	case spawn_enemy_type_0x0f_ADDRESS:
-		spawn_enemy_type_0x0f(enemy, p_spawn_count, p_spawn_result);
+	case spawn_type_15_with_colour_83_ADDRESS:
+		spawn_type_15_with_colour_83(enemy, p_spawn_count, p_spawn_result);
 		break;
 	case update_enemy_horse_timer_ADDRESS:
 		update_enemy_horse_timer(enemy);
@@ -1246,8 +1261,8 @@ void dispatch_enemy_type_0x0f_state(uint16_t state_index, uint32_t enemy, uint32
 	case update_enemy_horse_position_ADDRESS:
 		update_enemy_horse_position(enemy);
 		break;
-	case reset_enemy_horse_state_ADDRESS:
-		reset_enemy_horse_state();
+	case empty_enemy_horse_state_ADDRESS:
+		empty_enemy_horse_state();
 		break;
 	case update_enemy_spawn_timer_ADDRESS:
 		update_enemy_spawn_timer(enemy);
@@ -1267,14 +1282,15 @@ uint32_t update_enemy_frame_bounds(uint32_t count, uint32_t enemy)
 {
 	uint32_t bounds = 0;
 
-	count = update_sprite_frame_counter(count, enemy);
+	count = reset_part_priorities(count, enemy);
 	bounds = box_01448e_ADDRESS;
 	check_group_bounds(enemy, bounds);
 	return count;
 }
 
-/* Sets the enemy's type to 0x0E and its sprite identifiers, then spawns it from the ROM table. */
-void spawn_enemy_type_0x0e(uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_spawn_result)
+/* Sets the enemy's link kind to 0x0E and the colour override of its next two parts to 0x52, then loads
+   it with spawn_enemy_from_table. */
+void spawn_type_14_with_colour_82(uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_spawn_result)
 {
 	OBJECT(enemy)->link = (OBJECT(enemy)->link & 0xFFFFFF00u) | 0xEu;
 	OBJECT(enemy + 0x80u)->colour_override = 0x52u;
@@ -1282,8 +1298,9 @@ void spawn_enemy_type_0x0e(uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_
 	spawn_enemy_from_table(enemy, p_spawn_count, p_spawn_result);
 }
 
-/* Sets the enemy's type to 0x0F and its sprite identifiers, then spawns it from the ROM table. */
-void spawn_enemy_type_0x0f(uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_spawn_result)
+/* Sets the enemy's link kind to 0x0F and the colour override of its next two parts to 0x53, then loads
+   it with spawn_enemy_from_table. */
+void spawn_type_15_with_colour_83(uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_spawn_result)
 {
 	OBJECT(enemy)->link = (OBJECT(enemy)->link & 0xFFFFFF00u) | 0xFu;
 	OBJECT(enemy + 0x80u)->colour_override = 0x53u;
@@ -1291,17 +1308,17 @@ void spawn_enemy_type_0x0f(uint32_t enemy, uint32_t *p_spawn_count, uint32_t *p_
 	spawn_enemy_from_table(enemy, p_spawn_count, p_spawn_result);
 }
 
-/* Loads enemy data from a ROM table, looks up the spawn entry, and sets the enemy's vertical position
-   based on its screen coordinates. */
+/* Loads the enemy's parts data and animations pointer, looks up its spawn table entry, sets its x speed
+   to 0x380 (0x480 when it is left of x 0x100) and advances its state. */
 void spawn_enemy_from_table(uint32_t enemy, uint32_t *p_count, uint32_t *p_spawn_result)
 {
 	uint16_t x_speed = 0;
 	uint32_t data_pointer = 0, ignored = 0;
 
-	OBJECT(enemy)->animations = 0x37416u;
+	OBJECT(enemy)->animations = common_type_minus_98_first_animation_ADDRESS;
 	data_pointer = part_records_023c52_ADDRESS;
 	load_object_data_from_table(enemy, p_count, &ignored, &data_pointer);
-	*p_spawn_result = lookup_spawn_table_entry(enemy);
+	*p_spawn_result = set_draw_order_from_y(enemy);
 	x_speed = 0x380u;
 	if ((int16_t)OBJECT(enemy)->x < 0 || OBJECT(enemy)->x < 0x100u)
 		x_speed = 0x480u;
@@ -1309,8 +1326,9 @@ void spawn_enemy_from_table(uint32_t enemy, uint32_t *p_count, uint32_t *p_spawn
 	OBJECT(enemy)->state++;
 }
 
-/* Counts down the enemy's horse timer and resets the horse state each cycle, advancing the enemy's state
-   when the timer expires. */
+/* Counts the enemy's countdown down (it only slows to x speed 0x100 while section_flags bit 7 is set);
+   when it runs out, sets contact_mask bit 7 on its next part, reloads the countdown to 0x3C and advances
+   its state. */
 void update_enemy_horse_timer(uint32_t enemy)
 {
 	uint16_t countdown = 0;
@@ -1324,7 +1342,7 @@ void update_enemy_horse_timer(uint32_t enemy)
 	OBJECT(enemy)->countdown = countdown - 1u;
 	if (countdown != 1u)
 	{
-		reset_enemy_horse_state();
+		empty_enemy_horse_state();
 		return;
 	}
 	OBJECT(enemy + 0x80u)->contact_mask |= 0x80u;
@@ -1332,8 +1350,8 @@ void update_enemy_horse_timer(uint32_t enemy)
 	OBJECT(enemy)->state++;
 }
 
-/* Updates the enemy horse's position, resetting its state if the flag is set or the position is below
-   the threshold, otherwise moving it forward. */
+/* Sets the enemy's x speed to 0x100 while section_flags bit 7 is set, otherwise raises it to 0x380 once
+   its x is 0x180 or more. */
 void update_enemy_horse_position(uint32_t object)
 {
 	if ((section_flags & 0x80u) != 0u)
@@ -1343,20 +1361,21 @@ void update_enemy_horse_position(uint32_t object)
 	}
 	if (OBJECT(object)->x < 0x180u)
 	{
-		reset_enemy_horse_state();
+		empty_enemy_horse_state();
 		return;
 	}
 	OBJECT(object)->x_speed = 0x380;
-	reset_enemy_horse_state();
+	empty_enemy_horse_state();
 }
 
-/* Resets the enemy's horse state to its initial values for the next animation cycle. */
-void reset_enemy_horse_state(void)
+/* Does nothing: an empty state handler (a bare return) that the horse enemies' state tables use for
+   states with nothing to do. */
+void empty_enemy_horse_state(void)
 {
 }
 
-/* Decrements the enemy spawn timer and initializes the spawn object when the timer reaches zero,
-   resetting position if the flag is set. */
+/* Counts the enemy's countdown down, slowing it to x speed 0x100 while section_flags bit 7 is set, and
+   calls init_enemy_spawn_object when it runs out. */
 void update_enemy_spawn_timer(uint32_t object)
 {
 	uint16_t countdown = 0;
@@ -1370,7 +1389,7 @@ void update_enemy_spawn_timer(uint32_t object)
 	init_enemy_spawn_object(object);
 }
 
-/* Initializes the enemy spawn object, setting its animation state, timer, and spawn direction. */
+/* Sets the object's x speed to 0x100, clears its combat bits, sets state 4 and starts animation 0x0F. */
 void init_enemy_spawn_object(uint32_t object)
 {
 	OBJECT(object)->x_speed = 0x100;
@@ -1380,7 +1399,9 @@ void init_enemy_spawn_object(uint32_t object)
 	OBJECT(object)->animation_flags = 0u;
 }
 
-/* Ticks the enemy spawn timer and decrements the spawn counter when the timer expires. */
+/* Each frame grows the next part's scale by one (and adds one to its sprite_y on even timer values),
+   counts action_time_byte down and, when it runs out, reloads it to 0x10 and steps the object's state
+   back by one. */
 void tick_enemy_spawn_timer(uint32_t object)
 {
 	uint8_t action_time_byte = 0;
@@ -1412,8 +1433,9 @@ void update_enemy_byte_timer(uint32_t object)
 	}
 }
 
-/* Reads the current map scroll direction and updates the enemy spawn direction accordingly. */
-void update_enemy_spawn_direction(uint32_t object)
+/* Starts the animation named by the script's argument (one higher unless the enemy's link kind is 0x0E),
+   clears animation_flags and advances script_position. */
+void start_scripted_enemy_animation(uint32_t object)
 {
 	uint8_t animation = 0;
 
@@ -1431,7 +1453,6 @@ void initialise_rider_wave_entry(uint32_t rider, uint32_t *p_screen_position, ui
 {
 	uint32_t screen_position = *p_screen_position;
 	uint32_t speed_x = *p_speed_x;
-	uint32_t extend = 0;
 	uint8_t sound_byte = 0;
 	uint32_t ignored = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
@@ -1445,7 +1466,7 @@ void initialise_rider_wave_entry(uint32_t rider, uint32_t *p_screen_position, ui
 		sound_byte = 0x4Eu;
 		queue_or_play_sound(sound_byte, 0u);
 		table_address = child_script_028b66_ADDRESS;
-		initialise_wave_batch(rider, table_address, &ignored, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored_3, &ignored_4, p_wave_data, &extend);
+		initialise_wave_batch(rider, table_address, &ignored, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored_3, &ignored_4, p_wave_data);
 		screen_position = probe_x_0_7 & 0xFFu;
 		OBJECT(rider)->step++;
 		OBJECT(rider)->countdown_byte = 0x28u;
@@ -1454,14 +1475,14 @@ void initialise_rider_wave_entry(uint32_t rider, uint32_t *p_screen_position, ui
 	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
 }
 
-/* Advances the Smith brothers' wave spawner, clears direction bits, and sets a fixed scroll speed when
-   direction reaches fifteen. */
+/* Counts the brother's countdown_byte down, runs advance_wave_spawner_direct, and when that reports 0xF
+   sets the delay to 0x28 and advances its step. */
 void update_brother_wave_motion(uint32_t brother, uint32_t *p_direction, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
 	uint32_t spawn_data = *p_spawn_data;
 	uint32_t ignored = 0;
 
-	clear_entity_direction_bits(brother);
+	clear_parts_flags_bit7_on_countdown(brother);
 	advance_wave_spawner_direct(brother, &ignored, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 	*p_direction = probe_x_0_7 & 0xFFu;
 	if (*p_direction == 0xFu)
@@ -1472,9 +1493,9 @@ void update_brother_wave_motion(uint32_t brother, uint32_t *p_direction, uint32_
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
-/* Counts down the entity's timer at offset 0x32 and, when it expires, clears the high bit of four
-   direction or facing fields. */
-void clear_entity_direction_bits(uint32_t entity)
+/* Counts the entity's countdown_byte down and, when it runs out, clears flags bit 7 on the object and
+   its three following parts. */
+void clear_parts_flags_bit7_on_countdown(uint32_t entity)
 {
 	uint8_t countdown_byte = 0;
 
@@ -1489,8 +1510,8 @@ void clear_entity_direction_bits(uint32_t entity)
 	}
 }
 
-/* Counts down a 16-bit timer at offset 0x34 and, when it expires, reloads it with a default value,
-   increments the animation frame, and sets a global flag. */
+/* Counts the entity's delay down and, when it runs out, reloads it to 0x12C, advances its step and sets
+   boss_phase_armed. */
 void reset_entity_long_timer(uint32_t entity)
 {
 	uint16_t delay = 0;
@@ -1505,8 +1526,7 @@ void reset_entity_long_timer(uint32_t entity)
 	}
 }
 
-/* Decrements the object's 16-bit countdown at offset 0x34, increments the sub-state at offset 0x73 and a
-   global counter when it reaches 1, then resets the entity's action state. */
+/* Counts the object's delay down and, when it runs out, advances its step and scene_step. */
 void advance_brother_state_timer(uint32_t object)
 {
 	uint16_t delay = 0;
@@ -1515,16 +1535,17 @@ void advance_brother_state_timer(uint32_t object)
 	OBJECT(object)->delay = delay - 1u;
 	if (delay != 1u)
 	{
-		reset_entity_action_state();
+		empty_brother_state_c();
 		return;
 	}
 	OBJECT(object)->step++;
 	scene_step++;
-	reset_entity_action_state();
+	empty_brother_state_c();
 }
 
-/* Resets the entity's action state bytes at offsets 0x13 and 0x16. */
-void reset_entity_action_state(void)
+/* Does nothing: an empty state handler (a bare return) that the brothers' state tables and timer code
+   call. */
+void empty_brother_state_c(void)
 {
 }
 
@@ -1533,33 +1554,32 @@ void reset_entity_action_state(void)
 void spawn_rider_wave_batch(uint32_t rider, uint32_t *p_screen_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_wave_data)
 {
 	uint32_t speed_x = *p_speed_x;
-	uint32_t extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, table_address = 0;
 
 	if ((uint8_t)OBJECT(rider)->link == 0u)
 	{
-		table_address = 0x28BC8u;
-		initialise_wave_batch(rider, table_address, p_screen_position, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored, &ignored_2, p_wave_data, &extend);
+		table_address = brother_wave_type_minus_45_step_ADDRESS;
+		initialise_wave_batch(rider, table_address, p_screen_position, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored, &ignored_2, p_wave_data);
 	}
 	else
 	{
 		table_address = child_script_028bc0_ADDRESS;
-		initialise_wave_batch(rider, table_address, p_screen_position, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored, &ignored_2, p_wave_data, &extend);
+		initialise_wave_batch(rider, table_address, p_screen_position, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored, &ignored_2, p_wave_data);
 	}
 	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
 }
 
-/* Decrements the object's 16-bit value at offset 0x54 by 17 and then delegates to the stream handler
-   that sets control and speed fields. */
-uint32_t stream_handler_028bd0(uint32_t stream_data, uint32_t object)
+/* Subtracts 17 from the object's y and then runs the handler that sets colour_override and draw_order on
+   the object and the three after it. */
+uint32_t frame_command_raise_object_and_set_parts_colour_and_draw_order(uint32_t stream_data, uint32_t object)
 {
 	OBJECT(object)->y -= 0x11u;
-	return stream_handler_028bd6(stream_data, object);
+	return frame_command_set_parts_colour_and_draw_order(stream_data, object);
 }
 
-/* Reads the entity's control byte, clears its upper bits, sets a fixed value, and writes the result to
-   four control fields and four speed fields. */
-uint32_t stream_handler_028bd6(uint32_t stream_data, uint32_t entity)
+/* Sets the high three bits of colour_override to 001 and draw_order to 16 on the entity and the three
+   objects after it, returning the colour byte. */
+uint32_t frame_command_set_parts_colour_and_draw_order(uint32_t stream_data, uint32_t entity)
 {
 	stream_data = (stream_data & ~0xFFu) | OBJECT(entity)->colour_override;
 	stream_data = stream_data & ~0xE0u;
@@ -1589,8 +1609,8 @@ uint32_t handle_boss_phase(uint32_t return_value, uint16_t index, uint32_t objec
 	unreachable();
 }
 
-/* Loads object data from a table, sets the object's type and offset 0x86 to 0x20, starts the explosion
-   animation, and returns the loaded count. */
+/* Loads the object's parts data from its table, sets draw_order 0x20 on the object and its next part,
+   starts the explosion sequence and returns the parts left to load. */
 uint32_t spawn_explosion_object(uint32_t table_base)
 {
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
@@ -1603,13 +1623,13 @@ uint32_t spawn_explosion_object(uint32_t table_base)
 	return parts_remaining;
 }
 
-/* Dispatches the Smith brothers' state handler and clears the motion fields when the scroll offset
-   exceeds the threshold. */
+/* Dispatches the Smith brother's state handler through its table (load group data, fall-death check or
+   clear motion on flag), then clears its motion fields once its y is 0x200 or more. */
 void dispatch_brother_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t brother_object, uint32_t *p_count, uint32_t *p_scroll_x, uint32_t *p_scroll_tile, uint32_t *p_x_position)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_028c46, 0x4u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(smith_brothers_group_states, 0x4u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case load_brother_group_data_ADDRESS:
@@ -1623,21 +1643,22 @@ void dispatch_brother_state_handler(uint32_t tile_number, uint16_t state_index, 
 		break;
 	}
 	if (OBJECT(brother_object)->y >= 0x200u)
-		clear_object_motion_fields(brother_object);
+		deactivate_object(brother_object);
 }
 
-/* Loads the Smith brothers' group data from a ROM table, sets their scroll offset, animation state and
-   spawn position. */
+/* Loads the brother's parts data and animations pointer, sets its x speed from the scroll offset, stores
+   0x20 (when the linked object has contact_mask bit 5) or 0x10 in the top byte of its link, starts
+   animation 6, sets draw_order 0x40 on it and its next part and advances its state. */
 void load_brother_group_data(uint32_t brother, uint32_t *p_count, uint32_t *p_scroll_x, uint32_t *p_scroll_tile)
 {
 	uint8_t link = 0;
 	uint32_t data_pointer = 0, linked_object_slot = 0, nearby_object_slot = 0, sprite_scroll_offset = 0;
 	uint32_t link_2 = 0;
 
-	OBJECT(brother)->animations = 0x3D4AAu;
+	OBJECT(brother)->animations = common_type_minus_18_first_animation_ADDRESS;
 	data_pointer = part_records_028cac_ADDRESS;
 	load_object_data_from_table(brother, p_count, &sprite_scroll_offset, &data_pointer);
-	compute_sprite_scroll_offset_swapped(sprite_scroll_offset, brother, p_scroll_x, p_scroll_tile);
+	compute_launch_at_right_player(sprite_scroll_offset, brother, p_scroll_x, p_scroll_tile);
 	fetch_x_offset_0_7 = *p_scroll_tile;
 	OBJECT(brother)->x_speed = (*p_scroll_tile & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
 	link = 0x10u;
@@ -1658,9 +1679,9 @@ void load_brother_group_data(uint32_t brother, uint32_t *p_count, uint32_t *p_sc
 	probe_y_0_15 = link;
 }
 
-/* Generates a random seed, masks and adjusts it into a speed or direction value, and stores the result
-   in the object's byte at offset 0x32. */
-uint32_t generate_random_object_speed(uint32_t seed, uint32_t object)
+/* Advances the random seed and sets the object's countdown_byte to 0x17 minus the low nibble of
+   difficulty_rank (shorter waits on harder levels), returning that value. */
+uint32_t set_countdown_by_difficulty(uint32_t seed, uint32_t object)
 {
 	seed = generate_random_seed(seed);
 	seed = seed & ~0xE0u;
@@ -1674,12 +1695,13 @@ uint32_t generate_random_object_speed(uint32_t seed, uint32_t object)
 	return seed;
 }
 
-/* Updates the rider's map animations and dispatches behaviour based on the state byte and a visibility
-   flag. */
+/* Updates the rider's map animations, then dispatches on its step: with contact_mask bit 5 clear to the
+   random action, boss screen entry or bullet direction handlers, and with it set to the spawn behaviour
+   or screen check handlers. */
 void update_rider_behaviour(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_state_value, uint32_t *p_target_slot)
 {
 	uint32_t x_position = *p_x_position;
-	uint16_t d7 = 0, step_offset = 0, y_position = 0;
+	uint16_t d7 = 0, step_table_offset = 0, y_position = 0;
 	uint32_t behavior_state = 0, ignored = 0;
 
 	x_position |= probe_x_8_15 & 0xFF00u;
@@ -1697,20 +1719,20 @@ void update_rider_behaviour(uint32_t object, uint32_t *p_x_position, uint32_t *p
 			x_position = boss_enter_screen(x_position, d7, object);
 			break;
 		case 8:
-			behavior_state = compute_bullet_direction(behavior_state, object);
+			behavior_state = choose_action_by_x_span(behavior_state, object);
 			break;
 		}
 	}
 	else
 	{
-		step_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(object)->step << 2);
-		switch ((uint32_t)(int16_t)step_offset)
+		step_table_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(object)->step << 2);
+		switch ((uint32_t)(int16_t)step_table_offset)
 		{
 		case 0:
-			update_enemy_spawn_behaviour(step_offset, object, &x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state);
+			update_enemy_spawn_behaviour(step_table_offset, object, &x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state);
 			break;
 		case 4:
-			entity_check_screen_and_respond(step_offset, object, &x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state, p_target_slot);
+			entity_check_screen_and_respond(step_table_offset, object, &x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state, p_target_slot);
 			break;
 		}
 	}
@@ -1727,7 +1749,7 @@ void update_enemy_spawn_behaviour(uint32_t seed, uint32_t enemy, uint32_t *p_tim
 	uint32_t facing_offset = *p_facing_offset;
 	uint32_t zero = 0, carry = 0;
 	uint32_t lookup_result = 0, object = 0;
-	uint16_t spawn_timer = 0;
+	uint16_t enemy_x = 0;
 
 	if ((uint8_t)(OBJECT(enemy)->link >> 16u) == 0u)
 		set_object_facing(enemy);
@@ -1740,10 +1762,10 @@ void update_enemy_spawn_behaviour(uint32_t seed, uint32_t enemy, uint32_t *p_tim
 	else
 	{
 		timer = (timer & ~0xFFFFu) | OBJECT(enemy)->x;
-		spawn_timer = timer;
-		timer = (timer & ~0xFFFFu) | (uint16_t)(spawn_timer - 0x60u);
+		enemy_x = timer;
+		timer = (timer & ~0xFFFFu) | (uint16_t)(enemy_x - 0x60u);
 		probe_x_8_15 = timer;
-		if (spawn_timer < 0x60u)
+		if (enemy_x < 0x60u)
 		{
 			OBJECT(enemy)->mirrored = 0u;
 			OBJECT(enemy)->action = 9u;
@@ -1773,13 +1795,13 @@ void update_enemy_spawn_behaviour(uint32_t seed, uint32_t enemy, uint32_t *p_tim
 							randomize_object_state(seed, enemy);
 						else
 						{
-							compute_entity_sprite_speeds(enemy, &timer, p_speed_x, p_speed_y, &angle, &facing_offset, &seed, &object);
+							update_nearest_player(enemy, &timer, p_speed_x, p_speed_y, &angle, &facing_offset, &seed, &object);
 							if (OBJECT(object)->mode == 0u)
 								randomize_object_state(seed, enemy);
 							else
 							{
 								object = enemy;
-								lookup_sprite_table(object, &seed, &lookup_result, &zero);
+								get_nearest_player_object(object, &seed, &lookup_result, &zero);
 								if ((mem_read8(lookup_result + 3u) & 0x20u) == 0u)
 									randomize_object_state(seed, enemy);
 								else
@@ -1803,8 +1825,8 @@ void update_enemy_spawn_behaviour(uint32_t seed, uint32_t enemy, uint32_t *p_tim
 	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
 }
 
-/* Sets the object's facing direction to right or left based on whether its horizontal position exceeds
-   256, increments the animation frame counter, and resets the direction timers. */
+/* Faces the object by its x position (mirrored 1 when x is 0x100 or more, otherwise 0), advances its
+   step and sets angle 0x40 on its eight parts. */
 uint32_t set_object_direction_by_position(uint32_t object)
 {
 	uint32_t facing_direction = 0;
@@ -1818,7 +1840,8 @@ uint32_t set_object_direction_by_position(uint32_t object)
 	return facing_direction;
 }
 
-/* Sets the object's direction and resets eight sub-object animation timers to their initial value. */
+/* Sets the object's mirrored flag to the given direction and sets angle 0x40 on it and its seven
+   following parts. */
 void set_object_direction(uint8_t direction, uint32_t object)
 {
 	OBJECT(object)->mirrored = direction;
@@ -1845,13 +1868,13 @@ void randomize_object_state(uint32_t seed, uint32_t object)
 		clear_player_state_and_velocities(object);
 		return;
 	}
-	generate_random_object_speed(seed, object);
+	set_countdown_by_difficulty(seed, object);
 	OBJECT(object)->action = 4u;
 	clear_player_state_and_velocities(object);
 }
 
-/* Sets the object to state 2, writes a facing value (positive or negated) into eight offset fields, and
-   clears the direction flag. */
+/* Puts the object in action 2 with animation 3; when its angle is 0x40 it copies that angle (negated if
+   it was mirrored) to its eight parts, and clears mirrored. */
 void set_object_facing(uint32_t object)
 {
 	uint16_t angle = 0;
@@ -1911,19 +1934,19 @@ void entity_check_screen_and_respond(uint32_t seed, uint32_t entity, uint32_t *p
 		}
 		else if ((uint8_t)screen_x != 3u)
 		{
-			generate_random_object_speed(seed, entity);
+			set_countdown_by_difficulty(seed, entity);
 			OBJECT(entity)->action = 4u;
 			clear_player_state_and_velocities(entity);
 		}
 		else
 		{
-			compute_entity_sprite_speeds(entity, p_speed_x, &screen_x, p_screen_y, p_y_distance, &facing_offset, &seed, &object);
+			update_nearest_player(entity, p_speed_x, &screen_x, p_screen_y, p_y_distance, &facing_offset, &seed, &object);
 			if (OBJECT(object)->mode == 0u)
 				randomize_object_state(seed, entity);
 			else
 			{
 				object = entity;
-				lookup_sprite_table(object, &seed, &lookup_result, &zero);
+				get_nearest_player_object(object, &seed, &lookup_result, &zero);
 				if ((mem_read8(lookup_result + 3u) & 0x20u) == 0u)
 					randomize_object_state(seed, entity);
 				else
@@ -1939,12 +1962,13 @@ void entity_check_screen_and_respond(uint32_t seed, uint32_t entity, uint32_t *p
 }
 
 /* Unused: Empty function that does nothing. */
-void unreached_029fa6(void)
+void empty_handler_before_npc_random_action(void)
 {
 }
 
-/* Advances an NPC's timer and, when it expires, picks a random action such as facing, walking, or
-   jumping, checking screen proximity and sprite availability. */
+/* Chooses what an idle NPC does next: advances its step when its x is outside the band from 0x80 to
+   0x17F, otherwise picks a random action (facing, a walk in action 4 or 5, or a step change) from the
+   screen proximity, nearby sprite slots and its countdown_byte. */
 void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_value, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_sprite)
 {
 	uint32_t timer_value = *p_timer_value;
@@ -1953,13 +1977,13 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 	uint32_t zero = 0, carry = 0;
 	uint32_t lookup_result = 0, object = 0;
 	uint8_t facing_random_bit = 0;
-	uint16_t adjusted_timer_low = 0;
+	uint16_t npc_x = 0;
 
 	timer_value = (timer_value & ~0xFFFFu) | OBJECT(npc)->x;
-	adjusted_timer_low = timer_value;
-	timer_value = (timer_value & ~0xFFFFu) | (uint16_t)(adjusted_timer_low - 0x60u);
+	npc_x = timer_value;
+	timer_value = (timer_value & ~0xFFFFu) | (uint16_t)(npc_x - 0x60u);
 	probe_x_8_15 = timer_value;
-	if (adjusted_timer_low < 0x60u)
+	if (npc_x < 0x60u)
 		OBJECT(npc)->step++;
 	else
 	{
@@ -1974,7 +1998,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 				pick_random_player_action(seed, npc);
 			else
 			{
-				compute_entity_sprite_speeds(npc, &timer_value, p_speed_x, p_speed_y, &speed_z, &sprite, &seed, &object);
+				update_nearest_player(npc, &timer_value, p_speed_x, p_speed_y, &speed_z, &sprite, &seed, &object);
 				if (OBJECT(object)->mode == 0u)
 				{
 					carry = find_nearby_sprite_slot(npc);
@@ -1986,7 +2010,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 							set_object_facing(npc);
 						else
 						{
-							generate_random_object_speed(seed, npc);
+							set_countdown_by_difficulty(seed, npc);
 							OBJECT(npc)->action = 5u;
 							clear_player_state_and_velocities(npc);
 						}
@@ -1997,7 +2021,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 						OBJECT(npc)->step = 2u;
 					else
 					{
-						generate_random_object_speed(seed, npc);
+						set_countdown_by_difficulty(seed, npc);
 						OBJECT(npc)->action = 4u;
 						clear_player_state_and_velocities(npc);
 					}
@@ -2005,7 +2029,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 				else
 				{
 					object = npc;
-					lookup_sprite_table(object, &seed, &lookup_result, &zero);
+					get_nearest_player_object(object, &seed, &lookup_result, &zero);
 					if ((mem_read8(lookup_result + 3u) & 0x20u) != 0u)
 					{
 						carry = find_nearby_sprite_slot(npc);
@@ -2017,7 +2041,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 								set_object_facing(npc);
 							else
 							{
-								generate_random_object_speed(seed, npc);
+								set_countdown_by_difficulty(seed, npc);
 								OBJECT(npc)->action = 5u;
 								clear_player_state_and_velocities(npc);
 							}
@@ -2028,7 +2052,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 							OBJECT(npc)->step = 2u;
 						else
 						{
-							generate_random_object_speed(seed, npc);
+							set_countdown_by_difficulty(seed, npc);
 							OBJECT(npc)->action = 4u;
 							clear_player_state_and_velocities(npc);
 						}
@@ -2053,7 +2077,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 							}
 							else
 							{
-								seed = generate_random_object_speed(seed, npc);
+								seed = set_countdown_by_difficulty(seed, npc);
 								seed = generate_random_seed(seed);
 								facing_random_bit = seed & 4u;
 								seed = (seed & ~0xFFu) | facing_random_bit;
@@ -2061,7 +2085,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 									OBJECT(npc)->step = 2u;
 								else
 								{
-									generate_random_object_speed(seed, npc);
+									set_countdown_by_difficulty(seed, npc);
 									OBJECT(npc)->action = 4u;
 									clear_player_state_and_velocities(npc);
 								}
@@ -2073,7 +2097,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 								OBJECT(npc)->step = 2u;
 							else
 							{
-								generate_random_object_speed(seed, npc);
+								set_countdown_by_difficulty(seed, npc);
 								OBJECT(npc)->step++;
 							}
 						}
@@ -2086,7 +2110,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 							OBJECT(npc)->step = 2u;
 						else
 						{
-							generate_random_object_speed(seed, npc);
+							set_countdown_by_difficulty(seed, npc);
 							OBJECT(npc)->step++;
 						}
 					}
@@ -2099,15 +2123,16 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 	*p_sprite = (*p_sprite & 0xFFFF0000u) | (sprite & 0xFFFFu);
 }
 
-/* Clamps and stops the enemy, then when its timer fires, clears the facing flags and spawns four rider
-   groups via init_rider_spawn. */
+/* Keeps the enemy on screen and, when its countdown_byte runs out, sets rider_wave_lock, switches the
+   enemy to link kind 1, clears flags bit 7 on its parts and the shared object, sends all four players to
+   exit step 4, spawns the four rider groups with init_rider_spawn and advances its step. */
 void init_rider_wave(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot)
 {
 	uint32_t rider = 0, shared_object_pointer = 0;
 	uint32_t stack = 0;
 	uint8_t countdown_byte = 0;
 
-	clamp_object_y_position(enemy);
+	limit_object_fall_speed(enemy);
 	stop_enemy_at_screen_edge(enemy);
 	countdown_byte = OBJECT(enemy)->countdown_byte;
 	OBJECT(enemy)->countdown_byte = countdown_byte - 1u;
@@ -2149,8 +2174,9 @@ void init_rider_wave(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_sprit
 	mem_write8(stack + 0x73u, mem_read8(stack + 0x73u) + 1u);
 }
 
-/* Activates the rider's sub-objects, spawns its follow-up and boss groups, and sets up its animation
-   link and facing direction. */
+/* When the rider slot is in use, clears flags bit 7 on its six parts, sets its status and state 3,
+   spawns its follow-up and boss groups, and places it at y 0x38 with x taken from a table by its kind
+   and contact_mask bits 4-5 set to 1. */
 void init_rider_spawn(uint32_t rider, uint32_t *p_sprite_index, uint32_t *p_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot)
 {
 	uint32_t sprite_index = *p_sprite_index;
@@ -2219,8 +2245,8 @@ void fill_tile_ram_pattern(uint32_t enemy)
 	probe_y_0_15 = tile_pattern_byte;
 }
 
-/* Stops the enemy's horizontal movement at the screen edge and clears its velocities when it is moving
-   left and its vertical position is above a threshold. */
+/* Stops the enemy at the screen edge and clears all its velocities when it is moving up and its y is
+   under 0x38. */
 void stop_enemy_at_edge(uint32_t enemy)
 {
 	stop_enemy_at_screen_edge(enemy);
@@ -2228,12 +2254,12 @@ void stop_enemy_at_edge(uint32_t enemy)
 		clear_object_velocities(enemy);
 }
 
-/* Stops the enemy at the screen edge, copies a palette bank, spawns a wave from the enemy's script, and
-   sets its action byte and counter. */
+/* Keeps the enemy stopped at the edge, copies a palette record, spawns a wave from the enemy with its
+   child script, then sets its countdown_byte to 0x60, clears the low byte of its countdown and advances
+   its step. */
 void spawn_wave_with_palette(uint32_t enemy, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer)
 {
 	uint32_t spawn_data = *p_spawn_data;
-	uint32_t extend = 0;
 	uint32_t entity = 0, ignored = 0, ignored_2 = 0, record = 0, table_address = 0;
 
 	stop_enemy_at_edge(enemy);
@@ -2241,7 +2267,7 @@ void spawn_wave_with_palette(uint32_t enemy, uint32_t *p_sub_state, uint32_t *p_
 	copy_palette_from_record(record, p_speed_y, &ignored, p_wave_data_pointer);
 	entity = enemy;
 	table_address = child_script_02ae20_ADDRESS;
-	spawn_wave_from_entity(entity, p_sub_state, &spawn_data, p_speed_x, p_speed_y, p_speed_z, &ignored, &ignored_2, p_wave_data_pointer, &table_address, &extend);
+	spawn_wave_from_entity(entity, p_sub_state, &spawn_data, p_speed_x, p_speed_y, p_speed_z, &ignored, &ignored_2, p_wave_data_pointer, &table_address);
 	OBJECT(enemy)->countdown_byte = 0x60u;
 	OBJECT(enemy)->step++;
 	OBJECT(enemy)->countdown &= 0xFF00u;

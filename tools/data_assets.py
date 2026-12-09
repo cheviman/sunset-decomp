@@ -26,12 +26,12 @@ A piece's name is symbols.txt's for its address, or the one the named piece that
 (derive_names: a table's entry NAME_N, a record's field NAME_FIELD, a stream's command NAME_COMMAND_N, a step list's
 steps NAME_step_N), or else its kind and where it is (KIND_XXXXXX); extracting counts the pieces with a name.
 A ref to a place in the code takes the code's name with its address at the end, as the runtime finds it
-(runtime/src/assets.c, code_address): symbols.txt's name where it ends in one (stream_handler_013688), else that name
+(runtime/src/assets.c, code_address): symbols.txt's name where it ends in one (frame_command_set_animation_flags), else that name
 and _xxxxxx (a function symbols.txt names draw_score is draw_score_00a2c4 in the assets), func_XXXXXX for a function
 it does not name, loc_XXXXXX for another instruction.
 
 A piece is written in its kind's format: the streams and lists tools/data_shapes.py has a grammar for a command a
-line ("call_frame u8 0x00 0x20 ref stream_handler_013688 u16 0x0040 u8 0x03 0x02"), the texts a segment a line, its
+line ("call_frame u8 0x00 0x20 ref frame_command_set_animation_flags u16 0x0040 u8 0x03 0x02"), the texts a segment a line, its
 characters as text "..." (CHARACTERS), the palettes as rgb colours (the K053251's xBGR_555 words, 0xRRGGBB), the
 kinds LAYOUTS gives as words, longs, pointers or records a field a line, the tile maps as their cells a row a line
 (packed again by the game's packer's rule on reading: data_shapes.PACKERS), the areas' maps and map chunks as rows

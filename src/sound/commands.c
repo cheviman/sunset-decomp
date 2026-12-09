@@ -3,7 +3,7 @@
  *    Description: the 68000's sound commands: their dispatch and the starts of the music's and the effects' tracks
  *    Version:     0.1.0
  *    Created:     29-11-2026
- *    Modified:    08-12-2026
+ *    Modified:    09-12-2026
  *    Author:      Sebastian Toyos
  *
  *    Sunset Riders (arcade, Konami 1991): the Z80 sound program decompiled into C by
@@ -15,147 +15,147 @@
    or an effect's, on the channel its kind names (FM or PCM), unless one of a higher priority is playing
    there; 72-7F do nothing; FA clears the flag at F68E and FB sets it; FC waits and starts the program
    again (sound_main); FD and up are handled further on. */
-void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
+void sound_command(uint8_t command, uint16_t *p_handed_back_pair, uint16_t *p_sound_entry, uint16_t *p_pcm_channel)
 {
-	uint16_t bc = (uint16_t)*p_bc;
-	uint16_t de = (uint16_t)*p_de;
-	uint16_t ix = (uint16_t)*p_ix;
-	uint8_t a_2 = 0, b = 0, bc_3 = 0, c = 0, count = 0;
-	uint16_t bc_2 = 0, channel = 0, channel_2 = 0, de_2 = 0, hl = 0, ignored16 = 0;
+	uint16_t handed_back_pair = (uint16_t)*p_handed_back_pair;
+	uint16_t sound_entry = (uint16_t)*p_sound_entry;
+	uint16_t pcm_channel = (uint16_t)*p_pcm_channel;
+	uint8_t a = 0, b = 0, c = 0, command_number = 0, count = 0, priority = 0, priority_step = 0, record_priority = 0, register_number = 0, register_value = 0, release_byte = 0, sound = 0;
+	uint16_t bc = 0, channel = 0, channel_2 = 0, channel_record = 0, de = 0, fm_channel_record = 0, hl = 0, ignored16 = 0, priority_2 = 0, rom_byte = 0, step_and_priority = 0;
 	uint16_t saved_hl = 0;
-	uint8_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0, t11 = 0, t12 = 0, t13 = 0, t14 = 0, t15 = 0, t16 = 0, t17 = 0, t18 = 0;
+	uint8_t first_effect_pcm_priority = 0, first_effect_fm_priority = 0, first_bank_page_counter = 0, second_bank_page_counter = 0, third_bank_page_counter = 0, fourth_bank_page_counter = 0, fifth_bank_page_counter = 0, sixth_bank_page_counter = 0, seventh_bank_page_counter = 0, eighth_bank_page_counter = 0, ninth_bank_page_counter = 0, tenth_bank_page_counter = 0, eleventh_bank_page_counter = 0, twelfth_bank_page_counter = 0, thirteenth_bank_page_counter = 0, fourteenth_bank_page_counter = 0, fifteenth_bank_page_counter = 0, sixteenth_bank_page_counter = 0;
 	uint32_t jump_target = 0;
 
-	b = (uint8_t)(bc >> 8);
+	b = (uint8_t)(handed_back_pair >> 8);
 	z80_block(33);
-	c = a;
-	a_alt = a;
-	a_2 = c;
-	de &= 0xFFu;
-	if (a_2 == 0u)
-		stop_everything(&bc_2, &de);
+	c = command;
+	a_alt = command;
+	a = c;
+	sound_entry &= 0xFFu;
+	if (a == 0u)
+		stop_everything(&bc, &sound_entry);
 	else
 	{
 		z80_block(10);
-		if ((int8_t)a_2 >= 0)
+		if ((int8_t)a >= 0)
 		{
 			z80_block(12);
-			if (a_2 >= 0x72u)
+			if (a >= 0x72u)
 			{
 				z80_cycles(6);
-				bc_2 = ((uint32_t)b << 8) | c;
+				bc = ((uint32_t)b << 8) | c;
 			}
 			else
 			{
 				z80_block(175);
-				b = (uint8_t)(de >> 8);
-				hl = 0x594Au + (uint8_t)(((uint32_t)a_2 << 1) | (a_2 >> 7));
-				de = SOUND_ROM16(hl);
-				a_2 = z80_read8(de) & 0xFu;
-				hl = command_kinds_ADDRESS + (((uint32_t)b << 8) | (uint8_t)(((uint32_t)a_2 << 1) | (a_2 >> 7)));
-				a_2 = z80_read8(de) & ~0xFu;
-				a_2 = (a_2 >> 1) | ((uint32_t)a_2 << 7);
-				a_2 = (a_2 >> 1) | ((uint32_t)a_2 << 7);
-				a_2 = (a_2 >> 1) | ((uint32_t)a_2 << 7);
-				b = (a_2 >> 1) | ((uint32_t)a_2 << 7);
-				de++;
-				a_2 = z80_read8(de);
-				c = a_2;
+				b = (uint8_t)(sound_entry >> 8);
+				hl = 0x594Au + (uint8_t)(((uint32_t)a << 1) | (a >> 7));
+				sound_entry = SOUND_ROM16(hl);
+				a = z80_read8(sound_entry) & 0xFu;
+				hl = command_kinds_ADDRESS + (((uint32_t)b << 8) | (uint8_t)(((uint32_t)a << 1) | (a >> 7)));
+				a = z80_read8(sound_entry) & ~0xFu;
+				a = (a >> 1) | ((uint32_t)a << 7);
+				a = (a >> 1) | ((uint32_t)a << 7);
+				a = (a >> 1) | ((uint32_t)a << 7);
+				b = (a >> 1) | ((uint32_t)a << 7);
+				sound_entry++;
+				priority = z80_read8(sound_entry);
+				c = priority;
 				jump_target = SOUND_ROM16(hl);
 				switch (jump_target)
 				{
 				case 0x000E43u:
 					z80_block(36);
 					channel = PCM_3;
-					ix = PCM_3;
-					if (a_2 < CHANNEL(PCM_3)->unk_00)
+					pcm_channel = PCM_3;
+					if (priority < CHANNEL(PCM_3)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 					}
 					else
 					{
 						z80_block(10);
-						bc_2 = ((uint32_t)b << 8) | c;
-						pcm_note_start(bc_2, channel, &de, &ix);
+						bc = ((uint32_t)b << 8) | c;
+						pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					}
 					break;
 				case 0x000E4Fu:
 					z80_block(34);
 					channel = PCM_2;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x000E59u:
 					z80_block(31);
-					a_alt = a_2;
-					a_2 = unk_F685;
-					if (a_2 == 0x39u)
+					a_alt = priority;
+					sound = received_command;
+					if (sound == 0x39u)
 					{
 						z80_cycles(5);
 						z80_block(20);
 						channel = PCM_3;
-						bc_2 = ((uint32_t)b << 8) | c;
-						pcm_note_start(bc_2, channel, &de, &ix);
+						bc = ((uint32_t)b << 8) | c;
+						pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					}
 					else
 					{
 						z80_block(24);
 						channel = 0xF501u;
-						if (a_2 == CHANNEL(PCM_2)->unk_01)
+						if (sound == CHANNEL(PCM_2)->sound)
 						{
 							z80_cycles(5);
 							z80_block(20);
-							a_alt = a_2;
+							a_alt = sound;
 							channel--;
-							bc_2 = ((uint32_t)b << 8) | c;
-							pcm_note_start(bc_2, channel, &de, &ix);
+							bc = ((uint32_t)b << 8) | c;
+							pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 						}
 						else
 						{
 							z80_block(24);
 							channel = unk_F581_ADDRESS;
-							if (a_2 == CHANNEL(PCM_3)->unk_01)
+							if (sound == CHANNEL(PCM_3)->sound)
 							{
 								z80_cycles(5);
 								z80_block(20);
-								a_alt = a_2;
+								a_alt = sound;
 								channel--;
-								bc_2 = ((uint32_t)b << 8) | c;
-								pcm_note_start(bc_2, channel, &de, &ix);
+								bc = ((uint32_t)b << 8) | c;
+								pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 							}
 							else
 							{
 								z80_block(18);
-								a_2 = 0u;
-								if (0u == CHANNEL(channel - 0x1u)->unk_01)
+								sound = 0u;
+								if (0u == CHANNEL(channel - 0x1u)->sound)
 								{
 									z80_cycles(5);
 									z80_block(20);
-									a_alt = a_2;
+									a_alt = sound;
 									channel--;
-									bc_2 = ((uint32_t)b << 8) | c;
-									pcm_note_start(bc_2, channel, &de, &ix);
+									bc = ((uint32_t)b << 8) | c;
+									pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 								}
 								else
 								{
 									z80_block(24);
 									channel = 0xF501u;
-									if (a_2 == CHANNEL(PCM_2)->unk_01)
+									if (sound == CHANNEL(PCM_2)->sound)
 									{
 										z80_cycles(5);
 										z80_block(20);
-										a_alt = a_2;
+										a_alt = sound;
 										channel--;
-										bc_2 = ((uint32_t)b << 8) | c;
-										pcm_note_start(bc_2, channel, &de, &ix);
+										bc = ((uint32_t)b << 8) | c;
+										pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 									}
 									else
 									{
 										z80_block(37);
-										a_2 = CHANNEL(channel - 0x1u)->unk_00;
+										priority = CHANNEL(channel - 0x1u)->priority;
 										channel = PCM_3;
-										if (CHANNEL(PCM_3)->unk_00 <= a_2)
+										if (CHANNEL(PCM_3)->priority <= priority)
 											z80_cycles(5);
 										else
 										{
@@ -163,19 +163,19 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 											channel = PCM_2;
 										}
 										z80_block(16);
-										t1 = a_2;
-										a_2 = a_alt;
-										a_alt = t1;
-										if (a_2 < CHANNEL(channel)->unk_00)
+										first_effect_pcm_priority = priority;
+										priority = a_alt;
+										a_alt = first_effect_pcm_priority;
+										if (priority < CHANNEL(channel)->priority)
 										{
 											z80_cycles(6);
-											bc_2 = ((uint32_t)b << 8) | c;
+											bc = ((uint32_t)b << 8) | c;
 										}
 										else
 										{
 											z80_block(10);
-											bc_2 = ((uint32_t)b << 8) | c;
-											pcm_note_start(bc_2, channel, &de, &ix);
+											bc = ((uint32_t)b << 8) | c;
+											pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 										}
 									}
 								}
@@ -185,87 +185,87 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 					break;
 				case 0x000E93u:
 					z80_block(22);
-					if (a_2 < CHANNEL(PCM_3)->unk_00)
+					if (priority < CHANNEL(PCM_3)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(22);
 					channel = PCM_SOUND_CHANNEL;
-					if (a_2 < CHANNEL(PCM_SOUND_CHANNEL)->unk_00)
+					if (priority < CHANNEL(PCM_SOUND_CHANNEL)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(17);
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ignored16);
+					priority_2 = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(priority_2, channel, &sound_entry, &ignored16);
 					z80_block(20);
 					channel = PCM_3;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x000EA6u:
 					z80_block(41);
-					a_alt = a_2;
-					a_2 = unk_F685;
+					a_alt = priority;
+					sound = received_command;
 					channel = unk_F301_ADDRESS;
-					if (a_2 == CHANNEL(FM_6)->unk_01)
+					if (sound == CHANNEL(FM_6)->sound)
 					{
 						z80_cycles(5);
 						z80_block(20);
-						a_alt = a_2;
+						a_alt = sound;
 						channel--;
-						bc_2 = ((uint32_t)b << 8) | c;
-						init_channel_record(channel, &bc_2, &de, &ix);
+						bc = ((uint32_t)b << 8) | c;
+						fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 					}
 					else
 					{
 						z80_block(24);
 						channel = unk_F381_ADDRESS;
-						if (a_2 == CHANNEL(FM_7)->unk_01)
+						if (sound == CHANNEL(FM_7)->sound)
 						{
 							z80_cycles(5);
 							z80_block(20);
-							a_alt = a_2;
+							a_alt = sound;
 							channel--;
-							bc_2 = ((uint32_t)b << 8) | c;
-							init_channel_record(channel, &bc_2, &de, &ix);
+							bc = ((uint32_t)b << 8) | c;
+							fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 						}
 						else
 						{
 							z80_block(18);
-							a_2 = 0u;
-							if (0u == CHANNEL(channel - 0x1u)->unk_01)
+							sound = 0u;
+							if (0u == CHANNEL(channel - 0x1u)->sound)
 							{
 								z80_cycles(5);
 								z80_block(20);
-								a_alt = a_2;
+								a_alt = sound;
 								channel--;
-								bc_2 = ((uint32_t)b << 8) | c;
-								init_channel_record(channel, &bc_2, &de, &ix);
+								bc = ((uint32_t)b << 8) | c;
+								fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 							}
 							else
 							{
 								z80_block(24);
 								channel = unk_F301_ADDRESS;
-								if (a_2 == CHANNEL(FM_6)->unk_01)
+								if (sound == CHANNEL(FM_6)->sound)
 								{
 									z80_cycles(5);
 									z80_block(20);
-									a_alt = a_2;
+									a_alt = sound;
 									channel--;
-									bc_2 = ((uint32_t)b << 8) | c;
-									init_channel_record(channel, &bc_2, &de, &ix);
+									bc = ((uint32_t)b << 8) | c;
+									fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 								}
 								else
 								{
 									z80_block(37);
-									a_2 = CHANNEL(channel - 0x1u)->unk_00;
+									priority = CHANNEL(channel - 0x1u)->priority;
 									channel = FM_7;
-									if (CHANNEL(FM_7)->unk_00 <= a_2)
+									if (CHANNEL(FM_7)->priority <= priority)
 										z80_cycles(5);
 									else
 									{
@@ -273,19 +273,19 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 										channel = FM_6;
 									}
 									z80_block(16);
-									t2 = a_2;
-									a_2 = a_alt;
-									a_alt = t2;
-									if (a_2 < CHANNEL(channel)->unk_00)
+									first_effect_fm_priority = priority;
+									priority = a_alt;
+									a_alt = first_effect_fm_priority;
+									if (priority < CHANNEL(channel)->priority)
 									{
 										z80_cycles(6);
-										bc_2 = ((uint32_t)b << 8) | c;
+										bc = ((uint32_t)b << 8) | c;
 									}
 									else
 									{
 										z80_block(10);
-										bc_2 = ((uint32_t)b << 8) | c;
-										init_channel_record(channel, &bc_2, &de, &ix);
+										bc = ((uint32_t)b << 8) | c;
+										fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 									}
 								}
 							}
@@ -295,414 +295,414 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 				case 0x000ED6u:
 					z80_block(27);
 					channel = FM_6;
-					if (a_2 < CHANNEL(FM_6)->unk_00)
+					if (priority < CHANNEL(FM_6)->priority)
 					{
 						z80_block(22);
 						channel = FM_7;
-						if (a_2 < CHANNEL(FM_7)->unk_00)
+						if (priority < CHANNEL(FM_7)->priority)
 						{
 							z80_cycles(6);
-							bc_2 = ((uint32_t)b << 8) | c;
+							bc = ((uint32_t)b << 8) | c;
 							break;
 						}
 					}
 					z80_block(27);
-					a_2 = CHANNEL(PCM_3)->unk_00;
-					if (a_2 != c)
+					priority = CHANNEL(PCM_3)->priority;
+					if (priority != c)
 					{
 						z80_block(5);
-						if (c <= a_2)
+						if (c <= priority)
 						{
 							z80_cycles(6);
-							bc_2 = ((uint32_t)b << 8) | c;
+							bc = ((uint32_t)b << 8) | c;
 							break;
 						}
 					}
 					z80_block(17);
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(20);
 					channel = PCM_3;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x000EF3u:
 					z80_block(27);
 					hl = PCM_3;
-					if (a_2 < CHANNEL(PCM_3)->unk_00)
+					if (priority < CHANNEL(PCM_3)->priority)
 					{
 						z80_block(22);
 						hl = PCM_SOUND_CHANNEL;
-						if (a_2 < CHANNEL(PCM_SOUND_CHANNEL)->unk_00)
+						if (priority < CHANNEL(PCM_SOUND_CHANNEL)->priority)
 						{
 							z80_cycles(6);
-							bc_2 = ((uint32_t)b << 8) | c;
+							bc = ((uint32_t)b << 8) | c;
 							break;
 						}
 					}
 					z80_block(38);
 					saved_hl = hl;
 					channel = FM_6;
-					if (a_2 < CHANNEL(FM_6)->unk_00)
+					if (priority < CHANNEL(FM_6)->priority)
 					{
 						z80_block(22);
 						channel = FM_7;
-						if (a_2 < CHANNEL(FM_7)->unk_00)
+						if (priority < CHANNEL(FM_7)->priority)
 						{
 							z80_cycles(6);
 							sound_invalid_jump(saved_hl);
-							bc_2 = ((uint32_t)b << 8) | c;
+							bc = ((uint32_t)b << 8) | c;
 							break;
 						}
 					}
 					z80_block(17);
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(20);
 					channel = saved_hl;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x000F13u:
 					z80_block(22);
-					if (a_2 < CHANNEL(PCM_3)->unk_00)
+					if (priority < CHANNEL(PCM_3)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(22);
-					if (a_2 < CHANNEL(PCM_SOUND_CHANNEL)->unk_00)
+					if (priority < CHANNEL(PCM_SOUND_CHANNEL)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(27);
 					channel = FM_6;
-					if (a_2 < CHANNEL(FM_6)->unk_00)
+					if (priority < CHANNEL(FM_6)->priority)
 					{
 						z80_block(22);
 						channel = FM_7;
-						if (a_2 < CHANNEL(FM_7)->unk_00)
+						if (priority < CHANNEL(FM_7)->priority)
 						{
 							z80_cycles(6);
-							bc_2 = ((uint32_t)b << 8) | c;
+							bc = ((uint32_t)b << 8) | c;
 							break;
 						}
 					}
 					z80_block(17);
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = PCM_SOUND_CHANNEL;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ignored16);
+					priority_2 = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(priority_2, channel, &sound_entry, &ignored16);
 					z80_block(20);
 					channel = PCM_3;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x000F38u:
 					z80_block(24);
-					if (CHANNEL(FM_7)->unk_00 <= a_2)
+					if (CHANNEL(FM_7)->priority <= priority)
 					{
 						z80_cycles(5);
 						z80_block(24);
 						channel = FM_6;
-						if (a_2 < CHANNEL(FM_6)->unk_00)
+						if (priority < CHANNEL(FM_6)->priority)
 						{
 							z80_block(20);
 							channel = FM_7;
-							bc_2 = ((uint32_t)b << 8) | c;
-							init_channel_record(channel, &bc_2, &de, &ix);
+							bc = ((uint32_t)b << 8) | c;
+							fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 							break;
 						}
 						z80_cycles(5);
 						z80_block(17);
-						bc_2 = ((uint32_t)b << 8) | c;
-						init_channel_record(channel, &bc_2, &de, &ix);
-						b = (uint8_t)(bc_2 >> 8);
-						c = (uint8_t)bc_2;
+						bc = ((uint32_t)b << 8) | c;
+						fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+						b = (uint8_t)(bc >> 8);
+						c = (uint8_t)bc;
 						z80_block(20);
 						channel = FM_7;
-						bc_2 = ((uint32_t)b << 8) | c;
-						init_channel_record(channel, &bc_2, &de, &ix);
+						bc = ((uint32_t)b << 8) | c;
+						fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 					}
 					else
 					{
 						z80_block(22);
 						channel = FM_6;
-						if (a_2 < CHANNEL(FM_6)->unk_00)
+						if (priority < CHANNEL(FM_6)->priority)
 						{
 							z80_cycles(6);
-							bc_2 = ((uint32_t)b << 8) | c;
+							bc = ((uint32_t)b << 8) | c;
 						}
 						else
 						{
 							z80_block(10);
-							bc_2 = ((uint32_t)b << 8) | c;
-							init_channel_record(channel, &bc_2, &de, &ix);
+							bc = ((uint32_t)b << 8) | c;
+							fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 						}
 					}
 					break;
 				case 0x000F5Bu:
 					z80_block(22);
-					if (a_2 < CHANNEL(PCM_3)->unk_00)
+					if (priority < CHANNEL(PCM_3)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(22);
-					if (a_2 < CHANNEL(FM_7)->unk_00)
+					if (priority < CHANNEL(FM_7)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(22);
 					channel = FM_6;
-					if (a_2 < CHANNEL(FM_6)->unk_00)
+					if (priority < CHANNEL(FM_6)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(17);
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_7;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(20);
 					channel = PCM_3;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x000F79u:
 					z80_block(27);
 					hl = PCM_3;
-					if (a_2 < CHANNEL(PCM_3)->unk_00)
+					if (priority < CHANNEL(PCM_3)->priority)
 					{
 						z80_block(22);
 						hl = PCM_SOUND_CHANNEL;
-						if (a_2 < CHANNEL(PCM_SOUND_CHANNEL)->unk_00)
+						if (priority < CHANNEL(PCM_SOUND_CHANNEL)->priority)
 						{
 							z80_cycles(6);
-							bc_2 = ((uint32_t)b << 8) | c;
+							bc = ((uint32_t)b << 8) | c;
 							break;
 						}
 					}
 					z80_block(33);
 					saved_hl = hl;
-					if (a_2 < CHANNEL(FM_7)->unk_00)
+					if (priority < CHANNEL(FM_7)->priority)
 					{
 						z80_cycles(6);
 						sound_invalid_jump(saved_hl);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(22);
 					channel = FM_6;
-					if (a_2 < CHANNEL(FM_6)->unk_00)
+					if (priority < CHANNEL(FM_6)->priority)
 					{
 						z80_cycles(6);
 						sound_invalid_jump(saved_hl);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(17);
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_7;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(20);
 					channel = saved_hl;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x000F9Du:
 					z80_block(22);
-					if (a_2 < CHANNEL(PCM_3)->unk_00)
+					if (priority < CHANNEL(PCM_3)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(22);
-					if (a_2 < CHANNEL(PCM_SOUND_CHANNEL)->unk_00)
+					if (priority < CHANNEL(PCM_SOUND_CHANNEL)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(22);
-					if (a_2 < CHANNEL(FM_7)->unk_00)
+					if (priority < CHANNEL(FM_7)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(22);
 					channel = FM_6;
-					if (a_2 < CHANNEL(FM_6)->unk_00)
+					if (priority < CHANNEL(FM_6)->priority)
 					{
 						z80_cycles(6);
-						bc_2 = ((uint32_t)b << 8) | c;
+						bc = ((uint32_t)b << 8) | c;
 						break;
 					}
 					z80_block(17);
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_7;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = PCM_SOUND_CHANNEL;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ignored16);
+					priority_2 = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(priority_2, channel, &sound_entry, &ignored16);
 					z80_block(20);
 					channel = PCM_3;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x000FC6u:
 					z80_block(27);
 					channel = FM_0;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_1;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_2;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_3;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_4;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_5;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_6;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_7;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 				case 0x000FF6u:
 					z80_block(27);
 					channel = PCM_0;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ignored16);
+					priority_2 = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(priority_2, channel, &sound_entry, &ignored16);
 					z80_block(27);
 					channel = PCM_1;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ignored16);
+					priority_2 = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(priority_2, channel, &sound_entry, &ignored16);
 					z80_block(27);
 					channel = PCM_2;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ignored16);
+					priority_2 = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(priority_2, channel, &sound_entry, &ignored16);
 					z80_block(20);
 					channel = PCM_3;
-					bc_2 = ((uint32_t)b << 8) | c;
-					pcm_note_start(bc_2, channel, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					pcm_sound_begin(bc, channel, &sound_entry, &pcm_channel);
 					break;
 				case 0x00100Eu:
 					z80_block(27);
 					channel = FM_0;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_1;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_2;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_3;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_4;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_5;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(27);
 					channel = FM_6;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
-					b = (uint8_t)(bc_2 >> 8);
-					c = (uint8_t)bc_2;
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
+					b = (uint8_t)(bc >> 8);
+					c = (uint8_t)bc;
 					z80_block(20);
 					channel = FM_7;
-					bc_2 = ((uint32_t)b << 8) | c;
-					init_channel_record(channel, &bc_2, &de, &ix);
+					bc = ((uint32_t)b << 8) | c;
+					fm_effect_begin(channel, &bc, &sound_entry, &pcm_channel);
 					break;
 				}
 			}
@@ -710,15 +710,15 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 		else
 		{
 			z80_block(14);
-			if (a_2 != 0xFAu)
+			if (a != 0xFAu)
 			{
 				z80_cycles(5);
 				z80_block(14);
-				if (a_2 != 0xFBu)
+				if (a != 0xFBu)
 				{
 					z80_cycles(5);
 					z80_block(17);
-					if (a_2 == 0xFCu)
+					if (a == 0xFCu)
 					{
 						z80_block(118);
 						z80_write8(PCM_FA03, 0u);
@@ -730,29 +730,29 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 						z80_write8(PCM_FA0E, 0u);
 						count = 0u;
 						c = 0u;
-						de_2 = 0u;
+						rom_byte = 0u;
 						for (;;)
 						{
 							z80_block(30);
 							if (z80_read8(PCM_FA00) == 0xFFu)
 							{
-								sound_main(&bc_2, &de);
+								sound_main(&bc, &sound_entry);
 								break;
 							}
 							for (;;)
 							{
 								z80_block(36);
-								de_2 = z80_read8(PCM_FA2E);
-								hl += de_2;
+								de = z80_read8(PCM_FA2E);
+								hl += de;
 								count--;
 								if (count == 0u)
 									break;
 								z80_cycles(5);
 							}
 							z80_block(11);
-							t3 = c;
-							c = t3 - 1u;
-							if (t3 != 1u)
+							first_bank_page_counter = c;
+							c = first_bank_page_counter - 1u;
+							if (first_bank_page_counter != 1u)
 							{
 								z80_cycles(5);
 								continue;
@@ -764,23 +764,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 								z80_block(30);
 								if (z80_read8(PCM_FA00) == 0xFFu)
 								{
-									sound_main(&bc_2, &de);
+									sound_main(&bc, &sound_entry);
 									break;
 								}
 								for (;;)
 								{
 									z80_block(36);
-									de_2 = z80_read8(PCM_FA2E);
-									hl += de_2;
+									de = z80_read8(PCM_FA2E);
+									hl += de;
 									count--;
 									if (count == 0u)
 										break;
 									z80_cycles(5);
 								}
 								z80_block(11);
-								t4 = c;
-								c = t4 - 1u;
-								if (t4 != 1u)
+								second_bank_page_counter = c;
+								c = second_bank_page_counter - 1u;
+								if (second_bank_page_counter != 1u)
 								{
 									z80_cycles(5);
 									continue;
@@ -792,23 +792,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 									z80_block(30);
 									if (z80_read8(PCM_FA00) == 0xFFu)
 									{
-										sound_main(&bc_2, &de);
+										sound_main(&bc, &sound_entry);
 										break;
 									}
 									for (;;)
 									{
 										z80_block(36);
-										de_2 = z80_read8(PCM_FA2E);
-										hl += de_2;
+										de = z80_read8(PCM_FA2E);
+										hl += de;
 										count--;
 										if (count == 0u)
 											break;
 										z80_cycles(5);
 									}
 									z80_block(11);
-									t5 = c;
-									c = t5 - 1u;
-									if (t5 != 1u)
+									third_bank_page_counter = c;
+									c = third_bank_page_counter - 1u;
+									if (third_bank_page_counter != 1u)
 									{
 										z80_cycles(5);
 										continue;
@@ -820,23 +820,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 										z80_block(30);
 										if (z80_read8(PCM_FA00) == 0xFFu)
 										{
-											sound_main(&bc_2, &de);
+											sound_main(&bc, &sound_entry);
 											break;
 										}
 										for (;;)
 										{
 											z80_block(36);
-											de_2 = z80_read8(PCM_FA2E);
-											hl += de_2;
+											de = z80_read8(PCM_FA2E);
+											hl += de;
 											count--;
 											if (count == 0u)
 												break;
 											z80_cycles(5);
 										}
 										z80_block(11);
-										t6 = c;
-										c = t6 - 1u;
-										if (t6 != 1u)
+										fourth_bank_page_counter = c;
+										c = fourth_bank_page_counter - 1u;
+										if (fourth_bank_page_counter != 1u)
 										{
 											z80_cycles(5);
 											continue;
@@ -848,23 +848,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 											z80_block(30);
 											if (z80_read8(PCM_FA00) == 0xFFu)
 											{
-												sound_main(&bc_2, &de);
+												sound_main(&bc, &sound_entry);
 												break;
 											}
 											for (;;)
 											{
 												z80_block(36);
-												de_2 = z80_read8(PCM_FA2E);
-												hl += de_2;
+												de = z80_read8(PCM_FA2E);
+												hl += de;
 												count--;
 												if (count == 0u)
 													break;
 												z80_cycles(5);
 											}
 											z80_block(11);
-											t7 = c;
-											c = t7 - 1u;
-											if (t7 != 1u)
+											fifth_bank_page_counter = c;
+											c = fifth_bank_page_counter - 1u;
+											if (fifth_bank_page_counter != 1u)
 											{
 												z80_cycles(5);
 												continue;
@@ -876,23 +876,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 												z80_block(30);
 												if (z80_read8(PCM_FA00) == 0xFFu)
 												{
-													sound_main(&bc_2, &de);
+													sound_main(&bc, &sound_entry);
 													break;
 												}
 												for (;;)
 												{
 													z80_block(36);
-													de_2 = z80_read8(PCM_FA2E);
-													hl += de_2;
+													de = z80_read8(PCM_FA2E);
+													hl += de;
 													count--;
 													if (count == 0u)
 														break;
 													z80_cycles(5);
 												}
 												z80_block(11);
-												t8 = c;
-												c = t8 - 1u;
-												if (t8 != 1u)
+												sixth_bank_page_counter = c;
+												c = sixth_bank_page_counter - 1u;
+												if (sixth_bank_page_counter != 1u)
 												{
 													z80_cycles(5);
 													continue;
@@ -904,23 +904,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 													z80_block(30);
 													if (z80_read8(PCM_FA00) == 0xFFu)
 													{
-														sound_main(&bc_2, &de);
+														sound_main(&bc, &sound_entry);
 														break;
 													}
 													for (;;)
 													{
 														z80_block(36);
-														de_2 = z80_read8(PCM_FA2E);
-														hl += de_2;
+														de = z80_read8(PCM_FA2E);
+														hl += de;
 														count--;
 														if (count == 0u)
 															break;
 														z80_cycles(5);
 													}
 													z80_block(11);
-													t9 = c;
-													c = t9 - 1u;
-													if (t9 != 1u)
+													seventh_bank_page_counter = c;
+													c = seventh_bank_page_counter - 1u;
+													if (seventh_bank_page_counter != 1u)
 													{
 														z80_cycles(5);
 														continue;
@@ -932,23 +932,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 														z80_block(30);
 														if (z80_read8(PCM_FA00) == 0xFFu)
 														{
-															sound_main(&bc_2, &de);
+															sound_main(&bc, &sound_entry);
 															break;
 														}
 														for (;;)
 														{
 															z80_block(36);
-															de_2 = z80_read8(PCM_FA2E);
-															hl += de_2;
+															de = z80_read8(PCM_FA2E);
+															hl += de;
 															count--;
 															if (count == 0u)
 																break;
 															z80_cycles(5);
 														}
 														z80_block(11);
-														t10 = c;
-														c = t10 - 1u;
-														if (t10 != 1u)
+														eighth_bank_page_counter = c;
+														c = eighth_bank_page_counter - 1u;
+														if (eighth_bank_page_counter != 1u)
 														{
 															z80_cycles(5);
 															continue;
@@ -960,23 +960,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 															z80_block(30);
 															if (z80_read8(PCM_FA00) == 0xFFu)
 															{
-																sound_main(&bc_2, &de);
+																sound_main(&bc, &sound_entry);
 																break;
 															}
 															for (;;)
 															{
 																z80_block(36);
-																de_2 = z80_read8(PCM_FA2E);
-																hl += de_2;
+																de = z80_read8(PCM_FA2E);
+																hl += de;
 																count--;
 																if (count == 0u)
 																	break;
 																z80_cycles(5);
 															}
 															z80_block(11);
-															t11 = c;
-															c = t11 - 1u;
-															if (t11 != 1u)
+															ninth_bank_page_counter = c;
+															c = ninth_bank_page_counter - 1u;
+															if (ninth_bank_page_counter != 1u)
 															{
 																z80_cycles(5);
 																continue;
@@ -988,23 +988,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 																z80_block(30);
 																if (z80_read8(PCM_FA00) == 0xFFu)
 																{
-																	sound_main(&bc_2, &de);
+																	sound_main(&bc, &sound_entry);
 																	break;
 																}
 																for (;;)
 																{
 																	z80_block(36);
-																	de_2 = z80_read8(PCM_FA2E);
-																	hl += de_2;
+																	de = z80_read8(PCM_FA2E);
+																	hl += de;
 																	count--;
 																	if (count == 0u)
 																		break;
 																	z80_cycles(5);
 																}
 																z80_block(11);
-																t12 = c;
-																c = t12 - 1u;
-																if (t12 != 1u)
+																tenth_bank_page_counter = c;
+																c = tenth_bank_page_counter - 1u;
+																if (tenth_bank_page_counter != 1u)
 																{
 																	z80_cycles(5);
 																	continue;
@@ -1016,23 +1016,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 																	z80_block(30);
 																	if (z80_read8(PCM_FA00) == 0xFFu)
 																	{
-																		sound_main(&bc_2, &de);
+																		sound_main(&bc, &sound_entry);
 																		break;
 																	}
 																	for (;;)
 																	{
 																		z80_block(36);
-																		de_2 = z80_read8(PCM_FA2E);
-																		hl += de_2;
+																		de = z80_read8(PCM_FA2E);
+																		hl += de;
 																		count--;
 																		if (count == 0u)
 																			break;
 																		z80_cycles(5);
 																	}
 																	z80_block(11);
-																	t13 = c;
-																	c = t13 - 1u;
-																	if (t13 != 1u)
+																	eleventh_bank_page_counter = c;
+																	c = eleventh_bank_page_counter - 1u;
+																	if (eleventh_bank_page_counter != 1u)
 																	{
 																		z80_cycles(5);
 																		continue;
@@ -1044,23 +1044,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 																		z80_block(30);
 																		if (z80_read8(PCM_FA00) == 0xFFu)
 																		{
-																			sound_main(&bc_2, &de);
+																			sound_main(&bc, &sound_entry);
 																			break;
 																		}
 																		for (;;)
 																		{
 																			z80_block(36);
-																			de_2 = z80_read8(PCM_FA2E);
-																			hl += de_2;
+																			de = z80_read8(PCM_FA2E);
+																			hl += de;
 																			count--;
 																			if (count == 0u)
 																				break;
 																			z80_cycles(5);
 																		}
 																		z80_block(11);
-																		t14 = c;
-																		c = t14 - 1u;
-																		if (t14 != 1u)
+																		twelfth_bank_page_counter = c;
+																		c = twelfth_bank_page_counter - 1u;
+																		if (twelfth_bank_page_counter != 1u)
 																		{
 																			z80_cycles(5);
 																			continue;
@@ -1072,23 +1072,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 																			z80_block(30);
 																			if (z80_read8(PCM_FA00) == 0xFFu)
 																			{
-																				sound_main(&bc_2, &de);
+																				sound_main(&bc, &sound_entry);
 																				break;
 																			}
 																			for (;;)
 																			{
 																				z80_block(36);
-																				de_2 = z80_read8(PCM_FA2E);
-																				hl += de_2;
+																				de = z80_read8(PCM_FA2E);
+																				hl += de;
 																				count--;
 																				if (count == 0u)
 																					break;
 																				z80_cycles(5);
 																			}
 																			z80_block(11);
-																			t15 = c;
-																			c = t15 - 1u;
-																			if (t15 != 1u)
+																			thirteenth_bank_page_counter = c;
+																			c = thirteenth_bank_page_counter - 1u;
+																			if (thirteenth_bank_page_counter != 1u)
 																			{
 																				z80_cycles(5);
 																				continue;
@@ -1100,23 +1100,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 																				z80_block(30);
 																				if (z80_read8(PCM_FA00) == 0xFFu)
 																				{
-																					sound_main(&bc_2, &de);
+																					sound_main(&bc, &sound_entry);
 																					break;
 																				}
 																				for (;;)
 																				{
 																					z80_block(36);
-																					de_2 = z80_read8(PCM_FA2E);
-																					hl += de_2;
+																					de = z80_read8(PCM_FA2E);
+																					hl += de;
 																					count--;
 																					if (count == 0u)
 																						break;
 																					z80_cycles(5);
 																				}
 																				z80_block(11);
-																				t16 = c;
-																				c = t16 - 1u;
-																				if (t16 != 1u)
+																				fourteenth_bank_page_counter = c;
+																				c = fourteenth_bank_page_counter - 1u;
+																				if (fourteenth_bank_page_counter != 1u)
 																				{
 																					z80_cycles(5);
 																					continue;
@@ -1128,23 +1128,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 																					z80_block(30);
 																					if (z80_read8(PCM_FA00) == 0xFFu)
 																					{
-																						sound_main(&bc_2, &de);
+																						sound_main(&bc, &sound_entry);
 																						break;
 																					}
 																					for (;;)
 																					{
 																						z80_block(36);
-																						de_2 = z80_read8(PCM_FA2E);
-																						hl += de_2;
+																						de = z80_read8(PCM_FA2E);
+																						hl += de;
 																						count--;
 																						if (count == 0u)
 																							break;
 																						z80_cycles(5);
 																					}
 																					z80_block(11);
-																					t17 = c;
-																					c = t17 - 1u;
-																					if (t17 != 1u)
+																					fifteenth_bank_page_counter = c;
+																					c = fifteenth_bank_page_counter - 1u;
+																					if (fifteenth_bank_page_counter != 1u)
 																					{
 																						z80_cycles(5);
 																						continue;
@@ -1156,23 +1156,23 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 																						z80_block(30);
 																						if (z80_read8(PCM_FA00) == 0xFFu)
 																						{
-																							sound_main(&bc_2, &de);
+																							sound_main(&bc, &sound_entry);
 																							break;
 																						}
 																						for (;;)
 																						{
 																							z80_block(36);
-																							de_2 = z80_read8(PCM_FA2E);
-																							hl += de_2;
+																							de = z80_read8(PCM_FA2E);
+																							hl += de;
 																							count--;
 																							if (count == 0u)
 																								break;
 																							z80_cycles(5);
 																						}
 																						z80_block(11);
-																						t18 = c;
-																						c = t18 - 1u;
-																						if (t18 != 1u)
+																						sixteenth_bank_page_counter = c;
+																						c = sixteenth_bank_page_counter - 1u;
+																						if (sixteenth_bank_page_counter != 1u)
 																						{
 																							z80_cycles(5);
 																							continue;
@@ -1193,10 +1193,10 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 																							}
 																						}
 																						z80_block(21);
-																						a_2 = a_alt;
-																						z80_write8(PCM_FA03, a_2);
-																						a_alt = a_2;
-																						sound_main(&bc_2, &de);
+																						a = a_alt;
+																						z80_write8(PCM_FA03, a);
+																						a_alt = a;
+																						sound_main(&bc, &sound_entry);
 																						break;
 																					}
 																					break;
@@ -1233,486 +1233,486 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 					else
 					{
 						z80_block(17);
-						if (a_2 == 0xFDu)
+						if (a == 0xFDu)
 						{
 							z80_block(50);
-							unk_F694 = 0x1Au;
-							unk_F69A = 1u;
-							bc_2 = ((uint32_t)b << 8) | c;
+							fade_step_countdown = 0x1Au;
+							fast_fade_flag = 1u;
+							bc = ((uint32_t)b << 8) | c;
 						}
 						else
 						{
 							z80_block(17);
-							if (a_2 == 0xFEu)
+							if (a == 0xFEu)
 							{
 								z80_block(47);
-								unk_F694 = 0x2Cu;
-								unk_F69A = 0u;
-								bc_2 = ((uint32_t)b << 8) | c;
+								fade_step_countdown = 0x2Cu;
+								fast_fade_flag = 0u;
+								bc = ((uint32_t)b << 8) | c;
 							}
 							else
 							{
 								z80_block(17);
-								if (a_2 == 0xF9u)
+								if (a == 0xF9u)
 								{
 									z80_block(506);
 									z80_write8(PCM_FA28, 0u);
-									unk_F687 = 0u;
-									unk_F68F = 0u;
-									unk_F690 = 0u;
-									unk_F691 = 0u;
-									unk_F692 = 0u;
-									unk_F680 = 0u;
-									unk_F681 = 0u;
-									unk_F682 = 0u;
-									unk_F699 = 0u;
-									unk_F694 = 0u;
-									unk_F693 = 0u;
-									unk_F696 = 0u;
-									unk_F697 = 0u;
-									unk_F695 = 0u;
-									unk_F680 = 0u;
-									unk_F684 = 0u;
-									unk_F69A = 0u;
-									CHANNEL(FM_0)->unk_00 = 0u;
-									CHANNEL(FM_0)->unk_01 = 0u;
-									CHANNEL(FM_1)->unk_00 = 0u;
-									CHANNEL(FM_1)->unk_01 = 0u;
-									CHANNEL(FM_2)->unk_00 = 0u;
-									CHANNEL(FM_2)->unk_01 = 0u;
-									CHANNEL(FM_3)->unk_00 = 0u;
-									CHANNEL(FM_3)->unk_01 = 0u;
-									CHANNEL(FM_4)->unk_00 = 0u;
-									CHANNEL(FM_4)->unk_01 = 0u;
-									CHANNEL(FM_5)->unk_00 = 0u;
-									CHANNEL(FM_5)->unk_01 = 0u;
-									CHANNEL(FM_6)->unk_00 = 0u;
-									CHANNEL(FM_6)->unk_01 = 0u;
-									CHANNEL(FM_7)->unk_00 = 0u;
-									CHANNEL(FM_7)->unk_01 = 0u;
-									CHANNEL(PCM_0)->unk_00 = 0u;
-									CHANNEL(PCM_0)->unk_01 = 0u;
-									CHANNEL(PCM_1)->unk_00 = 0u;
-									CHANNEL(PCM_1)->unk_01 = 0u;
-									CHANNEL(PCM_2)->unk_00 = 0u;
-									CHANNEL(PCM_2)->unk_01 = 0u;
-									CHANNEL(PCM_3)->unk_00 = 0u;
-									CHANNEL(PCM_3)->unk_01 = 0u;
-									CHANNEL(PCM_SOUND_CHANNEL)->unk_00 = 0u;
-									CHANNEL(PCM_SOUND_CHANNEL)->unk_01 = 0u;
-									c = 0u;
-									de = FM_F800;
-									hl = 0xF801u;
-									a_2 = 8u;
-									bc_3 = 0u;
-									write_fm_register(bc_3, de, hl, a_2);
+									voice_key_and_reverse_copy = 0u;
+									fm_level_offset = 0u;
+									fm_level_offset_sign = 0u;
+									pcm_volume_offset_low = 0u;
+									pcm_volume_offset_high = 0u;
+									global_transpose = 0u;
+									tempo_divider_reload = 0u;
+									tempo_divider_counter = 0u;
+									tempo_skip_flag = 0u;
+									fade_step_countdown = 0u;
+									fade_unused_flag_before = 0u;
+									fm_fade_attenuation = 0u;
+									fade_step_count = 0u;
+									fade_unused_flag_after = 0u;
+									global_transpose = 0u;
+									current_voice_mask = 0u;
+									fast_fade_flag = 0u;
+									CHANNEL(FM_0)->priority = 0u;
+									CHANNEL(FM_0)->sound = 0u;
+									CHANNEL(FM_1)->priority = 0u;
+									CHANNEL(FM_1)->sound = 0u;
+									CHANNEL(FM_2)->priority = 0u;
+									CHANNEL(FM_2)->sound = 0u;
+									CHANNEL(FM_3)->priority = 0u;
+									CHANNEL(FM_3)->sound = 0u;
+									CHANNEL(FM_4)->priority = 0u;
+									CHANNEL(FM_4)->sound = 0u;
+									CHANNEL(FM_5)->priority = 0u;
+									CHANNEL(FM_5)->sound = 0u;
+									CHANNEL(FM_6)->priority = 0u;
+									CHANNEL(FM_6)->sound = 0u;
+									CHANNEL(FM_7)->priority = 0u;
+									CHANNEL(FM_7)->sound = 0u;
+									CHANNEL(PCM_0)->priority = 0u;
+									CHANNEL(PCM_0)->sound = 0u;
+									CHANNEL(PCM_1)->priority = 0u;
+									CHANNEL(PCM_1)->sound = 0u;
+									CHANNEL(PCM_2)->priority = 0u;
+									CHANNEL(PCM_2)->sound = 0u;
+									CHANNEL(PCM_3)->priority = 0u;
+									CHANNEL(PCM_3)->sound = 0u;
+									CHANNEL(PCM_SOUND_CHANNEL)->priority = 0u;
+									CHANNEL(PCM_SOUND_CHANNEL)->sound = 0u;
+									record_priority = 0u;
+									sound_entry = FM_F800;
+									fm_channel_record = 0xF801u;
+									command_number = 8u;
+									register_value = 0u;
+									write_fm_register(register_value, sound_entry, fm_channel_record, command_number);
 									z80_block(21);
-									c++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									record_priority++;
+									register_value = record_priority;
+									write_fm_register(register_value, sound_entry, fm_channel_record, command_number);
 									z80_block(21);
-									c++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									record_priority++;
+									register_value = record_priority;
+									write_fm_register(register_value, sound_entry, fm_channel_record, command_number);
 									z80_block(21);
-									c++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									record_priority++;
+									register_value = record_priority;
+									write_fm_register(register_value, sound_entry, fm_channel_record, command_number);
 									z80_block(21);
-									c++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									record_priority++;
+									register_value = record_priority;
+									write_fm_register(register_value, sound_entry, fm_channel_record, command_number);
 									z80_block(21);
-									c++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									record_priority++;
+									register_value = record_priority;
+									write_fm_register(register_value, sound_entry, fm_channel_record, command_number);
 									z80_block(21);
-									c++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									record_priority++;
+									register_value = record_priority;
+									write_fm_register(register_value, sound_entry, fm_channel_record, command_number);
 									z80_block(21);
-									bc_3 = (uint8_t)(c + 1u);
-									write_fm_register(bc_3, de, hl, a_2);
+									register_value = (uint8_t)(record_priority + 1u);
+									write_fm_register(register_value, sound_entry, fm_channel_record, command_number);
 									z80_block(37);
-									a_2 = CHANNEL(FM_0)->unk_08;
-									bc_2 = 0xDF00u;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_0)->m1_release;
+									step_and_priority = 0xDF00u;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_0)->unk_09;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_0)->c1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_0)->unk_0A;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_0)->m2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_0)->unk_0B;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_0)->c2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_1)->unk_08;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_1)->m1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_1)->unk_09;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_1)->c1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_1)->unk_0A;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_1)->m2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_1)->unk_0B;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_1)->c2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_2)->unk_08;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_2)->m1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_2)->unk_09;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_2)->c1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_2)->unk_0A;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_2)->m2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_2)->unk_0B;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_2)->c2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_3)->unk_08;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_3)->m1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_3)->unk_09;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_3)->c1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_3)->unk_0A;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_3)->m2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_3)->unk_0B;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_3)->c2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_4)->unk_08;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_4)->m1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_4)->unk_09;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_4)->c1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_4)->unk_0A;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_4)->m2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_4)->unk_0B;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_4)->c2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_5)->unk_08;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_5)->m1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_5)->unk_09;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_5)->c1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_5)->unk_0A;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_5)->m2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_5)->unk_0B;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_5)->c2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_6)->unk_08;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_6)->m1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_6)->unk_09;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_6)->c1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_6)->unk_0A;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_6)->m2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_6)->unk_0B;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_6)->c2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_7)->unk_08;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_7)->m1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_7)->unk_09;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_7)->c1_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_7)->unk_0A;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
+									release_byte = CHANNEL(FM_7)->m2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
 									z80_block(30);
-									a_2 = CHANNEL(FM_7)->unk_0B;
-									fm_write_when_ready(de, hl, &bc_2, &a_2);
-									b = (uint8_t)(bc_2 >> 8);
+									release_byte = CHANNEL(FM_7)->c2_release;
+									fm_write_when_ready(sound_entry, fm_channel_record, &step_and_priority, &release_byte);
+									priority_step = (uint8_t)(step_and_priority >> 8);
 									z80_block(31);
-									a_2 = 0x38u;
+									register_number = 0x38u;
 									c = 0u;
-									bc_3 = 0u;
-									write_fm_register(bc_3, de, hl, a_2);
+									register_value = 0u;
+									write_fm_register(register_value, sound_entry, fm_channel_record, register_number);
 									z80_block(21);
-									a_2++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									register_number++;
+									register_value = c;
+									write_fm_register(register_value, sound_entry, fm_channel_record, register_number);
 									z80_block(21);
-									a_2++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									register_number++;
+									register_value = c;
+									write_fm_register(register_value, sound_entry, fm_channel_record, register_number);
 									z80_block(21);
-									a_2++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									register_number++;
+									register_value = c;
+									write_fm_register(register_value, sound_entry, fm_channel_record, register_number);
 									z80_block(21);
-									a_2++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									register_number++;
+									register_value = c;
+									write_fm_register(register_value, sound_entry, fm_channel_record, register_number);
 									z80_block(21);
-									a_2++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									register_number++;
+									register_value = c;
+									write_fm_register(register_value, sound_entry, fm_channel_record, register_number);
 									z80_block(21);
-									a_2++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									register_number++;
+									register_value = c;
+									write_fm_register(register_value, sound_entry, fm_channel_record, register_number);
 									z80_block(21);
-									a_2++;
-									bc_3 = c;
-									write_fm_register(bc_3, de, hl, a_2);
+									register_number++;
+									register_value = c;
+									write_fm_register(register_value, sound_entry, fm_channel_record, register_number);
 									z80_block(10);
-									bc_2 = ((uint32_t)b << 8) | c;
+									bc = ((uint32_t)priority_step << 8) | c;
 								}
 								else
 								{
 									z80_block(12);
-									if (a_2 >= 0x99u)
+									if (a >= 0x99u)
 									{
 										z80_cycles(6);
-										bc_2 = ((uint32_t)b << 8) | c;
+										bc = ((uint32_t)b << 8) | c;
 									}
 									else
 									{
 										z80_block(299);
-										a_2 &= 0x7Fu;
-										hl = 0x5735u + (uint8_t)(((uint32_t)a_2 << 1) | (a_2 >> 7));
-										de = SOUND_ROM16(hl);
-										unk_F68F = 0u;
-										unk_F690 = 0u;
-										unk_F691 = 0u;
-										unk_F692 = 0u;
-										unk_F680 = 0u;
-										unk_F699 = 0u;
-										unk_F694 = 0u;
-										unk_F693 = 0u;
-										unk_F696 = 0u;
-										unk_F697 = 0u;
-										unk_F695 = 0u;
-										unk_F680 = 0u;
-										unk_F684 = 0u;
-										unk_F69A = 0u;
-										unk_F681 = 0x16u;
-										unk_F682 = 0x16u;
-										a_2 = z80_read8(de);
-										if (a_2 != 0u)
+										a &= 0x7Fu;
+										hl = 0x5735u + (uint8_t)(((uint32_t)a << 1) | (a >> 7));
+										sound_entry = SOUND_ROM16(hl);
+										fm_level_offset = 0u;
+										fm_level_offset_sign = 0u;
+										pcm_volume_offset_low = 0u;
+										pcm_volume_offset_high = 0u;
+										global_transpose = 0u;
+										tempo_skip_flag = 0u;
+										fade_step_countdown = 0u;
+										fade_unused_flag_before = 0u;
+										fm_fade_attenuation = 0u;
+										fade_step_count = 0u;
+										fade_unused_flag_after = 0u;
+										global_transpose = 0u;
+										current_voice_mask = 0u;
+										fast_fade_flag = 0u;
+										tempo_divider_reload = 0x16u;
+										tempo_divider_counter = 0x16u;
+										a = z80_read8(sound_entry);
+										if (a != 0u)
 										{
 											z80_block(17);
-											if (a_2 != 1u)
+											if (a != 1u)
 											{
 												z80_block(17);
-												if (a_2 != 2u)
+												if (a != 2u)
 												{
 													z80_block(17);
-													if (a_2 != 3u)
+													if (a != 3u)
 													{
 														z80_block(10);
-														bc_2 = ((uint32_t)b << 8) | c;
+														bc = ((uint32_t)b << 8) | c;
 													}
 													else
 													{
 														z80_block(34);
-														hl = 0xF001u;
-														bc_2 = c;
-														silence_fm_channel(hl, &bc_2, &de);
-														c = (uint8_t)bc_2;
+														channel_record = 0xF001u;
+														bc = c;
+														silence_fm_channel(channel_record, &bc, &sound_entry);
+														c = (uint8_t)bc;
 														z80_block(34);
-														hl = 0xF081u;
-														bc_2 = 0x100u | c;
-														silence_fm_channel(hl, &bc_2, &de);
-														c = (uint8_t)bc_2;
+														channel_record = 0xF081u;
+														bc = 0x100u | c;
+														silence_fm_channel(channel_record, &bc, &sound_entry);
+														c = (uint8_t)bc;
 														z80_block(34);
-														hl = 0xF101u;
-														bc_2 = 0x200u | c;
-														silence_fm_channel(hl, &bc_2, &de);
-														c = (uint8_t)bc_2;
+														channel_record = 0xF101u;
+														bc = 0x200u | c;
+														silence_fm_channel(channel_record, &bc, &sound_entry);
+														c = (uint8_t)bc;
 														z80_block(34);
-														hl = 0xF181u;
-														bc_2 = 0x300u | c;
-														silence_fm_channel(hl, &bc_2, &de);
-														c = (uint8_t)bc_2;
+														channel_record = 0xF181u;
+														bc = 0x300u | c;
+														silence_fm_channel(channel_record, &bc, &sound_entry);
+														c = (uint8_t)bc;
 														z80_block(34);
-														hl = 0xF201u;
-														bc_2 = 0x400u | c;
-														silence_fm_channel(hl, &bc_2, &de);
-														c = (uint8_t)bc_2;
+														channel_record = 0xF201u;
+														bc = 0x400u | c;
+														silence_fm_channel(channel_record, &bc, &sound_entry);
+														c = (uint8_t)bc;
 														z80_block(34);
-														hl = 0xF281u;
-														bc_2 = 0x500u | c;
-														silence_fm_channel(hl, &bc_2, &de);
-														c = (uint8_t)bc_2;
+														channel_record = 0xF281u;
+														bc = 0x500u | c;
+														silence_fm_channel(channel_record, &bc, &sound_entry);
+														c = (uint8_t)bc;
 														z80_block(34);
-														hl = unk_F301_ADDRESS;
-														bc_2 = 0x600u | c;
-														silence_fm_channel(hl, &bc_2, &de);
-														c = (uint8_t)bc_2;
+														channel_record = unk_F301_ADDRESS;
+														bc = 0x600u | c;
+														silence_fm_channel(channel_record, &bc, &sound_entry);
+														c = (uint8_t)bc;
 														z80_block(34);
-														hl = unk_F381_ADDRESS;
-														bc_2 = 0x700u | c;
-														silence_fm_channel(hl, &bc_2, &de);
-														c = (uint8_t)bc_2;
+														channel_record = unk_F381_ADDRESS;
+														bc = 0x700u | c;
+														silence_fm_channel(channel_record, &bc, &sound_entry);
+														c = (uint8_t)bc;
 														z80_block(34);
 														channel = 0xF401u;
-														de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+														sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 														z80_block(34);
 														channel = 0xF481u;
-														de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+														sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 														z80_block(34);
 														channel = 0xF501u;
-														de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+														sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 														z80_block(27);
 														channel = unk_F581_ADDRESS;
-														bc_2 = 0x300u | c;
-														de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+														bc = 0x300u | c;
+														sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 													}
 												}
 												else
 												{
 													z80_block(34);
-													hl = 0xF001u;
-													bc_2 = c;
-													silence_fm_channel(hl, &bc_2, &de);
-													c = (uint8_t)bc_2;
+													channel_record = 0xF001u;
+													bc = c;
+													silence_fm_channel(channel_record, &bc, &sound_entry);
+													c = (uint8_t)bc;
 													z80_block(34);
-													hl = 0xF081u;
-													bc_2 = 0x100u | c;
-													silence_fm_channel(hl, &bc_2, &de);
-													c = (uint8_t)bc_2;
+													channel_record = 0xF081u;
+													bc = 0x100u | c;
+													silence_fm_channel(channel_record, &bc, &sound_entry);
+													c = (uint8_t)bc;
 													z80_block(34);
-													hl = 0xF101u;
-													bc_2 = 0x200u | c;
-													silence_fm_channel(hl, &bc_2, &de);
-													c = (uint8_t)bc_2;
+													channel_record = 0xF101u;
+													bc = 0x200u | c;
+													silence_fm_channel(channel_record, &bc, &sound_entry);
+													c = (uint8_t)bc;
 													z80_block(34);
-													hl = 0xF181u;
-													bc_2 = 0x300u | c;
-													silence_fm_channel(hl, &bc_2, &de);
-													c = (uint8_t)bc_2;
+													channel_record = 0xF181u;
+													bc = 0x300u | c;
+													silence_fm_channel(channel_record, &bc, &sound_entry);
+													c = (uint8_t)bc;
 													z80_block(34);
-													hl = 0xF201u;
-													bc_2 = 0x400u | c;
-													silence_fm_channel(hl, &bc_2, &de);
-													c = (uint8_t)bc_2;
+													channel_record = 0xF201u;
+													bc = 0x400u | c;
+													silence_fm_channel(channel_record, &bc, &sound_entry);
+													c = (uint8_t)bc;
 													z80_block(34);
-													hl = 0xF281u;
-													bc_2 = 0x500u | c;
-													silence_fm_channel(hl, &bc_2, &de);
-													c = (uint8_t)bc_2;
+													channel_record = 0xF281u;
+													bc = 0x500u | c;
+													silence_fm_channel(channel_record, &bc, &sound_entry);
+													c = (uint8_t)bc;
 													z80_block(34);
-													hl = unk_F301_ADDRESS;
-													bc_2 = 0x600u | c;
-													silence_fm_channel(hl, &bc_2, &de);
-													c = (uint8_t)bc_2;
+													channel_record = unk_F301_ADDRESS;
+													bc = 0x600u | c;
+													silence_fm_channel(channel_record, &bc, &sound_entry);
+													c = (uint8_t)bc;
 													z80_block(34);
-													hl = unk_F381_ADDRESS;
-													bc_2 = 0x700u | c;
-													silence_fm_channel(hl, &bc_2, &de);
-													c = (uint8_t)bc_2;
+													channel_record = unk_F381_ADDRESS;
+													bc = 0x700u | c;
+													silence_fm_channel(channel_record, &bc, &sound_entry);
+													c = (uint8_t)bc;
 													z80_block(34);
 													channel = 0xF401u;
-													de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+													sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 													z80_block(34);
 													channel = 0xF481u;
-													de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+													sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 													z80_block(27);
 													channel = 0xF501u;
-													bc_2 = 0x200u | c;
-													de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+													bc = 0x200u | c;
+													sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 												}
 											}
 											else
 											{
 												z80_block(34);
-												hl = 0xF001u;
-												bc_2 = c;
-												silence_fm_channel(hl, &bc_2, &de);
-												c = (uint8_t)bc_2;
+												channel_record = 0xF001u;
+												bc = c;
+												silence_fm_channel(channel_record, &bc, &sound_entry);
+												c = (uint8_t)bc;
 												z80_block(34);
-												hl = 0xF081u;
-												bc_2 = 0x100u | c;
-												silence_fm_channel(hl, &bc_2, &de);
-												c = (uint8_t)bc_2;
+												channel_record = 0xF081u;
+												bc = 0x100u | c;
+												silence_fm_channel(channel_record, &bc, &sound_entry);
+												c = (uint8_t)bc;
 												z80_block(34);
-												hl = 0xF101u;
-												bc_2 = 0x200u | c;
-												silence_fm_channel(hl, &bc_2, &de);
-												c = (uint8_t)bc_2;
+												channel_record = 0xF101u;
+												bc = 0x200u | c;
+												silence_fm_channel(channel_record, &bc, &sound_entry);
+												c = (uint8_t)bc;
 												z80_block(34);
-												hl = 0xF181u;
-												bc_2 = 0x300u | c;
-												silence_fm_channel(hl, &bc_2, &de);
-												c = (uint8_t)bc_2;
+												channel_record = 0xF181u;
+												bc = 0x300u | c;
+												silence_fm_channel(channel_record, &bc, &sound_entry);
+												c = (uint8_t)bc;
 												z80_block(34);
-												hl = 0xF201u;
-												bc_2 = 0x400u | c;
-												silence_fm_channel(hl, &bc_2, &de);
-												c = (uint8_t)bc_2;
+												channel_record = 0xF201u;
+												bc = 0x400u | c;
+												silence_fm_channel(channel_record, &bc, &sound_entry);
+												c = (uint8_t)bc;
 												z80_block(34);
-												hl = 0xF281u;
-												bc_2 = 0x500u | c;
-												silence_fm_channel(hl, &bc_2, &de);
-												c = (uint8_t)bc_2;
+												channel_record = 0xF281u;
+												bc = 0x500u | c;
+												silence_fm_channel(channel_record, &bc, &sound_entry);
+												c = (uint8_t)bc;
 												z80_block(34);
-												hl = unk_F301_ADDRESS;
-												bc_2 = 0x600u | c;
-												silence_fm_channel(hl, &bc_2, &de);
-												c = (uint8_t)bc_2;
+												channel_record = unk_F301_ADDRESS;
+												bc = 0x600u | c;
+												silence_fm_channel(channel_record, &bc, &sound_entry);
+												c = (uint8_t)bc;
 												z80_block(34);
 												channel = 0xF401u;
-												de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+												sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 												z80_block(34);
 												channel = 0xF481u;
-												de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+												sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 												z80_block(27);
 												channel = 0xF501u;
-												bc_2 = 0x200u | c;
-												de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+												bc = 0x200u | c;
+												sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 											}
 										}
 										else
 										{
 											z80_block(34);
-											hl = 0xF001u;
-											bc_2 = c;
-											silence_fm_channel(hl, &bc_2, &de);
-											c = (uint8_t)bc_2;
+											channel_record = 0xF001u;
+											bc = c;
+											silence_fm_channel(channel_record, &bc, &sound_entry);
+											c = (uint8_t)bc;
 											z80_block(34);
-											hl = 0xF081u;
-											bc_2 = 0x100u | c;
-											silence_fm_channel(hl, &bc_2, &de);
-											c = (uint8_t)bc_2;
+											channel_record = 0xF081u;
+											bc = 0x100u | c;
+											silence_fm_channel(channel_record, &bc, &sound_entry);
+											c = (uint8_t)bc;
 											z80_block(34);
-											hl = 0xF101u;
-											bc_2 = 0x200u | c;
-											silence_fm_channel(hl, &bc_2, &de);
-											c = (uint8_t)bc_2;
+											channel_record = 0xF101u;
+											bc = 0x200u | c;
+											silence_fm_channel(channel_record, &bc, &sound_entry);
+											c = (uint8_t)bc;
 											z80_block(34);
-											hl = 0xF181u;
-											bc_2 = 0x300u | c;
-											silence_fm_channel(hl, &bc_2, &de);
-											c = (uint8_t)bc_2;
+											channel_record = 0xF181u;
+											bc = 0x300u | c;
+											silence_fm_channel(channel_record, &bc, &sound_entry);
+											c = (uint8_t)bc;
 											z80_block(34);
-											hl = 0xF201u;
-											bc_2 = 0x400u | c;
-											silence_fm_channel(hl, &bc_2, &de);
-											c = (uint8_t)bc_2;
+											channel_record = 0xF201u;
+											bc = 0x400u | c;
+											silence_fm_channel(channel_record, &bc, &sound_entry);
+											c = (uint8_t)bc;
 											z80_block(34);
-											hl = 0xF281u;
-											bc_2 = 0x500u | c;
-											silence_fm_channel(hl, &bc_2, &de);
-											c = (uint8_t)bc_2;
+											channel_record = 0xF281u;
+											bc = 0x500u | c;
+											silence_fm_channel(channel_record, &bc, &sound_entry);
+											c = (uint8_t)bc;
 											z80_block(48);
 											channel_2 = PCM_0;
 											channel = 0xF401u;
-											de = start_channel_track((uint8_t)bc_2, de, channel, channel_2);
+											sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, channel_2);
 											z80_block(41);
-											ix = PCM_1;
+											pcm_channel = PCM_1;
 											channel = 0xF481u;
-											bc_2 = 0x100u | c;
-											de = start_channel_track((uint8_t)bc_2, de, channel, ix);
+											bc = 0x100u | c;
+											sound_entry = start_channel_track((uint8_t)bc, sound_entry, channel, pcm_channel);
 										}
 									}
 								}
@@ -1723,177 +1723,177 @@ void sound_command(uint8_t a, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
 				else
 				{
 					z80_block(23);
-					unk_F68E = a_2;
-					bc_2 = ((uint32_t)b << 8) | c;
+					stereo_panning_enabled = a;
+					bc = ((uint32_t)b << 8) | c;
 				}
 			}
 			else
 			{
 				z80_block(27);
-				unk_F68E = 0u;
-				bc_2 = ((uint32_t)b << 8) | c;
+				stereo_panning_enabled = 0u;
+				bc = ((uint32_t)b << 8) | c;
 			}
 		}
 	}
-	*p_bc = bc_2;
-	*p_de = de;
-	*p_ix = ix;
+	*p_handed_back_pair = bc;
+	*p_sound_entry = sound_entry;
+	*p_pcm_channel = pcm_channel;
 }
 
 /* Silences an FM channel: sets the four operators' release values and clears the channel record so its
    track stops playing. */
-void silence_fm_channel(uint16_t hl, uint16_t *p_bc, uint16_t *p_de)
+void silence_fm_channel(uint16_t channel_record, uint16_t *p_channel_and_sound, uint16_t *p_sound_entry)
 {
-	uint16_t bc = (uint16_t)*p_bc;
-	uint16_t de = (uint16_t)*p_de;
-	uint8_t a = 0;
-	uint16_t bc_2 = 0, de_2 = 0, hl_2 = 0;
+	uint16_t channel_and_sound = (uint16_t)*p_channel_and_sound;
+	uint16_t sound_entry = (uint16_t)*p_sound_entry;
+	uint8_t register_number = 0;
+	uint16_t bc = 0, channel_and_sound_pair = 0, channel_cursor = 0, de = 0, entry_cursor = 0, hl = 0;
 	uint16_t saved_bc = 0;
-	uint16_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0, t10 = 0, t11 = 0, t12 = 0, t13 = 0, t14 = 0;
+	uint16_t parked_channel_and_sound = 0, parked_sound_entry = 0, parked_channel = 0, alternate_pair_high = 0, fm_address_port = 0, fm_data_port = 0, kept_channel_and_sound = 0, kept_sound_entry = 0, kept_channel = 0, alternate_pair_with_channel = 0, parked_fm_address_port = 0, parked_fm_data_port = 0, entry_pointer = 0, parked_channel_cursor = 0;
 
 	z80_block(39);
-	a = 0x38u + (bc >> 8);
-	t1 = bc;
-	bc_2 = bc_alt;
-	bc_alt = t1;
-	t2 = de;
-	de_2 = de_alt;
-	de_alt = t2;
-	t3 = hl;
-	hl_2 = hl_alt;
-	hl_alt = t3;
-	bc_2 &= ~0xFFu;
-	write_fm_register((uint8_t)bc_2, de_2, hl_2, a);
+	register_number = 0x38u + (channel_and_sound >> 8);
+	parked_channel_and_sound = channel_and_sound;
+	channel_and_sound_pair = bc_alt;
+	bc_alt = parked_channel_and_sound;
+	parked_sound_entry = sound_entry;
+	entry_cursor = de_alt;
+	de_alt = parked_sound_entry;
+	parked_channel = channel_record;
+	channel_cursor = hl_alt;
+	hl_alt = parked_channel;
+	channel_and_sound_pair &= ~0xFFu;
+	write_fm_register((uint8_t)channel_and_sound_pair, entry_cursor, channel_cursor, register_number);
 	z80_block(40);
-	t4 = bc_2;
-	bc_2 = bc_alt;
-	t5 = de_2;
-	t6 = hl_2;
-	t7 = bc_2;
-	bc_alt = t7;
-	t8 = de_alt;
-	de_2 = t5;
-	de_alt = t8;
-	t9 = hl_alt;
-	hl_2 = t6;
-	hl_alt = t9;
-	bc_2 = t4 | (bc_2 >> 8);
-	a = 8u;
-	write_fm_register((uint8_t)bc_2, de_2, hl_2, a);
+	alternate_pair_high = channel_and_sound_pair;
+	bc = bc_alt;
+	fm_address_port = entry_cursor;
+	fm_data_port = channel_cursor;
+	kept_channel_and_sound = bc;
+	bc_alt = kept_channel_and_sound;
+	kept_sound_entry = de_alt;
+	de = fm_address_port;
+	de_alt = kept_sound_entry;
+	kept_channel = hl_alt;
+	hl = fm_data_port;
+	hl_alt = kept_channel;
+	bc = alternate_pair_high | (bc >> 8);
+	register_number = 8u;
+	write_fm_register((uint8_t)bc, de, hl, register_number);
 	z80_block(185);
-	t10 = bc_2;
-	bc_2 = bc_alt;
-	bc_alt = t10;
-	t11 = de_2;
-	de_2 = de_alt;
-	de_alt = t11;
-	t12 = hl_2;
-	hl_2 = hl_alt;
-	hl_alt = t12;
-	z80_write8(hl_2, (uint8_t)bc_2);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 1u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	saved_bc = bc_2;
-	t13 = de_2;
-	de_2 = hl_2;
-	hl_2 = t13 + 1u;
-	bc_2 = z80_read8(hl_2);
-	hl_2++;
-	bc_2 = (bc_2 | ((uint32_t)z80_read8(hl_2) << 8)) - 1u;
-	t14 = de_2;
-	de_2 = hl_2;
-	hl_2 = t14 + 1u;
-	z80_write8(hl_2, (uint8_t)bc_2);
-	hl_2++;
-	z80_write8(hl_2, bc_2 >> 8);
-	bc_2 = saved_bc;
-	a = 0xE0u + (bc_2 >> 8);
-	write_fm_chip_when_ready(&bc_2, &de_2, &hl_2, &a);
+	alternate_pair_with_channel = bc;
+	bc = bc_alt;
+	bc_alt = alternate_pair_with_channel;
+	parked_fm_address_port = de;
+	de = de_alt;
+	de_alt = parked_fm_address_port;
+	parked_fm_data_port = hl;
+	hl = hl_alt;
+	hl_alt = parked_fm_data_port;
+	z80_write8(hl, (uint8_t)bc);
+	hl++;
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 1u);
+	hl++;
+	z80_write8(hl, 0u);
+	saved_bc = bc;
+	entry_pointer = de;
+	de = hl;
+	hl = entry_pointer + 1u;
+	bc = z80_read8(hl);
+	hl++;
+	bc = (bc | ((uint32_t)z80_read8(hl) << 8)) - 1u;
+	parked_channel_cursor = de;
+	de = hl;
+	hl = parked_channel_cursor + 1u;
+	z80_write8(hl, (uint8_t)bc);
+	hl++;
+	z80_write8(hl, bc >> 8);
+	channel_and_sound = saved_bc;
+	register_number = 0xE0u + (channel_and_sound >> 8);
+	write_fm_chip_when_ready(&channel_and_sound, &de, &hl, &register_number);
 	z80_block(24);
-	a += 0x10u;
-	write_fm_chip_when_ready(&bc_2, &de_2, &hl_2, &a);
+	register_number += 0x10u;
+	write_fm_chip_when_ready(&channel_and_sound, &de, &hl, &register_number);
 	z80_block(24);
-	a -= 8u;
-	write_fm_chip_when_ready(&bc_2, &de_2, &hl_2, &a);
+	register_number -= 8u;
+	write_fm_chip_when_ready(&channel_and_sound, &de, &hl, &register_number);
 	z80_block(24);
-	a += 0x10u;
-	write_fm_chip_when_ready(&bc_2, &de_2, &hl_2, &a);
+	register_number += 0x10u;
+	write_fm_chip_when_ready(&channel_and_sound, &de, &hl, &register_number);
 	z80_block(410);
-	hl_2 = IN_PAGE(hl_2, (uint8_t)(0xCu + hl_2));
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2 += 3u;
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2 = IN_PAGE(hl_2, (uint8_t)(hl_2 + 1u));
-	z80_write8(hl_2, 0u);
-	hl_2 = IN_PAGE(hl_2, (uint8_t)(hl_2 + 1u));
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2 += 3u;
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2++;
-	z80_write8(hl_2, 0u);
-	hl_2 = IN_PAGE(hl_2, (uint8_t)(6u + hl_2));
-	z80_write8(hl_2, 1u);
+	hl = IN_PAGE(hl, (uint8_t)(0xCu + hl));
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl += 3u;
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl = IN_PAGE(hl, (uint8_t)(hl + 1u));
+	z80_write8(hl, 0u);
+	hl = IN_PAGE(hl, (uint8_t)(hl + 1u));
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl += 3u;
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl++;
+	z80_write8(hl, 0u);
+	hl = IN_PAGE(hl, (uint8_t)(6u + hl));
+	z80_write8(hl, 1u);
 	for (uint32_t repeat = 0; repeat < 12u; repeat++)
 	{
-		hl_2++;
-		z80_write8(hl_2, 0u);
+		hl++;
+		z80_write8(hl, 0u);
 	}
-	z80_write8((uint16_t)(hl_2 + 1u), 0u);
-	*p_bc = bc_2;
-	*p_de = de_2;
+	z80_write8((uint16_t)(hl + 1u), 0u);
+	*p_channel_and_sound = channel_and_sound;
+	*p_sound_entry = de;
 }
 
 /* Starts a track on a channel: marks the channel active, stores the track pointer read from the given
    table entry, clears the channel's registers and the second channel's pan override, and returns the
    pointer just past the entry it read. */
-uint16_t start_channel_track(uint8_t bc, uint16_t de, uint16_t channel, uint16_t channel_2)
+uint16_t start_channel_track(uint8_t sound, uint16_t sound_entry, uint16_t channel, uint16_t channel_2)
 {
-	uint8_t c = 0;
-	uint16_t de_2 = 0, hl = 0;
-	uint16_t t1 = 0, t2 = 0, t3 = 0;
+	uint8_t track_pointer_low = 0;
+	uint16_t entry_cursor = 0, entry_read_pointer = 0;
+	uint16_t parked_sound_entry = 0, track_pointer_less_one = 0, parked_channel_cursor = 0;
 
 	z80_block(601);
-	CHANNEL(channel - 0x1u)->unk_01 = bc;
+	CHANNEL(channel - 0x1u)->sound = sound;
 	channel++;
-	CHANNEL(channel - 0x2u)->unk_02 = 0u;
+	CHANNEL(channel - 0x2u)->flags = 0u;
 	channel++;
-	CHANNEL(channel - 0x3u)->unk_03 = 0u;
+	CHANNEL(channel - 0x3u)->stretch_period = 0u;
 	channel++;
-	CHANNEL(channel - 0x4u)->unk_04 = 1u;
+	AS8(CHANNEL(channel - 0x4u)->wait) = 1u;
 	channel++;
-	CHANNEL(channel - 0x5u)->unk_05 = 0u;
-	t1 = de;
-	de_2 = channel;
-	hl = t1 + 1u;
-	c = z80_read8(hl);
-	hl++;
-	t2 = (((uint32_t)z80_read8(hl) << 8) | c) - 1u;
-	t3 = de_2;
-	de_2 = hl;
-	channel = t3 + 1u;
-	CHANNEL(channel - 0x6u)->unk_06 = t2;
+	AT8(CHANNEL(channel - 0x5u)->wait, 1) = 0u;
+	parked_sound_entry = sound_entry;
+	entry_cursor = channel;
+	entry_read_pointer = parked_sound_entry + 1u;
+	track_pointer_low = z80_read8(entry_read_pointer);
+	entry_read_pointer++;
+	track_pointer_less_one = (((uint32_t)z80_read8(entry_read_pointer) << 8) | track_pointer_low) - 1u;
+	parked_channel_cursor = entry_cursor;
+	sound_entry = entry_read_pointer;
+	channel = parked_channel_cursor + 1u;
+	AS8(CHANNEL(channel - 0x6u)->track) = track_pointer_less_one;
 	channel++;
-	CHANNEL(channel - 0x7u)->unk_07 = t2 >> 8;
+	AT8(CHANNEL(channel - 0x7u)->track, 1) = track_pointer_less_one >> 8;
 	channel = IN_PAGE(channel, (uint8_t)(0x12u + channel));
 	z80_write8(channel, 0u);
 	channel++;
@@ -1934,72 +1934,74 @@ uint16_t start_channel_track(uint8_t bc, uint16_t de, uint16_t channel, uint16_t
 	channel++;
 	z80_write8(channel, 0u);
 	z80_write8((uint16_t)(channel + 1u), 0u);
-	CHANNEL(channel_2)->unk_69 = 0u;
-	return de_2;
+	CHANNEL(channel_2)->track_pan = 0u;
+	return sound_entry;
 }
 
-/* Initializes a channel record for a new track, clearing its state, setting its track pointer and flags,
-   and issuing the play command when the channel is the first one. */
-void init_channel_record(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint16_t *p_ix)
+/* Starts an FM sound effect in the record HL names: clears the YM2151 channel's LFO sensitivity
+   (register 38 plus the channel), stores the effect's priority, sound number and priority step, sets the
+   record's flags to effect mode and its tick timer to 1, takes the track from the sound's table entry
+   and clears the rest of the record; sound 3C starts sound 64 as well. */
+void fm_effect_begin(uint16_t channel, uint16_t *p_step_and_priority, uint16_t *p_sound_entry, uint16_t *p_pcm_channel)
 {
-	uint16_t bc = (uint16_t)*p_bc;
-	uint16_t de = (uint16_t)*p_de;
-	uint16_t ix = (uint16_t)*p_ix;
+	uint16_t step_and_priority = (uint16_t)*p_step_and_priority;
+	uint16_t sound_entry = (uint16_t)*p_sound_entry;
+	uint16_t pcm_channel = (uint16_t)*p_pcm_channel;
 	uint32_t carry = 0;
-	uint8_t a = 0;
-	uint16_t bc_2 = 0, de_2 = 0, hl = 0;
+	uint8_t a = 0, command = 0;
+	uint16_t bc = 0, channel_cursor = 0, de = 0, entry_cursor = 0, hl = 0, record_step_and_priority = 0;
 	uint16_t saved_bc = 0;
-	uint16_t t1 = 0, t2 = 0, t3 = 0, t4 = 0, t5 = 0, t6 = 0, t7 = 0, t8 = 0, t9 = 0;
+	uint16_t parked_step_and_priority = 0, parked_sound_entry = 0, parked_channel = 0, alternate_pair = 0, fm_address_port = 0, fm_data_port = 0, entry_pointer = 0, parked_channel_cursor = 0, kept_step_and_priority = 0;
 
 	z80_block(58);
 	carry = (uint8_t)channel >> 7;
-	a = ((((uint32_t)(channel >> 8) << 1) | carry) & 7u) + 0x38u;
-	t1 = bc;
-	bc_2 = bc_alt;
-	bc_alt = t1;
-	t2 = de;
-	de_2 = de_alt;
-	de_alt = t2;
-	t3 = channel;
-	hl = hl_alt;
-	hl_alt = t3;
-	bc_2 &= ~0xFFu;
-	write_fm_register((uint8_t)bc_2, de_2, hl, a);
+	command = ((((uint32_t)(channel >> 8) << 1) | carry) & 7u) + 0x38u;
+	parked_step_and_priority = step_and_priority;
+	record_step_and_priority = bc_alt;
+	bc_alt = parked_step_and_priority;
+	parked_sound_entry = sound_entry;
+	entry_cursor = de_alt;
+	de_alt = parked_sound_entry;
+	parked_channel = channel;
+	channel_cursor = hl_alt;
+	hl_alt = parked_channel;
+	record_step_and_priority &= ~0xFFu;
+	write_fm_register((uint8_t)record_step_and_priority, entry_cursor, channel_cursor, command);
 	z80_block(686);
-	t4 = bc_2;
-	bc_2 = bc_alt;
-	bc_alt = t4;
-	t5 = de_2;
-	de_2 = de_alt;
-	de_alt = t5;
-	t6 = hl;
+	alternate_pair = record_step_and_priority;
+	bc = bc_alt;
+	bc_alt = alternate_pair;
+	fm_address_port = entry_cursor;
+	de = de_alt;
+	de_alt = fm_address_port;
+	fm_data_port = channel_cursor;
 	hl = hl_alt;
-	hl_alt = t6;
-	z80_write8(hl, (uint8_t)bc_2);
+	hl_alt = fm_data_port;
+	z80_write8(hl, (uint8_t)bc);
 	hl++;
-	a = unk_F685;
+	a = received_command;
 	z80_write8(hl, a);
 	a_alt = a;
 	hl++;
 	z80_write8(hl, 1u);
 	hl++;
-	z80_write8(hl, bc_2 >> 8);
+	z80_write8(hl, bc >> 8);
 	hl += 2u;
 	z80_write8(hl, 1u);
-	saved_bc = bc_2;
-	t7 = de_2;
-	de_2 = hl;
-	hl = t7 + 1u;
-	bc_2 = z80_read8(hl);
+	saved_bc = bc;
+	entry_pointer = de;
+	de = hl;
+	hl = entry_pointer + 1u;
+	bc = z80_read8(hl);
 	hl++;
-	bc_2 = (bc_2 | ((uint32_t)z80_read8(hl) << 8)) - 1u;
-	t8 = de_2;
-	de_2 = hl;
-	hl = t8 + 1u;
-	z80_write8(hl, (uint8_t)bc_2);
+	bc = (bc | ((uint32_t)z80_read8(hl) << 8)) - 1u;
+	parked_channel_cursor = de;
+	sound_entry = hl;
+	hl = parked_channel_cursor + 1u;
+	z80_write8(hl, (uint8_t)bc);
 	hl++;
-	z80_write8(hl, bc_2 >> 8);
-	bc_2 = saved_bc;
+	z80_write8(hl, bc >> 8);
+	bc = saved_bc;
 	hl = IN_PAGE(hl, (uint8_t)(0xFu + hl));
 	z80_write8(hl, 0u);
 	hl++;
@@ -2037,52 +2039,53 @@ void init_channel_record(uint16_t channel, uint16_t *p_bc, uint16_t *p_de, uint1
 		z80_write8(hl, 0u);
 	}
 	z80_write8((uint16_t)(hl + 1u), 0u);
-	if (unk_F685 != 0x3Cu)
+	if (received_command != 0x3Cu)
 		z80_cycles(6);
 	else
 	{
 		z80_block(54);
-		a = 0x64u;
-		unk_F685 = 0x64u;
-		t9 = bc_2;
-		bc_2 = bc_alt;
-		bc_alt = t9;
-		de_2 = de_alt;
+		command = 0x64u;
+		received_command = 0x64u;
+		kept_step_and_priority = bc;
+		bc = bc_alt;
+		bc_alt = kept_step_and_priority;
+		sound_entry = de_alt;
 		de_alt = FM_F800;
 		hl_alt = 0xF801u;
-		sound_command(a, &bc_2, &de_2, &ix);
+		sound_command(command, &bc, &sound_entry, &pcm_channel);
 	}
-	*p_bc = bc_2;
-	*p_de = de_2;
-	*p_ix = ix;
+	*p_step_and_priority = bc;
+	*p_sound_entry = sound_entry;
+	*p_pcm_channel = pcm_channel;
 }
 
-/* Starts a note on one of the effects' PCM channels, keeping the note and the sound's data in the
-   channel and leaving it alone when the same note is already playing there. */
-void pcm_note_start(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_channel_2)
+/* Starts a PCM sound in the PCM sound player's record (F600): keeps its priority, sound number, priority
+   step and the record that describes it, and clears the track's pan; sounds 06, 10, 1F, 3F and 52 are
+   left alone when they are already playing there, and sound 14 plays only once (F68D). */
+void pcm_sound_begin(uint16_t priority, uint16_t channel, uint16_t *p_sound_entry, uint16_t *p_channel_2)
 {
-	uint16_t de = (uint16_t)*p_de;
-	uint8_t a = 0;
+	uint16_t sound_entry = (uint16_t)*p_sound_entry;
+	uint8_t command = 0, sound = 0;
 	uint16_t channel_3 = 0;
 	uint16_t saved_channel = 0;
-	uint8_t t1 = 0;
+	uint8_t guard_counter = 0;
 
 	z80_block(65);
 	saved_channel = channel;
 	channel_3 = saved_channel;
-	CHANNEL(channel)->unk_00 = (uint8_t)bc;
+	CHANNEL(channel)->priority = (uint8_t)priority;
 	channel++;
-	a = unk_F685;
-	if (a != 0x10u)
+	sound = received_command;
+	if (sound != 0x10u)
 	{
 		z80_cycles(5);
 		z80_block(14);
-		if (a != 0x1Fu)
+		if (sound != 0x1Fu)
 			z80_cycles(5);
 		else
 		{
 			z80_block(12);
-			if (a == CHANNEL(channel - 0x1u)->unk_01)
+			if (sound == CHANNEL(channel - 0x1u)->sound)
 			{
 				z80_cycles(6);
 				*p_channel_2 = channel_3;
@@ -2093,7 +2096,7 @@ void pcm_note_start(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_c
 	else
 	{
 		z80_block(12);
-		if (a == CHANNEL(channel - 0x1u)->unk_01)
+		if (sound == CHANNEL(channel - 0x1u)->sound)
 		{
 			z80_cycles(6);
 			*p_channel_2 = channel_3;
@@ -2102,33 +2105,33 @@ void pcm_note_start(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_c
 		z80_block(12);
 	}
 	z80_block(14);
-	if (a != 0x14u)
+	if (sound != 0x14u)
 		z80_cycles(5);
 	else
 	{
 		z80_block(26);
-		a_alt = a;
-		a = unk_F68D;
-		if (a != 0u)
+		a_alt = sound;
+		command = repeat_lockout_counter;
+		if (command != 0u)
 		{
 			z80_cycles(6);
 			*p_channel_2 = channel_3;
 			return;
 		}
 		z80_block(21);
-		a++;
-		unk_F68D = a;
-		t1 = a;
-		a = a_alt;
-		a_alt = t1;
+		command++;
+		repeat_lockout_counter = command;
+		guard_counter = command;
+		sound = a_alt;
+		a_alt = guard_counter;
 	}
 	z80_block(14);
-	if (a != 6u)
+	if (sound != 6u)
 		z80_cycles(5);
 	else
 	{
 		z80_block(12);
-		if (a == CHANNEL(channel - 0x1u)->unk_01)
+		if (sound == CHANNEL(channel - 0x1u)->sound)
 		{
 			z80_cycles(6);
 			*p_channel_2 = channel_3;
@@ -2136,12 +2139,12 @@ void pcm_note_start(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_c
 		}
 	}
 	z80_block(14);
-	if (a != 0x3Fu)
+	if (sound != 0x3Fu)
 		z80_cycles(5);
 	else
 	{
 		z80_block(12);
-		if (a == CHANNEL(channel - 0x1u)->unk_01)
+		if (sound == CHANNEL(channel - 0x1u)->sound)
 		{
 			z80_cycles(6);
 			*p_channel_2 = channel_3;
@@ -2149,12 +2152,12 @@ void pcm_note_start(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_c
 		}
 	}
 	z80_block(14);
-	if (a != 0x52u)
+	if (sound != 0x52u)
 		z80_cycles(5);
 	else
 	{
 		z80_block(12);
-		if (a == CHANNEL(channel - 0x1u)->unk_01)
+		if (sound == CHANNEL(channel - 0x1u)->sound)
 		{
 			z80_cycles(6);
 			*p_channel_2 = channel_3;
@@ -2162,26 +2165,26 @@ void pcm_note_start(uint16_t bc, uint16_t channel, uint16_t *p_de, uint16_t *p_c
 		}
 	}
 	z80_block(129);
-	CHANNEL(channel - 0x1u)->unk_01 = a;
+	CHANNEL(channel - 0x1u)->sound = sound;
 	channel++;
-	CHANNEL(channel - 0x2u)->unk_02 = 1u;
+	CHANNEL(channel - 0x2u)->flags = 1u;
 	channel++;
-	CHANNEL(channel - 0x3u)->unk_03 = bc >> 8;
+	CHANNEL(channel - 0x3u)->pcm_sound.priority_step = priority >> 8;
 	channel += 3u;
-	de++;
-	CHANNEL(channel - 0x6u)->unk_06 = z80_read8(de);
-	de++;
-	CHANNEL(channel - 0x6u)->unk_07 = z80_read8(de);
-	CHANNEL(channel_3)->unk_69 = 0u;
-	*p_de = de;
+	sound_entry++;
+	AS8(CHANNEL(channel - 0x6u)->pcm_sound.record) = z80_read8(sound_entry);
+	sound_entry++;
+	AT8(CHANNEL(channel - 0x6u)->pcm_sound.record, 1) = z80_read8(sound_entry);
+	CHANNEL(channel_3)->track_pan = 0u;
+	*p_sound_entry = sound_entry;
 	*p_channel_2 = channel_3;
 }
 
 /* Unused: adds fifteen to the command kind taken from a record's first byte and runs straight into the
    shared routine that follows, so that routine handles the command under a kind fifteen higher. */
-void command_kind_plus_15(uint8_t bc, uint16_t de, uint16_t hl, uint8_t a)
+void command_kind_plus_15(uint8_t register_value, uint16_t fm_address_port, uint16_t fm_data_port, uint8_t register_number)
 {
 	z80_block(7);
-	a += 0xFu;
-	write_when_ready(bc, de, hl, a);
+	register_number += 0xFu;
+	write_when_ready(register_value, fm_address_port, fm_data_port, register_number);
 }

@@ -21,8 +21,8 @@ void init_bonus_stage(void)
 	{
 		scene_step++;
 		entry_list = colour_cycles_010da4_ADDRESS;
-		build_palette_lookup_table(entry_list);
-		build_current_palette_table();
+		start_colour_cycles(entry_list);
+		start_stage_colour_cycles();
 		io_write8(PRIORITY_5C0713, 4u);
 		io_write8(PRIORITY_5C0715, 0x25u);
 		io_write8(PRIORITY_5C070B, 0x26u);
@@ -31,11 +31,11 @@ void init_bonus_stage(void)
 		init_scroll_state(&ignored, &ignored_2);
 		reset_scroll_and_stage_state();
 		setup_wave_spawn_table();
-		play_bonus_stage_sound();
+		play_stage_music();
 	}
 }
 
-/* Triggers the camera event and increments the score beep counter if the camera event is not active. */
+/* Triggers the camera event and advances scene_step once stage_intro_active is 0. */
 void advance_camera_after_event(void)
 {
 	trigger_camera_event();
@@ -43,25 +43,26 @@ void advance_camera_after_event(void)
 		scene_step++;
 }
 
-/* Loads waveform data, writes a start value into the wave buffer, sets the waveform state flag, and
-   initialises the sound sequence counters. */
+/* Draws the score digit row, loads the waveform data and writes a start value into the wave buffer (with
+   a short scene_timer while a game is on, a long scene_timeout otherwise), then advances game_scene and
+   resets scene_step and scene_substep. */
 void start_waveform_sequence(void)
 {
 	uint16_t value = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	draw_third_score_digit_row(&ignored, &ignored_2, &ignored_3, &ignored_4);
+	draw_all_player_statuses(&ignored, &ignored_2, &ignored_3, &ignored_4);
 	load_waveform_data();
 	if (game_on != 0u)
 	{
 		value = 0xF43u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		scene_timer = 0x60u;
 	}
 	else
 	{
 		value = 0xF49u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 		scene_timer = 0u;
 		scene_timeout = 0x3840u;
 	}
@@ -76,31 +77,32 @@ void load_waveform_data(void)
 	uint32_t wave_table = 0;
 
 	wave_table = queued_words_004ffe_ADDRESS;
-	load_wave_from_table(wave_table);
+	enqueue_job_words_from_table(wave_table);
 }
 
-/* Looks up a sound number from the bonus stage table and plays it when the bonus stage is active. */
-void play_bonus_stage_sound(void)
+/* When game_on is set, looks up the music number for stage_number in a table, stores it in stage_music
+   and plays it. */
+void play_stage_music(void)
 {
-	uint8_t bonus_stage_sound_number = 0, d7 = 0;
+	uint8_t d7 = 0, sound_number = 0;
 
-	bonus_stage_sound_number = stage_number;
+	sound_number = stage_number;
 	if (game_on != 0u)
 	{
-		d7 = (uint8_t)TABLE16(data_00502e, (uint32_t)(int16_t)((uint32_t)(int8_t)bonus_stage_sound_number << 1));
+		d7 = (uint8_t)TABLE16(data_00502e, (uint32_t)(int16_t)((uint32_t)(int8_t)sound_number << 1));
 		stage_music = d7;
 		queue_or_play_sound(d7, 0u);
 		return;
 	}
 }
 
-/* Stops the bonus stage by clearing the display RAM, disabling wave channels, filling test patterns, and
-   resetting the stage and scroll state variables. */
+/* Clears the display RAM and test patterns, turns game_on and gameplay_started off, removes the players
+   and sets game_mode to 1 with mode_step 7, resetting game_scene, scene_step and scene_substep to 0. */
 void stop_bonus_stage(void)
 {
 	clear_all_display_ram();
 	game_on = 0u;
-	fill_all_test_patterns();
+	reset_players_and_stage_state();
 	gameplay_started = 0u;
 	players_playing = 0u;
 	game_mode = 1u;
@@ -158,8 +160,8 @@ void run_bonus_stage_phase(void)
 	}
 }
 
-/* Begins the first frame of the bonus stage by incrementing the round counter, clearing the display RAM,
-   and writing a wave buffer value. */
+/* Once jobs_pending is 0, advances scene_substep, clears the display RAM, queues a job and writes 7 into
+   the wave buffer. */
 void begin_bonus_stage_first_frame(void)
 {
 	uint16_t value = 0;
@@ -170,12 +172,12 @@ void begin_bonus_stage_first_frame(void)
 		clear_all_display_ram();
 		jobs_pending++;
 		value = 7u;
-		advance_wave_buffer(value);
+		enqueue_job_word(value);
 	}
 }
 
-/* When the first block is not yet done, advances the frame counter, sets layer priorities and scroll
-   mode, resets the scroll state, and copies the palette from the first record. */
+/* Once jobs_pending is 0, advances scene_substep, clears scene_subsubstep, sets the layer priorities and
+   board output, resets the scroll state and copies the palette from the first palette record. */
 void setup_first_display_block(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, record = 0;
@@ -195,8 +197,9 @@ void setup_first_display_block(void)
 	}
 }
 
-/* Dispatches the current wave state step and then updates the scroll accumulators and active sprite
-   objects. */
+/* When boss_helper_count is non-zero and any player presses the 0x10 button, plays sound 0 and advances
+   scene_substep; otherwise dispatches scene_subsubstep to the display steps (wave cues, palette cycles,
+   text lines, stage wave handlers), then updates the scroll accumulators and active sprite objects. */
 void run_wave_state_step(void)
 {
 	uint8_t player_input_mask = 0, sound_byte = 0;
@@ -259,13 +262,13 @@ void run_wave_state_step(void)
 		advance_wave_text_display();
 		break;
 	case 16:
-		flush_sprite_text_and_advance();
+		wait_for_text_palette_fade();
 		break;
 	case 17:
 		advance_wave_palette_display();
 		break;
 	case 18:
-		build_and_display_next_text_line();
+		erase_text_and_start_next();
 		break;
 	case 19:
 		advance_wave_fade_display();
@@ -302,12 +305,12 @@ void advance_to_next_block(void)
 	scene_substep++;
 	jobs_pending++;
 	value = 7u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	clear_all_display_ram();
 }
 
-/* When the first block is not yet done, advances the frame counter, resets a counter, sets layer
-   priorities and scroll mode, resets the scroll state, and copies the palette from the second record. */
+/* Once jobs_pending is 0, advances scene_substep, clears screen_flash_timer, sets the layer priorities
+   and board output, resets the scroll state and copies the palette from the second palette record. */
 void setup_second_display_block(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, record = 0;
@@ -347,8 +350,10 @@ void increment_frame_counter_four(void)
 	scene_step++;
 }
 
-/* Resets the wave counters and queues a sound when the wave has not started, otherwise restarts the wave
-   buffer and queues the next sound command. */
+/* Plays sound 0 and, when power_on_shown is 0 or second_loop is 0 (which it then sets to 8), resets
+   stage_number, round_marker and bounty_index, copies players_playing into players_entering and returns
+   to game_scene 2. Otherwise clears all players' lives and players_in_game, writes 0xF41 into the wave
+   buffer, sets scene_timer to 0xF0, advances scene_step and plays sound 0x86. */
 void handle_wave_state_transition(void)
 {
 	uint8_t sound_byte = 0;
@@ -397,15 +402,15 @@ void handle_wave_state_transition(void)
 	p4_lives = 0u;
 	players_in_game = 0u;
 	value = 0xF41u;
-	advance_wave_buffer(value);
+	enqueue_job_word(value);
 	scene_timer = 0xF0u;
 	scene_step++;
 	sound_byte = 0x86u;
 	queue_or_play_sound(sound_byte, ignored);
 }
 
-/* Checks if player buttons are pressed or a timer has expired; when the timer reaches one or a button is
-   pressed, it resets the wave state variables and queues a sound command. */
+/* Once jobs_pending is 0, counts scene_timer down unless a player presses a button; on a button press or
+   when the timer expires, sets game_scene 7, scene_step 6 and scene_substep 0 and plays sound 0. */
 void check_wave_timeout(void)
 {
 	uint8_t sound_byte = 0;
@@ -429,9 +434,11 @@ void check_wave_timeout(void)
 	queue_or_play_sound(sound_byte, 0u);
 }
 
-/* Sets up the bonus stage scene: plays a sound, fills the sprite rows, copies the palette, sets the
-   layer priorities, clears sprite RAM and initialises the text layers. */
-void init_bonus_stage_scene(void)
+/* Sets up the character-select screen: plays sound 0x98, fills the sprite rows, starts the 20-second
+   bonus_stage_timer, assigns characters 0 to 3 to players 1 to 4, copies the palette, sets the layer
+   priorities, numbers the sprite RAM objects' priorities, writes the four portrait sprite entries and
+   refreshes the portraits. */
+void init_character_select_scene(void)
 {
 	uint8_t sound_byte = 0, sprite_priority = 0;
 	uint16_t count = 0, source_offset = 0, x_position = 0;
@@ -476,23 +483,23 @@ void init_bonus_stage_scene(void)
 		rows_left = count - 1u;
 		count = rows_left;
 	} while (rows_left != 0xFFFFu);
-	init_text_layer_sprites();
+	refresh_character_select_sprites();
 }
 
-/* Decrements a countdown and, when it reaches one, clears the camera scroll flag; otherwise updates the
-   two map cursor sprites. */
-void update_map_cursors(void)
+/* Counts bonus_stage_timer down and, when it expires, ends the screen with clear_scene_minor_step;
+   otherwise updates the character-select cursors of players 1 and 2. */
+void update_character_select_cursors(void)
 {
 	uint8_t check_match = 0, enabled = 0;
 	uint16_t map_index = 0;
 	uint32_t compare_byte = 0, current_direction = 0, direction_byte = 0, mask_byte = 0, sprite_ram = 0, transition_flag = 0;
-	uint16_t map_countdown = 0;
+	uint16_t select_countdown = 0;
 
-	map_countdown = bonus_stage_timer;
-	bonus_stage_timer = map_countdown - 1u;
-	if (map_countdown == 1u)
+	select_countdown = bonus_stage_timer;
+	bonus_stage_timer = select_countdown - 1u;
+	if (select_countdown == 1u)
 	{
-		clear_camera_scroll_flag();
+		clear_scene_minor_step();
 		return;
 	}
 	direction_byte = p1_character_ADDRESS;
@@ -504,7 +511,7 @@ void update_map_cursors(void)
 	map_index = 0u;
 	enabled = p1_lives;
 	check_match = p2_lives;
-	update_map_cursor_sprite(map_index, check_match, enabled, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
+	update_character_select_cursor(map_index, check_match, enabled, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
 	direction_byte = p2_character_ADDRESS;
 	current_direction = p1_character_ADDRESS;
 	mask_byte = p2_controls_ADDRESS;
@@ -514,15 +521,18 @@ void update_map_cursors(void)
 	map_index = 1u;
 	enabled = p2_lives;
 	check_match = p1_lives;
-	update_map_cursor_sprite(map_index, check_match, enabled, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
+	update_character_select_cursor(map_index, check_match, enabled, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
 }
 
-/* Updates the map cursor sprite, cycling its direction when the joystick input matches, and triggers a
-   transition sound and scroll clear when the cursor reaches a new edge. */
-void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t enabled, uint32_t direction_byte, uint32_t current_direction, uint32_t mask_byte, uint32_t compare_byte, uint32_t transition_flag, uint32_t sprite_ram)
+/* Handles one player's choice on the character-select screen: does nothing if the player is not in the
+   game, only redraws the portrait cursor once the choice is locked, and otherwise cycles the character
+   forwards or backwards on a joystick press (skipping the other player's). A button press locks the
+   choice, plays its sound, marks the portrait, and ends the screen once both players are locked (or
+   assigns an absent player the opposite character). */
+void update_character_select_cursor(uint16_t map_index, uint8_t check_match, uint8_t enabled, uint32_t direction_byte, uint32_t current_direction, uint32_t mask_byte, uint32_t compare_byte, uint32_t transition_flag, uint32_t sprite_ram)
 {
-	uint8_t input_mask = 0, pressed_direction = 0, sound_byte = 0;
-	uint16_t cursor_direction = 0, x_position = 0, y_position = 0;
+	uint8_t input_mask = 0, newly_pressed_buttons = 0, sound_byte = 0;
+	uint16_t selected_character = 0, x_position = 0, y_position = 0;
 	uint32_t object = 0, source_data = 0;
 
 	if (enabled == 0u)
@@ -532,37 +542,37 @@ void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t e
 	}
 	if (mem_read8(transition_flag) != 0u)
 	{
-		cursor_direction = mem_read8(direction_byte) & 3u;
-		y_position = (uint16_t)(cursor_direction * 0x48u + 0x94u);
+		selected_character = mem_read8(direction_byte) & 3u;
+		y_position = (uint16_t)(selected_character * 0x48u + 0x94u);
 		x_position = 0xB4u;
-		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)cursor_direction << 2);
+		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)selected_character << 2);
 		write_sprite_entry(y_position, x_position, source_data, sprite_ram);
-		init_text_layer_sprites();
+		refresh_character_select_sprites();
 		return;
 	}
 	input_mask = mem_read8(mask_byte);
-	pressed_direction = (mem_read8(compare_byte) ^ input_mask) & input_mask;
-	if ((pressed_direction & 0x30u) == 0u)
+	newly_pressed_buttons = (mem_read8(compare_byte) ^ input_mask) & input_mask;
+	if ((newly_pressed_buttons & 0x30u) == 0u)
 	{
-		switch ((uint16_t)((pressed_direction & 3u) << 2))
+		switch ((uint16_t)((newly_pressed_buttons & 3u) << 2))
 		{
 		case 0:
 		case 12:
 			noop_camera_placeholder();
 			break;
 		case 4:
-			cycle_direction_backwards(check_match, direction_byte, current_direction);
+			select_previous_character(check_match, direction_byte, current_direction);
 			break;
 		case 8:
-			cycle_direction_forwards(check_match, direction_byte, current_direction);
+			select_next_character(check_match, direction_byte, current_direction);
 			break;
 		}
-		cursor_direction = mem_read8(direction_byte) & 3u;
-		y_position = (uint16_t)(cursor_direction * 0x48u + 0x94u);
+		selected_character = mem_read8(direction_byte) & 3u;
+		y_position = (uint16_t)(selected_character * 0x48u + 0x94u);
 		x_position = 0xB4u;
-		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)cursor_direction << 2);
+		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)selected_character << 2);
 		write_sprite_entry(y_position, x_position, source_data, sprite_ram);
-		init_text_layer_sprites();
+		refresh_character_select_sprites();
 		return;
 	}
 	sound_byte = (uint8_t)data_05d1ec[mem_read8(direction_byte)];
@@ -574,10 +584,10 @@ void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t e
 	{
 		if ((uint8_t)(substep_timer + subsubstep_timer) < 2u)
 			return;
-		clear_camera_scroll_flag();
+		clear_scene_minor_step();
 		return;
 	}
-	clear_camera_scroll_flag();
+	clear_scene_minor_step();
 	if (map_index != 0u)
 	{
 		if (p1_lives != 0u)
@@ -590,13 +600,14 @@ void update_map_cursor_sprite(uint16_t map_index, uint8_t check_match, uint8_t e
 	p2_character = (p1_character + 2u) & 3u;
 }
 
-/* Sets up the four sprite text layers for scrolling and loads the digit font pattern data from a lookup
-   table. */
-void init_text_layer_sprites(void)
+/* Refreshes the four character portraits: they blink once locked, take the colour and a larger or
+   smaller zoom depending on whether a player holds them, and the two-digit seconds left of
+   bonus_stage_timer are copied from the digit font table into the pattern data. */
+void refresh_character_select_sprites(void)
 {
 	uint8_t layer_slot_index = 0;
-	uint16_t layer_colour = 0;
-	uint32_t digit_font_source_cursor = 0, digit_font_write_cursor = 0, object = 0, scaled_stage_number = 0;
+	uint16_t portrait_zoom = 0;
+	uint32_t digit_font_source_cursor = 0, digit_font_write_cursor = 0, object = 0, seconds_left = 0;
 	uint32_t digit_pattern_byte = 0, digit_pattern_byte_1 = 0, digit_pattern_byte_2 = 0, digit_pattern_byte_3 = 0, digit_pattern_byte_4 = 0, digit_pattern_byte_5 = 0, digit_pattern_byte_6 = 0, digit_pattern_byte_7 = 0;
 
 	object = SPRITE_RAM;
@@ -611,24 +622,24 @@ void init_text_layer_sprites(void)
 		{
 			OBJECT(object)->colour &= 0xE0u;
 			OBJECT(object)->colour |= layer_slot_index + 0xCu;
-			layer_colour = 0x80u;
+			portrait_zoom = 0x80u;
 		}
 		else
 		{
 			OBJECT(object)->colour &= 0xE0u;
 			OBJECT(object)->colour |= layer_slot_index + 4u;
-			layer_colour = 0x40u;
+			portrait_zoom = 0x40u;
 		}
-		OBJECT(object)->sprite_zoom_y = layer_colour;
-		OBJECT(object)->sprite_zoom_x = layer_colour;
+		OBJECT(object)->sprite_zoom_y = portrait_zoom;
+		OBJECT(object)->sprite_zoom_x = portrait_zoom;
 		layer_slot_index++;
 		object += 0x100u;
 	} while (layer_slot_index < 4u);
-	scaled_stage_number = bonus_stage_timer;
-	scaled_stage_number = 0x3Cu == 0u ? scaled_stage_number : scaled_stage_number / 0x3Cu;
+	seconds_left = bonus_stage_timer;
+	seconds_left = 0x3Cu == 0u ? seconds_left : seconds_left / 0x3Cu;
 	if (0x3Cu == 0u)
 		halt_forever();
-	digit_font_source_cursor = TABLE32(data_05dfe2, (uint32_t)(int16_t)(scaled_stage_number << 2));
+	digit_font_source_cursor = TABLE32(data_05dfe2, (uint32_t)(int16_t)(seconds_left << 2));
 	digit_font_write_cursor = mem_read32(digit_font_source_cursor);
 	digit_pattern_byte = digit_font_write_cursor;
 	digit_font_write_cursor++;
@@ -708,20 +719,21 @@ void noop_camera_placeholder(void)
 {
 }
 
-/* Plays a sound and decrements the direction byte, wrapping from zero to three, then writes a mapped
-   direction to the current-direction byte, repeating until it differs or the match check is off. */
-void cycle_direction_backwards(uint8_t check_match, uint32_t direction_byte, uint32_t current_direction)
+/* Plays the cursor sound and steps a player's character choice back by one, wrapping from 0 to 3; when
+   the other player is playing too it keeps stepping until the choice differs from theirs, otherwise it
+   sets the other player's choice to the character two places away. */
+void select_previous_character(uint8_t check_match, uint32_t direction_byte, uint32_t current_direction)
 {
 	uint8_t sound_byte = 0;
-	uint8_t raw_direction_byte = 0;
+	uint8_t character_before_step = 0;
 
 	sound_byte = 0x70u;
 	queue_or_play_sound(sound_byte, 0u);
 	do
 	{
-		raw_direction_byte = mem_read8(direction_byte);
-		mem_write8(direction_byte, raw_direction_byte - 1u);
-		if (raw_direction_byte == 0u)
+		character_before_step = mem_read8(direction_byte);
+		mem_write8(direction_byte, character_before_step - 1u);
+		if (character_before_step == 0u)
 			mem_write8(direction_byte, 3u);
 		if (check_match == 0u)
 		{
@@ -731,9 +743,10 @@ void cycle_direction_backwards(uint8_t check_match, uint32_t direction_byte, uin
 	} while (mem_read8(current_direction) == mem_read8(direction_byte));
 }
 
-/* Plays a sound and increments the direction byte, wrapping from four to zero, then writes a mapped
-   direction to the current-direction byte, repeating until it differs or the match check is off. */
-void cycle_direction_forwards(uint8_t check_match, uint32_t direction_byte, uint32_t current_direction)
+/* Plays the cursor sound and steps a player's character choice forward by one, wrapping from 3 to 0;
+   when the other player is playing too it keeps stepping until the choice differs from theirs, otherwise
+   it sets the other player's choice to the character two places away. */
+void select_next_character(uint8_t check_match, uint32_t direction_byte, uint32_t current_direction)
 {
 	uint8_t sound_byte = 0;
 
@@ -752,20 +765,22 @@ void cycle_direction_forwards(uint8_t check_match, uint32_t direction_byte, uint
 	} while (mem_read8(current_direction) == mem_read8(direction_byte));
 }
 
-/* Resets the camera scroll direction flag to zero. */
-void clear_camera_scroll_flag(void)
+/* Sets scene_minor_step to zero, which ends the character select's wait; it is called when the choosing
+   time runs out or the players in the game have all picked. */
+void clear_scene_minor_step(void)
 {
 	scene_minor_step = 0u;
 }
 
-/* Unused: Increments a camera scroll timer and resets a related counter to a fixed value. */
-void unreached_05d22c(void)
+/* Unused: Moves on to the next scene_subsubstep and sets substep_timer to 40 frames. */
+void bonus_stage_advance_subsubstep_and_set_40_frame_timer(void)
 {
 	scene_subsubstep++;
 	substep_timer = 0x28u;
 }
 
-/* Decrements the delay frame counter and clears the companion counter when it reaches one. */
+/* Counts substep_timer down by one each call and clears scene_minor_step on the call that brings it to
+   zero. */
 void tick_delay_frame_counter(void)
 {
 	uint8_t current_delay_frame = 0;
@@ -786,9 +801,9 @@ void fill_sprite_row_normal(uint32_t table_pointer)
 	fill_sprite_row_from_table(fill_mode, table_pointer);
 }
 
-/* Unused: Fills sprite RAM from a data table in inverted mode by calling fill_sprite_row_from_table with
-   fill mode one. */
-void unreached_05d2a0(uint32_t table_pointer)
+/* Unused: Blanks the sprite rows listed in a data table by calling fill_sprite_row_from_table with a
+   nonzero fill mode. */
+void fill_sprite_rows_inverted_from_table(uint32_t table_pointer)
 {
 	uint8_t fill_mode = 0;
 
@@ -801,7 +816,7 @@ void unreached_05d2a0(uint32_t table_pointer)
 void fill_sprite_row_from_table(uint8_t fill_mode, uint32_t table_pointer)
 {
 	uint8_t colour = 0, colour_high_bits = 0, y_position = 0;
-	uint16_t sprite_row_terminator = 0;
+	uint16_t row_entry = 0;
 	uint32_t sprite_ram = 0;
 
 	for (;;)
@@ -812,11 +827,11 @@ void fill_sprite_row_from_table(uint8_t fill_mode, uint32_t table_pointer)
 		table_pointer += 2u;
 		for (;;)
 		{
-			sprite_row_terminator = mem_read16(table_pointer);
+			row_entry = mem_read16(table_pointer);
 			table_pointer += 2u;
-			if (sprite_row_terminator == 0xFFFFu)
+			if (row_entry == 0xFFFFu)
 				return;
-			if (sprite_row_terminator == 0u)
+			if (row_entry == 0u)
 				break;
 			colour = mem_read8(table_pointer - 2u) | colour_high_bits;
 			y_position = mem_read8(table_pointer - 1u);

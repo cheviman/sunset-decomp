@@ -17,7 +17,7 @@ uint32_t dispatch_hawkeye_hank_state(uint32_t return_value, uint16_t state_index
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_02785c, 0x8u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(hawkeye_hank_states, 0x8u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case init_hawkeye_hank_parts_ADDRESS:
@@ -41,10 +41,10 @@ uint32_t init_hawkeye_hank_parts(uint32_t boss)
 {
 	uint32_t hatfield_parts_pointer = 0, ignored = 0, parts_remaining = 0;
 
-	OBJECT(boss)->animations = 0x3BD4Cu;
+	OBJECT(boss)->animations = hawkeye_hank_hatfield_first_animation_ADDRESS;
 	hatfield_parts_pointer = hawkeye_hank_hatfield_parts_ADDRESS;
 	load_object_data_from_table(boss, &parts_remaining, &ignored, &hatfield_parts_pointer);
-	set_object_initial_direction(boss, hatfield_parts_pointer);
+	set_boss_health_by_player_count(boss, hatfield_parts_pointer);
 	OBJECT(boss)->sub_step = 0u;
 	OBJECT(boss)->x += 8u;
 	OBJECT(boss)->state++;
@@ -52,8 +52,9 @@ uint32_t init_hawkeye_hank_parts(uint32_t boss)
 	return parts_remaining;
 }
 
-/* Steps the Hawkeye Hank boss state, decrementing its counter and setting its state to 3 when the step
-   is not yet done, or resetting the entry state when it is. */
+/* When the object's link byte is zero, sets its state to 1 and health to 2; otherwise marks the boss as
+   defeated (sets boss_death_cleanup and boss_defeated, advances scene_step, puts it in action 3 with
+   draw order 0x40 on its four slots and queues sound 0xFE); then ticks the entry timer. */
 void hawkeye_hank_step(uint32_t boss)
 {
 	uint8_t sound_byte = 0;

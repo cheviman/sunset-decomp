@@ -578,7 +578,7 @@ BOX = 8
 # ($0,A5), A6", 0138B4 "move.b (A6,D7.w), ($37,A4)" by the rank times 2, 0138C0 by the rank, 0138F2 and 0138FA words,
 # 013920 "move.b (A6,D6.w), D2" pairs by 16 directions), and at +24 a list for 013A76: a count (013A80 "move.b (A6)+,
 # D4") and 6 bytes each (013A90-013ABA)
-PART_RECORD_TABLES = ("part_records_015620", "part_records_0152a8")
+PART_RECORD_TABLES = ("rider_motion_records", "outlaw_motion_records")
 RANK = 16
 RANK_FIELDS = ((4, 2 * RANK, "rank pairs"), (8, RANK, "rank bytes"), (12, 2 * RANK, "rank words"),
                (16, 2 * RANK, "rank words"), (20, 2 * RANK, "direction offsets"))

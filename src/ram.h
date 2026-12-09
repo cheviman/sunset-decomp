@@ -1067,45 +1067,27 @@ extern const void *code_table_00158e_data;
 #define test_values_001dc6_ADDRESS 0x001DC6u
 extern const void *test_values_001dc6_data;
 #define test_values_001dc6 (*(const uint8_t *)test_values_001dc6_data)
-#define rom_001DC7_ADDRESS 0x001DC7u
-extern const void *rom_001DC7_data;
-#define rom_001DC7 (*(const uint8_t *)rom_001DC7_data)
-#define rom_001DC8_ADDRESS 0x001DC8u
-extern const void *rom_001DC8_data;
-#define rom_001DC8 (*(const uint8_t *)rom_001DC8_data)
-#define rom_001DC9_ADDRESS 0x001DC9u
-extern const void *rom_001DC9_data;
-#define rom_001DC9 (*(const uint8_t *)rom_001DC9_data)
-#define rom_001DCA_ADDRESS 0x001DCAu
-extern const void *rom_001DCA_data;
-#define rom_001DCA (*(const uint8_t *)rom_001DCA_data)
-#define rom_001DCB_ADDRESS 0x001DCBu
-extern const void *rom_001DCB_data;
-#define rom_001DCB (*(const uint8_t *)rom_001DCB_data)
-#define scale_steps_003012_ADDRESS 0x003012u
-extern const void *scale_steps_003012_data;
-#define scale_steps_003012 ((const uint16_t *)scale_steps_003012_data)
-#define scale_steps_003042_ADDRESS 0x003042u
-extern const void *scale_steps_003042_data;
-#define scale_steps_003042 ((const uint16_t *)scale_steps_003042_data)
+#define eeprom_signature_bytes_ADDRESS 0x001DC7u
+extern const void *eeprom_signature_bytes_data;
+#define eeprom_signature_bytes ((const uint8_t *)eeprom_signature_bytes_data)
+#define star_scale_x_steps_ADDRESS 0x003012u
+extern const void *star_scale_x_steps_data;
+#define star_scale_x_steps ((const uint16_t *)star_scale_x_steps_data)
+#define star_scale_y_steps_ADDRESS 0x003042u
+extern const void *star_scale_y_steps_data;
+#define star_scale_y_steps ((const uint16_t *)star_scale_y_steps_data)
 #define demos_ADDRESS 0x00324Au
 extern const void *demos_data;
 #define demos ((const uint32_t *)demos_data)
 #define demo_inputs_ADDRESS 0x003266u
 extern const void *demo_inputs_data;
 #define demo_inputs ((const uint32_t *)demo_inputs_data)
-#define rom_00326A_ADDRESS 0x00326Au
-extern const void *rom_00326A_data;
-#define rom_00326A ((const uint32_t *)rom_00326A_data)
-#define rom_00326E_ADDRESS 0x00326Eu
-extern const void *rom_00326E_data;
-#define rom_00326E ((const uint32_t *)rom_00326E_data)
-#define rom_003272_ADDRESS 0x003272u
-extern const void *rom_003272_data;
-#define rom_003272 ((const uint32_t *)rom_003272_data)
-#define ram_addresses_004834_ADDRESS 0x004834u
-extern const void *ram_addresses_004834_data;
-#define ram_addresses_004834 ((const uint32_t *)ram_addresses_004834_data)
+#define demo_input_stream_pointers_ADDRESS 0x00326Au
+extern const void *demo_input_stream_pointers_data;
+#define demo_input_stream_pointers ((const uint32_t *)demo_input_stream_pointers_data)
+#define player_credits_addresses_ADDRESS 0x004834u
+extern const void *player_credits_addresses_data;
+#define player_credits_addresses ((const uint32_t *)player_credits_addresses_data)
 #define code_table_004844_ADDRESS 0x004844u
 extern const void *code_table_004844_data;
 #define code_table_004844 ((const uint32_t *)code_table_004844_data)
@@ -1133,33 +1115,33 @@ extern const void *tally_name_texts_data;
 #define tally_reward_texts_ADDRESS 0x00558Cu
 extern const void *tally_reward_texts_data;
 #define tally_reward_texts ((const uint32_t *)tally_reward_texts_data)
-#define data_005720_ADDRESS 0x005720u
-extern const void *data_005720_data;
-#define data_005720 ((const uint8_t *)data_005720_data)
+#define bounty_stage_reward_codes_ADDRESS 0x005720u
+extern const void *bounty_stage_reward_codes_data;
+#define bounty_stage_reward_codes ((const uint8_t *)bounty_stage_reward_codes_data)
 #define bonus_hits_1up_text_ADDRESS 0x006DDCu
 extern const void *bonus_hits_1up_text_data;
 #define bonus_hits_1up_text (*(const uint32_t *)bonus_hits_1up_text_data)
-#define rom_006DE0_ADDRESS 0x006DE0u
-extern const void *rom_006DE0_data;
-#define rom_006DE0 (*(const uint8_t *)rom_006DE0_data)
+#define bonus_hits_p1_text_priority_ADDRESS 0x006DE0u
+extern const void *bonus_hits_p1_text_priority_data;
+#define bonus_hits_p1_text_priority ((const uint8_t *)bonus_hits_p1_text_priority_data)
 #define bonus_hits_2up_text_ADDRESS 0x006DEAu
 extern const void *bonus_hits_2up_text_data;
 #define bonus_hits_2up_text (*(const uint32_t *)bonus_hits_2up_text_data)
-#define rom_006DEE_ADDRESS 0x006DEEu
-extern const void *rom_006DEE_data;
-#define rom_006DEE (*(const uint8_t *)rom_006DEE_data)
+#define bonus_hits_p2_text_priority_ADDRESS 0x006DEEu
+extern const void *bonus_hits_p2_text_priority_data;
+#define bonus_hits_p2_text_priority ((const uint8_t *)bonus_hits_p2_text_priority_data)
 #define bonus_hits_3up_text_ADDRESS 0x006DF8u
 extern const void *bonus_hits_3up_text_data;
 #define bonus_hits_3up_text (*(const uint32_t *)bonus_hits_3up_text_data)
-#define rom_006DFC_ADDRESS 0x006DFCu
-extern const void *rom_006DFC_data;
-#define rom_006DFC (*(const uint8_t *)rom_006DFC_data)
+#define bonus_hits_p3_text_priority_ADDRESS 0x006DFCu
+extern const void *bonus_hits_p3_text_priority_data;
+#define bonus_hits_p3_text_priority ((const uint8_t *)bonus_hits_p3_text_priority_data)
 #define bonus_hits_4up_text_ADDRESS 0x006E06u
 extern const void *bonus_hits_4up_text_data;
 #define bonus_hits_4up_text (*(const uint32_t *)bonus_hits_4up_text_data)
-#define rom_006E0A_ADDRESS 0x006E0Au
-extern const void *rom_006E0A_data;
-#define rom_006E0A (*(const uint8_t *)rom_006E0A_data)
+#define bonus_hits_p4_text_priority_ADDRESS 0x006E0Au
+extern const void *bonus_hits_p4_text_priority_data;
+#define bonus_hits_p4_text_priority ((const uint8_t *)bonus_hits_p4_text_priority_data)
 #define data_0077ce_ADDRESS 0x0077CEu
 extern const void *data_0077ce_data;
 #define data_0077ce ((const uint8_t *)data_0077ce_data)
@@ -1169,9 +1151,9 @@ extern const void *data_0078e6_data;
 #define data_0078ec_ADDRESS 0x0078ECu
 extern const void *data_0078ec_data;
 #define data_0078ec ((const uint16_t *)data_0078ec_data)
-#define rom_0078EE_ADDRESS 0x0078EEu
-extern const void *rom_0078EE_data;
-#define rom_0078EE ((const uint16_t *)rom_0078EE_data)
+#define transition_object_y_by_angle_ADDRESS 0x0078EEu
+extern const void *transition_object_y_by_angle_data;
+#define transition_object_y_by_angle ((const uint16_t *)transition_object_y_by_angle_data)
 #define data_007b42_ADDRESS 0x007B42u
 extern const void *data_007b42_data;
 #define data_007b42 ((const uint8_t *)data_007b42_data)
@@ -1193,9 +1175,9 @@ extern const void *data_007b64_data;
 #define data_007b74_ADDRESS 0x007B74u
 extern const void *data_007b74_data;
 #define data_007b74 ((const uint16_t *)data_007b74_data)
-#define rom_007B76_ADDRESS 0x007B76u
-extern const void *rom_007B76_data;
-#define rom_007B76 ((const uint16_t *)rom_007B76_data)
+#define horse_rider_start_y_by_angle_ADDRESS 0x007B76u
+extern const void *horse_rider_start_y_by_angle_data;
+#define horse_rider_start_y_by_angle ((const uint16_t *)horse_rider_start_y_by_angle_data)
 #define data_007bd4_ADDRESS 0x007BD4u
 extern const void *data_007bd4_data;
 #define data_007bd4 ((const uint8_t *)data_007bd4_data)
@@ -1205,21 +1187,21 @@ extern const void *code_table_0087a6_data;
 #define rom_test_texts_7_ADDRESS 0x008FB4u
 extern const void *rom_test_texts_7_data;
 #define rom_test_texts_7 (*(const uint32_t *)rom_test_texts_7_data)
-#define rom_008FD4_ADDRESS 0x008FD4u
-extern const void *rom_008FD4_data;
-#define rom_008FD4 (*(const uint32_t *)rom_008FD4_data)
+#define first_extend_line_tile_position_ADDRESS 0x008FD4u
+extern const void *first_extend_line_tile_position_data;
+#define first_extend_line_tile_position ((const uint32_t *)first_extend_line_tile_position_data)
 #define font_table_0090e4_ADDRESS 0x0090E4u
 extern const void *font_table_0090e4_data;
 #define font_table_0090e4 ((const uint32_t *)font_table_0090e4_data)
-#define data_009858_ADDRESS 0x009858u
-extern const void *data_009858_data;
-#define data_009858 ((const uint8_t *)data_009858_data)
-#define rom_009859_ADDRESS 0x009859u
-extern const void *rom_009859_data;
-#define rom_009859 ((const uint8_t *)rom_009859_data)
-#define data_009940_ADDRESS 0x009940u
-extern const void *data_009940_data;
-#define data_009940 ((const uint32_t *)data_009940_data)
+#define text_colour_pairs_ADDRESS 0x009858u
+extern const void *text_colour_pairs_data;
+#define text_colour_pairs ((const uint8_t *)text_colour_pairs_data)
+#define char_group_background_fill_bytes_ADDRESS 0x009859u
+extern const void *char_group_background_fill_bytes_data;
+#define char_group_background_fill_bytes ((const uint8_t *)char_group_background_fill_bytes_data)
+#define continue_panel_tile_addresses_ADDRESS 0x009940u
+extern const void *continue_panel_tile_addresses_data;
+#define continue_panel_tile_addresses ((const uint32_t *)continue_panel_tile_addresses_data)
 #define data_00995a_ADDRESS 0x00995Au
 extern const void *data_00995a_data;
 #define data_00995a ((const uint8_t *)data_00995a_data)
@@ -1241,9 +1223,9 @@ extern const void *stage_texts_data;
 #define stage_texts_2_ADDRESS 0x009E22u
 extern const void *stage_texts_2_data;
 #define stage_texts_2 (*(const uint32_t *)stage_texts_2_data)
-#define rom_009E26_ADDRESS 0x009E26u
-extern const void *rom_009E26_data;
-#define rom_009E26 (*(const uint8_t *)rom_009E26_data)
+#define stage_header_text_attribute_ADDRESS 0x009E26u
+extern const void *stage_header_text_attribute_data;
+#define stage_header_text_attribute ((const uint8_t *)stage_header_text_attribute_data)
 #define stage_texts_33_ADDRESS 0x009F94u
 extern const void *stage_texts_33_data;
 #define stage_texts_33 ((const uint32_t *)stage_texts_33_data)
@@ -1295,9 +1277,9 @@ extern const void *data_00aa78_data;
 #define data_00aa7c_ADDRESS 0x00AA7Cu
 extern const void *data_00aa7c_data;
 #define data_00aa7c ((const uint8_t *)data_00aa7c_data)
-#define rom_00AC80_ADDRESS 0x00AC80u
-extern const void *rom_00AC80_data;
-#define rom_00AC80 (*(const uint32_t *)rom_00AC80_data)
+#define default_best_high_score_ADDRESS 0x00AC80u
+extern const void *default_best_high_score_data;
+#define default_best_high_score ((const uint32_t *)default_best_high_score_data)
 #define high_score_texts_ADDRESS 0x00AF0Au
 extern const void *high_score_texts_data;
 #define high_score_texts ((const uint32_t *)high_score_texts_data)
@@ -1397,12 +1379,12 @@ extern const void *code_table_013956_data;
 #define object_slots_ADDRESS 0x013FB4u
 extern const void *object_slots_data;
 #define object_slots ((const uint32_t *)object_slots_data)
-#define rom_013FB8_ADDRESS 0x013FB8u
-extern const void *rom_013FB8_data;
-#define rom_013FB8 ((const uint32_t *)rom_013FB8_data)
-#define data_014132_ADDRESS 0x014132u
-extern const void *data_014132_data;
-#define data_014132 ((const uint8_t *)data_014132_data)
+#define object_slot_run_ends_ADDRESS 0x013FB8u
+extern const void *object_slot_run_ends_data;
+#define object_slot_run_ends ((const uint32_t *)object_slot_run_ends_data)
+#define damage_player_by_hit_mask_ADDRESS 0x014132u
+extern const void *damage_player_by_hit_mask_data;
+#define damage_player_by_hit_mask ((const uint8_t *)damage_player_by_hit_mask_data)
 #define angle_table_ADDRESS 0x0147FAu
 extern const void *angle_table_data;
 #define angle_table ((const uint8_t *)angle_table_data)
@@ -1424,21 +1406,21 @@ extern const void *code_table_017c8c_data;
 #define data_017ed0_ADDRESS 0x017ED0u
 extern const void *data_017ed0_data;
 #define data_017ed0 ((const uint32_t *)data_017ed0_data)
-#define handlers_01800a_ADDRESS 0x01800Cu
-extern const void *handlers_01800a_data;
-#define handlers_01800a ((const uint32_t *)handlers_01800a_data)
+#define test_mode_item_handlers_ADDRESS 0x01800Cu
+extern const void *test_mode_item_handlers_data;
+#define test_mode_item_handlers ((const uint32_t *)test_mode_item_handlers_data)
 #define data_0180b4_ADDRESS 0x0180B4u
 extern const void *data_0180b4_data;
 #define data_0180b4 ((const uint32_t *)data_0180b4_data)
-#define rom_0180B8_ADDRESS 0x0180B8u
-extern const void *rom_0180B8_data;
-#define rom_0180B8 ((const uint32_t *)rom_0180B8_data)
+#define first_extend_score_by_setting_ADDRESS 0x0180B8u
+extern const void *first_extend_score_by_setting_data;
+#define first_extend_score_by_setting ((const uint32_t *)first_extend_score_by_setting_data)
 #define data_01814c_ADDRESS 0x01814Cu
 extern const void *data_01814c_data;
 #define data_01814c ((const uint8_t *)data_01814c_data)
-#define rom_01814D_ADDRESS 0x01814Du
-extern const void *rom_01814D_data;
-#define rom_01814D ((const uint8_t *)rom_01814D_data)
+#define fourth_option_extra_values_ADDRESS 0x01814Du
+extern const void *fourth_option_extra_values_data;
+#define fourth_option_extra_values ((const uint8_t *)fourth_option_extra_values_data)
 #define code_table_01821c_ADDRESS 0x01821Cu
 extern const void *code_table_01821c_data;
 #define code_table_01821c ((const uint32_t *)code_table_01821c_data)
@@ -1481,9 +1463,9 @@ extern const void *code_table_0193b4_data;
 #define data_019ad0_ADDRESS 0x019AD0u
 extern const void *data_019ad0_data;
 #define data_019ad0 (*(const uint8_t *)data_019ad0_data)
-#define rom_019AD1_ADDRESS 0x019AD1u
-extern const void *rom_019AD1_data;
-#define rom_019AD1 (*(const uint8_t *)rom_019AD1_data)
+#define eeprom_image_checksum_last_byte_ADDRESS 0x019AD1u
+extern const void *eeprom_image_checksum_last_byte_data;
+#define eeprom_image_checksum_last_byte ((const uint8_t *)eeprom_image_checksum_last_byte_data)
 #define data_019ad2_ADDRESS 0x019AD2u
 extern const void *data_019ad2_data;
 #define data_019ad2 ((const uint32_t *)data_019ad2_data)
@@ -1511,51 +1493,33 @@ extern const void *code_table_0222be_data;
 #define data_0225a0_ADDRESS 0x0225A0u
 extern const void *data_0225a0_data;
 #define data_0225a0 ((const uint16_t *)data_0225a0_data)
-#define rom_0225A2_ADDRESS 0x0225A2u
-extern const void *rom_0225A2_data;
-#define rom_0225A2 ((const uint16_t *)rom_0225A2_data)
-#define rom_0225A4_ADDRESS 0x0225A4u
-extern const void *rom_0225A4_data;
-#define rom_0225A4 ((const uint16_t *)rom_0225A4_data)
-#define rom_0225A6_ADDRESS 0x0225A6u
-extern const void *rom_0225A6_data;
-#define rom_0225A6 ((const uint16_t *)rom_0225A6_data)
+#define target_search_window_offsets_ADDRESS 0x0225A2u
+extern const void *target_search_window_offsets_data;
+#define target_search_window_offsets ((const uint16_t *)target_search_window_offsets_data)
 #define data_02269e_ADDRESS 0x02269Eu
 extern const void *data_02269e_data;
 #define data_02269e ((const uint8_t *)data_02269e_data)
 #define data_02279a_ADDRESS 0x02279Au
 extern const void *data_02279a_data;
 #define data_02279a (*(const uint16_t *)data_02279a_data)
-#define rom_02279C_ADDRESS 0x02279Cu
-extern const void *rom_02279C_data;
-#define rom_02279C (*(const uint16_t *)rom_02279C_data)
-#define rom_02279E_ADDRESS 0x02279Eu
-extern const void *rom_02279E_data;
-#define rom_02279E (*(const uint16_t *)rom_02279E_data)
-#define rom_0227A0_ADDRESS 0x0227A0u
-extern const void *rom_0227A0_data;
-#define rom_0227A0 (*(const uint16_t *)rom_0227A0_data)
-#define data_022900_ADDRESS 0x022900u
-extern const void *data_022900_data;
-#define data_022900 ((const uint32_t *)data_022900_data)
+#define enemy_walk_fall_probe_offsets_ADDRESS 0x02279Cu
+extern const void *enemy_walk_fall_probe_offsets_data;
+#define enemy_walk_fall_probe_offsets ((const uint16_t *)enemy_walk_fall_probe_offsets_data)
+#define dynamite_hit_countdown_tables_ADDRESS 0x022900u
+extern const void *dynamite_hit_countdown_tables_data;
+#define dynamite_hit_countdown_tables ((const uint32_t *)dynamite_hit_countdown_tables_data)
 #define data_022a62_ADDRESS 0x022A62u
 extern const void *data_022a62_data;
 #define data_022a62 (*(const uint16_t *)data_022a62_data)
-#define rom_022A64_ADDRESS 0x022A64u
-extern const void *rom_022A64_data;
-#define rom_022A64 (*(const uint16_t *)rom_022A64_data)
-#define rom_022A66_ADDRESS 0x022A66u
-extern const void *rom_022A66_data;
-#define rom_022A66 (*(const uint16_t *)rom_022A66_data)
-#define rom_022A68_ADDRESS 0x022A68u
-extern const void *rom_022A68_data;
-#define rom_022A68 (*(const uint16_t *)rom_022A68_data)
+#define boss_wave_probe_offsets_ADDRESS 0x022A64u
+extern const void *boss_wave_probe_offsets_data;
+#define boss_wave_probe_offsets ((const uint16_t *)boss_wave_probe_offsets_data)
 #define code_table_023080_ADDRESS 0x023080u
 extern const void *code_table_023080_data;
 #define code_table_023080 ((const uint32_t *)code_table_023080_data)
-#define data_023282_ADDRESS 0x023282u
-extern const void *data_023282_data;
-#define data_023282 ((const uint32_t *)data_023282_data)
+#define enemy_aim_pattern_tables_ADDRESS 0x023282u
+extern const void *enemy_aim_pattern_tables_data;
+#define enemy_aim_pattern_tables ((const uint32_t *)enemy_aim_pattern_tables_data)
 #define data_0232a2_ADDRESS 0x0232A2u
 extern const void *data_0232a2_data;
 #define data_0232a2 ((const uint32_t *)data_0232a2_data)
@@ -1574,9 +1538,9 @@ extern const void *scale_steps_0238d2_data;
 #define data_0246c8_ADDRESS 0x0246C8u
 extern const void *data_0246c8_data;
 #define data_0246c8 ((const uint16_t *)data_0246c8_data)
-#define rom_0246CA_ADDRESS 0x0246CAu
-extern const void *rom_0246CA_data;
-#define rom_0246CA ((const uint16_t *)rom_0246CA_data)
+#define random_x_band_ends_ADDRESS 0x0246CAu
+extern const void *random_x_band_ends_data;
+#define random_x_band_ends ((const uint16_t *)random_x_band_ends_data)
 #define data_02711c_ADDRESS 0x02711Cu
 extern const void *data_02711c_data;
 #define data_02711c ((const uint32_t *)data_02711c_data)
@@ -1595,21 +1559,21 @@ extern const void *data_02895e_data;
 #define code_table_0292ba_ADDRESS 0x0292BAu
 extern const void *code_table_0292ba_data;
 #define code_table_0292ba ((const uint32_t *)code_table_0292ba_data)
-#define data_029990_ADDRESS 0x029990u
-extern const void *data_029990_data;
-#define data_029990 (*(const uint16_t *)data_029990_data)
-#define rom_029992_ADDRESS 0x029992u
-extern const void *rom_029992_data;
-#define rom_029992 (*(const uint16_t *)rom_029992_data)
+#define spawned_object_default_flags_ADDRESS 0x029990u
+extern const void *spawned_object_default_flags_data;
+#define spawned_object_default_flags (*(const uint16_t *)spawned_object_default_flags_data)
+#define spawned_object_rest_y_ADDRESS 0x029992u
+extern const void *spawned_object_rest_y_data;
+#define spawned_object_rest_y ((const uint16_t *)spawned_object_rest_y_data)
 #define code_table_029b1c_ADDRESS 0x029B1Cu
 extern const void *code_table_029b1c_data;
 #define code_table_029b1c ((const uint32_t *)code_table_029b1c_data)
 #define scale_step_table_04133c_ADDRESS 0x04133Cu
 extern const void *scale_step_table_04133c_data;
 #define scale_step_table_04133c ((const uint32_t *)scale_step_table_04133c_data)
-#define scale_steps_041348_ADDRESS 0x041348u
-extern const void *scale_steps_041348_data;
-#define scale_steps_041348 ((const uint8_t *)scale_steps_041348_data)
+#define scenery_zoom_wobble_indexes_ADDRESS 0x041348u
+extern const void *scenery_zoom_wobble_indexes_data;
+#define scenery_zoom_wobble_indexes ((const uint8_t *)scenery_zoom_wobble_indexes_data)
 #define code_table_0416ba_ADDRESS 0x0416BAu
 extern const void *code_table_0416ba_data;
 #define code_table_0416ba ((const uint32_t *)code_table_0416ba_data)
@@ -1628,57 +1592,51 @@ extern const void *child_script_table_0428a8_data;
 #define start_values_044a2e_ADDRESS 0x044A2Eu
 extern const void *start_values_044a2e_data;
 #define start_values_044a2e (*(const uint16_t *)start_values_044a2e_data)
-#define rom_044A30_ADDRESS 0x044A30u
-extern const void *rom_044A30_data;
-#define rom_044A30 (*(const uint16_t *)rom_044A30_data)
-#define rom_044A32_ADDRESS 0x044A32u
-extern const void *rom_044A32_data;
-#define rom_044A32 (*(const uint8_t *)rom_044A32_data)
+#define object_start_rest_y_ADDRESS 0x044A30u
+extern const void *object_start_rest_y_data;
+#define object_start_rest_y ((const uint16_t *)object_start_rest_y_data)
+#define object_start_attack_ADDRESS 0x044A32u
+extern const void *object_start_attack_data;
+#define object_start_attack ((const uint8_t *)object_start_attack_data)
 #define data_044af6_ADDRESS 0x044AF6u
 extern const void *data_044af6_data;
 #define data_044af6 (*(const uint16_t *)data_044af6_data)
-#define rom_044AF8_ADDRESS 0x044AF8u
-extern const void *rom_044AF8_data;
-#define rom_044AF8 (*(const uint16_t *)rom_044AF8_data)
-#define rom_044AFA_ADDRESS 0x044AFAu
-extern const void *rom_044AFA_data;
-#define rom_044AFA (*(const uint8_t *)rom_044AFA_data)
+#define table_setup_object_rest_y_ADDRESS 0x044AF8u
+extern const void *table_setup_object_rest_y_data;
+#define table_setup_object_rest_y ((const uint16_t *)table_setup_object_rest_y_data)
+#define table_setup_object_attack_ADDRESS 0x044AFAu
+extern const void *table_setup_object_attack_data;
+#define table_setup_object_attack ((const uint8_t *)table_setup_object_attack_data)
 #define data_044d3a_ADDRESS 0x044D3Au
 extern const void *data_044d3a_data;
 #define data_044d3a (*(const uint16_t *)data_044d3a_data)
-#define rom_044D3C_ADDRESS 0x044D3Cu
-extern const void *rom_044D3C_data;
-#define rom_044D3C (*(const uint16_t *)rom_044D3C_data)
-#define rom_044D3E_ADDRESS 0x044D3Eu
-extern const void *rom_044D3E_data;
-#define rom_044D3E (*(const uint8_t *)rom_044D3E_data)
+#define projectile_rest_y_ADDRESS 0x044D3Cu
+extern const void *projectile_rest_y_data;
+#define projectile_rest_y ((const uint16_t *)projectile_rest_y_data)
+#define projectile_attack_ADDRESS 0x044D3Eu
+extern const void *projectile_attack_data;
+#define projectile_attack ((const uint8_t *)projectile_attack_data)
 #define box_0459d6_ADDRESS 0x0459D6u
 extern const void *box_0459d6_data;
 #define box_0459d6 (*(const uint16_t *)box_0459d6_data)
-#define rom_0459D8_ADDRESS 0x0459D8u
-extern const void *rom_0459D8_data;
-#define rom_0459D8 (*(const uint16_t *)rom_0459D8_data)
-#define rom_0459DA_ADDRESS 0x0459DAu
-extern const void *rom_0459DA_data;
-#define rom_0459DA (*(const uint16_t *)rom_0459DA_data)
-#define rom_0459DC_ADDRESS 0x0459DCu
-extern const void *rom_0459DC_data;
-#define rom_0459DC (*(const uint16_t *)rom_0459DC_data)
+#define rider_physics_probe_offsets_ADDRESS 0x0459D8u
+extern const void *rider_physics_probe_offsets_data;
+#define rider_physics_probe_offsets ((const uint16_t *)rider_physics_probe_offsets_data)
 #define code_table_0459de_ADDRESS 0x0459DEu
 extern const void *code_table_0459de_data;
 #define code_table_0459de ((const uint32_t *)code_table_0459de_data)
 #define data_047e52_ADDRESS 0x047E52u
 extern const void *data_047e52_data;
 #define data_047e52 (*(const uint16_t *)data_047e52_data)
-#define rom_047E54_ADDRESS 0x047E54u
-extern const void *rom_047E54_data;
-#define rom_047E54 (*(const uint16_t *)rom_047E54_data)
+#define enemy_spawn_y_offset_ADDRESS 0x047E54u
+extern const void *enemy_spawn_y_offset_data;
+#define enemy_spawn_y_offset ((const uint16_t *)enemy_spawn_y_offset_data)
 #define data_0483b4_ADDRESS 0x0483B4u
 extern const void *data_0483b4_data;
 #define data_0483b4 ((const uint8_t *)data_0483b4_data)
-#define rom_0483B5_ADDRESS 0x0483B5u
-extern const void *rom_0483B5_data;
-#define rom_0483B5 ((const uint8_t *)rom_0483B5_data)
+#define rider_mount_y_by_facing_ADDRESS 0x0483B5u
+extern const void *rider_mount_y_by_facing_data;
+#define rider_mount_y_by_facing ((const uint8_t *)rider_mount_y_by_facing_data)
 #define data_0483d4_ADDRESS 0x0483D4u
 extern const void *data_0483d4_data;
 #define data_0483d4 ((const uint8_t *)data_0483d4_data)
@@ -1688,15 +1646,9 @@ extern const void *bit_masks_0489b2_data;
 #define box_04912e_ADDRESS 0x04912Eu
 extern const void *box_04912e_data;
 #define box_04912e (*(const uint16_t *)box_04912e_data)
-#define rom_049130_ADDRESS 0x049130u
-extern const void *rom_049130_data;
-#define rom_049130 (*(const uint16_t *)rom_049130_data)
-#define rom_049132_ADDRESS 0x049132u
-extern const void *rom_049132_data;
-#define rom_049132 (*(const uint16_t *)rom_049132_data)
-#define rom_049134_ADDRESS 0x049134u
-extern const void *rom_049134_data;
-#define rom_049134 (*(const uint16_t *)rom_049134_data)
+#define rider_collision_probe_offsets_ADDRESS 0x049130u
+extern const void *rider_collision_probe_offsets_data;
+#define rider_collision_probe_offsets ((const uint16_t *)rider_collision_probe_offsets_data)
 #define code_table_049136_ADDRESS 0x049136u
 extern const void *code_table_049136_data;
 #define code_table_049136 ((const uint32_t *)code_table_049136_data)
@@ -1706,15 +1658,9 @@ extern const void *data_04ac88_data;
 #define data_04afbe_ADDRESS 0x04AFBEu
 extern const void *data_04afbe_data;
 #define data_04afbe (*(const uint16_t *)data_04afbe_data)
-#define rom_04AFC0_ADDRESS 0x04AFC0u
-extern const void *rom_04AFC0_data;
-#define rom_04AFC0 (*(const uint16_t *)rom_04AFC0_data)
-#define rom_04AFC2_ADDRESS 0x04AFC2u
-extern const void *rom_04AFC2_data;
-#define rom_04AFC2 (*(const uint16_t *)rom_04AFC2_data)
-#define rom_04AFC4_ADDRESS 0x04AFC4u
-extern const void *rom_04AFC4_data;
-#define rom_04AFC4 (*(const uint16_t *)rom_04AFC4_data)
+#define enemy_action_probe_offsets_ADDRESS 0x04AFC0u
+extern const void *enemy_action_probe_offsets_data;
+#define enemy_action_probe_offsets ((const uint16_t *)enemy_action_probe_offsets_data)
 #define code_table_04afc6_ADDRESS 0x04AFC6u
 extern const void *code_table_04afc6_data;
 #define code_table_04afc6 ((const uint32_t *)code_table_04afc6_data)
@@ -1724,15 +1670,9 @@ extern const void *data_04b612_data;
 #define data_04b8c0_ADDRESS 0x04B8C0u
 extern const void *data_04b8c0_data;
 #define data_04b8c0 (*(const uint16_t *)data_04b8c0_data)
-#define rom_04B8C2_ADDRESS 0x04B8C2u
-extern const void *rom_04B8C2_data;
-#define rom_04B8C2 (*(const uint16_t *)rom_04B8C2_data)
-#define rom_04B8C4_ADDRESS 0x04B8C4u
-extern const void *rom_04B8C4_data;
-#define rom_04B8C4 (*(const uint16_t *)rom_04B8C4_data)
-#define rom_04B8C6_ADDRESS 0x04B8C6u
-extern const void *rom_04B8C6_data;
-#define rom_04B8C6 (*(const uint16_t *)rom_04B8C6_data)
+#define rider_state_probe_offsets_ADDRESS 0x04B8C2u
+extern const void *rider_state_probe_offsets_data;
+#define rider_state_probe_offsets ((const uint16_t *)rider_state_probe_offsets_data)
 #define code_table_04b8c8_ADDRESS 0x04B8C8u
 extern const void *code_table_04b8c8_data;
 #define code_table_04b8c8 ((const uint32_t *)code_table_04b8c8_data)
@@ -1748,9 +1688,9 @@ extern const void *code_table_04e1fa_data;
 #define data_04e430_ADDRESS 0x04E430u
 extern const void *data_04e430_data;
 #define data_04e430 ((const uint16_t *)data_04e430_data)
-#define rom_04E432_ADDRESS 0x04E432u
-extern const void *rom_04E432_data;
-#define rom_04E432 ((const uint16_t *)rom_04E432_data)
+#define camera_rate_targets_ADDRESS 0x04E432u
+extern const void *camera_rate_targets_data;
+#define camera_rate_targets ((const uint16_t *)camera_rate_targets_data)
 #define code_table_04e5ce_ADDRESS 0x04E5CEu
 extern const void *code_table_04e5ce_data;
 #define code_table_04e5ce ((const uint32_t *)code_table_04e5ce_data)
@@ -1763,9 +1703,9 @@ extern const void *code_table_04ff78_data;
 #define code_table_0515e4_ADDRESS 0x0515E4u
 extern const void *code_table_0515e4_data;
 #define code_table_0515e4 ((const uint32_t *)code_table_0515e4_data)
-#define handlers_053ec2_ADDRESS 0x053EC4u
-extern const void *handlers_053ec2_data;
-#define handlers_053ec2 ((const uint32_t *)handlers_053ec2_data)
+#define horse_rider_substate_handlers_ADDRESS 0x053EC4u
+extern const void *horse_rider_substate_handlers_data;
+#define horse_rider_substate_handlers ((const uint32_t *)horse_rider_substate_handlers_data)
 #define code_table_055418_ADDRESS 0x055418u
 extern const void *code_table_055418_data;
 #define code_table_055418 ((const uint32_t *)code_table_055418_data)
@@ -1826,9 +1766,9 @@ extern const void *player_records_data;
 #define data_067a06_ADDRESS 0x067A06u
 extern const void *data_067a06_data;
 #define data_067a06 ((const uint16_t *)data_067a06_data)
-#define rom_067A08_ADDRESS 0x067A08u
-extern const void *rom_067A08_data;
-#define rom_067A08 ((const uint16_t *)rom_067A08_data)
+#define mounted_boss_y_by_kind_ADDRESS 0x067A08u
+extern const void *mounted_boss_y_by_kind_data;
+#define mounted_boss_y_by_kind ((const uint16_t *)mounted_boss_y_by_kind_data)
 #define data_0682d6_ADDRESS 0x0682D6u
 extern const void *data_0682d6_data;
 #define data_0682d6 ((const uint16_t *)data_0682d6_data)
@@ -2197,8 +2137,8 @@ extern const void *palette_table_06d6c0_data;
 
 /* data in the program symbols.txt and the assets label */
 #define vectors_ADDRESS 0x000000u
-#define fill_000400_ADDRESS 0x000400u
-#define unused_001612_ADDRESS 0x001612u
+#define slow_speed_value_ADDRESS 0x000400u
+#define unused_leftover_tables_after_main_loop_table_ADDRESS 0x001612u
 #define checking_eeprom_text_ADDRESS 0x00175Cu
 #define eeprom_initialized_text_ADDRESS 0x001770u
 #define test_switch_on_text_ADDRESS 0x001790u
@@ -2231,7 +2171,7 @@ extern const void *palette_table_06d6c0_data;
 #define data_001e80_ADDRESS 0x001E80u
 #define code_table_001fb4_ADDRESS 0x001FB4u
 #define code_table_00226e_ADDRESS 0x00226Eu
-#define unused_0022f0_ADDRESS 0x0022F0u
+#define unused_word_list_after_set_flag_one_ADDRESS 0x0022F0u
 #define code_table_002408_ADDRESS 0x002408u
 #define code_table_002450_ADDRESS 0x002450u
 #define code_table_0025f4_ADDRESS 0x0025F4u
@@ -2281,7 +2221,7 @@ extern const void *palette_table_06d6c0_data;
 #define queued_words_004ffe_ADDRESS 0x004FFEu
 #define data_00502e_ADDRESS 0x00502Eu
 #define code_table_005170_ADDRESS 0x005170u
-#define data_005302_ADDRESS 0x005302u
+#define player_slot_bit_masks_ADDRESS 0x005302u
 #define tally_player_texts_0_ADDRESS 0x005504u
 #define tally_player_texts_1_ADDRESS 0x00550Eu
 #define tally_player_texts_2_ADDRESS 0x005518u
@@ -2348,7 +2288,7 @@ extern const void *palette_table_06d6c0_data;
 #define data_0078d6_ADDRESS 0x0078D6u
 #define data_00790c_ADDRESS 0x00790Cu
 #define data_0079a8_ADDRESS 0x0079A8u
-#define state_handlers_007a72_ADDRESS 0x007A74u
+#define horse_rider_states_ADDRESS 0x007A74u
 #define code_table_007c8c_ADDRESS 0x007C8Cu
 #define data_007cea_ADDRESS 0x007CEAu
 #define animation_bases_007d22_ADDRESS 0x007D22u
@@ -2386,7 +2326,7 @@ extern const void *palette_table_06d6c0_data;
 #define pose_007fd6_ADDRESS 0x007FD6u
 #define pose_007fe4_ADDRESS 0x007FE4u
 #define pose_007ff2_ADDRESS 0x007FF2u
-#define pose_008000_ADDRESS 0x008000u
+#define half_fraction_value_ADDRESS 0x008000u
 #define pose_00800e_ADDRESS 0x00800Eu
 #define animation_table_00801c_ADDRESS 0x00801Cu
 #define animation_00802c_ADDRESS 0x00802Cu
@@ -2421,30 +2361,30 @@ extern const void *palette_table_06d6c0_data;
 #define pose_008124_ADDRESS 0x008124u
 #define pose_array_008142_ADDRESS 0x008142u
 #define pose_array_008143_ADDRESS 0x008143u
-#define animation_table_008144_ADDRESS 0x008144u
-#define animation_008150_ADDRESS 0x008150u
-#define animation_stream_008158_ADDRESS 0x008158u
-#define animation_stream_008166_ADDRESS 0x008166u
-#define animation_008174_ADDRESS 0x008174u
-#define animation_stream_00817c_ADDRESS 0x00817Cu
-#define animation_stream_008186_ADDRESS 0x008186u
-#define pose_table_008190_ADDRESS 0x008190u
-#define pose_0081a0_ADDRESS 0x0081A0u
-#define pose_array_0081be_ADDRESS 0x0081BEu
-#define pose_array_0081bf_ADDRESS 0x0081BFu
-#define pose_array_0081c0_ADDRESS 0x0081C0u
-#define pose_array_0081c2_ADDRESS 0x0081C2u
-#define pose_array_0081c3_ADDRESS 0x0081C3u
-#define pose_array_0081c4_ADDRESS 0x0081C4u
-#define pose_array_0081c6_ADDRESS 0x0081C6u
-#define pose_0081ca_ADDRESS 0x0081CAu
-#define pose_array_0081e8_ADDRESS 0x0081E8u
-#define pose_array_0081e9_ADDRESS 0x0081E9u
-#define pose_array_0081ea_ADDRESS 0x0081EAu
-#define pose_0081ec_ADDRESS 0x0081ECu
-#define pose_array_00820a_ADDRESS 0x00820Au
-#define pose_00820c_ADDRESS 0x00820Cu
-#define pose_array_00822a_ADDRESS 0x00822Au
+#define kind_zero_animations_ADDRESS 0x008144u
+#define kind_zero_animations_0_ADDRESS 0x008150u
+#define kind_zero_animations_0_stream_0_ADDRESS 0x008158u
+#define kind_zero_animations_0_stream_1_ADDRESS 0x008166u
+#define kind_zero_animations_1_ADDRESS 0x008174u
+#define kind_zero_animations_1_stream_0_ADDRESS 0x00817Cu
+#define kind_zero_animations_1_stream_1_ADDRESS 0x008186u
+#define kind_zero_animations_poses_ADDRESS 0x008190u
+#define kind_zero_animations_poses_0_ADDRESS 0x0081A0u
+#define kind_zero_animations_poses_0_array_0_ADDRESS 0x0081BEu
+#define kind_zero_animations_poses_0_array_1_ADDRESS 0x0081BFu
+#define kind_zero_animations_poses_0_array_2_ADDRESS 0x0081C0u
+#define kind_zero_animations_poses_0_array_3_ADDRESS 0x0081C2u
+#define kind_zero_animations_poses_0_array_5_ADDRESS 0x0081C3u
+#define kind_zero_animations_poses_0_array_4_ADDRESS 0x0081C4u
+#define kind_zero_animations_poses_0_array_6_ADDRESS 0x0081C6u
+#define kind_zero_animations_poses_1_ADDRESS 0x0081CAu
+#define kind_zero_animations_poses_1_array_0_ADDRESS 0x0081E8u
+#define kind_zero_animations_poses_1_array_1_ADDRESS 0x0081E9u
+#define kind_zero_animations_poses_1_array_2_ADDRESS 0x0081EAu
+#define kind_zero_animations_poses_2_ADDRESS 0x0081ECu
+#define kind_zero_animations_poses_2_array_2_ADDRESS 0x00820Au
+#define kind_zero_animations_poses_3_ADDRESS 0x00820Cu
+#define kind_zero_animations_poses_3_array_2_ADDRESS 0x00822Au
 #define animation_table_00822c_ADDRESS 0x00822Cu
 #define animation_008234_ADDRESS 0x008234u
 #define animation_stream_00823c_ADDRESS 0x00823Cu
@@ -2524,8 +2464,8 @@ extern const void *palette_table_06d6c0_data;
 #define data_008bbe_ADDRESS 0x008BBEu
 #define font_0090ec_ADDRESS 0x0090ECu
 #define font_0091b0_ADDRESS 0x0091B0u
-#define data_009892_ADDRESS 0x009892u
-#define data_009950_ADDRESS 0x009950u
+#define text_area_tile_addresses_ADDRESS 0x009892u
+#define continue_prompt_text_ADDRESS 0x009950u
 #define game_texts_0_ADDRESS 0x0099F2u
 #define game_texts_1_ADDRESS 0x009A02u
 #define game_texts_2_ADDRESS 0x009A12u
@@ -2640,13 +2580,13 @@ extern const void *palette_table_06d6c0_data;
 #define high_score_texts_19_ADDRESS 0x00B14Cu
 #define high_score_texts_20_ADDRESS 0x00B166u
 #define code_table_00b218_ADDRESS 0x00B218u
-#define colour_editor_keys_00b23c_ADDRESS 0x00B23Cu
-#define colour_editor_keys_00b2ec_ADDRESS 0x00B2ECu
+#define colour_editor_area_key_handlers_ADDRESS 0x00B23Cu
+#define colour_editor_palette_key_handlers_ADDRESS 0x00B2ECu
 #define data_00b334_ADDRESS 0x00B334u
-#define colour_editor_keys_00b396_ADDRESS 0x00B396u
-#define colour_editor_keys_00b41a_ADDRESS 0x00B41Au
-#define colour_editor_keys_00b49e_ADDRESS 0x00B49Eu
-#define colour_editor_keys_00b522_ADDRESS 0x00B522u
+#define colour_editor_entry_key_handlers_ADDRESS 0x00B396u
+#define colour_editor_red_key_handlers_ADDRESS 0x00B41Au
+#define colour_editor_green_key_handlers_ADDRESS 0x00B49Eu
+#define colour_editor_blue_key_handlers_ADDRESS 0x00B522u
 #define data_00b710_ADDRESS 0x00B710u
 #define text_00b842_ADDRESS 0x00B842u
 #define text_table_00b876_ADDRESS 0x00B876u
@@ -2654,24 +2594,24 @@ extern const void *palette_table_06d6c0_data;
 #define text_00b890_ADDRESS 0x00B890u
 #define text_00b89a_ADDRESS 0x00B89Au
 #define text_00b8a4_ADDRESS 0x00B8A4u
-#define screen_places_00b8ae_ADDRESS 0x00B8AEu
+#define colour_editor_screen_places_ADDRESS 0x00B8AEu
 #define code_table_00b900_ADDRESS 0x00B900u
-#define colour_editor_keys_00b94a_ADDRESS 0x00B94Au
-#define colour_editor_keys_00b9e4_ADDRESS 0x00B9E4u
-#define colour_editor_keys_00ba54_ADDRESS 0x00BA54u
-#define colour_editor_keys_00bace_ADDRESS 0x00BACEu
-#define colour_editor_keys_00bb4a_ADDRESS 0x00BB4Au
-#define colour_editor_keys_00bbb2_ADDRESS 0x00BBB2u
-#define colour_editor_keys_00bc1a_ADDRESS 0x00BC1Au
-#define colour_editor_keys_00bc82_ADDRESS 0x00BC82u
-#define colour_editor_keys_00bcea_ADDRESS 0x00BCEAu
-#define colour_editor_keys_00bd52_ADDRESS 0x00BD52u
-#define colour_editor_keys_00bdba_ADDRESS 0x00BDBAu
+#define sprite_editor_index_key_handlers_ADDRESS 0x00B94Au
+#define sprite_editor_priority_key_handlers_ADDRESS 0x00B9E4u
+#define sprite_editor_attributes_key_handlers_ADDRESS 0x00BA54u
+#define sprite_editor_code_key_handlers_ADDRESS 0x00BACEu
+#define sprite_editor_colour_key_handlers_ADDRESS 0x00BB4Au
+#define sprite_editor_x_key_handlers_ADDRESS 0x00BBB2u
+#define sprite_editor_y_key_handlers_ADDRESS 0x00BC1Au
+#define sprite_editor_zoom_y_key_handlers_ADDRESS 0x00BC82u
+#define sprite_editor_zoom_x_key_handlers_ADDRESS 0x00BCEAu
+#define sprite_editor_effect_key_handlers_ADDRESS 0x00BD52u
+#define sprite_editor_code_step_key_handlers_ADDRESS 0x00BDBAu
 #define text_00c1c8_ADDRESS 0x00C1C8u
 #define data_00c3aa_ADDRESS 0x00C3AAu
 #define code_table_00c532_ADDRESS 0x00C532u
 #define code_table_00c88a_ADDRESS 0x00C88Au
-#define unused_00c9ee_ADDRESS 0x00C9EEu
+#define unused_graphics_check_sum_pointer_list_ADDRESS 0x00C9EEu
 #define data_00cc98_ADDRESS 0x00CC98u
 #define palette_record_00d1aa_ADDRESS 0x00D1AAu
 #define palette_record_00d1bc_ADDRESS 0x00D1BCu
@@ -3197,36 +3137,36 @@ extern const void *palette_table_06d6c0_data;
 #define colour_cycle_011034_ADDRESS 0x011034u
 #define colour_cycle_011036_ADDRESS 0x011036u
 #define unused_palette_data_011044_ADDRESS 0x011044u
-#define colour_cycle_011054_ADDRESS 0x011054u
+#define wave_display_colour_cycles_cycle_0_ADDRESS 0x011054u
 #define colour_cycle_011056_ADDRESS 0x011056u
-#define colour_cycle_01105c_ADDRESS 0x01105Cu
+#define wave_display_colour_cycles_cycle_1_ADDRESS 0x01105Cu
 #define colour_cycle_01105e_ADDRESS 0x01105Eu
-#define colour_cycle_011064_ADDRESS 0x011064u
+#define wave_display_colour_cycles_cycle_2_ADDRESS 0x011064u
 #define colour_cycle_011066_ADDRESS 0x011066u
-#define colour_cycle_01106c_ADDRESS 0x01106Cu
+#define wave_display_colour_cycles_cycle_3_ADDRESS 0x01106Cu
 #define colour_cycle_01106e_ADDRESS 0x01106Eu
-#define colour_cycles_011074_ADDRESS 0x011074u
-#define colour_cycles_011086_ADDRESS 0x011086u
-#define colour_cycles_011098_ADDRESS 0x011098u
-#define colour_cycle_0110c2_ADDRESS 0x0110C2u
+#define wave_fade_colour_cycles_ADDRESS 0x011074u
+#define wave_display_colour_cycles_ADDRESS 0x011086u
+#define wave_screen_colour_cycles_ADDRESS 0x011098u
+#define wave_screen_colour_cycles_cycle_1_ADDRESS 0x0110C2u
 #define colour_cycle_0110c4_ADDRESS 0x0110C4u
-#define colour_cycle_0110e2_ADDRESS 0x0110E2u
+#define wave_screen_colour_cycles_cycle_2_ADDRESS 0x0110E2u
 #define colour_cycle_0110e4_ADDRESS 0x0110E4u
-#define colour_cycle_0110ea_ADDRESS 0x0110EAu
+#define wave_screen_colour_cycles_cycle_3_ADDRESS 0x0110EAu
 #define colour_cycle_0110ec_ADDRESS 0x0110ECu
-#define colour_cycle_0110f2_ADDRESS 0x0110F2u
+#define wave_screen_colour_cycles_cycle_4_ADDRESS 0x0110F2u
 #define colour_cycle_0110f4_ADDRESS 0x0110F4u
-#define colour_cycle_011112_ADDRESS 0x011112u
+#define wave_screen_colour_cycles_cycle_6_ADDRESS 0x011112u
 #define colour_cycle_011114_ADDRESS 0x011114u
-#define colour_cycle_011132_ADDRESS 0x011132u
+#define wave_screen_colour_cycles_cycle_7_ADDRESS 0x011132u
 #define colour_cycle_011134_ADDRESS 0x011134u
-#define colour_cycle_01113a_ADDRESS 0x01113Au
+#define wave_screen_colour_cycles_cycle_8_ADDRESS 0x01113Au
 #define colour_cycle_01113c_ADDRESS 0x01113Cu
-#define colour_cycle_011142_ADDRESS 0x011142u
+#define wave_screen_colour_cycles_cycle_9_ADDRESS 0x011142u
 #define colour_cycle_011144_ADDRESS 0x011144u
-#define colour_cycle_01114a_ADDRESS 0x01114Au
+#define wave_screen_colour_cycles_cycle_0_ADDRESS 0x01114Au
 #define colour_cycle_01114c_ADDRESS 0x01114Cu
-#define colour_cycle_011162_ADDRESS 0x011162u
+#define wave_screen_colour_cycles_cycle_5_ADDRESS 0x011162u
 #define colour_cycle_011164_ADDRESS 0x011164u
 #define colour_cycles_01116a_ADDRESS 0x01116Au
 #define colour_cycle_01119c_ADDRESS 0x01119Cu
@@ -3305,13 +3245,13 @@ extern const void *palette_table_06d6c0_data;
 #define colour_cycles_011806_ADDRESS 0x011806u
 #define colour_cycles_011840_ADDRESS 0x011840u
 #define colour_cycles_01187a_ADDRESS 0x01187Au
-#define colour_cycle_0118c4_ADDRESS 0x0118C4u
+#define wave_fade_colour_cycles_cycle_0_ADDRESS 0x0118C4u
 #define colour_cycle_0118c6_ADDRESS 0x0118C6u
-#define colour_cycle_0118d4_ADDRESS 0x0118D4u
+#define wave_fade_colour_cycles_cycle_1_ADDRESS 0x0118D4u
 #define colour_cycle_0118d6_ADDRESS 0x0118D6u
-#define colour_cycle_0118e4_ADDRESS 0x0118E4u
+#define wave_fade_colour_cycles_cycle_2_ADDRESS 0x0118E4u
 #define colour_cycle_0118e6_ADDRESS 0x0118E6u
-#define colour_cycle_0118f4_ADDRESS 0x0118F4u
+#define wave_fade_colour_cycles_cycle_3_ADDRESS 0x0118F4u
 #define colour_cycle_0118f6_ADDRESS 0x0118F6u
 #define colour_cycles_011904_ADDRESS 0x011904u
 #define colour_cycle_011986_ADDRESS 0x011986u
@@ -3409,15 +3349,15 @@ extern const void *palette_table_06d6c0_data;
 #define rank_steps_7_ADDRESS 0x011E28u
 #define rank_steps_8_ADDRESS 0x011E38u
 #define code_table_012af0_ADDRESS 0x012AF0u
-#define protection_value_012fde_ADDRESS 0x012FDEu
+#define protection_chip_key_value_ADDRESS 0x012FDEu
 #define direction_steps_ADDRESS 0x013460u
-#define data_013792_ADDRESS 0x013792u
+#define part_wobble_offset_pairs_ADDRESS 0x013792u
 #define code_table_01389e_ADDRESS 0x01389Eu
 #define code_table_0139cc_ADDRESS 0x0139CCu
-#define data_014214_ADDRESS 0x014214u
-#define box_014486_ADDRESS 0x014486u
+#define health_blink_frame_masks_ADDRESS 0x014214u
+#define entity_group_bounds_box_ADDRESS 0x014486u
 #define box_01448e_ADDRESS 0x01448Eu
-#define box_014496_ADDRESS 0x014496u
+#define moving_scenery_bounds_box_ADDRESS 0x014496u
 #define box_01449e_ADDRESS 0x01449Eu
 #define box_0144a6_ADDRESS 0x0144A6u
 #define box_0144ae_ADDRESS 0x0144AEu
@@ -3430,100 +3370,132 @@ extern const void *palette_table_06d6c0_data;
 #define object_handlers_below_ADDRESS 0x014DD0u
 #define data_014f98_ADDRESS 0x014F98u
 #define object_handlers_ADDRESS 0x014F9Cu
-#define type_slots_0150a8_ADDRESS 0x0150A8u
+#define object_type_slot_counts_ADDRESS 0x0150A8u
 #define object_type_bytes_0151a8_ADDRESS 0x0151A8u
-#define part_records_0152a8_ADDRESS 0x0152A8u
+#define outlaw_motion_records_ADDRESS 0x0152A8u
+#define group_walk_part_record_ADDRESS 0x0152ACu
+#define rider_group_spawn_part_record_ADDRESS 0x0152C8u
+#define rider_slide_start_part_record_ADDRESS 0x0152E4u
+#define charge_start_part_record_ADDRESS 0x015300u
+#define boss_face_player_part_record_ADDRESS 0x01531Cu
+#define type_minus_27_part_record_ADDRESS 0x015338u
+#define type_minus_8_first_stage_part_record_ADDRESS 0x015354u
 #define fill_01536c_ADDRESS 0x01536Cu
-#define unused_part_data_01538c_ADDRESS 0x01538Cu
-#define rank_pairs_0153ac_ADDRESS 0x0153ACu
-#define rank_pairs_0153cc_ADDRESS 0x0153CCu
-#define rank_pairs_0153ec_ADDRESS 0x0153ECu
-#define rank_pairs_01540c_ADDRESS 0x01540Cu
-#define rank_pairs_01542c_ADDRESS 0x01542Cu
-#define rank_bytes_01544c_ADDRESS 0x01544Cu
-#define rank_bytes_01545c_ADDRESS 0x01545Cu
-#define rank_bytes_01546c_ADDRESS 0x01546Cu
-#define rank_bytes_01547c_ADDRESS 0x01547Cu
-#define rank_words_01548c_ADDRESS 0x01548Cu
-#define rank_words_0154ac_ADDRESS 0x0154ACu
-#define rank_words_0154cc_ADDRESS 0x0154CCu
-#define rank_words_0154ec_ADDRESS 0x0154ECu
-#define rank_words_01550c_ADDRESS 0x01550Cu
-#define rank_words_01552c_ADDRESS 0x01552Cu
-#define direction_offsets_01554c_ADDRESS 0x01554Cu
-#define direction_offsets_01556c_ADDRESS 0x01556Cu
-#define direction_offsets_01558c_ADDRESS 0x01558Cu
-#define direction_offsets_0155ac_ADDRESS 0x0155ACu
-#define direction_offsets_0155cc_ADDRESS 0x0155CCu
-#define part_sprites_0155ec_ADDRESS 0x0155ECu
+#define unused_flat_rank_pairs_block_ADDRESS 0x01538Cu
+#define outlaw_motion_records_1_ADDRESS 0x0153ACu
+#define outlaw_motion_records_8_ADDRESS 0x0153CCu
+#define outlaw_motion_records_15_ADDRESS 0x0153ECu
+#define outlaw_motion_records_22_ADDRESS 0x01540Cu
+#define outlaw_motion_records_43_ADDRESS 0x01542Cu
+#define outlaw_motion_records_16_ADDRESS 0x01544Cu
+#define outlaw_motion_records_9_ADDRESS 0x01545Cu
+#define outlaw_motion_records_2_ADDRESS 0x01546Cu
+#define outlaw_motion_records_23_ADDRESS 0x01547Cu
+#define outlaw_motion_records_3_ADDRESS 0x01548Cu
+#define outlaw_motion_records_17_ADDRESS 0x0154ACu
+#define outlaw_motion_records_10_ADDRESS 0x0154CCu
+#define outlaw_motion_records_24_ADDRESS 0x0154ECu
+#define outlaw_motion_records_11_ADDRESS 0x01550Cu
+#define outlaw_motion_records_4_ADDRESS 0x01552Cu
+#define outlaw_motion_records_5_ADDRESS 0x01554Cu
+#define outlaw_motion_records_12_ADDRESS 0x01556Cu
+#define outlaw_motion_records_19_ADDRESS 0x01558Cu
+#define outlaw_motion_records_26_ADDRESS 0x0155ACu
+#define outlaw_motion_records_33_ADDRESS 0x0155CCu
+#define outlaw_motion_records_6_ADDRESS 0x0155ECu
 #define unused_rank_data_0155f3_ADDRESS 0x0155F3u
-#define part_sprites_0155f4_ADDRESS 0x0155F4u
+#define outlaw_motion_records_41_ADDRESS 0x0155F4u
 #define unused_rank_data_0155fb_ADDRESS 0x0155FBu
-#define part_sprites_0155fc_ADDRESS 0x0155FCu
+#define outlaw_motion_records_20_ADDRESS 0x0155FCu
 #define fill_015603_ADDRESS 0x015603u
 #define object_handlers_015608_below_ADDRESS 0x015604u
-#define code_table_015608_ADDRESS 0x015608u
-#define part_records_015620_ADDRESS 0x015620u
+#define object_kind_state_dispatchers_ADDRESS 0x015608u
+#define rider_motion_records_ADDRESS 0x015620u
+#define mounted_shoot_kind_6_part_record_ADDRESS 0x015624u
+#define mounted_shoot_sprite_flag_part_record_ADDRESS 0x015640u
+#define mounted_shoot_later_part_record_ADDRESS 0x01565Cu
+#define mounted_shoot_first_stage_early_part_record_ADDRESS 0x015678u
+#define mounted_shoot_start_kind_6_part_record_ADDRESS 0x015694u
+#define mounted_shoot_start_sprite_flag_part_record_ADDRESS 0x0156B0u
+#define mounted_shoot_start_other_kind_part_record_ADDRESS 0x0156CCu
+#define mounted_shoot_start_first_stage_early_part_record_ADDRESS 0x0156E8u
+#define mounted_sound_advance_first_stage_early_part_record_ADDRESS 0x015704u
+#define group_window_enter_part_record_ADDRESS 0x015720u
+#define enemy_spawn_animation_kind_6_part_record_ADDRESS 0x01573Cu
+#define enemy_spawn_animation_other_kind_part_record_ADDRESS 0x015758u
+#define object_death_part_record_ADDRESS 0x015774u
+#define cart_position_limit_part_record_ADDRESS 0x015790u
+#define cart_position_limit_alt_part_record_ADDRESS 0x0157ACu
+#define shoot_window_exit_part_record_ADDRESS 0x0157C8u
+#define object_timer_start_part_record_ADDRESS 0x0157E4u
+#define explosion_object_part_record_ADDRESS 0x015800u
+#define boss_wanted_object_part_record_ADDRESS 0x01581Cu
+#define window_group_init_part_record_ADDRESS 0x015838u
+#define explosion_object_kind_49_part_record_ADDRESS 0x015854u
+#define boss_wanted_object_kind_49_part_record_ADDRESS 0x015870u
+#define window_group_init_kind_49_part_record_ADDRESS 0x01588Cu
+#define object_fade_out_part_record_ADDRESS 0x0158A8u
+#define frame_countdown_end_part_record_ADDRESS 0x0158C4u
 #define fill_0158dc_ADDRESS 0x0158DCu
-#define unused_rank_waits_0158fc_ADDRESS 0x0158FCu
-#define rank_pairs_01591c_ADDRESS 0x01591Cu
-#define rank_pairs_01593c_ADDRESS 0x01593Cu
+#define unused_group_script_flat_rank_waits_ADDRESS 0x0158FCu
+#define rider_motion_records_1_ADDRESS 0x01591Cu
+#define rider_motion_records_71_ADDRESS 0x01593Cu
 #define rank_pairs_01595c_ADDRESS 0x01595Cu
 #define data_01597c_ADDRESS 0x01597Cu
 #define data_01599c_ADDRESS 0x01599Cu
 #define data_0159bc_ADDRESS 0x0159BCu
-#define rank_pairs_0159dc_ADDRESS 0x0159DCu
+#define rider_motion_records_99_ADDRESS 0x0159DCu
 #define data_0159fc_ADDRESS 0x0159FCu
 #define data_015a1c_ADDRESS 0x015A1Cu
-#define rank_pairs_015a3c_ADDRESS 0x015A3Cu
-#define rank_pairs_015a5c_ADDRESS 0x015A5Cu
-#define rank_pairs_015a7c_ADDRESS 0x015A7Cu
+#define rider_motion_records_162_ADDRESS 0x015A3Cu
+#define rider_motion_records_169_ADDRESS 0x015A5Cu
+#define rider_motion_records_22_ADDRESS 0x015A7Cu
 #define data_015a9c_ADDRESS 0x015A9Cu
 #define data_015abc_ADDRESS 0x015ABCu
-#define rank_pairs_015adc_ADDRESS 0x015ADCu
-#define rank_pairs_015afc_ADDRESS 0x015AFCu
+#define rider_motion_records_57_ADDRESS 0x015ADCu
+#define rider_motion_records_134_ADDRESS 0x015AFCu
 #define unused_rank_data_015b1c_ADDRESS 0x015B1Cu
-#define rank_bytes_015b2c_ADDRESS 0x015B2Cu
-#define rank_bytes_015b3c_ADDRESS 0x015B3Cu
-#define rank_bytes_015b4c_ADDRESS 0x015B4Cu
-#define rank_bytes_015b5c_ADDRESS 0x015B5Cu
-#define rank_bytes_015b6c_ADDRESS 0x015B6Cu
-#define rank_words_015b7c_ADDRESS 0x015B7Cu
-#define rank_words_015b9c_ADDRESS 0x015B9Cu
-#define rank_words_015bbc_ADDRESS 0x015BBCu
-#define rank_words_015bdc_ADDRESS 0x015BDCu
-#define rank_words_015bfc_ADDRESS 0x015BFCu
-#define rank_words_015c1c_ADDRESS 0x015C1Cu
-#define direction_offsets_015c3c_ADDRESS 0x015C3Cu
-#define direction_offsets_015c5c_ADDRESS 0x015C5Cu
-#define direction_offsets_015c7c_ADDRESS 0x015C7Cu
-#define direction_offsets_015c9c_ADDRESS 0x015C9Cu
-#define direction_offsets_015cbc_ADDRESS 0x015CBCu
-#define direction_offsets_015cdc_ADDRESS 0x015CDCu
-#define direction_offsets_015cfc_ADDRESS 0x015CFCu
-#define direction_offsets_015d1c_ADDRESS 0x015D1Cu
-#define direction_offsets_015d3c_ADDRESS 0x015D3Cu
-#define direction_offsets_015d5c_ADDRESS 0x015D5Cu
-#define direction_offsets_015d7c_ADDRESS 0x015D7Cu
-#define direction_offsets_015d9c_ADDRESS 0x015D9Cu
-#define part_sprites_015dbc_ADDRESS 0x015DBCu
+#define rider_motion_records_2_ADDRESS 0x015B2Cu
+#define rider_motion_records_9_ADDRESS 0x015B3Cu
+#define rider_motion_records_114_ADDRESS 0x015B4Cu
+#define rider_motion_records_163_ADDRESS 0x015B5Cu
+#define rider_motion_records_170_ADDRESS 0x015B6Cu
+#define rider_motion_records_3_ADDRESS 0x015B7Cu
+#define rider_motion_records_122_ADDRESS 0x015B9Cu
+#define rider_motion_records_136_ADDRESS 0x015BBCu
+#define rider_motion_records_164_ADDRESS 0x015BDCu
+#define rider_motion_records_88_ADDRESS 0x015BFCu
+#define rider_motion_records_4_ADDRESS 0x015C1Cu
+#define rider_motion_records_5_ADDRESS 0x015C3Cu
+#define rider_motion_records_33_ADDRESS 0x015C5Cu
+#define rider_motion_records_89_ADDRESS 0x015C7Cu
+#define rider_motion_records_68_ADDRESS 0x015C9Cu
+#define rider_motion_records_96_ADDRESS 0x015CBCu
+#define rider_motion_records_75_ADDRESS 0x015CDCu
+#define rider_motion_records_117_ADDRESS 0x015CFCu
+#define rider_motion_records_124_ADDRESS 0x015D1Cu
+#define rider_motion_records_131_ADDRESS 0x015D3Cu
+#define rider_motion_records_138_ADDRESS 0x015D5Cu
+#define rider_motion_records_166_ADDRESS 0x015D7Cu
+#define rider_motion_records_173_ADDRESS 0x015D9Cu
+#define rider_motion_records_6_ADDRESS 0x015DBCu
 #define unused_rank_data_015dc3_ADDRESS 0x015DC3u
-#define part_sprites_015dc4_ADDRESS 0x015DC4u
+#define rider_motion_records_13_ADDRESS 0x015DC4u
 #define unused_rank_data_015dcb_ADDRESS 0x015DCBu
-#define part_sprites_015dcc_ADDRESS 0x015DCCu
+#define rider_motion_records_125_ADDRESS 0x015DCCu
 #define unused_rank_data_015dd3_ADDRESS 0x015DD3u
-#define part_sprites_015dd4_ADDRESS 0x015DD4u
+#define rider_motion_records_146_ADDRESS 0x015DD4u
 #define unused_rank_data_015ddb_ADDRESS 0x015DDBu
-#define part_sprites_015ddc_ADDRESS 0x015DDCu
+#define rider_motion_records_160_ADDRESS 0x015DDCu
 #define unused_rank_data_015de3_ADDRESS 0x015DE3u
-#define part_sprites_015de4_ADDRESS 0x015DE4u
+#define rider_motion_records_90_ADDRESS 0x015DE4u
 #define fill_015deb_ADDRESS 0x015DEBu
 #define spawn_scripts_ADDRESS 0x015DECu
 #define timed_spawn_0161ec_ADDRESS 0x0161ECu
 #define timed_spawn_0161f6_ADDRESS 0x0161F6u
-#define timed_spawn_016200_ADDRESS 0x016200u
+#define stall_spawn_at_45_seconds_ADDRESS 0x016200u
 #define timed_spawn_01620a_ADDRESS 0x01620Au
-#define timed_spawn_016214_ADDRESS 0x016214u
+#define stall_spawn_at_4_minutes_camera_stopped_ADDRESS 0x016214u
 #define spawn_scripts_128_ADDRESS 0x01621Eu
 #define spawn_scripts_129_ADDRESS 0x016228u
 #define spawn_scripts_130_ADDRESS 0x016232u
@@ -3745,35 +3717,35 @@ extern const void *palette_table_06d6c0_data;
 #define spawn_lists_14_ADDRESS 0x01777Cu
 #define data_017ef0_ADDRESS 0x017EF0u
 #define data_01905c_ADDRESS 0x01905Cu
-#define data_019070_ADDRESS 0x019070u
-#define screen_items_019094_ADDRESS 0x019094u
-#define data_019120_ADDRESS 0x019120u
-#define data_019132_ADDRESS 0x019132u
-#define data_019144_ADDRESS 0x019144u
+#define test_settings_line_addresses_ADDRESS 0x019070u
+#define test_settings_screen_lines_ADDRESS 0x019094u
+#define credit_lives_text_ADDRESS 0x019120u
+#define credit_life_text_ADDRESS 0x019132u
+#define no_extra_life_text_ADDRESS 0x019144u
 #define data_01915a_ADDRESS 0x01915Au
 #define data_01916c_ADDRESS 0x01916Cu
 #define data_01917e_ADDRESS 0x01917Eu
-#define data_019246_ADDRESS 0x019246u
-#define data_019252_ADDRESS 0x019252u
+#define normal_display_text_ADDRESS 0x019246u
+#define upside_down_display_text_ADDRESS 0x019252u
 #define data_01925e_ADDRESS 0x01925Eu
-#define data_019268_ADDRESS 0x019268u
-#define data_019272_ADDRESS 0x019272u
-#define data_019276_ADDRESS 0x019276u
+#define monaural_sound_text_ADDRESS 0x019268u
+#define on_setting_text_ADDRESS 0x019272u
+#define off_setting_text_ADDRESS 0x019276u
 #define data_01927a_ADDRESS 0x01927Au
-#define data_019280_ADDRESS 0x019280u
-#define data_019284_ADDRESS 0x019284u
-#define data_019290_ADDRESS 0x019290u
+#define yes_setting_text_ADDRESS 0x019280u
+#define common_coin_slot_text_ADDRESS 0x019284u
+#define independent_coin_slot_text_ADDRESS 0x019290u
 #define data_01929c_ADDRESS 0x01929Cu
 #define data_0192ac_ADDRESS 0x0192ACu
-#define data_019316_ADDRESS 0x019316u
+#define blank_setting_line_text_ADDRESS 0x019316u
 #define data_01932e_ADDRESS 0x01932Eu
 #define data_01933c_ADDRESS 0x01933Cu
 #define data_01934a_ADDRESS 0x01934Au
-#define data_019358_ADDRESS 0x019358u
-#define data_019376_ADDRESS 0x019376u
+#define continuation_setting_text_ADDRESS 0x019358u
+#define premium_start_text_ADDRESS 0x019376u
 #define data_0193c4_ADDRESS 0x0193C4u
 #define data_0193f4_ADDRESS 0x0193F4u
-#define data_019414_ADDRESS 0x019414u
+#define test_menu_cursor_commands_ADDRESS 0x019414u
 #define data_019a52_ADDRESS 0x019A52u
 #define step_lists_35_ADDRESS 0x01AE5Au
 #define step_lists_34_ADDRESS 0x01AE6Eu
@@ -3811,15 +3783,15 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_2_ADDRESS 0x01B1C0u
 #define step_lists_1_ADDRESS 0x01B1E6u
 #define step_lists_0_ADDRESS 0x01B1FAu
-#define unused_step_01b224_ADDRESS 0x01B224u
-#define step_01b22c_ADDRESS 0x01B22Cu
+#define unused_negative_type_base_step_ADDRESS 0x01B224u
+#define start_steps_types_minus_1_and_minus_2_ADDRESS 0x01B22Cu
 #define step_lists_34_step_0_ADDRESS 0x01B234u
-#define step_01b23e_ADDRESS 0x01B23Eu
+#define start_steps_types_minus_3_to_minus_6_ADDRESS 0x01B23Eu
 #define step_lists_32_step_0_ADDRESS 0x01B246u
 #define step_lists_31_step_0_ADDRESS 0x01B24Eu
 #define step_lists_30_step_0_ADDRESS 0x01B256u
-#define step_arguments_01b25e_ADDRESS 0x01B25Eu
-#define step_01b260_ADDRESS 0x01B260u
+#define type_minus_6_group_speed_argument_ADDRESS 0x01B25Eu
+#define start_steps_types_minus_7_to_minus_18_ADDRESS 0x01B260u
 #define step_lists_28_step_0_ADDRESS 0x01B268u
 #define step_lists_27_step_0_ADDRESS 0x01B270u
 #define step_lists_26_step_0_ADDRESS 0x01B278u
@@ -3829,32 +3801,32 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_22_step_0_ADDRESS 0x01B298u
 #define step_lists_19_step_0_ADDRESS 0x01B2A0u
 #define step_lists_18_step_0_ADDRESS 0x01B2A8u
-#define step_arguments_01b2b0_ADDRESS 0x01B2B0u
-#define step_01b2b2_ADDRESS 0x01B2B2u
+#define type_minus_18_enemy_speed_argument_ADDRESS 0x01B2B0u
+#define start_steps_types_minus_19_to_minus_22_ADDRESS 0x01B2B2u
 #define step_lists_16_step_0_ADDRESS 0x01B2BCu
 #define step_lists_15_step_0_ADDRESS 0x01B2C6u
 #define step_lists_14_step_0_ADDRESS 0x01B2D0u
-#define step_01b2d8_ADDRESS 0x01B2D8u
+#define start_steps_types_minus_23_and_minus_24_ADDRESS 0x01B2D8u
 #define step_lists_12_step_0_ADDRESS 0x01B2E0u
-#define step_01b2ea_ADDRESS 0x01B2EAu
+#define start_steps_types_minus_25_and_minus_26_ADDRESS 0x01B2EAu
 #define step_lists_10_step_0_ADDRESS 0x01B2F4u
-#define step_01b2fc_ADDRESS 0x01B2FCu
+#define start_steps_types_minus_27_and_minus_29_ADDRESS 0x01B2FCu
 #define step_lists_7_step_0_ADDRESS 0x01B304u
-#define step_arguments_01b30c_ADDRESS 0x01B30Cu
-#define step_01b30e_ADDRESS 0x01B30Eu
+#define type_minus_29_group_speed_argument_ADDRESS 0x01B30Cu
+#define start_steps_types_minus_30_to_minus_34_ADDRESS 0x01B30Eu
 #define step_lists_5_step_0_ADDRESS 0x01B318u
 #define step_lists_4_step_0_ADDRESS 0x01B322u
 #define step_lists_3_step_0_ADDRESS 0x01B32Cu
 #define step_lists_2_step_0_ADDRESS 0x01B336u
-#define step_01b33e_ADDRESS 0x01B33Eu
+#define start_step_type_minus_35_and_clear_group_flags_step_ADDRESS 0x01B33Eu
 #define step_lists_35_step_2_ADDRESS 0x01B346u
-#define step_01b34a_ADDRESS 0x01B34Au
+#define wait_group_flag_steps_and_death_timer_step_ADDRESS 0x01B34Au
 #define step_lists_25_step_19_ADDRESS 0x01B350u
 #define step_lists_31_step_6_ADDRESS 0x01B356u
-#define step_01b35a_ADDRESS 0x01B35Au
+#define wait_collision_flag_steps_and_spawn_check_step_ADDRESS 0x01B35Au
 #define step_lists_25_step_5_ADDRESS 0x01B360u
 #define step_lists_35_step_1_ADDRESS 0x01B366u
-#define step_01b36a_ADDRESS 0x01B36Au
+#define enemy_spawn_and_horse_steps_with_x_bounds_check_ADDRESS 0x01B36Au
 #define step_lists_29_step_1_ADDRESS 0x01B36Eu
 #define step_lists_22_step_6_ADDRESS 0x01B372u
 #define step_lists_23_step_6_ADDRESS 0x01B376u
@@ -3863,22 +3835,22 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_14_step_9_ADDRESS 0x01B382u
 #define step_lists_35_step_4_ADDRESS 0x01B386u
 #define step_lists_33_step_3_ADDRESS 0x01B38Au
-#define step_01b396_ADDRESS 0x01B396u
+#define group_x_range_advance_step_and_scroll_range_step_ADDRESS 0x01B396u
 #define step_lists_13_step_2_ADDRESS 0x01B3A2u
-#define step_01b3a6_ADDRESS 0x01B3A6u
+#define random_projectile_step_and_set_state_four_step_ADDRESS 0x01B3A6u
 #define step_lists_33_step_2_ADDRESS 0x01B3AAu
-#define unused_steps_01b3ae_ADDRESS 0x01B3AEu
-#define step_01b3b6_ADDRESS 0x01B3B6u
+#define unused_negative_type_flat_rank_wait_step_ADDRESS 0x01B3AEu
+#define rank_wait_step_and_facing_tick_step_ADDRESS 0x01B3B6u
 #define step_lists_27_step_2_ADDRESS 0x01B3BEu
-#define step_arguments_01b3c6_ADDRESS 0x01B3C6u
-#define step_01b3ca_ADDRESS 0x01B3CAu
+#define facing_tick_wait_table_argument_ADDRESS 0x01B3C6u
+#define facing_tick_steps_and_rank_wait_step_ADDRESS 0x01B3CAu
 #define step_lists_25_step_6_ADDRESS 0x01B3D6u
 #define step_lists_27_step_10_ADDRESS 0x01B3E2u
-#define step_01b3ea_ADDRESS 0x01B3EAu
+#define rank_wait_stagger_and_animation_steps_ADDRESS 0x01B3EAu
 #define step_lists_32_step_2_ADDRESS 0x01B3F2u
 #define step_lists_28_step_23_ADDRESS 0x01B3FAu
 #define step_lists_28_step_20_ADDRESS 0x01B402u
-#define step_01b408_ADDRESS 0x01B408u
+#define set_animation_steps_and_group_aim_steps_ADDRESS 0x01B408u
 #define step_lists_28_step_14_ADDRESS 0x01B40Eu
 #define step_lists_27_step_20_ADDRESS 0x01B414u
 #define step_lists_27_step_26_ADDRESS 0x01B41Au
@@ -3901,23 +3873,23 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_28_step_6_ADDRESS 0x01B480u
 #define step_lists_27_step_4_ADDRESS 0x01B486u
 #define step_lists_28_step_8_ADDRESS 0x01B48Cu
-#define step_arguments_01b492_ADDRESS 0x01B492u
-#define step_01b494_ADDRESS 0x01B494u
+#define aim_group_part_count_argument_ADDRESS 0x01B492u
+#define aim_group_and_set_offsets_steps_ADDRESS 0x01B494u
 #define step_lists_28_step_22_ADDRESS 0x01B49Cu
 #define step_lists_27_step_22_ADDRESS 0x01B4A4u
 #define step_lists_28_step_11_ADDRESS 0x01B4ACu
-#define step_01b4b2_ADDRESS 0x01B4B2u
+#define script_flag_and_frame_wait_steps_ADDRESS 0x01B4B2u
 #define step_lists_28_step_12_ADDRESS 0x01B4B8u
 #define step_lists_27_step_12_ADDRESS 0x01B4BEu
 #define step_lists_28_step_16_ADDRESS 0x01B4C4u
 #define step_lists_27_step_16_ADDRESS 0x01B4CAu
 #define step_lists_28_step_18_ADDRESS 0x01B4D0u
-#define step_01b4d4_ADDRESS 0x01B4D4u
+#define camera_stopped_wait_step_and_map_block_timer_step_ADDRESS 0x01B4D4u
 #define step_lists_33_step_6_ADDRESS 0x01B4D8u
-#define step_arguments_01b4dc_ADDRESS 0x01B4DCu
-#define step_01b4e0_ADDRESS 0x01B4E0u
+#define map_block_table_argument_ADDRESS 0x01B4DCu
+#define map_block_command_steps_ADDRESS 0x01B4E0u
 #define step_lists_32_step_5_ADDRESS 0x01B4E8u
-#define step_01b4ec_ADDRESS 0x01B4ECu
+#define main_handler_steps_types_minus_2_to_minus_33_ADDRESS 0x01B4ECu
 #define step_lists_31_step_4_ADDRESS 0x01B4F0u
 #define step_lists_31_step_5_ADDRESS 0x01B4F4u
 #define step_lists_31_step_7_ADDRESS 0x01B4F8u
@@ -3930,16 +3902,16 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_4_step_1_ADDRESS 0x01B514u
 #define step_lists_18_step_1_ADDRESS 0x01B518u
 #define step_lists_31_step_3_ADDRESS 0x01B51Cu
-#define unused_steps_01b522_ADDRESS 0x01B522u
-#define step_01b528_ADDRESS 0x01B528u
+#define unused_negative_type_move_speed_896_step_ADDRESS 0x01B522u
+#define stream_position_step_and_spawn_wave_step_ADDRESS 0x01B528u
 #define unused_step_01b52c_ADDRESS 0x01B52Cu
 #define step_lists_33_step_1_ADDRESS 0x01B532u
-#define step_01b53a_ADDRESS 0x01B53Au
-#define unused_steps_01b53e_ADDRESS 0x01B53Eu
+#define spawn_wave_step_types_minus_4_and_minus_28_ADDRESS 0x01B53Au
+#define unused_spawn_wave_steps_small_table_tail_and_big_table_head_ADDRESS 0x01B53Eu
 #define unused_step_01b542_ADDRESS 0x01B542u
 #define unused_step_01b54a_ADDRESS 0x01B54Au
 #define unused_step_01b552_ADDRESS 0x01B552u
-#define step_01b55a_ADDRESS 0x01B55Au
+#define spawn_wave_steps_types_minus_12_and_minus_36_ADDRESS 0x01B55Au
 #define step_lists_24_step_14_ADDRESS 0x01B562u
 #define step_lists_24_step_11_ADDRESS 0x01B56Au
 #define step_lists_24_step_8_ADDRESS 0x01B572u
@@ -3950,8 +3922,8 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_24_step_10_ADDRESS 0x01B59Au
 #define step_lists_24_step_13_ADDRESS 0x01B5A2u
 #define step_lists_24_step_16_ADDRESS 0x01B5AAu
-#define unused_steps_01b5b2_ADDRESS 0x01B5B2u
-#define step_01b5ba_ADDRESS 0x01B5BAu
+#define unused_spawn_wave_step_after_type_minus_12_series_ADDRESS 0x01B5B2u
+#define spawn_wave_steps_type_minus_15_ADDRESS 0x01B5BAu
 #define step_lists_21_step_4_ADDRESS 0x01B5C2u
 #define step_lists_21_step_7_ADDRESS 0x01B5CAu
 #define step_lists_21_step_10_ADDRESS 0x01B5D2u
@@ -3959,13 +3931,13 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_21_step_8_ADDRESS 0x01B5E2u
 #define step_lists_21_step_11_ADDRESS 0x01B5EAu
 #define step_lists_21_step_13_ADDRESS 0x01B5F2u
-#define unused_steps_01b5fa_ADDRESS 0x01B5FAu
-#define step_01b602_ADDRESS 0x01B602u
+#define unused_spawn_wave_step_after_type_minus_15_series_ADDRESS 0x01B5FAu
+#define last_spawn_wave_step_and_advance_timer_step_ADDRESS 0x01B602u
 #define step_lists_24_step_1_ADDRESS 0x01B60Au
-#define step_01b60e_ADDRESS 0x01B60Eu
-#define unused_steps_01b612_ADDRESS 0x01B612u
-#define step_01b628_ADDRESS 0x01B628u
-#define unused_steps_01b62e_ADDRESS 0x01B62Eu
+#define repeat_timer_countdown_step_ADDRESS 0x01B60Eu
+#define unused_negative_type_special_step_and_jump_back_1_to_3_steps_ADDRESS 0x01B612u
+#define negative_type_jump_back_4_step_ADDRESS 0x01B628u
+#define unused_negative_type_jump_back_5_to_13_steps_ADDRESS 0x01B62Eu
 #define unused_step_01b634_ADDRESS 0x01B634u
 #define unused_step_01b63a_ADDRESS 0x01B63Au
 #define unused_step_01b640_ADDRESS 0x01B640u
@@ -3974,43 +3946,43 @@ extern const void *palette_table_06d6c0_data;
 #define unused_step_01b652_ADDRESS 0x01B652u
 #define unused_step_01b658_ADDRESS 0x01B658u
 #define unused_step_01b65e_ADDRESS 0x01B65Eu
-#define step_01b664_ADDRESS 0x01B664u
+#define negative_type_jump_back_14_and_16_steps_ADDRESS 0x01B664u
 #define unused_step_01b66a_ADDRESS 0x01B66Au
 #define step_lists_27_step_19_ADDRESS 0x01B670u
 #define unused_step_01b676_ADDRESS 0x01B676u
-#define unused_steps_01b67c_ADDRESS 0x01B67Cu
+#define unused_negative_type_jump_back_18_to_23_steps_ADDRESS 0x01B67Cu
 #define unused_step_01b682_ADDRESS 0x01B682u
 #define unused_step_01b688_ADDRESS 0x01B688u
 #define unused_step_01b68e_ADDRESS 0x01B68Eu
 #define unused_step_01b694_ADDRESS 0x01B694u
 #define unused_step_01b69a_ADDRESS 0x01B69Au
-#define step_01b6a0_ADDRESS 0x01B6A0u
+#define negative_type_jump_back_24_and_26_steps_ADDRESS 0x01B6A0u
 #define unused_step_01b6a6_ADDRESS 0x01B6A6u
 #define step_lists_27_step_27_ADDRESS 0x01B6ACu
-#define step_01b6b2_ADDRESS 0x01B6B2u
-#define unused_steps_01b6b8_ADDRESS 0x01B6B8u
+#define negative_type_jump_back_27_step_ADDRESS 0x01B6B2u
+#define unused_negative_type_jump_back_28_to_32_and_forward_1_to_2_steps_ADDRESS 0x01B6B8u
 #define unused_step_01b6be_ADDRESS 0x01B6BEu
 #define unused_step_01b6c4_ADDRESS 0x01B6C4u
 #define unused_step_01b6ca_ADDRESS 0x01B6CAu
 #define unused_step_01b6d0_ADDRESS 0x01B6D0u
 #define unused_step_01b6d6_ADDRESS 0x01B6D6u
 #define unused_step_01b6dc_ADDRESS 0x01B6DCu
-#define step_01b6e2_ADDRESS 0x01B6E2u
+#define negative_type_jump_forward_3_and_4_steps_ADDRESS 0x01B6E2u
 #define step_lists_2_step_9_ADDRESS 0x01B6E8u
-#define unused_steps_01b6ee_ADDRESS 0x01B6EEu
+#define unused_negative_type_jump_forward_5_to_6_steps_ADDRESS 0x01B6EEu
 #define unused_step_01b6f4_ADDRESS 0x01B6F4u
-#define step_01b6fa_ADDRESS 0x01B6FAu
-#define unused_steps_01b6fe_ADDRESS 0x01B6FEu
+#define negative_type_jump_forward_7_step_ADDRESS 0x01B6FAu
+#define unused_negative_type_jump_forward_8_to_9_steps_ADDRESS 0x01B6FEu
 #define unused_step_01b700_ADDRESS 0x01B700u
 #define unused_step_01b706_ADDRESS 0x01B706u
-#define step_01b70c_ADDRESS 0x01B70Cu
+#define negative_type_jump_forward_10_and_12_steps_ADDRESS 0x01B70Cu
 #define unused_step_01b712_ADDRESS 0x01B712u
 #define step_lists_27_step_8_ADDRESS 0x01B718u
-#define step_01b71e_ADDRESS 0x01B71Eu
+#define negative_type_jump_forward_13_and_15_steps_ADDRESS 0x01B71Eu
 #define unused_step_01b724_ADDRESS 0x01B724u
 #define step_lists_27_step_5_ADDRESS 0x01B72Au
 #define unused_step_01b730_ADDRESS 0x01B730u
-#define unused_steps_01b736_ADDRESS 0x01B736u
+#define unused_negative_type_jump_forward_17_to_32_steps_ADDRESS 0x01B736u
 #define unused_step_01b73c_ADDRESS 0x01B73Cu
 #define unused_step_01b742_ADDRESS 0x01B742u
 #define unused_step_01b748_ADDRESS 0x01B748u
@@ -4059,17 +4031,17 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_68_ADDRESS 0x01B9D4u
 #define step_lists_69_ADDRESS 0x01B9DEu
 #define step_lists_70_ADDRESS 0x01B9E8u
-#define unused_step_list_01b9f2_ADDRESS 0x01B9F2u
-#define unused_step_list_01ba20_ADDRESS 0x01BA20u
-#define unused_step_01ba4e_ADDRESS 0x01BA4Eu
-#define unused_step_01ba52_ADDRESS 0x01BA52u
-#define step_01ba5a_ADDRESS 0x01BA5Au
-#define step_01ba62_ADDRESS 0x01BA62u
-#define unused_steps_01ba6a_ADDRESS 0x01BA6Au
+#define unused_group_script_step_list_mirrored_ADDRESS 0x01B9F2u
+#define unused_group_script_step_list_plain_ADDRESS 0x01BA20u
+#define unused_positive_type_base_step_ADDRESS 0x01BA4Eu
+#define unused_group_script_pose_steps_ADDRESS 0x01BA52u
+#define unused_group_script_step_list_plain_step_0_ADDRESS 0x01BA5Au
+#define start_step_type_3_ADDRESS 0x01BA62u
+#define unused_group_pose_step_facing_right_ADDRESS 0x01BA6Au
 #define unused_step_01ba72_ADDRESS 0x01BA72u
-#define step_01ba7a_ADDRESS 0x01BA7Au
+#define start_steps_type_8_then_types_5_and_9_ADDRESS 0x01BA7Au
 #define step_lists_41_step_0_ADDRESS 0x01BA82u
-#define step_01ba8c_ADDRESS 0x01BA8Cu
+#define start_steps_group_setup_types_1_to_26_ADDRESS 0x01BA8Cu
 #define step_lists_37_step_0_ADDRESS 0x01BA96u
 #define step_lists_38_step_0_ADDRESS 0x01BAA0u
 #define step_lists_43_step_0_ADDRESS 0x01BAAAu
@@ -4085,10 +4057,10 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_61_step_0_ADDRESS 0x01BB0Eu
 #define step_lists_62_step_0_ADDRESS 0x01BB18u
 #define step_lists_52_step_0_ADDRESS 0x01BB22u
-#define step_arguments_01bb2c_ADDRESS 0x01BB2Cu
-#define step_01bb30_ADDRESS 0x01BB30u
+#define group_formation_spread_arguments_ADDRESS 0x01BB2Cu
+#define start_steps_types_18_and_27_ADDRESS 0x01BB30u
 #define step_lists_63_step_0_ADDRESS 0x01BB3Eu
-#define step_01bb48_ADDRESS 0x01BB48u
+#define start_steps_types_28_to_34_then_15_and_17_ADDRESS 0x01BB48u
 #define step_lists_65_step_0_ADDRESS 0x01BB52u
 #define step_lists_66_step_0_ADDRESS 0x01BB5Cu
 #define step_lists_67_step_0_ADDRESS 0x01BB66u
@@ -4096,28 +4068,28 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_69_step_0_ADDRESS 0x01BB7Au
 #define step_lists_70_step_0_ADDRESS 0x01BB84u
 #define step_lists_51_step_0_ADDRESS 0x01BB8Eu
-#define unused_step_01bb98_ADDRESS 0x01BB98u
-#define step_01bba4_ADDRESS 0x01BBA4u
-#define step_01bbb0_ADDRESS 0x01BBB0u
-#define unused_step_01bbb4_ADDRESS 0x01BBB4u
+#define unused_group_script_field_wait_and_clear_flags_steps_ADDRESS 0x01BB98u
+#define unused_group_script_step_list_mirrored_step_9_ADDRESS 0x01BBA4u
+#define unused_group_script_step_list_mirrored_step_2_ADDRESS 0x01BBB0u
+#define unused_group_script_flag_wait_and_set_animation_steps_ADDRESS 0x01BBB4u
 #define unused_step_01bbba_ADDRESS 0x01BBBAu
-#define step_01bbc0_ADDRESS 0x01BBC0u
-#define unused_step_01bbc6_ADDRESS 0x01BBC6u
-#define step_01bbcc_ADDRESS 0x01BBCCu
-#define step_arguments_01bbd2_ADDRESS 0x01BBD2u
-#define unused_step_01bbd4_ADDRESS 0x01BBD4u
-#define unused_step_01bbd4_01bbdc_ADDRESS 0x01BBDCu
-#define step_01bbe2_ADDRESS 0x01BBE2u
-#define unused_step_01bbe8_ADDRESS 0x01BBE8u
-#define step_01bbee_ADDRESS 0x01BBEEu
-#define step_arguments_01bbf4_ADDRESS 0x01BBF4u
-#define unused_step_01bbf6_ADDRESS 0x01BBF6u
-#define step_01bbfc_ADDRESS 0x01BBFCu
-#define step_01bc02_ADDRESS 0x01BC02u
-#define step_01bc08_ADDRESS 0x01BC08u
+#define unused_group_script_step_list_mirrored_step_18_ADDRESS 0x01BBC0u
+#define unused_group_script_animation_two_and_stagger_steps_ADDRESS 0x01BBC6u
+#define unused_group_script_step_list_mirrored_step_19_ADDRESS 0x01BBCCu
+#define unused_group_script_stagger_limit_argument_ADDRESS 0x01BBD2u
+#define unused_group_script_rank_wait_and_speed_steps_ADDRESS 0x01BBD4u
+#define unused_group_script_rank_wait_and_speed_steps_01bbdc_ADDRESS 0x01BBDCu
+#define unused_group_script_step_list_mirrored_step_5_ADDRESS 0x01BBE2u
+#define unused_group_script_member_flag_and_aim_steps_ADDRESS 0x01BBE8u
+#define unused_group_script_step_list_mirrored_step_8_ADDRESS 0x01BBEEu
+#define unused_group_script_aim_part_count_argument_ADDRESS 0x01BBF4u
+#define unused_group_script_flag_set_and_clear_steps_ADDRESS 0x01BBF6u
+#define unused_group_script_step_list_mirrored_step_12_ADDRESS 0x01BBFCu
+#define unused_group_script_step_list_mirrored_step_15_ADDRESS 0x01BC02u
+#define move_speed_steps_types_3_and_8_ADDRESS 0x01BC08u
 #define unused_step_01bc0e_ADDRESS 0x01BC0Eu
 #define step_lists_44_step_1_ADDRESS 0x01BC14u
-#define step_01bc1a_ADDRESS 0x01BC1Au
+#define main_handler_steps_types_1_to_34_ADDRESS 0x01BC1Au
 #define step_lists_45_step_1_ADDRESS 0x01BC1Eu
 #define step_lists_52_step_1_ADDRESS 0x01BC22u
 #define step_lists_63_step_1_ADDRESS 0x01BC26u
@@ -4126,11 +4098,11 @@ extern const void *palette_table_06d6c0_data;
 #define step_lists_59_step_1_ADDRESS 0x01BC32u
 #define step_lists_60_step_1_ADDRESS 0x01BC36u
 #define step_lists_70_step_1_ADDRESS 0x01BC3Au
-#define unused_steps_01bc3e_ADDRESS 0x01BC3Eu
+#define unused_positive_type_jump_back_1_to_3_steps_ADDRESS 0x01BC3Eu
 #define unused_step_01bc44_ADDRESS 0x01BC44u
 #define unused_step_01bc4a_ADDRESS 0x01BC4Au
-#define unused_step_01bc50_ADDRESS 0x01BC50u
-#define unused_steps_01bc54_ADDRESS 0x01BC54u
+#define unused_positive_type_jump_back_4_step_ADDRESS 0x01BC50u
+#define unused_positive_type_jump_back_5_to_18_steps_ADDRESS 0x01BC54u
 #define unused_step_01bc56_ADDRESS 0x01BC56u
 #define unused_step_01bc5c_ADDRESS 0x01BC5Cu
 #define unused_step_01bc62_ADDRESS 0x01BC62u
@@ -4145,8 +4117,8 @@ extern const void *palette_table_06d6c0_data;
 #define unused_step_01bc98_ADDRESS 0x01BC98u
 #define unused_step_01bc9e_ADDRESS 0x01BC9Eu
 #define unused_step_01bca4_ADDRESS 0x01BCA4u
-#define unused_step_01bcaa_ADDRESS 0x01BCAAu
-#define unused_steps_01bcae_ADDRESS 0x01BCAEu
+#define unused_positive_type_jump_back_19_step_ADDRESS 0x01BCAAu
+#define unused_positive_type_jump_back_20_to_32_and_forward_1_to_4_steps_ADDRESS 0x01BCAEu
 #define unused_step_01bcb0_ADDRESS 0x01BCB0u
 #define unused_step_01bcb6_ADDRESS 0x01BCB6u
 #define unused_step_01bcbc_ADDRESS 0x01BCBCu
@@ -4164,16 +4136,16 @@ extern const void *palette_table_06d6c0_data;
 #define unused_step_01bd04_ADDRESS 0x01BD04u
 #define unused_step_01bd0a_ADDRESS 0x01BD0Au
 #define unused_step_01bd10_ADDRESS 0x01BD10u
-#define unused_step_01bd16_ADDRESS 0x01BD16u
-#define unused_steps_01bd1a_ADDRESS 0x01BD1Au
+#define unused_positive_type_jump_forward_5_step_ADDRESS 0x01BD16u
+#define unused_positive_type_jump_forward_6_and_7_steps_ADDRESS 0x01BD1Au
 #define unused_step_01bd1c_ADDRESS 0x01BD1Cu
 #define unused_step_01bd22_ADDRESS 0x01BD22u
-#define unused_step_01bd28_ADDRESS 0x01BD28u
-#define unused_steps_01bd2c_ADDRESS 0x01BD2Cu
+#define unused_positive_type_jump_forward_8_step_ADDRESS 0x01BD28u
+#define unused_positive_type_jump_forward_9_and_10_steps_ADDRESS 0x01BD2Cu
 #define unused_step_01bd2e_ADDRESS 0x01BD2Eu
 #define unused_step_01bd34_ADDRESS 0x01BD34u
-#define unused_step_01bd3a_ADDRESS 0x01BD3Au
-#define unused_steps_01bd3e_ADDRESS 0x01BD3Eu
+#define unused_positive_type_jump_forward_11_step_ADDRESS 0x01BD3Au
+#define unused_positive_type_jump_forward_12_to_32_steps_ADDRESS 0x01BD3Eu
 #define unused_step_01bd40_ADDRESS 0x01BD40u
 #define unused_step_01bd46_ADDRESS 0x01BD46u
 #define unused_step_01bd4c_ADDRESS 0x01BD4Cu
@@ -4247,6 +4219,10 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_01e67c_ADDRESS 0x01E67Cu
 #define code_table_01e6cc_ADDRESS 0x01E6CCu
 #define child_script_01e99e_ADDRESS 0x01E99Eu
+#define wave_batch_child_type_minus_41_default_ADDRESS 0x01E9A6u
+#define wave_batch_child_type_minus_55_link_state_2_ADDRESS 0x01E9AEu
+#define wave_batch_child_type_minus_94_link_state_3_ADDRESS 0x01E9B6u
+#define wave_batch_child_type_minus_41_stage_2_ADDRESS 0x01E9BEu
 #define box_01e9f2_ADDRESS 0x01E9F2u
 #define code_table_01e9fa_ADDRESS 0x01E9FAu
 #define code_table_01eb2e_ADDRESS 0x01EB2Eu
@@ -4278,6 +4254,7 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_0204a8_ADDRESS 0x0204A8u
 #define code_table_0204f8_ADDRESS 0x0204F8u
 #define child_script_0205b6_ADDRESS 0x0205B6u
+#define wave_enemies_child_type_minus_64_mirrored_ADDRESS 0x0205BEu
 #define box_0205d8_ADDRESS 0x0205D8u
 #define code_table_0205e0_ADDRESS 0x0205E0u
 #define code_table_02061a_ADDRESS 0x02061Au
@@ -4286,19 +4263,19 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_020834_ADDRESS 0x020834u
 #define code_table_0208a2_ADDRESS 0x0208A2u
 #define code_table_0208e4_ADDRESS 0x0208E4u
-#define state_handlers_02093a_ADDRESS 0x02093Cu
-#define part_records_020964_ADDRESS 0x020964u
-#define state_handlers_020988_ADDRESS 0x02098Au
-#define state_handlers_0209b8_ADDRESS 0x0209BAu
-#define state_handlers_0209ea_ADDRESS 0x0209ECu
-#define state_handlers_020a1c_ADDRESS 0x020A1Eu
+#define type_6_states_ADDRESS 0x02093Cu
+#define type_6_parts_ADDRESS 0x020964u
+#define type_6_colour_9_states_ADDRESS 0x02098Au
+#define type_6_colour_10_states_ADDRESS 0x0209BAu
+#define type_6_colour_6_states_ADDRESS 0x0209ECu
+#define type_10_states_ADDRESS 0x020A1Eu
 #define type_10_parts_ADDRESS 0x020A80u
 #define child_script_020a98_ADDRESS 0x020A98u
 #define code_table_020aca_ADDRESS 0x020ACAu
 #define part_records_020b20_ADDRESS 0x020B20u
 #define code_table_020da4_ADDRESS 0x020DA4u
 #define part_records_020dea_ADDRESS 0x020DEAu
-#define state_handlers_020e80_ADDRESS 0x020E82u
+#define simon_greedwell_states_ADDRESS 0x020E82u
 #define simon_greedwell_parts_ADDRESS 0x020EBAu
 #define simon_greedwell_parts_difficulty_ADDRESS 0x020ED2u
 #define code_table_020f76_ADDRESS 0x020F76u
@@ -4308,23 +4285,23 @@ extern const void *palette_table_06d6c0_data;
 #define child_script_0212d8_ADDRESS 0x0212D8u
 #define code_table_021380_ADDRESS 0x021380u
 #define child_script_0213e4_ADDRESS 0x0213E4u
-#define state_handlers_021548_ADDRESS 0x02154Au
+#define type_8_states_ADDRESS 0x02154Au
 #define type_8_parts_ADDRESS 0x021584u
 #define type_8_parts_difficulty_ADDRESS 0x02158Cu
 #define code_table_021656_ADDRESS 0x021656u
 #define type_13_parts_ADDRESS 0x02168Eu
 #define code_table_021710_ADDRESS 0x021710u
-#define part_records_021738_ADDRESS 0x021738u
+#define types_12_67_parts_ADDRESS 0x021738u
 #define code_table_02174e_ADDRESS 0x02174Eu
 #define code_table_02178e_ADDRESS 0x02178Eu
 #define part_records_0217cc_ADDRESS 0x0217CCu
 #define code_table_021812_ADDRESS 0x021812u
-#define state_handlers_021830_ADDRESS 0x02183Eu
+#define type_16_states_ADDRESS 0x02183Eu
 #define type_16_parts_ADDRESS 0x021868u
-#define state_handlers_0218a4_ADDRESS 0x0218B2u
-#define state_handlers_0218ee_ADDRESS 0x0218FCu
+#define type_16_colour_41_states_ADDRESS 0x0218B2u
+#define type_16_colour_42_states_ADDRESS 0x0218FCu
 #define code_table_02193a_ADDRESS 0x02193Au
-#define state_handlers_021954_ADDRESS 0x021956u
+#define dark_horse_states_ADDRESS 0x021956u
 #define dark_horse_parts_ADDRESS 0x02198Eu
 #define dark_horse_parts_difficulty_ADDRESS 0x0219E6u
 #define code_table_021ab2_ADDRESS 0x021AB2u
@@ -4336,7 +4313,7 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_0220b6_ADDRESS 0x0220B6u
 #define code_table_022168_ADDRESS 0x022168u
 #define type_62_parts_ADDRESS 0x022196u
-#define state_handlers_0221cc_ADDRESS 0x0221CEu
+#define el_greco_states_ADDRESS 0x0221CEu
 #define el_greco_parts_ADDRESS 0x022206u
 #define el_greco_parts_difficulty_ADDRESS 0x02225Eu
 #define code_table_0222f6_ADDRESS 0x0222F6u
@@ -4357,42 +4334,42 @@ extern const void *palette_table_06d6c0_data;
 #define type_46_parts_ADDRESS 0x022E24u
 #define code_table_022e94_ADDRESS 0x022E94u
 #define type_47_parts_ADDRESS 0x022ECEu
-#define state_handlers_022f2c_ADDRESS 0x022F2Eu
+#define type_48_states_ADDRESS 0x022F2Eu
 #define part_records_022f56_ADDRESS 0x022F56u
-#define state_handlers_022f82_ADDRESS 0x022F84u
-#define state_handlers_022fb2_ADDRESS 0x022FB4u
+#define type_49_states_ADDRESS 0x022F84u
+#define paco_loco_states_ADDRESS 0x022FB4u
 #define paco_loco_parts_ADDRESS 0x022FECu
 #define paco_loco_parts_difficulty_ADDRESS 0x02302Cu
 #define code_table_0230a0_ADDRESS 0x0230A0u
 #define code_table_02319c_ADDRESS 0x02319Cu
-#define state_handlers_02358a_ADDRESS 0x02358Cu
-#define state_handlers_0235b6_ADDRESS 0x0235B8u
-#define state_handlers_023620_ADDRESS 0x02362Cu
-#define state_handlers_023656_ADDRESS 0x023658u
-#define state_handlers_023682_ADDRESS 0x023684u
-#define state_handlers_0236ae_ADDRESS 0x0236B0u
-#define state_handlers_0236da_ADDRESS 0x0236DCu
-#define state_handlers_023706_ADDRESS 0x023708u
-#define state_handlers_023732_ADDRESS 0x023734u
-#define part_records_023834_ADDRESS 0x023834u
+#define group_part_four_states_ADDRESS 0x02358Cu
+#define group_part_five_states_ADDRESS 0x0235B8u
+#define group_part_c_states_ADDRESS 0x02362Cu
+#define group_part_d_states_ADDRESS 0x023658u
+#define group_part_e_states_ADDRESS 0x023684u
+#define group_part_f_states_ADDRESS 0x0236B0u
+#define group_part_e_directional_states_ADDRESS 0x0236DCu
+#define group_part_f_directional_states_ADDRESS 0x023708u
+#define group_part_b_states_ADDRESS 0x023734u
+#define common_parts_type_minus_1_ADDRESS 0x023834u
 #define part_records_02383c_ADDRESS 0x02383Cu
 #define unused_scale_steps_0238e2_ADDRESS 0x0238E2u
-#define state_handlers_023b8a_ADDRESS 0x023B8Eu
-#define state_handlers_023bbc_ADDRESS 0x023BD0u
+#define enemy_horse_e_states_ADDRESS 0x023B8Eu
+#define enemy_horse_f_states_ADDRESS 0x023BD0u
 #define part_records_023c52_ADDRESS 0x023C52u
 #define data_023d54_ADDRESS 0x023D54u
 #define data_023d94_ADDRESS 0x023D94u
-#define state_handlers_023de8_ADDRESS 0x023DEAu
-#define state_handlers_023e04_ADDRESS 0x023E06u
-#define state_handlers_023e20_ADDRESS 0x023E22u
-#define state_handlers_023e3c_ADDRESS 0x023E52u
-#define state_handlers_023e6c_ADDRESS 0x023E6Eu
+#define group_part_facing_states_ADDRESS 0x023DEAu
+#define group_part_walk_states_ADDRESS 0x023E06u
+#define group_part_large_step_states_ADDRESS 0x023E22u
+#define group_part_init_states_ADDRESS 0x023E52u
+#define group_part_medium_step_states_ADDRESS 0x023E6Eu
 #define part_records_023f3c_ADDRESS 0x023F3Cu
 #define part_records_023f54_ADDRESS 0x023F54u
-#define state_handlers_023ff6_ADDRESS 0x023FF8u
-#define state_handlers_024012_ADDRESS 0x024014u
-#define part_records_024076_ADDRESS 0x024076u
-#define part_records_024086_ADDRESS 0x024086u
+#define group_part_record_5_states_ADDRESS 0x023FF8u
+#define group_part_record_0_states_ADDRESS 0x024014u
+#define type_minus_21_parts_ADDRESS 0x024076u
+#define type_minus_53_parts_ADDRESS 0x024086u
 #define code_table_0240b8_ADDRESS 0x0240B8u
 #define code_table_0240cc_ADDRESS 0x0240CCu
 #define code_table_0240e0_ADDRESS 0x0240E0u
@@ -4402,61 +4379,73 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_02415c_ADDRESS 0x02415Cu
 #define code_table_024170_ADDRESS 0x024170u
 #define type_minus_33_parts_ADDRESS 0x0241B0u
-#define step_lists_0241ee_ADDRESS 0x0241EEu
-#define unused_child_script_02433c_ADDRESS 0x02433Cu
-#define state_handlers_0243f0_ADDRESS 0x0243F2u
-#define state_handlers_024410_ADDRESS 0x024412u
+#define map_block_command_lists_ADDRESS 0x0241EEu
+#define type_minus_3_and_4_wave_records_ADDRESS 0x02433Cu
+#define type_minus_7_fall_states_ADDRESS 0x0243F2u
+#define type_minus_27_hit_states_ADDRESS 0x024412u
 #define part_records_02444e_ADDRESS 0x02444Eu
 #define type_minus_27_parts_ADDRESS 0x0244A0u
-#define state_handlers_024500_ADDRESS 0x024502u
+#define type_minus_8_stumble_states_ADDRESS 0x024502u
 #define type_minus_8_parts_ADDRESS 0x024554u
-#define state_handlers_0245a6_ADDRESS 0x0245A8u
+#define type_minus_70_die_states_ADDRESS 0x0245A8u
 #define type_minus_70_parts_ADDRESS 0x0245D8u
 #define rank_pairs_024766_ADDRESS 0x024766u
 #define rank_pairs_024786_ADDRESS 0x024786u
 #define rank_pairs_0247a6_ADDRESS 0x0247A6u
-#define child_script_024810_ADDRESS 0x024810u
-#define state_handlers_024822_ADDRESS 0x024824u
+#define type_minus_71_child_script_ADDRESS 0x024810u
+#define type_minus_71_action_states_ADDRESS 0x024824u
 #define type_minus_71_parts_ADDRESS 0x024868u
-#define state_handlers_024988_ADDRESS 0x02498Au
-#define handlers_024988_ADDRESS 0x02498Eu
+#define explosion_states_with_leading_stub_ADDRESS 0x02498Au
+#define explosion_states_ADDRESS 0x02498Eu
 #define type_minus_3_parts_ADDRESS 0x0249B4u
-#define handlers_0249f8_ADDRESS 0x0249FAu
-#define state_handlers_024a18_ADDRESS 0x024A1Au
-#define state_handlers_024a38_ADDRESS 0x024A3Au
+#define blood_effect_states_ADDRESS 0x0249FAu
+#define dust_effect_states_ADDRESS 0x024A1Au
+#define debris_effect_states_ADDRESS 0x024A3Au
 #define part_records_024a9c_ADDRESS 0x024A9Cu
 #define part_records_024aa4_ADDRESS 0x024AA4u
-#define state_handlers_024b8e_ADDRESS 0x024B90u
+#define type_minus_62_states_ADDRESS 0x024B90u
 #define type_minus_62_parts_ADDRESS 0x024BC2u
 #define code_table_024bd8_ADDRESS 0x024BD8u
 #define type_minus_46_parts_ADDRESS 0x024C22u
-#define state_handlers_024c4e_ADDRESS 0x024C50u
+#define type_minus_67_states_ADDRESS 0x024C50u
 #define type_minus_67_parts_ADDRESS 0x024C86u
-#define state_handlers_024caa_ADDRESS 0x024CACu
+#define type_minus_73_states_ADDRESS 0x024CACu
 #define type_minus_73_parts_ADDRESS 0x024CD8u
-#define state_handlers_024cf4_ADDRESS 0x024CF6u
-#define state_handlers_024d20_ADDRESS 0x024D22u
-#define state_handlers_024d4c_ADDRESS 0x024D4Eu
+#define type_minus_78_states_ADDRESS 0x024CF6u
+#define type_minus_79_states_ADDRESS 0x024D22u
+#define type_minus_80_states_ADDRESS 0x024D4Eu
 #define type_minus_80_parts_ADDRESS 0x024DC0u
 #define data_024eca_ADDRESS 0x024ECAu
 #define data_024ed4_ADDRESS 0x024ED4u
-#define state_handlers_024f8a_ADDRESS 0x024F8Cu
+#define type_minus_81_states_ADDRESS 0x024F8Cu
 #define type_minus_81_parts_ADDRESS 0x024FCEu
 #define child_script_02503e_ADDRESS 0x02503Eu
+#define wave_batch_three_child_type_minus_96_x_32_y_minus_64_ADDRESS 0x025046u
+#define wave_batch_three_child_type_minus_96_x_64_y_minus_96_ADDRESS 0x02504Eu
 #define data_0250c2_ADDRESS 0x0250C2u
 #define data_0250d0_ADDRESS 0x0250D0u
-#define state_handlers_0250e0_ADDRESS 0x0250E2u
+#define type_minus_82_states_ADDRESS 0x0250E2u
 #define type_minus_82_parts_ADDRESS 0x025144u
 #define child_script_0251a4_ADDRESS 0x0251A4u
+#define wave_batch_two_child_type_minus_96_x_minus_32_y_minus_64_ADDRESS 0x0251ACu
 #define data_02520a_ADDRESS 0x02520Au
-#define data_025216_ADDRESS 0x025216u
-#define state_handlers_025252_ADDRESS 0x025254u
-#define state_handlers_02526a_ADDRESS 0x02526Cu
+#define type_minus_82_cleared_map_block_ADDRESS 0x025216u
+#define type_minus_84_states_ADDRESS 0x025254u
+#define type_minus_85_states_ADDRESS 0x02526Cu
 #define part_records_0252aa_ADDRESS 0x0252AAu
 #define child_script_0253da_ADDRESS 0x0253DAu
+#define map_wave_child_type_minus_97_x_0_y_0_ADDRESS 0x0253E2u
+#define map_wave_child_type_minus_97_x_48_y_0_ADDRESS 0x0253EAu
+#define map_wave_child_type_minus_86_ADDRESS 0x0253F2u
+#define map_wave_child_type_minus_87_ADDRESS 0x0253FAu
+#define map_wave_child_type_minus_88_ADDRESS 0x025402u
+#define map_wave_child_type_minus_89_ADDRESS 0x02540Au
+#define map_wave_child_type_minus_90_ADDRESS 0x025412u
+#define map_wave_child_type_minus_91_ADDRESS 0x02541Au
+#define map_wave_child_type_minus_92_ADDRESS 0x025422u
 #define data_02542a_ADDRESS 0x02542Au
 #define data_02543e_ADDRESS 0x02543Eu
-#define data_025444_ADDRESS 0x025444u
+#define type_minus_85_flagged_map_block_ADDRESS 0x025444u
 #define code_table_025464_ADDRESS 0x025464u
 #define type_minus_86_parts_ADDRESS 0x0254B0u
 #define code_table_0254dc_ADDRESS 0x0254DCu
@@ -4470,24 +4459,24 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_02565c_ADDRESS 0x02565Cu
 #define code_table_025674_ADDRESS 0x025674u
 #define part_records_0256be_ADDRESS 0x0256BEu
-#define data_025746_ADDRESS 0x025746u
+#define type_minus_91_left_block_ADDRESS 0x025746u
 #define data_02574e_ADDRESS 0x02574Eu
-#define data_025762_ADDRESS 0x025762u
-#define data_025768_ADDRESS 0x025768u
-#define data_025804_ADDRESS 0x025804u
+#define type_minus_91_right_block_ADDRESS 0x025762u
+#define type_minus_91_vertical_strip_block_ADDRESS 0x025768u
+#define type_minus_92_left_block_ADDRESS 0x025804u
 #define data_02580c_ADDRESS 0x02580Cu
-#define data_025814_ADDRESS 0x025814u
-#define data_025822_ADDRESS 0x025822u
-#define data_025826_ADDRESS 0x025826u
+#define type_minus_92_middle_block_ADDRESS 0x025814u
+#define type_minus_92_right_block_ADDRESS 0x025822u
+#define type_minus_92_vertical_strip_block_ADDRESS 0x025826u
 #define code_table_025856_ADDRESS 0x025856u
 #define code_table_025876_ADDRESS 0x025876u
 #define part_records_0258d2_ADDRESS 0x0258D2u
 #define type_minus_97_parts_ADDRESS 0x0258E2u
-#define state_handlers_02591a_ADDRESS 0x02591Cu
-#define box_025944_ADDRESS 0x025944u
-#define state_handlers_025932_ADDRESS 0x02594Cu
-#define state_handlers_025966_ADDRESS 0x025968u
-#define state_handlers_025982_ADDRESS 0x025984u
+#define type_minus_25_states_ADDRESS 0x02591Cu
+#define scenery_part_bounds_box_ADDRESS 0x025944u
+#define type_minus_54_states_ADDRESS 0x02594Cu
+#define type_minus_95_states_ADDRESS 0x025968u
+#define type_minus_26_states_ADDRESS 0x025984u
 #define type_minus_26_parts_ADDRESS 0x025A0Eu
 #define type_minus_26_parts_2_ADDRESS 0x025A26u
 #define code_table_025a6c_ADDRESS 0x025A6Cu
@@ -4495,26 +4484,26 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_025aa4_ADDRESS 0x025AA4u
 #define part_records_025b28_ADDRESS 0x025B28u
 #define type_minus_94_parts_ADDRESS 0x025B38u
-#define state_handlers_025bc6_ADDRESS 0x025BC8u
-#define state_handlers_025bde_ADDRESS 0x025BE0u
-#define state_handlers_025bf6_ADDRESS 0x025BF8u
-#define state_handlers_025c0e_ADDRESS 0x025C10u
-#define state_handlers_025c26_ADDRESS 0x025C28u
-#define state_handlers_025c3e_ADDRESS 0x025C40u
-#define state_handlers_025c56_ADDRESS 0x025C58u
+#define scenery_animation_1_states_ADDRESS 0x025BC8u
+#define scenery_animation_2_states_ADDRESS 0x025BE0u
+#define scenery_animation_3_states_ADDRESS 0x025BF8u
+#define scenery_animation_4_states_ADDRESS 0x025C10u
+#define scenery_animation_5_states_ADDRESS 0x025C28u
+#define scenery_animation_6_states_ADDRESS 0x025C40u
+#define scenery_animation_7_states_ADDRESS 0x025C58u
 #define part_records_025cfe_ADDRESS 0x025CFEu
-#define unused_child_script_025d18_ADDRESS 0x025D18u
+#define types_minus_12_15_36_wave_records_ADDRESS 0x025D18u
 #define box_025e2c_ADDRESS 0x025E2Cu
-#define state_handlers_025e1a_ADDRESS 0x025E34u
-#define state_handlers_025e52_ADDRESS 0x025E54u
+#define type_minus_55_states_ADDRESS 0x025E34u
+#define type_minus_49_states_ADDRESS 0x025E54u
 #define type_minus_49_parts_ADDRESS 0x025E92u
 #define part_records_025eda_ADDRESS 0x025EDAu
-#define state_handlers_02606c_ADDRESS 0x02607Au
+#define type_minus_93_states_ADDRESS 0x02607Au
 #define type_minus_93_parts_ADDRESS 0x0260D4u
 #define code_table_0260fc_ADDRESS 0x0260FCu
 #define part_records_02616c_ADDRESS 0x02616Cu
-#define unused_026258_ADDRESS 0x026258u
-#define child_script_026260_ADDRESS 0x026260u
+#define unused_object_bounds_box_ADDRESS 0x026258u
+#define type_minus_14_child_script_ADDRESS 0x026260u
 #define code_table_026280_ADDRESS 0x026280u
 #define child_script_02631a_ADDRESS 0x02631Au
 #define code_table_02633a_ADDRESS 0x02633Au
@@ -4525,8 +4514,8 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_02643c_ADDRESS 0x02643Cu
 #define part_records_0264ca_ADDRESS 0x0264CAu
 #define code_table_0265ba_ADDRESS 0x0265BAu
-#define data_026664_ADDRESS 0x026664u
-#define state_handlers_0267ac_ADDRESS 0x0267AEu
+#define platform_wait_colour_pairs_ADDRESS 0x026664u
+#define type_minus_48_states_ADDRESS 0x0267AEu
 #define type_minus_48_parts_ADDRESS 0x026820u
 #define rose_secret_text_ADDRESS 0x02691Eu
 #define code_table_0269ca_ADDRESS 0x0269CAu
@@ -4540,6 +4529,7 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_026c6e_ADDRESS 0x026C6Eu
 #define type_minus_74_parts_ADDRESS 0x026CB6u
 #define child_script_026d16_ADDRESS 0x026D16u
+#define boss_wave_second_type_19_child_ADDRESS 0x026D1Eu
 #define code_table_026d4a_ADDRESS 0x026D4Au
 #define type_minus_76_parts_ADDRESS 0x026D90u
 #define code_table_026e06_ADDRESS 0x026E06u
@@ -4547,9 +4537,41 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_026e8e_ADDRESS 0x026E8Eu
 #define type_minus_98_parts_ADDRESS 0x026FDAu
 #define child_script_026fe2_ADDRESS 0x026FE2u
+#define train_stage_child_type_minus_99_x_minus_32_y_32_ADDRESS 0x026FEAu
+#define train_stage_child_type_minus_99_x_0_y_0_ADDRESS 0x026FF2u
+#define train_stage_child_type_minus_99_x_16_y_minus_48_ADDRESS 0x026FFAu
+#define train_stage_child_type_minus_99_x_minus_24_y_48_ADDRESS 0x027002u
+#define train_stage_child_type_minus_99_x_minus_40_y_0_ADDRESS 0x02700Au
+#define train_stage_child_type_minus_99_x_16_y_48_ADDRESS 0x027012u
+#define train_stage_child_type_minus_99_x_32_y_minus_16_ADDRESS 0x02701Au
+#define train_stage_child_type_minus_99_x_48_y_16_ADDRESS 0x027022u
+#define train_stage_child_type_minus_99_x_minus_24_y_minus_16_ADDRESS 0x02702Au
+#define train_stage_child_type_minus_99_x_minus_32_y_minus_40_ADDRESS 0x027032u
+#define train_stage_child_type_minus_99_x_40_y_minus_32_ADDRESS 0x02703Au
+#define train_stage_child_type_minus_99_x_24_y_24_ADDRESS 0x027042u
+#define train_stage_child_type_minus_99_x_minus_16_y_16_ADDRESS 0x02704Au
+#define train_stage_child_type_minus_99_x_24_y_0_ADDRESS 0x027052u
 #define child_script_02724c_ADDRESS 0x02724Cu
+#define train_flash_child_type_minus_108_x_minus_32_y_32_ADDRESS 0x027254u
+#define train_flash_child_type_minus_108_x_minus_16_y_8_ADDRESS 0x02725Cu
+#define train_flash_child_type_minus_108_x_minus_32_y_minus_8_ADDRESS 0x027264u
+#define train_flash_child_type_minus_108_x_minus_48_y_24_ADDRESS 0x02726Cu
+#define train_flash_child_type_minus_108_x_minus_8_y_minus_16_ADDRESS 0x027274u
+#define train_flash_child_type_minus_108_x_0_y_0_ADDRESS 0x02727Cu
+#define train_flash_child_type_minus_108_x_minus_24_y_minus_24_ADDRESS 0x027284u
+#define train_flash_child_type_minus_108_x_0_y_minus_32_ADDRESS 0x02728Cu
+#define train_flash_child_type_minus_108_x_minus_40_y_8_ADDRESS 0x027294u
+#define train_flash_child_type_minus_108_x_minus_40_y_minus_40_ADDRESS 0x02729Cu
+#define train_flash_child_type_minus_100_ADDRESS 0x0272A4u
+#define train_flash_child_type_minus_101_ADDRESS 0x0272ACu
+#define train_wave_type_minus_102_step_ADDRESS 0x0272B4u
+#define train_wave_type_minus_103_step_ADDRESS 0x0272BCu
+#define train_wave_type_minus_104_step_ADDRESS 0x0272C4u
+#define train_wave_type_minus_105_step_ADDRESS 0x0272CCu
+#define train_wave_type_minus_106_step_ADDRESS 0x0272D4u
+#define train_wave_type_minus_107_step_ADDRESS 0x0272DCu
 #define code_table_027316_ADDRESS 0x027316u
-#define part_records_027360_ADDRESS 0x027360u
+#define common_parts_type_minus_98_ADDRESS 0x027360u
 #define code_table_0273a8_ADDRESS 0x0273A8u
 #define code_table_0273c0_ADDRESS 0x0273C0u
 #define code_table_0273d4_ADDRESS 0x0273D4u
@@ -4563,7 +4585,7 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_027590_ADDRESS 0x027590u
 #define part_records_0275f8_ADDRESS 0x0275F8u
 #define code_table_0277ee_ADDRESS 0x0277EEu
-#define state_handlers_02785c_ADDRESS 0x02785Eu
+#define hawkeye_hank_states_ADDRESS 0x02785Eu
 #define hawkeye_hank_hatfield_parts_ADDRESS 0x0278A0u
 #define hawkeye_hank_hatfield_parts_difficulty_ADDRESS 0x0278C0u
 #define code_table_02797c_ADDRESS 0x02797Cu
@@ -4573,10 +4595,10 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_027fa8_ADDRESS 0x027FA8u
 #define code_table_0280f2_ADDRESS 0x0280F2u
 #define code_table_0282b4_ADDRESS 0x0282B4u
-#define state_handlers_02862e_ADDRESS 0x028630u
+#define type_minus_22_states_ADDRESS 0x028630u
 #define type_minus_22_parts_ADDRESS 0x028666u
-#define state_handlers_028680_ADDRESS 0x028682u
-#define state_handlers_02869c_ADDRESS 0x02869Eu
+#define smith_brother_left_states_ADDRESS 0x028682u
+#define smith_brother_right_states_ADDRESS 0x02869Eu
 #define smith_bros_parts_ADDRESS 0x02872Eu
 #define smith_bros_parts_difficulty_ADDRESS 0x02874Eu
 #define code_table_0287c0_ADDRESS 0x0287C0u
@@ -4585,21 +4607,22 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_028a20_ADDRESS 0x028A20u
 #define child_script_028b66_ADDRESS 0x028B66u
 #define child_script_028bc0_ADDRESS 0x028BC0u
+#define brother_wave_type_minus_45_step_ADDRESS 0x028BC8u
 #define code_table_028c18_ADDRESS 0x028C18u
-#define state_handlers_028c46_ADDRESS 0x028C4Cu
+#define smith_brothers_group_states_ADDRESS 0x028C4Cu
 #define part_records_028cac_ADDRESS 0x028CACu
-#define state_handlers_028d86_ADDRESS 0x028D92u
+#define type_minus_45_states_ADDRESS 0x028D92u
 #define type_minus_45_parts_ADDRESS 0x028DD4u
-#define state_handlers_028eee_ADDRESS 0x028EF0u
+#define type_minus_18_states_ADDRESS 0x028EF0u
 #define type_minus_18_parts_ADDRESS 0x028F2Cu
-#define state_handlers_028f96_ADDRESS 0x028F98u
+#define type_minus_58_colour_10_states_ADDRESS 0x028F98u
 #define part_records_028fde_ADDRESS 0x028FDEu
-#define state_handlers_029002_ADDRESS 0x029004u
-#define state_handlers_029032_ADDRESS 0x029034u
-#define state_handlers_02904a_ADDRESS 0x02904Cu
+#define type_minus_59_colour_11_states_ADDRESS 0x029004u
+#define player_slide_left_states_ADDRESS 0x029034u
+#define player_slide_right_states_ADDRESS 0x02904Cu
 #define part_records_02909c_ADDRESS 0x02909Cu
 #define code_table_0290c4_ADDRESS 0x0290C4u
-#define state_handlers_0291c2_ADDRESS 0x0291C4u
+#define chief_scalpem_states_ADDRESS 0x0291C4u
 #define chief_scalpem_parts_ADDRESS 0x029214u
 #define chief_scalpem_parts_difficulty_ADDRESS 0x029244u
 #define code_table_0292e2_ADDRESS 0x0292E2u
@@ -4608,8 +4631,8 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_0294f2_ADDRESS 0x0294F2u
 #define code_table_0296ae_ADDRESS 0x0296AEu
 #define code_table_029772_ADDRESS 0x029772u
-#define state_handlers_029952_ADDRESS 0x029954u
-#define state_handlers_0299cc_ADDRESS 0x0299CEu
+#define last_blocks_kind_minus_1_states_ADDRESS 0x029954u
+#define richard_rose_states_ADDRESS 0x0299CEu
 #define sir_richard_rose_parts_ADDRESS 0x029A18u
 #define sir_richard_rose_parts_difficulty_ADDRESS 0x029A58u
 #define code_table_029b6c_ADDRESS 0x029B6Cu
@@ -4637,6 +4660,7 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_02b33e_ADDRESS 0x02B33Eu
 #define type_minus_109_parts_ADDRESS 0x02B376u
 #define type_6_animations_ADDRESS 0x02B3C4u
+#define type_6_first_animation_ADDRESS 0x02B3C8u
 #define type_6_animations_0_ADDRESS 0x02B478u
 #define type_6_animations_0_stream_0_ADDRESS 0x02B484u
 #define type_6_animations_0_stream_1_ADDRESS 0x02B488u
@@ -5285,6 +5309,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_6_animations_poses_63_ADDRESS 0x02DD9Cu
 #define type_6_animations_poses_63_array_4_ADDRESS 0x02DDBAu
 #define type_10_animations_ADDRESS 0x02DDDAu
+#define type_10_first_animation_ADDRESS 0x02DDDEu
 #define type_10_animations_0_ADDRESS 0x02DE7Au
 #define type_10_animations_0_stream_0_ADDRESS 0x02DE86u
 #define type_10_animations_0_stream_1_ADDRESS 0x02DE8Au
@@ -5693,6 +5718,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_10_animations_poses_151_array_0_ADDRESS 0x02F55Eu
 #define type_10_animations_poses_151_array_4_ADDRESS 0x02F560u
 #define type_11_animations_ADDRESS 0x02F564u
+#define type_11_first_animation_ADDRESS 0x02F568u
 #define type_11_animations_0_ADDRESS 0x02F578u
 #define type_11_animations_0_stream_0_ADDRESS 0x02F580u
 #define type_11_animations_0_stream_1_ADDRESS 0x02F596u
@@ -5782,6 +5808,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_11_animations_poses_21_array_1_ADDRESS 0x02F984u
 #define type_11_animations_poses_21_array_4_ADDRESS 0x02F986u
 #define simon_greedwell_animations_ADDRESS 0x02F98Au
+#define simon_greedwell_first_animation_ADDRESS 0x02F98Eu
 #define simon_greedwell_animations_0_ADDRESS 0x02F9AAu
 #define simon_greedwell_animations_0_stream_0_ADDRESS 0x02F9B6u
 #define simon_greedwell_animations_0_stream_1_ADDRESS 0x02F9C0u
@@ -5962,6 +5989,7 @@ extern const void *palette_table_06d6c0_data;
 #define simon_greedwell_animations_poses_49_ADDRESS 0x0302BAu
 #define simon_greedwell_animations_poses_49_array_2_ADDRESS 0x0302D8u
 #define type_8_animations_ADDRESS 0x0302DAu
+#define type_8_first_animation_ADDRESS 0x0302DEu
 #define type_8_animations_0_ADDRESS 0x0302E2u
 #define type_8_animations_0_stream_ADDRESS 0x0302E6u
 #define type_8_animations_poses_ADDRESS 0x0302FCu
@@ -5981,6 +6009,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_8_animations_poses_3_array_2_ADDRESS 0x030390u
 #define type_8_animations_poses_4_ADDRESS 0x030394u
 #define type_13_animations_ADDRESS 0x0303B2u
+#define type_13_first_animation_ADDRESS 0x0303B6u
 #define type_13_animations_0_ADDRESS 0x0303BAu
 #define type_13_animations_0_stream_ADDRESS 0x0303BEu
 #define type_13_animations_poses_ADDRESS 0x0303D2u
@@ -6008,6 +6037,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_13_animations_poses_7_ADDRESS 0x0304C2u
 #define type_13_animations_poses_7_array_2_ADDRESS 0x0304E0u
 #define type_12_animations_ADDRESS 0x0304E2u
+#define type_12_first_animation_ADDRESS 0x0304E6u
 #define type_12_animations_0_ADDRESS 0x0304EAu
 #define type_12_animations_0_stream_ADDRESS 0x0304EEu
 #define type_12_animations_poses_ADDRESS 0x030514u
@@ -6024,6 +6054,7 @@ extern const void *palette_table_06d6c0_data;
 #define pose_array_030569_ADDRESS 0x030569u
 #define type_12_animations_poses_2_array_2_ADDRESS 0x03056Au
 #define type_67_animations_ADDRESS 0x03056Cu
+#define type_67_first_animation_ADDRESS 0x030570u
 #define type_67_animations_0_ADDRESS 0x030574u
 #define type_67_animations_0_stream_ADDRESS 0x030578u
 #define type_67_animations_poses_ADDRESS 0x03059Eu
@@ -6040,6 +6071,7 @@ extern const void *palette_table_06d6c0_data;
 #define pose_array_0305f3_ADDRESS 0x0305F3u
 #define type_67_animations_poses_2_array_2_ADDRESS 0x0305F4u
 #define type_minus_71_animations_ADDRESS 0x0305F6u
+#define type_minus_71_first_animation_ADDRESS 0x0305FAu
 #define type_minus_71_animations_0_ADDRESS 0x0305FEu
 #define type_minus_71_animations_0_stream_0_ADDRESS 0x030606u
 #define type_minus_71_animations_0_stream_1_ADDRESS 0x03062Eu
@@ -6135,6 +6167,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_minus_71_animations_poses_22_array_2_ADDRESS 0x0309C4u
 #define type_minus_71_animations_poses_22_array_4_ADDRESS 0x0309C6u
 #define types_11_40_minus_97_animations_ADDRESS 0x0309C8u
+#define types_11_40_minus_97_first_animation_ADDRESS 0x0309CCu
 #define types_11_40_minus_97_animations_poses_ADDRESS 0x0309D0u
 #define object_link_030a2c_ADDRESS 0x030A2Cu
 #define types_11_40_minus_97_animations_poses_1_ADDRESS 0x030A30u
@@ -6163,6 +6196,7 @@ extern const void *palette_table_06d6c0_data;
 #define types_11_40_minus_97_animations_poses_21_ADDRESS 0x030C8Eu
 #define types_11_40_minus_97_animations_poses_22_ADDRESS 0x030CACu
 #define types_19_minus_74_animations_ADDRESS 0x030CCAu
+#define types_19_minus_74_first_animation_ADDRESS 0x030CCEu
 #define types_19_minus_74_animations_poses_ADDRESS 0x030CD2u
 #define object_link_030d2e_ADDRESS 0x030D2Eu
 #define types_19_minus_74_animations_poses_1_ADDRESS 0x030D32u
@@ -6191,6 +6225,7 @@ extern const void *palette_table_06d6c0_data;
 #define types_19_minus_74_animations_poses_21_ADDRESS 0x030F90u
 #define types_19_minus_74_animations_poses_22_ADDRESS 0x030FAEu
 #define type_20_animations_ADDRESS 0x030FCCu
+#define type_20_first_animation_ADDRESS 0x030FD0u
 #define type_20_animations_poses_ADDRESS 0x030FD4u
 #define object_link_031030_ADDRESS 0x031030u
 #define type_20_animations_poses_1_ADDRESS 0x031034u
@@ -6219,6 +6254,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_20_animations_poses_21_ADDRESS 0x031292u
 #define type_20_animations_poses_22_ADDRESS 0x0312B0u
 #define type_16_animations_ADDRESS 0x0312CEu
+#define type_16_first_animation_ADDRESS 0x0312D2u
 #define type_16_animations_0_ADDRESS 0x03136Eu
 #define type_16_animations_0_stream_0_ADDRESS 0x03139Au
 #define type_16_animations_0_stream_2_ADDRESS 0x0313B0u
@@ -6457,6 +6493,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_16_animations_poses_111_ADDRESS 0x0321D6u
 #define type_16_animations_poses_111_array_2_ADDRESS 0x0321F4u
 #define dark_horse_animations_ADDRESS 0x0321F6u
+#define dark_horse_first_animation_ADDRESS 0x0321FAu
 #define dark_horse_animations_1_ADDRESS 0x03222Eu
 #define dark_horse_animations_1_stream_0_ADDRESS 0x03225Au
 #define dark_horse_animations_1_stream_6_ADDRESS 0x03225Eu
@@ -6993,12 +7030,14 @@ extern const void *palette_table_06d6c0_data;
 #define dark_horse_animations_poses_152_array_4_ADDRESS 0x033ECEu
 #define dark_horse_animations_poses_152_array_6_ADDRESS 0x033ED0u
 #define type_62_animations_ADDRESS 0x033ED4u
+#define type_62_first_animation_ADDRESS 0x033ED8u
 #define type_62_animations_0_ADDRESS 0x033EDCu
 #define type_62_animations_0_stream_ADDRESS 0x033EE0u
 #define type_62_animations_poses_ADDRESS 0x033EEAu
 #define type_62_animations_poses_0_ADDRESS 0x033EF2u
 #define type_62_animations_poses_1_ADDRESS 0x033F00u
 #define el_greco_animations_ADDRESS 0x033F0Eu
+#define el_greco_first_animation_ADDRESS 0x033F12u
 #define el_greco_animations_0_ADDRESS 0x033F3Au
 #define el_greco_animations_0_stream_0_ADDRESS 0x033F66u
 #define el_greco_animations_0_stream_6_ADDRESS 0x033F6Au
@@ -7257,6 +7296,7 @@ extern const void *palette_table_06d6c0_data;
 #define el_greco_animations_poses_196_ADDRESS 0x035264u
 #define el_greco_animations_poses_197_ADDRESS 0x035272u
 #define type_48_animations_ADDRESS 0x035280u
+#define type_48_first_animation_ADDRESS 0x035284u
 #define type_48_animations_0_ADDRESS 0x035320u
 #define type_48_animations_0_stream_0_ADDRESS 0x035330u
 #define type_48_animations_0_stream_1_ADDRESS 0x035334u
@@ -7479,6 +7519,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_48_animations_poses_142_ADDRESS 0x036910u
 #define type_48_animations_poses_143_ADDRESS 0x03692Au
 #define paco_loco_animations_ADDRESS 0x036944u
+#define paco_loco_first_animation_ADDRESS 0x036948u
 #define paco_loco_animations_0_ADDRESS 0x036968u
 #define paco_loco_animations_0_stream_4_ADDRESS 0x036988u
 #define paco_loco_animations_0_stream_0_ADDRESS 0x03698Cu
@@ -7647,6 +7688,7 @@ extern const void *palette_table_06d6c0_data;
 #define paco_loco_animations_poses_82_ADDRESS 0x0373F0u
 #define paco_loco_animations_poses_82_array_4_ADDRESS 0x03740Eu
 #define common_animations_type_minus_98_ADDRESS 0x037412u
+#define common_type_minus_98_first_animation_ADDRESS 0x037416u
 #define common_animations_type_minus_98_0_ADDRESS 0x037492u
 #define common_animations_type_minus_98_0_stream_ADDRESS 0x037496u
 #define common_animations_type_minus_98_1_ADDRESS 0x0374AEu
@@ -7801,6 +7843,7 @@ extern const void *palette_table_06d6c0_data;
 #define common_animations_type_minus_98_poses_84_ADDRESS 0x037FF4u
 #define common_animations_type_minus_98_poses_85_ADDRESS 0x038002u
 #define type_minus_44_animations_ADDRESS 0x038010u
+#define type_minus_44_first_animation_ADDRESS 0x038014u
 #define type_minus_44_animations_0_ADDRESS 0x038018u
 #define type_minus_44_animations_0_stream_0_ADDRESS 0x038020u
 #define type_minus_44_animations_0_stream_1_ADDRESS 0x038048u
@@ -7830,6 +7873,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_minus_44_animations_poses_21_ADDRESS 0x0381EAu
 #define type_minus_44_animations_poses_22_ADDRESS 0x0381F8u
 #define common_animations_type_minus_8_ADDRESS 0x038206u
+#define common_type_minus_8_first_animation_ADDRESS 0x03820Au
 #define common_animations_type_minus_8_0_ADDRESS 0x038282u
 #define common_animations_type_minus_8_0_stream_ADDRESS 0x038286u
 #define common_animations_type_minus_8_1_ADDRESS 0x0382A4u
@@ -7999,6 +8043,7 @@ extern const void *palette_table_06d6c0_data;
 #define common_animations_type_minus_8_poses_7_array_5_ADDRESS 0x038F10u
 #define common_animations_type_minus_8_poses_7_array_6_ADDRESS 0x038F20u
 #define common_animations_type_minus_3_ADDRESS 0x038F60u
+#define common_type_minus_3_first_animation_ADDRESS 0x038F64u
 #define common_animations_type_minus_3_0_ADDRESS 0x039034u
 #define common_animations_type_minus_3_0_stream_ADDRESS 0x039038u
 #define common_animations_type_minus_3_1_ADDRESS 0x039076u
@@ -8416,6 +8461,7 @@ extern const void *palette_table_06d6c0_data;
 #define common_animations_type_minus_3_poses_89_array_6_ADDRESS 0x03AB76u
 #define common_animations_type_minus_3_poses_120_array_6_ADDRESS 0x03AB7Eu
 #define common_animations_type_minus_26_ADDRESS 0x03AB86u
+#define common_type_minus_26_first_animation_ADDRESS 0x03AB8Au
 #define common_animations_type_minus_26_0_ADDRESS 0x03AC02u
 #define common_animations_type_minus_26_0_stream_0_ADDRESS 0x03AC0Au
 #define common_animations_type_minus_26_0_stream_1_ADDRESS 0x03AC1Cu
@@ -8657,6 +8703,7 @@ extern const void *palette_table_06d6c0_data;
 #define common_animations_type_minus_26_poses_180_ADDRESS 0x03BD2Cu
 #define common_animations_type_minus_26_poses_181_ADDRESS 0x03BD3Au
 #define hawkeye_hank_hatfield_animations_ADDRESS 0x03BD48u
+#define hawkeye_hank_hatfield_first_animation_ADDRESS 0x03BD4Cu
 #define hawkeye_hank_hatfield_animations_0_ADDRESS 0x03BD7Cu
 #define hawkeye_hank_hatfield_animations_0_stream_0_ADDRESS 0x03BD8Cu
 #define hawkeye_hank_hatfield_animations_0_stream_1_ADDRESS 0x03BD9Cu
@@ -8998,6 +9045,7 @@ extern const void *palette_table_06d6c0_data;
 #define hawkeye_hank_hatfield_animations_poses_98_array_6_ADDRESS 0x03D49Eu
 #define hawkeye_hank_hatfield_animations_poses_101_array_6_ADDRESS 0x03D4A2u
 #define common_animations_type_minus_18_ADDRESS 0x03D4A6u
+#define common_type_minus_18_first_animation_ADDRESS 0x03D4AAu
 #define common_animations_type_minus_18_0_ADDRESS 0x03D4D6u
 #define common_animations_type_minus_18_0_stream_0_ADDRESS 0x03D4E6u
 #define common_animations_type_minus_18_0_stream_1_ADDRESS 0x03D510u
@@ -9109,6 +9157,7 @@ extern const void *palette_table_06d6c0_data;
 #define common_animations_type_minus_18_poses_68_ADDRESS 0x03DC90u
 #define common_animations_type_minus_18_poses_69_ADDRESS 0x03DC9Eu
 #define types_minus_58_minus_63_animations_ADDRESS 0x03DCACu
+#define types_minus_58_minus_63_first_animation_ADDRESS 0x03DCB0u
 #define types_minus_58_minus_63_animations_0_ADDRESS 0x03DD28u
 #define types_minus_58_minus_63_animations_0_stream_ADDRESS 0x03DD2Cu
 #define types_minus_58_minus_63_animations_1_ADDRESS 0x03DD38u
@@ -9277,6 +9326,7 @@ extern const void *palette_table_06d6c0_data;
 #define types_minus_58_minus_63_animations_poses_87_ADDRESS 0x03E9B6u
 #define types_minus_58_minus_63_animations_poses_88_ADDRESS 0x03E9C4u
 #define chief_scalpem_animations_ADDRESS 0x03E9D2u
+#define chief_scalpem_first_animation_ADDRESS 0x03E9D6u
 #define chief_scalpem_animations_0_ADDRESS 0x03EA1Eu
 #define chief_scalpem_animations_0_stream_0_ADDRESS 0x03EA36u
 #define chief_scalpem_animations_0_stream_1_ADDRESS 0x03EA3Au
@@ -9468,6 +9518,7 @@ extern const void *palette_table_06d6c0_data;
 #define chief_scalpem_animations_poses_40_array_5_ADDRESS 0x03F628u
 #define chief_scalpem_animations_poses_40_array_6_ADDRESS 0x03F638u
 #define animation_table_03f678_ADDRESS 0x03F678u
+#define types_minus_60_minus_61_first_animation_ADDRESS 0x03F67Cu
 #define pose_table_03f6ac_ADDRESS 0x03F6ACu
 #define pose_03f718_ADDRESS 0x03F718u
 #define pose_03f726_ADDRESS 0x03F726u
@@ -9487,6 +9538,7 @@ extern const void *palette_table_06d6c0_data;
 #define pose_03f7ea_ADDRESS 0x03F7EAu
 #define pose_03f7f8_ADDRESS 0x03F7F8u
 #define sir_richard_rose_animations_ADDRESS 0x03F806u
+#define sir_richard_rose_first_animation_ADDRESS 0x03F80Au
 #define sir_richard_rose_animations_0_ADDRESS 0x03F84Eu
 #define sir_richard_rose_animations_0_stream_0_ADDRESS 0x03F86Eu
 #define sir_richard_rose_animations_0_stream_1_ADDRESS 0x03F872u
@@ -9770,14 +9822,14 @@ extern const void *palette_table_06d6c0_data;
 #define sir_richard_rose_animations_poses_43_array_6_ADDRESS 0x040F62u
 #define sir_richard_rose_animations_poses_52_array_6_ADDRESS 0x040FA2u
 #define pose_array_040faa_ADDRESS 0x040FAAu
-#define state_handlers_040fec_ADDRESS 0x040FFAu
+#define type_2_states_ADDRESS 0x040FFAu
 #define type_2_parts_ADDRESS 0x041024u
-#define state_handlers_041042_ADDRESS 0x041050u
-#define state_handlers_041078_ADDRESS 0x041086u
-#define state_handlers_0410b0_ADDRESS 0x0410BEu
-#define state_handlers_0410e8_ADDRESS 0x0410EAu
+#define type_2_colour_165_states_ADDRESS 0x041050u
+#define type_2_colour_166_states_ADDRESS 0x041086u
+#define type_2_colour_167_states_ADDRESS 0x0410BEu
+#define type_9_states_ADDRESS 0x0410EAu
 #define type_9_parts_ADDRESS 0x04111Cu
-#define state_handlers_04114e_ADDRESS 0x041150u
+#define type_14_states_ADDRESS 0x041150u
 #define code_table_041174_ADDRESS 0x041174u
 #define type_31_parts_ADDRESS 0x0411A4u
 #define code_table_041216_ADDRESS 0x041216u
@@ -9789,18 +9841,18 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_0413f0_ADDRESS 0x0413F0u
 #define type_43_parts_ADDRESS 0x04144Eu
 #define code_table_0414f4_ADDRESS 0x0414F4u
-#define part_records_041528_ADDRESS 0x041528u
+#define types_1_66_parts_ADDRESS 0x041528u
 #define code_table_04158a_ADDRESS 0x04158Au
-#define state_handlers_041622_ADDRESS 0x041630u
+#define type_17_states_ADDRESS 0x041630u
 #define type_17_parts_ADDRESS 0x04165Au
 #define code_table_0416dc_ADDRESS 0x0416DCu
-#define data_041752_ADDRESS 0x041752u
-#define data_041826_ADDRESS 0x041826u
+#define hit_flicker_sequence_pointers_ADDRESS 0x041752u
+#define child_wave_script_indexes_ADDRESS 0x041826u
 #define child_script_table_04182a_ADDRESS 0x04182Au
 #define child_script_041832_ADDRESS 0x041832u
 #define child_script_04183c_ADDRESS 0x04183Cu
 #define code_table_041880_ADDRESS 0x041880u
-#define child_script_041966_ADDRESS 0x041966u
+#define type_20_children_script_ADDRESS 0x041966u
 #define child_script_0419e4_ADDRESS 0x0419E4u
 #define child_script_0419ee_ADDRESS 0x0419EEu
 #define code_table_041a04_ADDRESS 0x041A04u
@@ -9838,23 +9890,24 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_04239a_ADDRESS 0x04239Au
 #define code_table_0423be_ADDRESS 0x0423BEu
 #define code_table_042418_ADDRESS 0x042418u
-#define part_records_042474_ADDRESS 0x042474u
+#define type_54_parts_ADDRESS 0x042474u
 #define child_script_04255c_ADDRESS 0x04255Cu
 #define code_table_042588_ADDRESS 0x042588u
 #define part_records_0425ae_ADDRESS 0x0425AEu
 #define code_table_0425ec_ADDRESS 0x0425ECu
-#define part_records_042618_ADDRESS 0x042618u
+#define types_56_57_parts_ADDRESS 0x042618u
 #define code_table_0426f0_ADDRESS 0x0426F0u
 #define code_table_04279e_ADDRESS 0x04279Eu
 #define part_records_0427ee_ADDRESS 0x0427EEu
 #define child_script_0428e8_ADDRESS 0x0428E8u
-#define state_handlers_042972_ADDRESS 0x042974u
+#define type_60_states_ADDRESS 0x042974u
 #define type_60_parts_ADDRESS 0x0429ACu
 #define code_table_042a6e_ADDRESS 0x042A6Eu
 #define part_records_042a94_ADDRESS 0x042A94u
 #define code_table_042ac2_ADDRESS 0x042AC2u
 #define part_records_042b06_ADDRESS 0x042B06u
 #define type_2_animations_ADDRESS 0x042BFEu
+#define type_2_first_animation_ADDRESS 0x042C02u
 #define type_2_animations_0_ADDRESS 0x042C06u
 #define type_2_animations_0_stream_0_ADDRESS 0x042C0Eu
 #define type_2_animations_0_stream_1_ADDRESS 0x042C2Cu
@@ -9876,6 +9929,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_2_animations_poses_14_ADDRESS 0x042D46u
 #define type_2_animations_poses_15_ADDRESS 0x042D54u
 #define type_9_animations_ADDRESS 0x042D62u
+#define type_9_first_animation_ADDRESS 0x042D66u
 #define type_9_animations_0_ADDRESS 0x042D72u
 #define type_9_animations_0_stream_ADDRESS 0x042D76u
 #define type_9_animations_1_ADDRESS 0x042D8Cu
@@ -9892,6 +9946,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_9_animations_poses_6_ADDRESS 0x042E1Cu
 #define type_9_animations_poses_7_ADDRESS 0x042E2Au
 #define type_31_animations_ADDRESS 0x042E38u
+#define type_31_first_animation_ADDRESS 0x042E3Cu
 #define type_31_animations_0_ADDRESS 0x042E44u
 #define type_31_animations_0_stream_ADDRESS 0x042E48u
 #define type_31_animations_1_ADDRESS 0x042E56u
@@ -9902,6 +9957,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_31_animations_poses_2_ADDRESS 0x042E96u
 #define type_31_animations_poses_3_ADDRESS 0x042EA4u
 #define type_35_animations_ADDRESS 0x042EB2u
+#define type_35_first_animation_ADDRESS 0x042EB6u
 #define type_35_animations_0_ADDRESS 0x042EBAu
 #define type_35_animations_0_stream_0_ADDRESS 0x042EC2u
 #define type_35_animations_0_stream_1_ADDRESS 0x042ED0u
@@ -9911,6 +9967,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_35_animations_poses_2_ADDRESS 0x042F0Au
 #define type_35_animations_poses_3_ADDRESS 0x042F18u
 #define type_38_animations_ADDRESS 0x042F26u
+#define type_38_first_animation_ADDRESS 0x042F2Au
 #define type_38_animations_0_ADDRESS 0x042F36u
 #define type_38_animations_0_stream_ADDRESS 0x042F3Au
 #define type_38_animations_1_ADDRESS 0x042F3Eu
@@ -9923,6 +9980,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_38_animations_poses_2_ADDRESS 0x042F7Au
 #define type_38_animations_poses_3_ADDRESS 0x042F88u
 #define type_43_animations_ADDRESS 0x042F96u
+#define type_43_first_animation_ADDRESS 0x042F9Au
 #define type_43_animations_0_ADDRESS 0x042F9Eu
 #define type_43_animations_0_stream_ADDRESS 0x042FA2u
 #define type_43_animations_poses_ADDRESS 0x042FA6u
@@ -9935,16 +9993,19 @@ extern const void *palette_table_06d6c0_data;
 #define type_43_animations_poses_0_array_5_ADDRESS 0x043000u
 #define type_43_animations_poses_0_array_6_ADDRESS 0x043008u
 #define type_1_animations_ADDRESS 0x043028u
+#define type_1_first_animation_ADDRESS 0x04302Cu
 #define type_1_animations_0_ADDRESS 0x043030u
 #define type_1_animations_0_stream_ADDRESS 0x043034u
 #define type_1_animations_poses_ADDRESS 0x043038u
 #define type_1_animations_poses_0_ADDRESS 0x04303Cu
 #define type_66_animations_ADDRESS 0x04304Au
+#define type_66_first_animation_ADDRESS 0x04304Eu
 #define type_66_animations_0_ADDRESS 0x043052u
 #define type_66_animations_0_stream_ADDRESS 0x043056u
 #define type_66_animations_poses_ADDRESS 0x04305Au
 #define type_66_animations_poses_0_ADDRESS 0x04305Eu
 #define type_17_animations_ADDRESS 0x04306Cu
+#define type_17_first_animation_ADDRESS 0x043070u
 #define type_17_animations_0_ADDRESS 0x043078u
 #define type_17_animations_0_stream_0_ADDRESS 0x04309Cu
 #define type_17_animations_0_stream_1_ADDRESS 0x0430A0u
@@ -10001,6 +10062,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_17_animations_poses_55_ADDRESS 0x04340Cu
 #define type_17_animations_poses_56_ADDRESS 0x04341Au
 #define type_18_animations_ADDRESS 0x043428u
+#define type_18_first_animation_ADDRESS 0x04342Cu
 #define type_18_animations_0_ADDRESS 0x043430u
 #define type_18_animations_0_stream_ADDRESS 0x043434u
 #define type_18_animations_poses_ADDRESS 0x043440u
@@ -10008,6 +10070,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_18_animations_poses_2_ADDRESS 0x04345Eu
 #define type_18_animations_poses_3_ADDRESS 0x04346Cu
 #define type_21_animations_ADDRESS 0x04347Au
+#define type_21_first_animation_ADDRESS 0x04347Eu
 #define type_21_animations_0_ADDRESS 0x043482u
 #define type_21_animations_0_stream_ADDRESS 0x043486u
 #define type_21_animations_poses_ADDRESS 0x043494u
@@ -10016,6 +10079,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_21_animations_poses_3_ADDRESS 0x0434C4u
 #define type_21_animations_poses_4_ADDRESS 0x0434D2u
 #define types_22_23_animations_ADDRESS 0x0434E0u
+#define types_22_23_first_animation_ADDRESS 0x0434E4u
 #define types_22_23_animations_0_ADDRESS 0x0434E8u
 #define types_22_23_animations_0_stream_0_ADDRESS 0x0434F4u
 #define types_22_23_animations_0_stream_1_ADDRESS 0x0434F8u
@@ -10025,6 +10089,7 @@ extern const void *palette_table_06d6c0_data;
 #define types_22_23_animations_poses_2_ADDRESS 0x04351Eu
 #define types_22_23_animations_poses_3_ADDRESS 0x04352Cu
 #define type_24_animations_ADDRESS 0x04353Au
+#define type_24_first_animation_ADDRESS 0x04353Eu
 #define type_24_animations_0_ADDRESS 0x043542u
 #define type_24_animations_0_stream_0_ADDRESS 0x04354Eu
 #define type_24_animations_0_stream_1_ADDRESS 0x043552u
@@ -10034,9 +10099,11 @@ extern const void *palette_table_06d6c0_data;
 #define type_24_animations_poses_2_ADDRESS 0x043578u
 #define type_24_animations_poses_3_ADDRESS 0x043586u
 #define type_25_animations_ADDRESS 0x043594u
+#define type_25_first_animation_ADDRESS 0x043598u
 #define type_25_animations_0_ADDRESS 0x04359Cu
 #define type_25_animations_0_stream_ADDRESS 0x0435A0u
 #define type_26_animations_ADDRESS 0x0435A4u
+#define type_26_first_animation_ADDRESS 0x0435A8u
 #define type_26_animations_0_ADDRESS 0x0435ACu
 #define type_26_animations_0_stream_ADDRESS 0x0435B0u
 #define type_25_animations_poses_ADDRESS 0x0435C8u
@@ -10049,15 +10116,18 @@ extern const void *palette_table_06d6c0_data;
 #define type_25_animations_poses_7_ADDRESS 0x043640u
 #define type_25_animations_poses_8_ADDRESS 0x04364Eu
 #define type_27_animations_ADDRESS 0x04365Cu
+#define type_27_first_animation_ADDRESS 0x043660u
 #define type_27_animations_0_ADDRESS 0x043664u
 #define type_27_animations_0_stream_0_ADDRESS 0x043674u
 #define type_28_animations_0_stream_3_ADDRESS 0x04367Cu
 #define type_28_animations_ADDRESS 0x043684u
+#define type_28_first_animation_ADDRESS 0x043688u
 #define type_28_animations_0_ADDRESS 0x04368Cu
 #define type_27_animations_poses_ADDRESS 0x04369Cu
 #define type_27_animations_poses_1_ADDRESS 0x0436A8u
 #define type_27_animations_poses_2_ADDRESS 0x0436B6u
 #define type_30_animations_ADDRESS 0x0436C4u
+#define type_30_first_animation_ADDRESS 0x0436C8u
 #define type_30_animations_0_ADDRESS 0x0436D4u
 #define type_30_animations_0_stream_0_ADDRESS 0x043734u
 #define type_30_animations_0_stream_1_ADDRESS 0x043764u
@@ -10149,6 +10219,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_30_animations_poses_71_ADDRESS 0x043F8Cu
 #define type_30_animations_poses_72_ADDRESS 0x043F9Au
 #define type_39_animations_ADDRESS 0x043FA8u
+#define type_39_first_animation_ADDRESS 0x043FACu
 #define type_39_animations_0_ADDRESS 0x043FB0u
 #define type_39_animations_0_stream_0_ADDRESS 0x043FD8u
 #define type_39_animations_0_stream_1_ADDRESS 0x043FDCu
@@ -10173,6 +10244,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_39_animations_poses_9_ADDRESS 0x0440B6u
 #define type_39_animations_poses_10_ADDRESS 0x0440C4u
 #define type_40_animations_ADDRESS 0x0440D2u
+#define type_40_first_animation_ADDRESS 0x0440D6u
 #define type_40_animations_0_ADDRESS 0x0440DAu
 #define type_40_animations_0_stream_0_ADDRESS 0x0440E2u
 #define type_40_animations_0_stream_1_ADDRESS 0x0440ECu
@@ -10181,6 +10253,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_40_animations_poses_1_ADDRESS 0x04410Au
 #define type_40_animations_poses_2_ADDRESS 0x044118u
 #define type_41_animations_ADDRESS 0x044126u
+#define type_41_first_animation_ADDRESS 0x04412Au
 #define type_41_animations_0_ADDRESS 0x044132u
 #define type_41_animations_0_stream_0_ADDRESS 0x04413Eu
 #define type_41_animations_0_stream_1_ADDRESS 0x044142u
@@ -10197,6 +10270,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_41_animations_poses_4_ADDRESS 0x0441B2u
 #define type_41_animations_poses_5_ADDRESS 0x0441C0u
 #define type_50_animations_ADDRESS 0x0441CEu
+#define type_50_first_animation_ADDRESS 0x0441D2u
 #define type_50_animations_0_ADDRESS 0x0441D6u
 #define type_50_animations_0_stream_ADDRESS 0x0441DAu
 #define type_50_animations_poses_ADDRESS 0x0441EEu
@@ -10205,6 +10279,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_50_animations_poses_3_ADDRESS 0x04421Eu
 #define type_50_animations_poses_4_ADDRESS 0x04422Cu
 #define type_51_animations_ADDRESS 0x04423Au
+#define type_51_first_animation_ADDRESS 0x04423Eu
 #define type_51_animations_0_ADDRESS 0x04424Au
 #define type_51_animations_0_stream_ADDRESS 0x04424Eu
 #define type_51_animations_0_stream_call_goto_1_ADDRESS 0x04425Au
@@ -10225,6 +10300,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_51_animations_poses_8_ADDRESS 0x044328u
 #define type_51_animations_poses_9_ADDRESS 0x044336u
 #define type_54_animations_ADDRESS 0x044344u
+#define type_54_first_animation_ADDRESS 0x044348u
 #define type_54_animations_0_ADDRESS 0x04434Cu
 #define type_54_animations_0_stream_ADDRESS 0x044350u
 #define type_54_animations_poses_ADDRESS 0x04435Au
@@ -10232,6 +10308,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_54_animations_poses_1_ADDRESS 0x044374u
 #define type_54_animations_poses_2_ADDRESS 0x044382u
 #define type_55_animations_ADDRESS 0x044390u
+#define type_55_first_animation_ADDRESS 0x044394u
 #define type_55_animations_0_ADDRESS 0x044398u
 #define type_55_animations_0_stream_ADDRESS 0x04439Cu
 #define type_55_animations_poses_ADDRESS 0x0443B8u
@@ -10246,6 +10323,7 @@ extern const void *palette_table_06d6c0_data;
 #define type_55_animations_poses_8_ADDRESS 0x044450u
 #define type_55_animations_poses_9_ADDRESS 0x04445Eu
 #define types_56_57_animations_ADDRESS 0x04446Cu
+#define types_56_57_first_animation_ADDRESS 0x044470u
 #define types_56_57_animations_0_ADDRESS 0x044478u
 #define types_56_57_animations_0_stream_0_ADDRESS 0x044494u
 #define types_56_57_animations_0_stream_1_ADDRESS 0x0444A8u
@@ -10269,6 +10347,7 @@ extern const void *palette_table_06d6c0_data;
 #define types_56_57_animations_poses_8_ADDRESS 0x0445AEu
 #define types_56_57_animations_poses_9_ADDRESS 0x0445BCu
 #define type_59_animations_ADDRESS 0x0445CAu
+#define type_59_first_animation_ADDRESS 0x0445CEu
 #define type_59_animations_0_ADDRESS 0x0445D6u
 #define type_59_animations_0_stream_0_ADDRESS 0x0445E2u
 #define type_59_animations_1_stream_0_ADDRESS 0x0445E6u
@@ -10297,11 +10376,13 @@ extern const void *palette_table_06d6c0_data;
 #define type_59_animations_poses_5_ADDRESS 0x0447D0u
 #define type_59_animations_poses_5_array_4_ADDRESS 0x0447EEu
 #define type_63_animations_ADDRESS 0x04480Eu
+#define type_63_first_animation_ADDRESS 0x044812u
 #define type_63_animations_0_ADDRESS 0x044816u
 #define type_63_animations_0_stream_ADDRESS 0x04481Au
 #define type_63_animations_poses_ADDRESS 0x044824u
 #define type_63_animations_poses_1_ADDRESS 0x04482Cu
 #define type_61_animations_ADDRESS 0x04483Au
+#define type_61_first_animation_ADDRESS 0x04483Eu
 #define type_61_animations_0_ADDRESS 0x044842u
 #define type_61_animations_0_stream_0_ADDRESS 0x04485Au
 #define type_61_animations_0_stream_1_ADDRESS 0x044870u
@@ -10326,14 +10407,15 @@ extern const void *palette_table_06d6c0_data;
 #define type_61_animations_poses_14_ADDRESS 0x0449C2u
 #define type_61_animations_poses_15_ADDRESS 0x0449D0u
 #define type_61_animations_poses_16_ADDRESS 0x0449DEu
-#define state_handlers_0449f6_ADDRESS 0x0449F8u
+#define last_blocks_kind_0_states_ADDRESS 0x0449F8u
 #define fill_044a33_ADDRESS 0x044A33u
-#define state_handlers_044abe_ADDRESS 0x044AC0u
-#define state_handlers_044b06_ADDRESS 0x044B08u
-#define state_handlers_044b74_ADDRESS 0x044B76u
-#define state_handlers_044ce0_ADDRESS 0x044CE2u
+#define last_blocks_kind_1_states_ADDRESS 0x044AC0u
+#define last_blocks_kind_5_states_ADDRESS 0x044B08u
+#define last_blocks_kind_2_states_ADDRESS 0x044B76u
+#define last_blocks_kind_3_and_4_states_ADDRESS 0x044CE2u
 #define child_script_044de4_ADDRESS 0x044DE4u
 #define animation_table_044dec_ADDRESS 0x044DECu
+#define projectile_types_0_1_5_first_animation_ADDRESS 0x044DF0u
 #define type_60_animations_0_ADDRESS 0x044E08u
 #define type_60_animations_0_stream_ADDRESS 0x044E0Cu
 #define animation_044e18_ADDRESS 0x044E18u
@@ -10422,12 +10504,15 @@ extern const void *palette_table_06d6c0_data;
 #define type_60_animations_poses_23_ADDRESS 0x0454C6u
 #define type_60_animations_poses_23_array_2_ADDRESS 0x0454E4u
 #define type_60_animations_ADDRESS 0x0454E6u
+#define type_60_first_animation_ADDRESS 0x0454EAu
 #define type_60_animations_1_ADDRESS 0x045502u
 #define type_60_animations_1_stream_ADDRESS 0x045506u
 #define animation_table_045514_ADDRESS 0x045514u
+#define projectile_type_2_first_animation_ADDRESS 0x045518u
 #define animation_045530_ADDRESS 0x045530u
 #define animation_stream_045534_ADDRESS 0x045534u
 #define animation_table_045538_ADDRESS 0x045538u
+#define projectile_types_3_4_first_animation_ADDRESS 0x04553Cu
 #define animation_045554_ADDRESS 0x045554u
 #define animation_stream_045558_ADDRESS 0x045558u
 #define pose_table_045576_ADDRESS 0x045576u
@@ -10465,7 +10550,7 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_046f38_ADDRESS 0x046F38u
 #define code_table_046f92_ADDRESS 0x046F92u
 #define box_04720e_ADDRESS 0x04720Eu
-#define box_047216_ADDRESS 0x047216u
+#define enemy_window_box_ADDRESS 0x047216u
 #define box_04721e_ADDRESS 0x04721Eu
 #define code_table_04729e_ADDRESS 0x04729Eu
 #define code_table_0472e0_ADDRESS 0x0472E0u
@@ -10576,17 +10661,21 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_04dade_ADDRESS 0x04DADEu
 #define code_table_04dcfa_ADDRESS 0x04DCFAu
 #define code_table_04f2fe_ADDRESS 0x04F2FEu
-#define handler_records_04f352_ADDRESS 0x04F352u
-#define handlers_04f352_ADDRESS 0x04F366u
-#define handlers_04f38a_ADDRESS 0x04F39Eu
+#define scroll_layer_records_ADDRESS 0x04F352u
+#define layer_a_scroll_handlers_ADDRESS 0x04F366u
+#define scroll_layer_b_handler_record_ADDRESS 0x04F38Au
+#define layer_b_scroll_handlers_ADDRESS 0x04F39Eu
 #define code_table_04f51c_ADDRESS 0x04F51Cu
-#define handler_records_04f55e_ADDRESS 0x04F55Eu
-#define handlers_04f55e_ADDRESS 0x04F572u
-#define handlers_04f586_ADDRESS 0x04F59Au
+#define layer_render_records_ADDRESS 0x04F55Eu
+#define layer_a_render_handlers_ADDRESS 0x04F572u
+#define background_layer_b_handler_record_ADDRESS 0x04F586u
+#define layer_b_render_handlers_ADDRESS 0x04F59Au
 #define data_04f8ee_ADDRESS 0x04F8EEu
 #define code_table_04fd84_ADDRESS 0x04FD84u
 #define code_table_04ff40_ADDRESS 0x04FF40u
 #define offset_pairs_0505ca_ADDRESS 0x0505CAu
+#define mounted_sprite_shared_offset_pairs_ADDRESS 0x0505E2u
+#define mounted_sprite_tail_offset_pairs_ADDRESS 0x0505EEu
 #define code_table_05073c_ADDRESS 0x05073Cu
 #define code_table_05077c_ADDRESS 0x05077Cu
 #define data_050c40_ADDRESS 0x050C40u
@@ -10598,7 +10687,8 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_053f7a_ADDRESS 0x053F7Au
 #define code_table_053f9a_ADDRESS 0x053F9Au
 #define data_0546f8_ADDRESS 0x0546F8u
-#define unused_05491a_ADDRESS 0x05491Au
+#define horse_rider_facing_records_base_ADDRESS 0x054916u
+#define unused_four_byte_records_before_horse_rider_init_ADDRESS 0x05491Au
 #define player_sounds_ADDRESS 0x054ACAu
 #define code_table_054b66_ADDRESS 0x054B66u
 #define code_table_054ba6_ADDRESS 0x054BA6u
@@ -10609,11 +10699,12 @@ extern const void *palette_table_06d6c0_data;
 #define data_05507a_ADDRESS 0x05507Au
 #define data_05508a_ADDRESS 0x05508Au
 #define data_05509a_ADDRESS 0x05509Au
-#define code_table_0553ca_0553ce_ADDRESS 0x0553CEu
+#define boss_member_update_handlers_ADDRESS 0x0553CAu
+#define boss_member_update_handlers_0553ce_ADDRESS 0x0553CEu
 #define animation_pairs_055b50_ADDRESS 0x055B50u
 #define offset_pairs_055f14_ADDRESS 0x055F14u
 #define child_script_057cc8_ADDRESS 0x057CC8u
-#define child_script_058418_ADDRESS 0x058418u
+#define boss_type_minus_114_child_script_ADDRESS 0x058418u
 #define child_script_05892e_ADDRESS 0x05892Eu
 #define code_table_058bce_ADDRESS 0x058BCEu
 #define sprite_stream_table_058eda_ADDRESS 0x058EDAu
@@ -10622,6 +10713,7 @@ extern const void *palette_table_06d6c0_data;
 #define data_058fea_ADDRESS 0x058FEAu
 #define data_05900a_ADDRESS 0x05900Au
 #define offset_pairs_059fb2_ADDRESS 0x059FB2u
+#define boss_projectile_alternate_offset_pairs_ADDRESS 0x059FC2u
 #define protection_maps_ADDRESS 0x05A4D0u
 #define protection_records_ADDRESS 0x05A950u
 #define protection_records_3_ADDRESS 0x05AB18u
@@ -10636,11 +10728,13 @@ extern const void *palette_table_06d6c0_data;
 #define child_script_05b0ca_ADDRESS 0x05B0CAu
 #define code_table_05b216_ADDRESS 0x05B216u
 #define child_script_05b34e_ADDRESS 0x05B34Eu
+#define boss_wave_group_type_minus_110_step_ADDRESS 0x05B356u
+#define boss_delayed_wave_type_minus_113_step_ADDRESS 0x05B35Eu
 #define code_table_05b3ca_ADDRESS 0x05B3CAu
 #define code_table_05b48e_ADDRESS 0x05B48Eu
-#define sequence_steps_05b928_ADDRESS 0x05C18Cu
-#define sequence_steps_05ba62_ADDRESS 0x05C1ACu
-#define sequence_steps_05ba94_ADDRESS 0x05C1E4u
+#define wave_sequence_priority_flicker_steps_ADDRESS 0x05C18Cu
+#define wave_sequence_triple_flash_steps_ADDRESS 0x05C1ACu
+#define wave_sequence_double_flash_steps_ADDRESS 0x05C1E4u
 #define code_table_05c386_ADDRESS 0x05C386u
 #define code_table_05c4b4_ADDRESS 0x05C4B4u
 #define data_05caea_ADDRESS 0x05CAEAu
@@ -10649,6 +10743,7 @@ extern const void *palette_table_06d6c0_data;
 #define data_05d25c_ADDRESS 0x05D25Cu
 #define code_table_05d33e_ADDRESS 0x05D33Eu
 #define code_table_05d466_ADDRESS 0x05D466u
+#define full_screen_tile_map_words_ADDRESS 0x05D502u
 #define data_05df9a_ADDRESS 0x05DF9Au
 #define data_05dfe2_ADDRESS 0x05DFE2u
 #define steve_animations_ADDRESS 0x05EA60u
@@ -11971,6 +12066,7 @@ extern const void *palette_table_06d6c0_data;
 #define steve_scripts_59_ADDRESS 0x066150u
 #define steve_scripts_60_ADDRESS 0x066160u
 #define steve_scripts_61_ADDRESS 0x066168u
+#define horse_rider_left_loop_script_ADDRESS 0x066188u
 #define steve_scripts_63_ADDRESS 0x0661ACu
 #define steve_scripts_64_ADDRESS 0x0661C0u
 #define steve_scripts_65_ADDRESS 0x0661D4u
@@ -12148,19 +12244,20 @@ extern const void *palette_table_06d6c0_data;
 #define cormano_scripts_114_ADDRESS 0x067324u
 #define cormano_scripts_118_ADDRESS 0x067340u
 #define cormano_scripts_119_ADDRESS 0x067350u
-#define sprite_stream_table_067364_ADDRESS 0x067364u
-#define sprite_stream_table_067384_ADDRESS 0x067384u
-#define sprite_stream_0673e4_ADDRESS 0x0673E4u
-#define sprite_stream_067402_ADDRESS 0x067402u
-#define sprite_stream_067420_ADDRESS 0x067420u
-#define sprite_stream_06744a_ADDRESS 0x06744Au
-#define sprite_stream_067468_ADDRESS 0x067468u
-#define sprite_stream_067486_ADDRESS 0x067486u
+#define boss_projectile_stream_table_ADDRESS 0x067364u
+#define boss_shot_stream_table_ADDRESS 0x067384u
+#define boss_projectile_stream_table_0_ADDRESS 0x0673E4u
+#define boss_projectile_stream_table_1_ADDRESS 0x067402u
+#define boss_projectile_stream_table_2_ADDRESS 0x067420u
+#define boss_shot_stream_table_0_ADDRESS 0x06744Au
+#define boss_shot_stream_table_2_ADDRESS 0x067468u
+#define horse_rider_scroll_sprite_stream_ADDRESS 0x067486u
 #define sprite_stream_0674a8_ADDRESS 0x0674A8u
 #define sprite_stream_0674da_ADDRESS 0x0674DAu
 #define sprite_stream_0674fc_ADDRESS 0x0674FCu
-#define sprite_stream_067546_ADDRESS 0x067546u
-#define sprite_stream_067568_ADDRESS 0x067568u
+#define boss_projectile_type_two_stream_ADDRESS 0x067546u
+#define boss_explosion_stream_ADDRESS 0x067568u
+#define boss_explosion_stream_mid_loop_entry_ADDRESS 0x067598u
 #define sprite_stream_0675ae_ADDRESS 0x0675AEu
 #define sprite_stream_0675c8_ADDRESS 0x0675C8u
 #define sprite_stream_0675d2_ADDRESS 0x0675D2u
@@ -12177,16 +12274,16 @@ extern const void *palette_table_06d6c0_data;
 #define sprite_stream_0676a0_ADDRESS 0x0676A0u
 #define sprite_stream_0676b6_ADDRESS 0x0676B6u
 #define sprite_stream_0676cc_ADDRESS 0x0676CCu
-#define sprite_stream_067752_ADDRESS 0x067752u
-#define sprite_stream_067774_ADDRESS 0x067774u
-#define sprite_stream_067796_ADDRESS 0x067796u
+#define scroll_sprite_terrain_stream_ADDRESS 0x067752u
+#define scroll_sprite_default_stream_ADDRESS 0x067774u
+#define boss_horse_stream_ADDRESS 0x067796u
 #define sprite_stream_0677a8_ADDRESS 0x0677A8u
 #define sprite_stream_0677ca_ADDRESS 0x0677CAu
 #define sprite_stream_0677e0_ADDRESS 0x0677E0u
 #define sprite_stream_06781a_ADDRESS 0x06781Au
 #define unused_sprite_data_067854_ADDRESS 0x067854u
-#define sprite_stream_067878_ADDRESS 0x067878u
-#define sprite_stream_067892_ADDRESS 0x067892u
+#define boss_projectile_slot_stream_ADDRESS 0x067878u
+#define boss_looping_alternate_stream_ADDRESS 0x067892u
 #define sprite_stream_0678a8_ADDRESS 0x0678A8u
 #define sprite_stream_0678ce_ADDRESS 0x0678CEu
 #define sprite_stream_0678d8_ADDRESS 0x0678D8u
@@ -12236,11 +12333,11 @@ extern const void *palette_table_06d6c0_data;
 #define player_offsets_068006_ADDRESS 0x068006u
 #define player_offsets_068036_ADDRESS 0x068036u
 #define player_offsets_068066_ADDRESS 0x068066u
-#define player_offset_table_068096_ADDRESS 0x068096u
-#define player_offsets_0680a6_ADDRESS 0x0680A6u
-#define player_offsets_0680f4_ADDRESS 0x0680F4u
-#define player_offsets_068142_ADDRESS 0x068142u
-#define player_offsets_068190_ADDRESS 0x068190u
+#define boss_shot_offset_tables_ADDRESS 0x068096u
+#define boss_shot_offset_tables_0_ADDRESS 0x0680A6u
+#define boss_shot_offset_tables_1_ADDRESS 0x0680F4u
+#define boss_shot_offset_tables_2_ADDRESS 0x068142u
+#define boss_shot_offset_tables_3_ADDRESS 0x068190u
 #define player_offset_table_0681de_ADDRESS 0x0681DEu
 #define player_offsets_0681ee_ADDRESS 0x0681EEu
 #define player_offsets_06821e_ADDRESS 0x06821Eu
@@ -12268,7 +12365,7 @@ extern const void *palette_table_06d6c0_data;
 #define area_records_6_objects_1_ADDRESS 0x068988u
 #define area_records_7_objects_0_ADDRESS 0x06898Au
 #define area_records_7_objects_1_ADDRESS 0x06898Cu
-#define data_068996_ADDRESS 0x068996u
+#define layer_b_sprite_pair_templates_ADDRESS 0x068996u
 #define data_068be4_ADDRESS 0x068BE4u
 #define area_records_ADDRESS 0x06917Au
 #define area_records_0_ADDRESS 0x06919Au
@@ -12934,7 +13031,7 @@ extern const void *palette_table_06d6c0_data;
 #define scroll_list_07041a_ADDRESS 0x07041Au
 #define picture_header_07041e_ADDRESS 0x07041Eu
 #define scroll_list_070432_ADDRESS 0x070432u
-#define scroll_list_070436_ADDRESS 0x070436u
+#define boss_intro_layer_a_scroll_list_ADDRESS 0x070436u
 #define picture_header_07043a_ADDRESS 0x07043Au
 #define scroll_list_07044e_ADDRESS 0x07044Eu
 #define picture_header_070452_ADDRESS 0x070452u
@@ -13787,7 +13884,7 @@ extern const void *palette_table_06d6c0_data;
 #define unused_picture_data_0a6696_ADDRESS 0x0A6696u
 #define protection_map_records_2_ADDRESS 0x0A6698u
 #define unused_picture_data_0a687c_ADDRESS 0x0A687Cu
-#define word_map_0a6880_ADDRESS 0x0A6880u
+#define picture_row_tile_words_ADDRESS 0x0A6880u
 #define tiles_0a6d60_ADDRESS 0x0A6D60u
 #define unused_picture_data_0a88a0_ADDRESS 0x0A88A0u
 #define protection_records_111_ADDRESS 0x0A8900u

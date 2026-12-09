@@ -11,14 +11,16 @@
  */
 #include "game.h"
 
-/* Adds a fixed offset to the sound buffer base address in work RAM. */
-void advance_sound_buffer_base(void)
+/* Adds one pixel to layer B's y scroll (layer_b_scroll_y is 16.16 fixed point); the high score screen
+   calls it after drawing each entry. */
+void scroll_layer_b_one_pixel(void)
 {
 	layer_b_scroll_y += 0x10000u;
 }
 
-/* Sends a sound command byte, routing it directly to the sound buffer when the game state requires it or
-   when the byte is outside the normal range, otherwise playing it through the enabled check. */
+/* Queues a sound command byte for the sound board: always in the test mode and while a game is played,
+   and in the attract only when the byte's top bit is clear and demo_sounds allows it, bytes with the top
+   bit set being dropped there. */
 uint32_t queue_or_play_sound(uint8_t sound_byte, uint32_t unused_data)
 {
 	if (game_mode == 3u || game_on != 0u)
@@ -28,8 +30,8 @@ uint32_t queue_or_play_sound(uint8_t sound_byte, uint32_t unused_data)
 	return unused_data;
 }
 
-/* Enqueues a sound command byte into the sound buffer when sound is enabled, otherwise returns without
-   playing. */
+/* Queues a sound command byte only when demo_sounds is set, the setting for sounds in the attract, and
+   drops it otherwise. */
 uint32_t play_sound_if_enabled(uint8_t sound_byte, uint32_t unused_data)
 {
 	if (demo_sounds == 0u)
@@ -52,8 +54,8 @@ uint32_t enqueue_sound_byte(uint8_t value)
 	return write_cursor;
 }
 
-/* Reads the next byte from the circular sound command buffer and sends it along with a command byte to
-   the sound CPU. */
+/* Once a frame, sends the next queued sound command to the sound board along with the given command
+   byte, and does nothing when the queue is empty. */
 void dequeue_sound_byte(uint8_t command)
 {
 	uint8_t command_byte = 0;
@@ -71,8 +73,9 @@ void dequeue_sound_byte(uint8_t command)
 	io_write8(SOUND_5C0605, command);
 }
 
-/* Unused: Sends a wave sound command to the sound CPU with a fixed data value, using send_sound_command. */
-void unreached_019758(uint16_t command_byte)
+/* Unused: Erases the whole EEPROM: shifts the erase-all command out through the EEPROM port and ends it
+   with the chip select pulses. */
+void send_fixed_value_sound_command_after_start_signal(uint16_t command_byte)
 {
 	uint32_t carry = 0;
 	uint32_t ignored = 0;
@@ -83,13 +86,13 @@ void unreached_019758(uint16_t command_byte)
 	probe_x_0_7 = command_byte;
 	probe_x_8_15 = command_byte;
 	probe_y_0_15 = 0x4800u;
-	delay_frames();
-	send_sound_command(&ignored, &carry);
+	shift_out_eeprom_bits();
+	end_eeprom_command(&ignored, &carry);
 }
 
-/* Sends a sound stop command to the sound CPU by setting the command and data registers and calling
-   send_sound_command. */
-void send_sound_stop_command(void)
+/* Unlocks the EEPROM for writing: shifts the unlock command out through the EEPROM port and ends the
+   command. */
+void unlock_eeprom(void)
 {
 	uint32_t carry = 0;
 	uint32_t ignored = 0;
@@ -99,12 +102,13 @@ void send_sound_stop_command(void)
 	probe_x_0_7 = 0xCu;
 	probe_x_8_15 = 0xCu;
 	probe_y_0_15 = 0x4C00u;
-	delay_frames();
-	send_sound_command(&ignored, &carry);
+	shift_out_eeprom_bits();
+	end_eeprom_command(&ignored, &carry);
 }
 
-/* Writes a sequence of command bytes to the sound command port to send a command to the sound CPU. */
-void send_sound_command(uint32_t *p_next_stage, uint32_t *p_carry)
+/* Ends an EEPROM command: raises and drops the chip select and gives the clock one more pulse through
+   the EEPROM port, so the chip carries out the command just shifted in. */
+void end_eeprom_command(uint32_t *p_next_stage, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 
@@ -120,9 +124,9 @@ void send_sound_command(uint32_t *p_next_stage, uint32_t *p_carry)
 	*p_carry = carry;
 }
 
-/* Sets the sound command and data registers for a wave sound and sends the command via
-   send_sound_command. */
-void send_sound_wave_data(uint32_t *p_command_byte, uint32_t *p_data_pointer, uint32_t *p_carry)
+/* Locks the EEPROM against writes again: shifts the lock command out through the EEPROM port and ends
+   the command. */
+void lock_eeprom(uint32_t *p_command_byte, uint32_t *p_data_pointer, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 
@@ -130,35 +134,37 @@ void send_sound_wave_data(uint32_t *p_command_byte, uint32_t *p_data_pointer, ui
 	probe_x_0_7 = 0xCu;
 	probe_x_8_15 = 0xCu;
 	probe_y_0_15 = 0x4000u;
-	delay_frames();
-	send_sound_command(p_data_pointer, &carry);
+	shift_out_eeprom_bits();
+	end_eeprom_command(p_data_pointer, &carry);
 	*p_carry = carry;
 }
 
-/* Delays for a number of frames then shifts out a byte bit by bit to the sound command port, one bit per
-   pair of command writes. */
-void send_sound_data_bits(uint16_t wave_value)
+/* Writes one byte to the EEPROM: shifts out the write command and the address held in the top bits of
+   its argument, then the eight bits of the byte in fetch_x_offset, ends the command and waits until the
+   chip is ready. */
+void write_eeprom_byte(uint16_t wave_value)
 {
 	uint32_t carry = 0;
 	uint8_t bit_flags = 0;
 	uint16_t count = 0;
+	uint8_t t1 = 0;
 	uint16_t bit_count = 0;
 
 	probe_x_0_7 = 5u;
 	probe_x_8_15 = 5u;
 	probe_y_0_15 = 0x7000u;
-	delay_frames();
+	shift_out_eeprom_bits();
 	probe_x_0_7 = 6u;
 	probe_x_8_15 = 6u;
 	probe_y_0_15 = (uint16_t)wave_value;
-	delay_frames();
+	shift_out_eeprom_bits();
 	count = 7u;
 	do
 	{
 		bit_flags = 2u;
-		carry = (uint8_t)fetch_x_offset_0_7 >> 7;
-		fetch_x_offset_0_7 = (uint8_t)(fetch_x_offset_0_7 << 1);
-		if (carry)
+		t1 = fetch_x_offset_0_7;
+		fetch_x_offset_0_7 = (uint8_t)((uint32_t)t1 << 1);
+		if (t1 >> 7)
 			bit_flags |= 1u;
 		bit_flags |= 0x10u;
 		io_write8(IO_1C0201, bit_flags);
@@ -176,59 +182,62 @@ void send_sound_data_bits(uint16_t wave_value)
 	carry = delay_loop();
 	io_write8(IO_1C0201, 0x10u);
 	carry = delay_loop();
-	wait_for_vblank();
+	wait_for_eeprom_ready();
 }
 
-/* Spins in a loop until the VBlank interrupt flag is set in the status register. */
-void wait_for_vblank(void)
+/* Waits until the board's ready bit for the EEPROM is set, that is until the write in progress has
+   finished. */
+void wait_for_eeprom_ready(void)
 {
 	do
 	{
 	} while ((io_read8(IO_1C0103) & 2u) == 0u);
 }
 
-/* Spins in a loop until the VBlank interrupt flag is set in the status register. */
-void wait_for_vblank_status(void)
+/* Waits until the board's ready bit for the EEPROM is set; a second copy of the routine that waits for
+   the write in progress to finish. */
+void wait_for_eeprom_idle(void)
 {
 	do
 	{
 	} while ((io_read8(IO_1C0103) & 2u) == 0u);
 }
 
-/* Sends four wave parameters to the sound CPU one at a time using send_sound_data_bits, reading the
-   status register after each. */
-uint32_t send_sound_wave_parameters(uint8_t parameter_one, uint32_t base_value, uint8_t parameter_two, uint8_t parameter_three, uint8_t parameter_four)
+/* Writes the four bytes of the settings' checksum into the EEPROM's last cells, the sum's two bytes and
+   the complement's two, one write each, reading the board status after each. */
+uint32_t write_eeprom_checksum(uint8_t parameter_one, uint32_t base_value, uint8_t parameter_two, uint8_t parameter_three, uint8_t parameter_four)
 {
 	uint8_t status_byte_one = 0, status_byte_two = 0, status_byte_three = 0, status_byte_four = 0;
 
 	base_value = (base_value & ~0xFFFFu) | 0xFC00u;
 	fetch_x_offset_0_7 = parameter_one;
-	send_sound_data_bits((uint16_t)base_value);
+	write_eeprom_byte((uint16_t)base_value);
 	status_byte_one = io_read8(IO_1C0401);
 	base_value = (base_value & ~0xFFFFu) | 0xFE00u;
 	fetch_x_offset_0_7 = (uint16_t)parameter_two;
-	send_sound_data_bits((uint16_t)base_value);
+	write_eeprom_byte((uint16_t)base_value);
 	status_byte_two = io_read8(IO_1C0401);
 	base_value = (base_value & ~0xFFFFu) | 0xEC00u;
 	fetch_x_offset_0_7 = parameter_three;
-	send_sound_data_bits((uint16_t)base_value);
+	write_eeprom_byte((uint16_t)base_value);
 	status_byte_three = io_read8(IO_1C0401);
 	base_value = (base_value & ~0xFFFFu) | 0xEE00u;
 	fetch_x_offset_0_7 = parameter_four;
-	send_sound_data_bits((uint16_t)base_value);
+	write_eeprom_byte((uint16_t)base_value);
 	status_byte_four = io_read8(IO_1C0401);
 	return base_value;
 }
 
-/* Sums 127 bytes of a data block, stores the two's complement as a 16-bit checksum, and advances the
-   pointer past the block. */
+/* Adds up the 128 bytes of the settings block (sound_wave_block(0)), returning the sum's high byte in its
+   first argument and the sum sign-extended in its second, and leaving the complement of the sum in
+   stage_script_place (low half) and script_arguments (high byte) for the EEPROM's checksum cells. */
 void compute_block_checksum(uint32_t *p_checksum, uint32_t *p_data_pointer)
 {
 	uint32_t data_pointer = *p_data_pointer;
-	uint16_t block_byte = 0, checksum = 0, count = 0, d0 = 0, running_sum = 0;
+	uint16_t checksum = 0, checksum_byte = 0, count = 0, d0 = 0, running_sum = 0;
 	uint16_t byte_count = 0;
 
-	block_byte = 0u;
+	checksum_byte = 0u;
 	running_sum = 0u;
 	count = 0x7Fu;
 	do
@@ -249,25 +258,26 @@ void compute_block_checksum(uint32_t *p_checksum, uint32_t *p_data_pointer)
 	*p_data_pointer = data_pointer;
 }
 
-/* Sums 119 bytes of a data table and 5 test-mode values, stores the 16-bit checksum in the low half of
-   the argument, and returns the updated value. */
-uint32_t checksum_test_values(uint32_t checksum)
+/* Adds up the 128 bytes of the factory default settings (120 from the default table, six from a second
+   table and the last two), returning the sum's high byte, and leaves the sum in nearby_player and its
+   complement in stage_script_place and script_arguments. */
+uint32_t checksum_default_settings(uint32_t checksum)
 {
-	uint16_t count = 0, d0 = 0, running_sum = 0, table_byte = 0;
-	uint32_t a1 = 0, table_cursor = 0;
+	uint16_t checksum_byte = 0, count = 0, d0 = 0, running_sum = 0;
+	uint32_t a1 = 0, test_table_pointer = 0;
 	uint16_t byte_count = 0, test_count = 0;
 
-	table_cursor = data_019a52_ADDRESS;
-	table_byte = 0u;
+	test_table_pointer = data_019a52_ADDRESS;
+	checksum_byte = 0u;
 	running_sum = 0u;
 	count = 0x77u;
 	do
 	{
-		d0 = DATA8(table_cursor);
+		d0 = DATA8(test_table_pointer);
 		running_sum += d0;
 		byte_count = count - 1u;
 		count = byte_count;
-		table_cursor++;
+		test_table_pointer++;
 	} while (byte_count != 0xFFFFu);
 	a1 = test_values_001dc6_ADDRESS;
 	count = 5u;
@@ -281,7 +291,7 @@ uint32_t checksum_test_values(uint32_t checksum)
 	} while (test_count != 0xFFFFu);
 	d0 = data_019ad0;
 	running_sum += d0;
-	d0 = rom_019AD1;
+	d0 = eeprom_image_checksum_last_byte[0];
 	running_sum += d0;
 	d0 = (uint16_t)(0xFFFFu - running_sum);
 	checksum = (checksum & ~0xFFFFu) | running_sum;
@@ -293,36 +303,36 @@ uint32_t checksum_test_values(uint32_t checksum)
 	return checksum;
 }
 
-/* Sends a block of wave data bytes from a table to the sound CPU, then a short trailer, using
-   send_sound_data_bits. */
-void send_sound_wave_table(uint32_t data_table)
+/* Writes the given settings block into the EEPROM one byte at a time: the first 118 bytes, then six more
+   after skipping the two cells of the checksum's complement; the checksum cells are written afterwards. */
+void write_settings_to_eeprom(uint32_t data_table)
 {
-	uint16_t count = 0, wave_base = 0;
+	uint16_t count = 0, eeprom_address_word = 0;
 	uint8_t status_byte_one = 0, status_byte_two = 0;
 	uint16_t loop_count = 0, trailer_count = 0;
 
-	wave_base = 0u;
+	eeprom_address_word = 0u;
 	count = 0x75u;
 	do
 	{
 		fetch_x_offset_0_7 = mem_read8(data_table);
 		data_table++;
-		send_sound_data_bits(wave_base);
+		write_eeprom_byte(eeprom_address_word);
 		status_byte_one = io_read8(IO_1C0401);
-		wave_base += 0x200u;
+		eeprom_address_word += 0x200u;
 		loop_count = count - 1u;
 		count = loop_count;
 	} while (loop_count != 0xFFFFu);
-	wave_base += 0x400u;
+	eeprom_address_word += 0x400u;
 	data_table += 2u;
 	count = 5u;
 	do
 	{
 		fetch_x_offset_0_7 = mem_read8(data_table);
 		data_table++;
-		send_sound_data_bits(wave_base);
+		write_eeprom_byte(eeprom_address_word);
 		status_byte_two = io_read8(IO_1C0401);
-		wave_base += 0x200u;
+		eeprom_address_word += 0x200u;
 		trailer_count = count - 1u;
 		count = trailer_count;
 	} while (trailer_count != 0xFFFFu);
@@ -330,50 +340,53 @@ void send_sound_wave_table(uint32_t data_table)
 	ground_distance_0_7 = count;
 }
 
-/* Sends the default wave data from a built-in table and a short trailer to the sound CPU using
-   send_sound_data_bits. */
-void send_sound_wave_default(void)
+/* Writes the factory default settings into the EEPROM one byte at a time: 118 bytes from the default
+   table, then six from another table after skipping two cells; the checksum cells are written
+   afterwards. */
+void write_default_settings_to_eeprom(void)
 {
-	uint16_t count = 0, wave_base = 0;
-	uint32_t a1 = 0, table_cursor = 0;
+	uint16_t count = 0, eeprom_address_word = 0;
+	uint32_t a1 = 0, trailer_data = 0;
 	uint8_t status_byte_one = 0, status_byte_two = 0;
 	uint16_t loop_count = 0, trailer_count = 0;
 
-	table_cursor = data_019a52_ADDRESS;
-	wave_base = 0u;
+	trailer_data = data_019a52_ADDRESS;
+	eeprom_address_word = 0u;
 	count = 0x75u;
 	do
 	{
-		fetch_x_offset_0_7 = DATA8(table_cursor);
-		table_cursor++;
-		send_sound_data_bits(wave_base);
+		fetch_x_offset_0_7 = DATA8(trailer_data);
+		trailer_data++;
+		write_eeprom_byte(eeprom_address_word);
 		status_byte_one = io_read8(IO_1C0401);
-		wave_base += 0x200u;
+		eeprom_address_word += 0x200u;
 		loop_count = count - 1u;
 		count = loop_count;
 	} while (loop_count != 0xFFFFu);
-	wave_base += 0x400u;
+	eeprom_address_word += 0x400u;
 	a1 = test_values_001dc6_ADDRESS;
 	count = 5u;
 	do
 	{
 		fetch_x_offset_0_7 = DATA8(a1);
 		a1++;
-		send_sound_data_bits(wave_base);
+		write_eeprom_byte(eeprom_address_word);
 		status_byte_two = io_read8(IO_1C0401);
-		wave_base += 0x200u;
+		eeprom_address_word += 0x200u;
 		trailer_count = count - 1u;
 		count = trailer_count;
 	} while (trailer_count != 0xFFFFu);
 	ground_distance_0_7 = count;
 }
 
-/* Unused: Copies tile data from a table into video RAM at a destination address, writing each byte
-   followed by a spacing byte derived from the data or a fixed value. */
-void unreached_0199fe(uint16_t tile_index, uint32_t dest_address)
+/* Unused: Draws a text list from a table into tile RAM: each block gives a destination, a colour byte
+   and characters written as colour and tile pairs, a block marker starting the next block and an end
+   marker stopping; an index with its top bit set fills each block with blank tiles of the block's colour
+   instead. */
+void write_indexed_text_entry_to_tile_layer(uint16_t tile_index, uint32_t dest_address)
 {
-	uint8_t d6 = 0, d7 = 0, tile_color_byte = 0, tile_command_byte = 0;
-	uint32_t a0 = 0, a4 = 0, table_cursor = 0, vram_write_pointer = 0;
+	uint8_t d6 = 0, d7 = 0, text_char_byte = 0, tile_code_byte = 0;
+	uint32_t a0 = 0, a4 = 0, entry_cursor = 0, vram_destination = 0;
 
 	tile_index = (uint16_t)((uint32_t)tile_index << 2);
 	if ((tile_index & 0x200u) != 0u)
@@ -403,34 +416,34 @@ void unreached_0199fe(uint16_t tile_index, uint32_t dest_address)
 			}
 		}
 	}
-	table_cursor = TABLE32(data_019ad2, (uint32_t)(int16_t)tile_index);
+	entry_cursor = TABLE32(data_019ad2, (uint32_t)(int16_t)tile_index);
 	for (;;)
 	{
-		vram_write_pointer = mem_read32(table_cursor);
-		table_cursor += 4u;
-		tile_color_byte = mem_read8(table_cursor);
-		table_cursor++;
+		vram_destination = mem_read32(entry_cursor);
+		entry_cursor += 4u;
+		tile_code_byte = mem_read8(entry_cursor);
+		entry_cursor++;
 		for (;;)
 		{
-			tile_command_byte = mem_read8(table_cursor);
-			table_cursor++;
-			if (tile_command_byte == 0x7Eu)
+			text_char_byte = mem_read8(entry_cursor);
+			entry_cursor++;
+			if (text_char_byte == 0x7Eu)
 			{
 				invalid_jump(dest_address);
 				return;
 			}
-			if (tile_command_byte == 0x7Fu)
+			if (text_char_byte == 0x7Fu)
 				break;
-			mem_write8(vram_write_pointer, tile_color_byte);
-			vram_write_pointer++;
-			mem_write8(vram_write_pointer, tile_command_byte - 0x30u);
-			vram_write_pointer++;
+			mem_write8(vram_destination, tile_code_byte);
+			vram_destination++;
+			mem_write8(vram_destination, text_char_byte - 0x30u);
+			vram_destination++;
 		}
 	}
 }
 
 /* Unused: Traps execution by jumping to an invalid address. */
-void unreached_019a50(uint32_t dest_address)
+void return_to_caller_by_indirect_jump(uint32_t dest_address)
 {
 	invalid_jump(dest_address);
 }

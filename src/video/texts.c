@@ -11,26 +11,27 @@
  */
 #include "game.h"
 
-/* Draws three rows of score digits at the tile-RAM offsets for the lower score display, updating the
-   colour byte in the result. */
-void draw_third_score_digit_row(uint32_t *p_colour, uint32_t *p_player, uint32_t *p_tile_index, uint32_t *p_text_table)
+/* Draws the status blocks of all four players, left to right, in tile RAM: players 1 to 3 through
+   draw_player1_status, draw_player2_status and draw_player3_status, then player 4 from the record at
+   p4_lives itself. */
+void draw_all_player_statuses(uint32_t *p_colour, uint32_t *p_player, uint32_t *p_tile_index, uint32_t *p_text_table)
 {
 	uint32_t colour = *p_colour;
 	uint32_t sprite_destination = 0;
 
-	draw_top_score_digit_row(&colour, p_player);
-	draw_middle_score_digit_row(&colour, p_player);
-	draw_score_value(&colour, p_player);
+	draw_player1_status(&colour, p_player);
+	draw_player2_status(&colour, p_player);
+	draw_player3_status(&colour, p_player);
 	sprite_destination = TILE_RAM + 0x1D2u;
 	*p_text_table = p4_lives_ADDRESS;
 	*p_tile_index = 3u;
-	draw_wave_screen_player_status(sprite_destination, &colour, p_player, p_tile_index, p_text_table);
+	draw_player_status(sprite_destination, &colour, p_player, p_tile_index, p_text_table);
 	*p_colour = (*p_colour & 0xFFFFFF00u) | (colour & 0xFFu);
 }
 
-/* Draws one row of score digits at the upper tile-RAM offset for the score display, updating the colour
-   byte in the result. */
-void draw_top_score_digit_row(uint32_t *p_colour, uint32_t *p_player)
+/* Draws player 1's status block in tile RAM, from the player record at p1_lives, through
+   draw_player_status. */
+void draw_player1_status(uint32_t *p_colour, uint32_t *p_player)
 {
 	uint32_t colour = *p_colour;
 	uint32_t player_index = 0, player_record = 0, sprite_destination = 0;
@@ -38,13 +39,13 @@ void draw_top_score_digit_row(uint32_t *p_colour, uint32_t *p_player)
 	sprite_destination = TILE_RAM + 0x19Cu;
 	player_record = p1_lives_ADDRESS;
 	player_index = 0u;
-	draw_wave_screen_player_status(sprite_destination, &colour, p_player, &player_index, &player_record);
+	draw_player_status(sprite_destination, &colour, p_player, &player_index, &player_record);
 	*p_colour = (*p_colour & 0xFFFFFF00u) | (colour & 0xFFu);
 }
 
-/* Draws one row of score digits at the middle tile-RAM offset for the score display, updating the colour
-   byte in the result. */
-void draw_middle_score_digit_row(uint32_t *p_colour, uint32_t *p_player)
+/* Draws player 2's status block in tile RAM, from the player record at p2_lives, through
+   draw_player_status. */
+void draw_player2_status(uint32_t *p_colour, uint32_t *p_player)
 {
 	uint32_t colour = *p_colour;
 	uint32_t player_index = 0, player_record = 0, sprite_destination = 0;
@@ -52,12 +53,13 @@ void draw_middle_score_digit_row(uint32_t *p_colour, uint32_t *p_player)
 	sprite_destination = TILE_RAM + 0x1AEu;
 	player_record = p2_lives_ADDRESS;
 	player_index = 1u;
-	draw_wave_screen_player_status(sprite_destination, &colour, p_player, &player_index, &player_record);
+	draw_player_status(sprite_destination, &colour, p_player, &player_index, &player_record);
 	*p_colour = (*p_colour & 0xFFFFFF00u) | (colour & 0xFFu);
 }
 
-/* Draws a two-digit score or value at a fixed tile location using a specific data table. */
-void draw_score_value(uint32_t *p_value, uint32_t *p_tile_offset)
+/* Draws player 3's status block in tile RAM, from the player record at p3_lives, through
+   draw_player_status. */
+void draw_player3_status(uint32_t *p_value, uint32_t *p_tile_offset)
 {
 	uint32_t value = *p_value;
 	uint32_t player_index = 0, player_record = 0, sprite_destination = 0;
@@ -65,13 +67,15 @@ void draw_score_value(uint32_t *p_value, uint32_t *p_tile_offset)
 	sprite_destination = TILE_RAM + 0x1C0u;
 	player_record = p3_lives_ADDRESS;
 	player_index = 2u;
-	draw_wave_screen_player_status(sprite_destination, &value, p_tile_offset, &player_index, &player_record);
+	draw_player_status(sprite_destination, &value, p_tile_offset, &player_index, &player_record);
 	*p_value = (*p_value & 0xFFFFFF00u) | (value & 0xFFu);
 }
 
-/* Draws one player's status on the wave screen by checking the player's input, drawing the wave digit
-   string or score digits, and writing sprite rows for the player's state. */
-void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_input_flags, uint32_t *p_tile_flags, uint32_t *p_player_index, uint32_t *p_player_record)
+/* Draws one player's status block in tile RAM. In play with lives left it shows the score and the lives
+   as icons (one per extra life, or one icon and a count above four). Out of lives with a continue on
+   offer it shows the CONTINUE prompt and counts the continue timer down on vblank_count. Otherwise it
+   shows the JOIN NOW text with the credits or free play marker, or the no-credit message. */
+void draw_player_status(uint32_t sprite_destination, uint32_t *p_input_flags, uint32_t *p_tile_flags, uint32_t *p_player_index, uint32_t *p_player_record)
 {
 	uint32_t input_flags = *p_input_flags;
 	uint32_t tile_flags = *p_tile_flags;
@@ -79,10 +83,10 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 	uint32_t player_record = *p_player_record;
 	bool not_active = false, record_nonzero = false, row_pending = false, score_digits_pending = false;
 	uint32_t zero = 0;
-	uint8_t bcd_count = 0, sprite_rows_remaining = 0, value = 0;
-	uint32_t a4 = 0, a6 = 0, credits_pointer = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, score_line_pointer = 0, source_data = 0;
+	uint8_t bcd_count = 0, extra_lives_to_draw = 0, value = 0;
+	uint32_t a4 = 0, a6 = 0, credits_record_pointer = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, lives_icon_pointer = 0, source_data = 0;
 	uint32_t stack = 0;
-	uint8_t continue_timer = 0, inner_loop_counter = 0;
+	uint8_t continue_timer = 0, icons_left = 0;
 
 	do
 	{
@@ -114,17 +118,17 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 										{
 											record_nonzero = false;
 											if (status_screen_shown != 0u)
-												draw_wave_digit_string((uint8_t)player_index);
+												draw_join_now_text((uint8_t)player_index);
 										}
 									}
 									row_pending = false;
 									source_data = word_map_004a2a_ADDRESS;
 									tile_flags = IN_PAGE(tile_flags, (uint8_t)vblank_count);
 									probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | (tile_flags & 3u);
-									write_sprite_data_pairs(sprite_destination, source_data);
+									write_tile_cells(sprite_destination, source_data);
 								}
 								score_digits_pending = false;
-								clear_sprite_block(sprite_destination);
+								blank_status_row_cells(sprite_destination);
 								a4 = sprite_destination - 0x7Au;
 								if (status_setting != 0u)
 								{
@@ -158,11 +162,11 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 										io_write8(a4, 0xA0u);
 										a4++;
 										io_write8(a4, 0x82u);
-										bcd_count = mem_read8(ram_addresses_004834[player_index & 0x3FFFu]);
+										bcd_count = mem_read8(player_credits_addresses[player_index & 0x3FFFu]);
 										probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | 5u;
 										tile_flags = (tile_flags & ~0xFFu) | (probe_tile_kind_0_15 & 0xFFu);
 										a4++;
-										write_digit_row_bcd_only((uint8_t)tile_flags, bcd_count, &player_index, &a4, &player_record);
+										write_digit_row_without_blanking((uint8_t)tile_flags, bcd_count, &player_index, &a4, &player_record);
 									}
 								}
 							}
@@ -174,7 +178,7 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 									tile_flags = player_index;
 									tile_flags = (uint16_t)(tile_flags << 2);
 									probe_tile_kind_0_15 = tile_flags;
-									a6 = ram_addresses_004834[tile_flags / 4u];
+									a6 = player_credits_addresses[tile_flags / 4u];
 								}
 								record_nonzero = mem_read8(a6) != 0u;
 								if (!record_nonzero)
@@ -182,21 +186,21 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 									if (mem_read8(player_record + 0xBu) == 0u)
 									{
 										if (status_screen_shown != 0u)
-											draw_wave_digit_string((uint8_t)player_index);
+											draw_join_now_text((uint8_t)player_index);
 										source_data = word_map_004a02_ADDRESS;
 										tile_flags = IN_PAGE(tile_flags, (uint8_t)vblank_count);
 										probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | (tile_flags & 7u);
-										write_sprite_data_pairs(sprite_destination, source_data);
-										clear_sprite_block(sprite_destination);
+										write_tile_cells(sprite_destination, source_data);
+										blank_status_row_cells(sprite_destination);
 									}
 									else
 									{
 										if (status_screen_shown != 0u)
-											tile_flags = draw_character_tile((uint8_t)player_index);
+											tile_flags = erase_continue_prompt_for_player((uint8_t)player_index);
 										mem_write8(player_record + 0xBu, mem_read8(player_record + 0xBu) - 1u);
 										source_data = word_map_004a7a_ADDRESS;
-										write_sprite_data_pairs(sprite_destination, source_data);
-										clear_sprite_block(sprite_destination);
+										write_tile_cells(sprite_destination, source_data);
+										blank_status_row_cells(sprite_destination);
 									}
 								}
 							}
@@ -233,18 +237,18 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 									if (continue_timer == 0u)
 									{
 										players_continuing &= ~shl32(1u, (int)(player_index));
-										credits_pointer = p1_credits_ADDRESS;
+										credits_record_pointer = p1_credits_ADDRESS;
 										if (status_setting != 0u)
-											credits_pointer = ram_addresses_004834[player_index & 0x3FFFu];
-										if (mem_read8(credits_pointer) == 0u)
+											credits_record_pointer = player_credits_addresses[player_index & 0x3FFFu];
+										if (mem_read8(credits_record_pointer) == 0u)
 											slots_credited &= ~shl32(1u, (int)(player_index));
 										mem_write8(player_record + 0xBu, 0x60u);
 										if (status_screen_shown != 0u)
-											tile_flags = draw_character_tile((uint8_t)player_index);
+											tile_flags = erase_continue_prompt_for_player((uint8_t)player_index);
 										mem_write8(player_record + 0xBu, mem_read8(player_record + 0xBu) - 1u);
 										source_data = word_map_004a7a_ADDRESS;
-										write_sprite_data_pairs(sprite_destination, source_data);
-										clear_sprite_block(sprite_destination);
+										write_tile_cells(sprite_destination, source_data);
+										blank_status_row_cells(sprite_destination);
 										*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | (input_flags & 0xFFu);
 										*p_tile_flags = tile_flags;
 										*p_player_index = player_index;
@@ -254,7 +258,7 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 								}
 								if (status_screen_shown != 0u)
 								{
-									tile_flags = render_wave_screen_digits((uint8_t)player_index, player_record);
+									tile_flags = draw_continue_countdown((uint8_t)player_index, player_record);
 									row_pending = free_play != 0u;
 									if (!row_pending)
 									{
@@ -264,15 +268,15 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 											tile_flags = player_index;
 											tile_flags = (uint16_t)(tile_flags << 2);
 											probe_tile_kind_0_15 = tile_flags;
-											a6 = ram_addresses_004834[tile_flags / 4u];
+											a6 = player_credits_addresses[tile_flags / 4u];
 										}
 										if (mem_read8(a6) == 0u)
 										{
 											source_data = word_map_004a02_ADDRESS;
 											tile_flags = IN_PAGE(tile_flags, (uint8_t)vblank_count);
 											probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | (tile_flags & 7u);
-											write_sprite_data_pairs(sprite_destination, source_data);
-											clear_sprite_block(sprite_destination);
+											write_tile_cells(sprite_destination, source_data);
+											blank_status_row_cells(sprite_destination);
 											*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | (input_flags & 0xFFu);
 											*p_tile_flags = tile_flags;
 											*p_player_index = player_index;
@@ -287,8 +291,8 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 									if (!row_pending)
 									{
 										source_data = word_map_004aca_ADDRESS;
-										write_sprite_data_pairs(sprite_destination, source_data);
-										draw_score_digits_at(sprite_destination, player_record);
+										write_tile_cells(sprite_destination, source_data);
+										draw_countdown_number(sprite_destination, player_record);
 										score_digits_pending = true;
 									}
 								}
@@ -303,25 +307,25 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 									if (!score_digits_pending)
 									{
 										source_data = word_map_004a52_ADDRESS;
-										write_sprite_data_pairs(sprite_destination, source_data);
+										write_tile_cells(sprite_destination, source_data);
 										tile_flags = LINKED(tile_flags, player_index);
 										probe_tile_kind_0_15 = tile_flags;
 										stack = player_record;
 										draw_score_entry(&tile_flags, &player_index, &ignored, &ignored_2);
 										player_record = stack;
-										clear_sprite_block(sprite_destination);
-										sprite_rows_remaining = mem_read8(player_record);
+										blank_status_row_cells(sprite_destination);
+										extra_lives_to_draw = mem_read8(player_record);
 										value = 0x5Eu;
-										score_line_pointer = sprite_destination - 0x78u;
-										if (sprite_rows_remaining > 1u)
+										lives_icon_pointer = sprite_destination - 0x78u;
+										if (extra_lives_to_draw > 1u)
 										{
-											sprite_rows_remaining--;
-											if (sprite_rows_remaining > 4u)
+											extra_lives_to_draw--;
+											if (extra_lives_to_draw > 4u)
 											{
-												score_line_pointer = write_sprite_header(value, score_line_pointer);
+												lives_icon_pointer = write_tile_cell(value, lives_icon_pointer);
 												probe_tile_kind_0_15 &= ~0xFFu;
 												tile_flags &= ~0xFFu;
-												draw_digit_row_with_priority((uint8_t)tile_flags, sprite_rows_remaining, score_line_pointer, &player_index, &player_record, &ignored_2);
+												draw_digit_row_with_priority((uint8_t)tile_flags, extra_lives_to_draw, lives_icon_pointer, &player_index, &player_record, &ignored_2);
 												*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | (input_flags & 0xFFu);
 												*p_tile_flags = tile_flags;
 												*p_player_index = player_index;
@@ -330,10 +334,10 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 											}
 											do
 											{
-												score_line_pointer = write_sprite_header(value, score_line_pointer);
-												inner_loop_counter = sprite_rows_remaining;
-												sprite_rows_remaining = (uint8_t)(inner_loop_counter - 1u);
-											} while (inner_loop_counter != 1u);
+												lives_icon_pointer = write_tile_cell(value, lives_icon_pointer);
+												icons_left = extra_lives_to_draw;
+												extra_lives_to_draw = (uint8_t)(icons_left - 1u);
+											} while (icons_left != 1u);
 										}
 									}
 								}
@@ -350,9 +354,10 @@ void draw_wave_screen_player_status(uint32_t sprite_destination, uint32_t *p_inp
 	*p_player_record = player_record;
 }
 
-/* Writes pairs of bytes from a source table to a destination buffer, stopping at a terminator and
-   skipping a block on a specific marker byte. */
-void write_sprite_data_pairs(uint32_t destination, uint32_t source_data)
+/* Copies a small tile map into tile RAM at the destination: pairs of attribute and tile code bytes in
+   order, a tile code byte of 254 moves to the start of the next row (128 bytes further down) and 255
+   ends the map. */
+void write_tile_cells(uint32_t destination, uint32_t source_data)
 {
 	uint8_t first_byte = 0, second_byte = 0;
 	uint32_t dest_write_offset = 0;
@@ -381,13 +386,12 @@ void write_sprite_data_pairs(uint32_t destination, uint32_t source_data)
 	}
 }
 
-/* Fills four sprite slots starting from a base address with zeros and a fixed value, then writes two
-   more bytes at the end. */
-void clear_sprite_block(uint32_t destination)
+/* Blanks five text cells in the row above the destination, then writes one more fixed cell after them. */
+void blank_status_row_cells(uint32_t destination)
 {
 	uint16_t count = 0;
 	uint32_t sprite_write_ptr = 0;
-	uint16_t slot_count = 0;
+	uint16_t cells_left = 0;
 
 	sprite_write_ptr = destination - 0x7Au;
 	count = 4u;
@@ -396,17 +400,17 @@ void clear_sprite_block(uint32_t destination)
 		io_write8(sprite_write_ptr, 0u);
 		sprite_write_ptr++;
 		io_write8(sprite_write_ptr, 0x10u);
-		slot_count = count - 1u;
-		count = slot_count;
+		cells_left = count - 1u;
+		count = cells_left;
 		sprite_write_ptr++;
-	} while (slot_count != 0xFFFFu);
+	} while (cells_left != 0xFFFFu);
 	io_write8(sprite_write_ptr, 0x21u);
 	io_write8(sprite_write_ptr + 1u, 0x7Au);
 }
 
-/* Writes two bytes (a zero followed by a value) to a destination buffer and returns the advanced
-   pointer. */
-uint32_t write_sprite_header(uint8_t value, uint32_t destination)
+/* Writes one text cell at the destination, attribute zero and the given tile code, and returns the
+   address after it. */
+uint32_t write_tile_cell(uint8_t value, uint32_t destination)
 {
 	io_write8(destination, 0u);
 	destination++;
@@ -415,8 +419,9 @@ uint32_t write_sprite_header(uint8_t value, uint32_t destination)
 	return destination;
 }
 
-/* Reads a score value from a source record and draws it as font digits at the given text destination. */
-void draw_score_digits_at(uint32_t text_destination, uint32_t score_source)
+/* Draws the player's continue countdown, the timer byte of the player record, as font digits with
+   draw_score_with_font at a fixed offset into the status block, and leaves tile_ram_cursor there. */
+void draw_countdown_number(uint32_t text_destination, uint32_t score_source)
 {
 	uint8_t priority = 0, score_value = 0;
 	uint32_t text_cursor = 0;
@@ -428,81 +433,82 @@ void draw_score_digits_at(uint32_t text_destination, uint32_t score_source)
 	draw_score_with_font(priority, score_value, text_cursor);
 }
 
-/* Reads the bank number from the wave screen data record and draws the digit string for the wave screen. */
-uint32_t render_wave_screen_digits(uint8_t tile_index, uint32_t wave_screen_data)
+/* Reads the continue timer from the player record and draws the CONTINUE prompt with that countdown as a
+   big digit picture through draw_continue_prompt. */
+uint32_t draw_continue_countdown(uint8_t tile_index, uint32_t wave_screen_data)
 {
 	uint8_t bank_number = 0, tile_index_2 = 0;
 	uint32_t digits_result = 0;
 
 	tile_index_2 = (uint8_t)tile_index;
 	bank_number = mem_read8(wave_screen_data + 0xBu);
-	digits_result = draw_wave_screen_digits(tile_index_2, bank_number);
+	digits_result = draw_continue_prompt(tile_index_2, bank_number);
 	return digits_result;
 }
 
-/* Draws a character tile from the given index by calling the tile drawing routine and returning the
-   result. */
-uint32_t draw_character_tile(uint8_t char_index)
+/* Erases the player's CONTINUE prompt and big countdown digits through erase_continue_prompt and returns
+   its result. */
+uint32_t erase_continue_prompt_for_player(uint8_t char_index)
 {
 	uint8_t char_index_2 = 0;
 	uint32_t tile_result = 0;
 
 	char_index_2 = (uint8_t)char_index;
-	tile_result = draw_char_tile_from_index(char_index_2);
+	tile_result = erase_continue_prompt(char_index_2);
 	return tile_result;
 }
 
-/* Looks up a data table entry by index and draws a mixed string of character glyphs and sprite digits
-   using the string drawing routine. */
-void draw_wave_digit_string(uint8_t string_index)
+/* Draws the JOIN NOW text at the player's spot in tile RAM, taken from a per-player address table by the
+   player index. */
+void draw_join_now_text(uint8_t string_index)
 {
 	uint8_t font_index = 0, is_sprite = 0;
-	uint32_t data_stream = 0, ignored = 0, string_entry = 0;
+	uint32_t data_stream = 0, ignored = 0, join_text_address = 0;
 
-	string_entry = data_0049e8[string_index & 0x3FFFu];
-	tile_ram_cursor = string_entry;
+	join_text_address = data_0049e8[string_index & 0x3FFFu];
+	tile_ram_cursor = join_text_address;
 	is_sprite = 5u;
 	font_index = 0u;
 	data_stream = data_0049f8_ADDRESS;
-	draw_mixed_digit_string(is_sprite, font_index, data_stream, &string_entry, &ignored);
+	draw_mixed_digit_string(is_sprite, font_index, data_stream, &join_text_address, &ignored);
 }
 
-/* Unused: Looks up a digit table entry by index and clears matching sprite digit glyphs from it. */
-void unreached_0049ba(uint8_t digit_index)
+/* Unused: Erases the JOIN NOW text at the player's spot in tile RAM by blanking its cells with
+   clear_font_string. */
+void clear_sprite_digits_of_indexed_digit_table_entry(uint8_t digit_index)
 {
-	uint32_t data_stream = 0, digit_table_entry = 0;
+	uint32_t data_stream = 0, join_text_address = 0;
 
-	digit_table_entry = data_0049e8[(uint8_t)digit_index];
-	tile_ram_cursor = digit_table_entry;
+	join_text_address = data_0049e8[(uint8_t)digit_index];
+	tile_ram_cursor = join_text_address;
 	ground_distance_0_7 = 0u;
 	data_stream = data_0049f8_ADDRESS;
-	clear_sprite_digits(digit_table_entry, data_stream);
+	clear_font_string(join_text_address, data_stream);
 }
 
-/* Looks up a test-mode text entry from the rom_test_texts table, decompressing or reading a hex word
-   depending on the index range. */
+/* Looks up an entry of rom_test_texts by index and draws it as text with draw_text_entry or, when bit 7
+   of the index is set, erases it with erase_text_entry. Returns the pointer after the entry. */
 uint32_t load_test_text_entry(uint16_t text_index)
 {
-	uint32_t extend = 0;
 	uint32_t data_pointer = 0, entry_table = 0, ignored = 0;
 
 	text_index = (uint16_t)((uint32_t)text_index << 2);
 	if ((text_index & 0x200u) != 0u)
 	{
 		entry_table = TABLE32(rom_test_texts, text_index & 0x1FFu);
-		return decompress_text_entry(entry_table);
+		return erase_text_entry(entry_table);
 	}
 	data_pointer = TABLE32(rom_test_texts, (uint32_t)(int16_t)text_index);
-	read_hex_word_from_data(&ignored, &data_pointer, &extend);
+	draw_text_entry(&ignored, &data_pointer);
 	return data_pointer;
 }
 
-/* Reads a 32-bit hex word from the data stream at the current pointer, stores it through the output
-   pointer, advances past a trailing byte, and calls read_hex_nibbles to continue parsing. */
-void read_hex_word_from_data(uint32_t *p_hex_value, uint32_t *p_data_pointer, uint32_t *p_extend)
+/* Draws one text entry from the data stream: reads its tile RAM address into tile_ram_cursor and its
+   attribute byte into fetch_x_offset_0_7, then draw_text_entry_chars writes the characters. The advanced
+   stream pointer is handed back through the parameter. */
+void draw_text_entry(uint32_t *p_hex_value, uint32_t *p_data_pointer)
 {
 	uint32_t data_pointer = *p_data_pointer;
-	uint32_t extend = *p_extend;
 
 	*p_hex_value = mem_read32(data_pointer);
 	tile_ram_cursor = *p_hex_value;
@@ -510,68 +516,64 @@ void read_hex_word_from_data(uint32_t *p_hex_value, uint32_t *p_data_pointer, ui
 	fetch_x_offset_0_7 = mem_read8(data_pointer);
 	data_pointer++;
 	*p_data_pointer = data_pointer;
-	read_hex_nibbles_from_data(p_hex_value, p_data_pointer, &extend);
-	*p_extend = extend;
+	draw_text_entry_chars(p_hex_value, p_data_pointer);
 }
 
-/* Reads hex-encoded nibble pairs from the data stream into a 32-bit value, writing each decoded byte
-   pair to the output address, until it hits a 0x3F terminator or a 0x2F recursive call. */
-void read_hex_nibbles_from_data(uint32_t *p_hex_value, uint32_t *p_data_pointer, uint32_t *p_extend)
+/* Writes a text entry's characters as tile cells from tile_ram_cursor on: the attribute byte and the
+   character code less 30 hex for each, a special fixed cell for code 5B, ending at 3F or at 2F, which
+   starts the next entry through draw_text_entry. */
+void draw_text_entry_chars(uint32_t *p_hex_value, uint32_t *p_data_pointer)
 {
 	uint32_t hex_value = *p_hex_value;
-	uint32_t extend = *p_extend;
-	uint32_t carry = 0;
-	uint8_t nibble_code = 0;
-	uint32_t advance_tile_data_address = 0, advance_tile_x_address = 0, nibble_tile_x_address = 0, nibble_tile_data_address = 0;
+	uint8_t char_code = 0;
+	uint32_t special_attribute_address = 0, special_tile_address = 0, char_attribute_address = 0, char_tile_address = 0;
 
 	for (;;)
 	{
-		nibble_code = mem_read8(*p_data_pointer);
+		char_code = mem_read8(*p_data_pointer);
 		(*p_data_pointer)++;
-		if (nibble_code == 0x3Fu)
+		if (char_code == 0x3Fu)
 			break;
-		if (nibble_code == 0x2Fu)
+		if (char_code == 0x2Fu)
 		{
-			read_hex_word_from_data(&hex_value, p_data_pointer, &extend);
+			draw_text_entry(&hex_value, p_data_pointer);
 			break;
 		}
-		if (nibble_code == 0x5Bu)
+		if (char_code == 0x5Bu)
 		{
-			advance_tile_data_address = (hex_value & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			special_attribute_address = (hex_value & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			hex_value = ((hex_value & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
-			mem_write8(advance_tile_data_address, fetch_x_offset_0_7 | 1u);
-			advance_tile_x_address = hex_value;
+			mem_write8(special_attribute_address, fetch_x_offset_0_7 | 1u);
+			special_tile_address = hex_value;
 			hex_value++;
 			tile_ram_cursor = hex_value;
-			mem_write8(advance_tile_x_address, 0xEDu);
+			mem_write8(special_tile_address, 0xEDu);
 			continue;
 		}
-		carry = nibble_code < 0x30u;
-		extend = carry;
-		nibble_tile_x_address = (hex_value & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+		char_attribute_address = (hex_value & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 		hex_value = ((hex_value & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
-		mem_write8(nibble_tile_x_address, fetch_x_offset_0_7);
-		nibble_tile_data_address = hex_value;
+		mem_write8(char_attribute_address, fetch_x_offset_0_7);
+		char_tile_address = hex_value;
 		hex_value++;
 		tile_ram_cursor = hex_value;
-		mem_write8(nibble_tile_data_address, nibble_code - 0x30u);
+		mem_write8(char_tile_address, char_code - 0x30u);
 	}
 	*p_hex_value = hex_value;
-	*p_extend = extend;
 }
 
-/* Decompresses a text entry from the table, writing character bytes interleaved with a spacing value
-   until the end marker is reached. */
-uint32_t decompress_text_entry(uint32_t entry_table)
+/* Erases a text entry: for each group reads the tile RAM address and attribute byte and writes a blank
+   cell for every character until 3F, with 2F starting the next group, and leaves tile_ram_cursor and
+   fetch_x_offset_0_7 set for the last group. Returns the pointer after the entry. */
+uint32_t erase_text_entry(uint32_t entry_table)
 {
-	uint8_t char_spacing = 0, character_byte = 0;
+	uint8_t attribute_byte = 0, character_byte = 0;
 	uint32_t tile_address = 0;
 
 	for (;;)
 	{
 		tile_address = mem_read32(entry_table);
 		entry_table += 4u;
-		char_spacing = mem_read8(entry_table);
+		attribute_byte = mem_read8(entry_table);
 		entry_table++;
 		for (;;)
 		{
@@ -580,12 +582,12 @@ uint32_t decompress_text_entry(uint32_t entry_table)
 			if (character_byte == 0x3Fu)
 			{
 				tile_ram_cursor = tile_address;
-				fetch_x_offset_0_7 = char_spacing;
+				fetch_x_offset_0_7 = attribute_byte;
 				return entry_table;
 			}
 			if (character_byte == 0x2Fu)
 				break;
-			mem_write8(tile_address, char_spacing);
+			mem_write8(tile_address, attribute_byte);
 			tile_address++;
 			mem_write8(tile_address, 0x10u);
 			tile_address++;
@@ -594,8 +596,10 @@ uint32_t decompress_text_entry(uint32_t entry_table)
 	unreachable();
 }
 
-/* Walks a display command list, dispatching each bit-flagged entry to copy tiles, load map sections, or
-   handle metatile blocks and display commands until the list is done. */
+/* Runs a display command: each bit set in the flags (bits 0 to 6) reads the next pointer of the display
+   list and loads that piece (text tile block, upper or lower small or large map section, metatile block,
+   or a nested display command). With no flags set it loads the two large map sections of the current
+   stage_area instead. Then decrements jobs_pending and saves the list position in stage_script_place. */
 void execute_display_command_list(uint8_t command_flags, uint32_t *p_tile_ram_base, uint32_t *p_source_pointer, uint32_t *p_command_stream)
 {
 	uint32_t tile_ram_base = *p_tile_ram_base;
@@ -664,7 +668,8 @@ void execute_display_command_list(uint8_t command_flags, uint32_t *p_tile_ram_ba
 	*p_command_stream = command_stream;
 }
 
-/* Updates or loads wave tile data depending on the mode flag, then decrements the wave display counter. */
+/* Display command: with bit 0 of the mode clear it updates the wave tile display, otherwise it loads the
+   wave tile data; either way it then decrements jobs_pending. */
 void update_wave_display(uint8_t mode, uint32_t *p_tile_data, uint32_t *p_source_data)
 {
 	text_display_mode = mode;
@@ -675,11 +680,12 @@ void update_wave_display(uint8_t mode, uint32_t *p_tile_data, uint32_t *p_source
 	jobs_pending--;
 }
 
-/* Expands a text block from the stage text table, decompressing each entry by interleaving a fill byte
-   with source bytes and advancing the output and table pointers. */
+/* Draws a stage_texts block into tile RAM: the block lists entries of a tile RAM address, a cell count
+   and an attribute byte, followed by the tile codes, and each entry writes its cells as attribute and
+   tile code pairs. The stream positions are handed back through the parameters. */
 void expand_text_block(uint16_t text_index, uint32_t *p_output_end, uint32_t *p_table_end)
 {
-	uint8_t char_code = 0, fill_byte = 0;
+	uint8_t attribute_byte = 0, tile_code = 0;
 	uint16_t count = 0, count_2 = 0;
 	uint32_t output_end = 0, table_end = 0, tile_write_addr = 0;
 	uint16_t inner_remaining = 0, outer_remaining = 0;
@@ -696,14 +702,14 @@ void expand_text_block(uint16_t text_index, uint32_t *p_output_end, uint32_t *p_
 		count_2 = mem_read8(table_end);
 		count_2 = (uint8_t)(count_2 - 1u);
 		table_end++;
-		char_code = mem_read8(table_end);
+		attribute_byte = mem_read8(table_end);
 		table_end++;
 		do
 		{
-			fill_byte = mem_read8(output_end);
-			mem_write8(tile_write_addr, char_code);
+			tile_code = mem_read8(output_end);
+			mem_write8(tile_write_addr, attribute_byte);
 			tile_write_addr++;
-			mem_write8(tile_write_addr, fill_byte);
+			mem_write8(tile_write_addr, tile_code);
 			inner_remaining = count_2 - 1u;
 			count_2 = inner_remaining;
 			output_end++;
@@ -715,14 +721,15 @@ void expand_text_block(uint16_t text_index, uint32_t *p_output_end, uint32_t *p_
 	tile_ram_cursor = tile_write_addr;
 	probe_tile_number_8_15 = count;
 	probe_tile_kind_0_15 = count_2;
-	fetch_x_offset_0_7 = fill_byte;
+	fetch_x_offset_0_7 = tile_code;
 	*p_output_end = output_end;
 	*p_table_end = table_end;
 }
 
-/* Loads a text entry for the stage display, choosing between the stage number, a score, or a default
-   text depending on the current state flags. */
-void load_stage_text_entry(uint32_t *p_vram_base, uint32_t *p_text_entry)
+/* Draws the credits line from the test text table: the free play text (entry 4) when free_play is set,
+   the no-credit text (entry 3) when p1_credits is zero, otherwise the credits text (entry 0) followed by
+   p1_credits as digits. */
+void draw_credits_line(uint32_t *p_vram_base, uint32_t *p_text_entry)
 {
 	uint8_t bcd_count = 0, digit_value = 0;
 	uint16_t text_index = 0;
@@ -748,13 +755,15 @@ void load_stage_text_entry(uint32_t *p_vram_base, uint32_t *p_text_entry)
 	}
 }
 
-/* Draws one or more rows of score digits at the text area, using draw_six_digit_score for a two-digit
-   score or init_text_line for each remaining row. */
+/* Pads the start of the text row with blank cells, then reads a count from the first byte of the address
+   space and draws it: one init_text_line cell per count past one when it is four or less, or digits
+   through draw_six_digit_score (with digit_fill cleared meanwhile) when above four. Does nothing past
+   the padding when the count is one or less. */
 void draw_score_line(uint32_t *p_bcd_result, uint32_t *p_hex_result)
 {
 	uint8_t rows_remaining = 0;
 	uint16_t digits_to_draw = 0;
-	uint32_t a4 = 0, destination = 0, tile_line = 0;
+	uint32_t a4 = 0, destination = 0, text_line_pointer = 0;
 	uint8_t saved_digit_fill = 0;
 	uint8_t counter = 0;
 
@@ -779,62 +788,64 @@ void draw_score_line(uint32_t *p_bcd_result, uint32_t *p_hex_result)
 		digit_fill = saved_digit_fill;
 		return;
 	}
-	tile_line = TILE_RAM + 0x208u;
+	text_line_pointer = TILE_RAM + 0x208u;
 	tile_ram_cursor = TILE_RAM + 0x208u;
 	do
 	{
-		tile_line = (tile_line & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-		tile_line = init_text_line(tile_line);
+		text_line_pointer = (text_line_pointer & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+		text_line_pointer = init_text_line(text_line_pointer);
 		counter = rows_remaining;
 		rows_remaining = (uint8_t)(counter - 1u);
 	} while (counter != 1u);
 	ground_distance_0_7 = rows_remaining;
 }
 
-/* Writes a zero byte and a spacing byte at the destination to start a new text line. */
+/* Writes one text cell (attribute zero, tile code 78 hex) at the destination, leaves tile_ram_cursor
+   after it and returns that address. */
 uint32_t init_text_line(uint32_t destination)
 {
-	uint32_t spacing_byte_address = 0;
+	uint32_t tile_code_address = 0;
 
 	io_write8(destination, 0u);
 	destination++;
-	spacing_byte_address = destination;
+	tile_code_address = destination;
 	destination++;
 	tile_ram_cursor = destination;
-	io_write8(spacing_byte_address, 0x78u);
+	io_write8(tile_code_address, 0x78u);
 	return destination;
 }
 
-/* Pads three character-spacing pairs with a zero value and a fixed spacing byte after the current write
-   position. */
+/* Writes four blank cells (attribute zero, tile code 10 hex) at tile_ram_cursor, leaving it after them,
+   and clears fetch_x_offset_0_7. */
 void pad_text_line(uint32_t destination)
 {
-	uint8_t spacing_byte = 0, zero_byte = 0;
+	uint8_t blank_tile_code = 0, zero_byte = 0;
 	uint16_t count = 0;
 	uint16_t remaining_pairs = 0;
-	uint32_t tile_ram_word_address = 0, next_tile_ram_address = 0;
+	uint32_t attribute_address = 0, tile_code_address = 0;
 
 	count = 3u;
-	spacing_byte = 0x10u;
+	blank_tile_code = 0x10u;
 	zero_byte = 0u;
 	do
 	{
-		tile_ram_word_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+		attribute_address = (destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 		destination = ((destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u;
-		mem_write8(tile_ram_word_address, zero_byte);
-		next_tile_ram_address = destination;
+		mem_write8(attribute_address, zero_byte);
+		tile_code_address = destination;
 		destination++;
 		tile_ram_cursor = destination;
-		mem_write8(next_tile_ram_address, spacing_byte);
+		mem_write8(tile_code_address, blank_tile_code);
 		remaining_pairs = count - 1u;
 		count = remaining_pairs;
 	} while (remaining_pairs != 0xFFFFu);
 	fetch_x_offset_0_7 = zero_byte;
 }
 
-/* Draws stage score digits for the current stage, storing the stage index and selecting the font table
-   and text data stream for the stage display. */
-void draw_stage_score_header(uint8_t stage_index, uint32_t *p_font_table, uint32_t *p_data_stream)
+/* Draws the stage header: the STAGE text (with an extra text first when second_loop is set), then the
+   stage number as a glyph after it (stage_number plus one plus the index). When the index has its top
+   bit set it erases the two header texts instead. */
+void draw_stage_header_text(uint8_t stage_index, uint32_t *p_font_table, uint32_t *p_data_stream)
 {
 	uint8_t flags = 0, glyph_index = 0;
 	uint16_t digit_value = 0;
@@ -843,48 +854,49 @@ void draw_stage_score_header(uint8_t stage_index, uint32_t *p_font_table, uint32
 	if ((int8_t)stage_index < 0)
 	{
 		digit_value = 0x8Au;
-		draw_stage_score_digits(digit_value, &ignored, &ignored_2);
+		draw_or_erase_stage_text(digit_value, &ignored, &ignored_2);
 		digit_value = 0x82u;
-		draw_stage_score_digits(digit_value, p_font_table, p_data_stream);
+		draw_or_erase_stage_text(digit_value, p_font_table, p_data_stream);
 		return;
 	}
 	text_display_mode = stage_index;
 	if (second_loop != 0u)
 	{
 		digit_value = 0xAu;
-		draw_stage_score_digits(digit_value, &ignored, &ignored_2);
+		draw_or_erase_stage_text(digit_value, &ignored, &ignored_2);
 	}
 	digit_value = 2u;
-	draw_stage_score_digits(digit_value, &ignored, p_data_stream);
+	draw_or_erase_stage_text(digit_value, &ignored, p_data_stream);
 	tile_line = stage_texts_2 + 0xCu;
 	tile_ram_cursor = tile_line;
 	glyph_index = (uint8_t)(stage_number + 1u + text_display_mode);
 	*p_font_table = font_0090ec_ADDRESS;
-	probe_tile_kind_0_15 = (uint8_t)((uint32_t)rom_009E26 << 5);
+	probe_tile_kind_0_15 = (uint8_t)((uint32_t)stage_header_text_attribute[0] << 5);
 	flags = (uint8_t)probe_tile_kind_0_15;
 	write_text_glyph(flags, glyph_index, tile_line, *p_font_table);
 }
 
-/* Clears the text buffer used for drawing text on screen. */
-void clear_text_buffer(void)
+/* Display command that does nothing: its handler only returns. */
+void noop_display_command(void)
 {
 }
 
-/* Draws record digits for the test mode display and loads the corresponding test text entry. */
-uint32_t draw_test_mode_record_entry(void)
+/* Test mode display command: writes the first_extend_at score digits (and the further_extend_top digits
+   when further_extends_on is set) into the matching test text, then draws that text, entry 6 or 7. */
+uint32_t draw_extend_score_settings(void)
 {
 	uint16_t text_index = 0;
 	uint32_t buffer = 0, record = 0;
 
 	if (further_extends_on == 0u)
 	{
-		buffer = rom_008FD4 + 0xFu;
+		buffer = first_extend_line_tile_position[0] + 0xFu;
 		record = first_extend_at_ADDRESS;
 		draw_record_digits_with_blanks(buffer, record);
 		text_index = 6u;
 		return load_test_text_entry(text_index);
 	}
-	buffer = rom_008FD4 + 0xFu;
+	buffer = first_extend_line_tile_position[0] + 0xFu;
 	record = first_extend_at_ADDRESS;
 	draw_record_digits_with_blanks(buffer, record);
 	buffer = rom_test_texts_7 + 0xFu;
@@ -894,9 +906,9 @@ uint32_t draw_test_mode_record_entry(void)
 	return load_test_text_entry(text_index);
 }
 
-/* Selects the font size from the upper bits of the value and draws or clears the stage score digits from
-   the stage text data stream. */
-void draw_stage_score_digits(uint16_t digit_value, uint32_t *p_font_table, uint32_t *p_data_stream)
+/* Draws or erases a stage_texts entry: the low six bits of the value pick the text, bit 6 picks the font
+   table and bit 7 selects erasing instead of drawing. */
+void draw_or_erase_stage_text(uint16_t digit_value, uint32_t *p_font_table, uint32_t *p_data_stream)
 {
 	uint16_t font_size_bits = 0;
 	uint32_t ignored = 0;
@@ -907,15 +919,16 @@ void draw_stage_score_digits(uint16_t digit_value, uint32_t *p_font_table, uint3
 	{
 		*p_data_stream = stage_texts[digit_value & 0x3Fu];
 		ground_distance_0_7 = font_size_bits;
-		clear_sprites_to_terminator(&ignored, p_data_stream);
+		clear_font_string_records(&ignored, p_data_stream);
 		return;
 	}
 	*p_data_stream = stage_texts[digit_value & 0x3Fu];
 	ground_distance_0_7 = font_size_bits;
-	draw_sprite_digits(*p_font_table, &ignored, p_data_stream);
+	draw_font_string_records(*p_font_table, &ignored, p_data_stream);
 }
 
-/* Converts a score value from BCD to hex and writes a font string at the text destination with the given
+/* Converts the byte value to decimal digits with convert_value_to_decimal_digits, which leaves them on
+   the stack, and has write_font_string draw them as font glyphs at the text destination with the given
    priority. */
 void draw_score_with_font(uint8_t priority, uint16_t score_value, uint32_t text_destination)
 {
@@ -923,20 +936,20 @@ void draw_score_with_font(uint8_t priority, uint16_t score_value, uint32_t text_
 
 	score_value &= 0xFFu;
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(score_value, &ignored, &ignored_2);
+	convert_value_to_decimal_digits(score_value, &ignored, &ignored_2);
 	memory_sp = memory_sp + 4u;
 	write_font_string(priority, text_destination);
 }
 
-/* Unused: Converts a score value from BCD to hex, clears two sprite pairs at the text destination, then
-   writes a font string at the given priority. */
-void unreached_00952e(uint8_t priority, uint16_t score_value, uint32_t text_destination)
+/* Unused: Like draw_score_with_font, but first blanks a block of two cells by two rows at
+   tile_ram_cursor before drawing the digits. */
+void clear_two_sprite_pairs_and_write_score_font_string(uint8_t priority, uint16_t score_value, uint32_t text_destination)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	score_value &= 0xFFu;
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(score_value, &ignored, &ignored_2);
+	convert_value_to_decimal_digits(score_value, &ignored, &ignored_2);
 	mem_write8((text_destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu), 0u);
 	mem_write8(((text_destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u, 0x10u);
 	mem_write8(((text_destination & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 2u, 0u);
@@ -949,8 +962,9 @@ void unreached_00952e(uint8_t priority, uint16_t score_value, uint32_t text_dest
 	write_font_string(priority, text_destination);
 }
 
-/* Writes a string of font glyphs from the string pointer table to the text destination at the given
-   priority, decrementing a character count for each glyph. */
+/* Draws the decimal digits convert_value_to_decimal_digits left on the stack as font glyphs at the text
+   destination, skipping a leading zero digit, with the priority shifted into the glyph attribute. Pops
+   the digit buffer. */
 void write_font_string(uint8_t priority, uint32_t text_destination)
 {
 	uint8_t flags = 0, glyph_index = 0;
@@ -996,26 +1010,26 @@ void write_font_string(uint8_t priority, uint32_t text_destination)
 
 /* Unused: Converts a score value from BCD to hex and draws one row of font text sprites at the text
    destination with the given priority. */
-void unreached_009592(uint8_t priority, uint16_t score_value, uint32_t text_destination)
+void convert_score_and_draw_font_text_row(uint8_t priority, uint16_t score_value, uint32_t text_destination)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	score_value &= 0xFFu;
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(score_value, &ignored, &ignored_2);
+	convert_value_to_decimal_digits(score_value, &ignored, &ignored_2);
 	memory_sp = memory_sp + 4u;
 	draw_font_text_row(priority, text_destination);
 }
 
-/* Clears two blocks of text tile rows to a blank pattern then draws one row of font sprites at the given
-   priority. */
+/* Converts the value to decimal digits, blanks a block of four cells by two rows at tile_ram_cursor,
+   then draws the digits as large glyphs with draw_font_text_row at the given priority. */
 void clear_text_tile_and_draw_row(uint8_t priority, uint16_t score_value, uint32_t tile_ram_base)
 {
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	score_value = (uint16_t)score_value;
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(score_value, &ignored, &ignored_2);
+	convert_value_to_decimal_digits(score_value, &ignored, &ignored_2);
 	mem_write8((tile_ram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu), 0u);
 	mem_write8(((tile_ram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u, 0x10u);
 	mem_write8(((tile_ram_base & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 2u, 0u);
@@ -1036,15 +1050,16 @@ void clear_text_tile_and_draw_row(uint8_t priority, uint16_t score_value, uint32
 	draw_font_text_row(priority, tile_ram_base);
 }
 
-/* Draws one row of font sprites from a stack table of glyph indices, using draw_sprite_quad_row for each
-   glyph. */
+/* Draws the decimal digits convert_value_to_decimal_digits left on the stack as large two-cell-tall font
+   glyphs (draw_big_font_glyph) at tile_ram, skipping a leading zero digit, with the priority shifted
+   into the glyph attribute. Pops the digit buffer. */
 void draw_font_text_row(uint8_t priority, uint32_t tile_ram)
 {
 	uint8_t sprite_index = 0;
 	uint16_t count = 0;
 	uint32_t glyph_data_pointer = 0, tile_data = 0;
 	uint8_t glyph_index = 0;
-	uint16_t glyph_count = 0, rows_remaining = 0;
+	uint16_t glyph_count = 0, leading_digits_left = 0;
 
 	priority = (uint8_t)((uint32_t)priority << 5);
 	count = 1u;
@@ -1060,37 +1075,38 @@ void draw_font_text_row(uint8_t priority, uint32_t tile_ram)
 				sprite_index = mem_read8(glyph_data_pointer);
 				tile_data = font_0091b0_ADDRESS;
 				glyph_data_pointer++;
-				tile_ram = draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+				tile_ram = draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 				glyph_count = count - 1u;
 				count = glyph_count;
 			} while (glyph_count != 0xFFFFu);
 			break;
 		}
 		glyph_data_pointer++;
-		rows_remaining = count - 1u;
-		count = rows_remaining;
-		if (rows_remaining == 0xFFFFu)
+		leading_digits_left = count - 1u;
+		count = leading_digits_left;
+		if (leading_digits_left == 0xFFFFu)
 		{
 			tile_data = font_0091b0_ADDRESS;
-			draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+			draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 			break;
 		}
 	}
 	memory_sp = glyph_data_pointer + 4u;
 }
 
-/* Clears a block of tile RAM for the score area, then draws five font sprite rows from a stack table,
-   inserting a separator glyph at the third row. */
+/* Converts the value to decimal digits, blanks an area of eleven cells by two rows at tile_ram, then
+   draws up to six digits as large font glyphs with leading zeros skipped and a separator glyph after the
+   third digit. */
 void draw_bonus_score_row(uint8_t priority, uint16_t bcd_value, uint32_t tile_ram)
 {
 	uint8_t sprite_index = 0;
 	uint16_t count = 0;
 	uint32_t ignored = 0, ignored_2 = 0, stack_pointer = 0, tile_data = 0;
-	uint8_t font_entry = 0;
-	uint16_t rows_left = 0, rows_left_prev = 0;
+	uint8_t digit_code = 0;
+	uint16_t digits_left = 0, digits_left_after_skip = 0;
 
 	memory_sp = memory_sp - 4u;
-	convert_bcd_to_hex(bcd_value, &ignored, &ignored_2);
+	convert_value_to_decimal_digits(bcd_value, &ignored, &ignored_2);
 	mem_write8((tile_ram & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu), 0u);
 	mem_write8(((tile_ram & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 1u, 0x10u);
 	mem_write8(((tile_ram & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 2u, 0u);
@@ -1140,66 +1156,67 @@ void draw_bonus_score_row(uint8_t priority, uint16_t bcd_value, uint32_t tile_ra
 	stack_pointer = memory_sp;
 	for (;;)
 	{
-		font_entry = mem_read8(stack_pointer);
-		sprite_index = font_entry;
-		if (font_entry != 0u)
+		digit_code = mem_read8(stack_pointer);
+		sprite_index = digit_code;
+		if (digit_code != 0u)
 		{
 			do
 			{
 				sprite_index = mem_read8(stack_pointer);
 				tile_data = font_0091b0_ADDRESS;
 				stack_pointer++;
-				tile_ram = draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+				tile_ram = draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 				if (count == 3u)
 				{
 					sprite_index = 0xFCu;
 					tile_data = font_0091b0_ADDRESS;
-					tile_ram = draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+					tile_ram = draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 				}
-				rows_left = count - 1u;
-				count = rows_left;
-			} while (rows_left != 0xFFFFu);
+				digits_left = count - 1u;
+				count = digits_left;
+			} while (digits_left != 0xFFFFu);
 			break;
 		}
-		rows_left_prev = count - 1u;
-		count = rows_left_prev;
+		digits_left_after_skip = count - 1u;
+		count = digits_left_after_skip;
 		stack_pointer++;
-		if (rows_left_prev == 0xFFFFu)
+		if (digits_left_after_skip == 0xFFFFu)
 		{
 			tile_data = font_0091b0_ADDRESS;
-			draw_sprite_quad_row(priority, sprite_index, tile_ram, tile_data);
+			draw_big_font_glyph(priority, sprite_index, tile_ram, tile_data);
 			break;
 		}
 	}
 	memory_sp = stack_pointer + 4u;
 }
 
-/* Resets the sprite write position counter to zero. */
-uint32_t reset_sprite_write_position(void)
+/* Sets the carried ground_distance register to zero and returns zero. */
+uint32_t return_zero_in_ground_distance(void)
 {
-	uint32_t sprite_write_position = 0;
+	uint32_t zero_result = 0;
 
-	sprite_write_position = 0u;
+	zero_result = 0u;
 	ground_distance_0_7 = 0u;
-	return sprite_write_position;
+	return zero_result;
 }
 
-/* Sets the sprite write position counter to its maximum value. */
-uint32_t set_sprite_write_position_max(void)
+/* Sets the carried ground_distance register to minus one and returns it. */
+uint32_t return_minus_one_in_ground_distance(void)
 {
-	uint32_t sprite_write_position = 0;
+	uint32_t minus_one_result = 0;
 
-	sprite_write_position = 0xFFFFFFFFu;
+	minus_one_result = 0xFFFFFFFFu;
 	ground_distance_0_7 = 0xFFFFFFFFu;
-	return sprite_write_position;
+	return minus_one_result;
 }
 
-/* Unused: Iterates over blocks in a table, drawing text pixels with fill_text_pixels for each row until
-   a sentinel value ends the block. */
-void unreached_00972c(uint8_t clear_flag, uint32_t block_table)
+/* Unused: Draws or blanks groups of cells from a table of blocks with write_tile_quad: each block gives
+   a start address and colour bits, then one word per group (colour byte and tile code) until a zero word
+   ends the block and an all-ones word ends the table. */
+void draw_pixel_text_blocks_until_end_marker(uint8_t clear_flag, uint32_t block_table)
 {
 	uint8_t colour_high_bits = 0, pixel_colour = 0, pixel_row = 0;
-	uint16_t row_sentinel = 0;
+	uint16_t group_word = 0;
 	uint32_t pixel_data = 0;
 
 	for (;;)
@@ -1210,22 +1227,23 @@ void unreached_00972c(uint8_t clear_flag, uint32_t block_table)
 		block_table += 2u;
 		for (;;)
 		{
-			row_sentinel = mem_read16(block_table);
+			group_word = mem_read16(block_table);
 			block_table += 2u;
-			if (row_sentinel == 0xFFFFu)
+			if (group_word == 0xFFFFu)
 				return;
-			if (row_sentinel == 0u)
+			if (group_word == 0u)
 				break;
 			pixel_colour = mem_read8(block_table - 2u) | colour_high_bits;
 			pixel_row = mem_read8(block_table - 1u);
-			pixel_data = fill_text_pixels(clear_flag, pixel_colour, pixel_row, pixel_data);
+			pixel_data = write_tile_quad(clear_flag, pixel_colour, pixel_row, pixel_data);
 		}
 	}
 }
 
-/* Fills 4 pixels at two tile rows, clearing them to a fixed pattern or writing a colour and row value,
-   then advances the pointer. */
-uint32_t fill_text_pixels(uint8_t clear_flag, uint8_t pixel_colour, uint8_t pixel_row, uint32_t pixel_data)
+/* Unused: Writes one block of two cells by two rows at the address: blank cells when clear_flag is set,
+   otherwise the colour byte with consecutive tile codes on the first row and the codes 16 higher on the
+   second. Returns the address four bytes further on. */
+uint32_t write_tile_quad(uint8_t clear_flag, uint8_t pixel_colour, uint8_t pixel_row, uint32_t pixel_data)
 {
 	if ((uint8_t)clear_flag != 0u)
 	{
@@ -1254,8 +1272,9 @@ uint32_t fill_text_pixels(uint8_t clear_flag, uint8_t pixel_colour, uint8_t pixe
 	return pixel_data;
 }
 
-/* Builds foreground and background colours for a character index and fills the matching tile RAM blocks
-   selected by the low bits of the index. */
+/* Display command: loads the fill words for the character index with load_char_palette, then fills each
+   of the three tile RAM blocks whose bit is set in the index (bits 0, 1 and 2) with them, and decrements
+   jobs_pending. */
 uint32_t fill_text_tile_rows(uint8_t char_index)
 {
 	uint32_t bg_color = 0, fg_color = 0, tile_base_address = 0;
@@ -1280,30 +1299,31 @@ uint32_t fill_text_tile_rows(uint8_t char_index)
 	return tile_base_address;
 }
 
-/* Builds foreground and background colour words for a character from two palette tables and stores them
-   for the text renderer. */
+/* Takes the two bytes for the character's high nibble from the text_colour_pairs table, repeats each
+   across a 32-bit word as the foreground and background fill words and keeps them in probe_y_0_15 and
+   second_probe_x_0_15. */
 void load_char_palette(uint8_t char_index, uint32_t *p_foreground_word, uint32_t *p_background_word, uint32_t *p_palette_source)
 {
 	uint16_t palette_row_index = 0;
 	uint32_t background_word = 0, foreground_word = 0;
 
-	*p_palette_source = data_009858_ADDRESS;
+	*p_palette_source = text_colour_pairs_ADDRESS;
 	palette_row_index = (char_index & 0xF0u) >> 3;
-	foreground_word = (uint16_t)((uint32_t)data_009858[palette_row_index] << 8) | data_009858[palette_row_index];
-	foreground_word = (foreground_word << 16) | (foreground_word >> 16) | data_009858[palette_row_index];
+	foreground_word = (uint16_t)((uint32_t)text_colour_pairs[palette_row_index] << 8) | text_colour_pairs[palette_row_index];
+	foreground_word = (foreground_word << 16) | (foreground_word >> 16) | text_colour_pairs[palette_row_index];
 	foreground_word = (foreground_word & ~0xFFFFu) | (uint16_t)(foreground_word << 8);
-	probe_y_0_15 = foreground_word | data_009858[palette_row_index];
-	background_word = (uint16_t)((uint32_t)rom_009859[palette_row_index] << 8) | rom_009859[palette_row_index];
-	background_word = (background_word << 16) | (background_word >> 16) | rom_009859[palette_row_index];
+	probe_y_0_15 = foreground_word | text_colour_pairs[palette_row_index];
+	background_word = (uint16_t)((uint32_t)char_group_background_fill_bytes[palette_row_index] << 8) | char_group_background_fill_bytes[palette_row_index];
+	background_word = (background_word << 16) | (background_word >> 16) | char_group_background_fill_bytes[palette_row_index];
 	background_word = (background_word & ~0xFFFFu) | (uint16_t)(background_word << 8);
-	second_probe_x_0_15 = background_word | rom_009859[palette_row_index];
+	second_probe_x_0_15 = background_word | char_group_background_fill_bytes[palette_row_index];
 	fetch_x_offset_0_7 = palette_row_index;
 	*p_foreground_word = foreground_word;
 	*p_background_word = background_word;
 }
 
-/* Fills eight rows of tile RAM at a tile address using the foreground and background colour words from
-   the palette registers. */
+/* Takes the fill words from probe_y_0_15 and second_probe_x_0_15, sets the pass count in probe_x to 127
+   and fills a whole tile RAM block through fill_text_rows, working down from the given end address. */
 uint32_t fill_text_rows_from_palette(uint32_t foreground_palette, uint32_t background_palette, uint32_t tile_address)
 {
 	foreground_palette = (foreground_palette & ~0xFFFFu) | (probe_y_0_15 & 0xFFFFu);
@@ -1313,8 +1333,8 @@ uint32_t fill_text_rows_from_palette(uint32_t foreground_palette, uint32_t backg
 	return fill_text_rows(foreground_palette, background_palette, tile_address);
 }
 
-/* Fills eight rows of tile RAM at a tile address using the foreground and background colour words from
-   the palette registers, second variant. */
+/* Same as fill_text_rows_from_palette, entered for the second and third tile RAM blocks: takes the fill
+   words from probe_y_0_15 and second_probe_x_0_15 and fills the block that ends at the given address. */
 uint32_t fill_text_rows_from_palette_b(uint32_t foreground_palette, uint32_t background_palette, uint32_t tile_address)
 {
 	foreground_palette = (foreground_palette & ~0xFFFFu) | (probe_y_0_15 & 0xFFFFu);
@@ -1324,11 +1344,12 @@ uint32_t fill_text_rows_from_palette_b(uint32_t foreground_palette, uint32_t bac
 	return fill_text_rows(foreground_palette, background_palette, tile_address);
 }
 
-/* Writes foreground and background colour pairs into eight rows of tile RAM at a fixed stride, filling a
-   block of text pixels. */
+/* Fills a 4 KB block of tile RAM that ends at the given address, working downwards in 32-byte passes
+   (128 of them, counted in probe_x): the foreground word's bytes go to even addresses and the background
+   word's to odd ones. Returns the block's start. */
 uint32_t fill_text_rows(uint32_t foreground_word, uint32_t background_word, uint32_t tile_address)
 {
-	uint16_t text_row_counter = 0;
+	uint16_t passes_left = 0;
 
 	do
 	{
@@ -1365,72 +1386,75 @@ uint32_t fill_text_rows(uint32_t foreground_word, uint32_t background_word, uint
 		io_write8(tile_address - 0x1Bu, background_word >> 8);
 		io_write8(tile_address - 0x19u, background_word);
 		tile_address -= 0x20u;
-		text_row_counter = ((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u)) - 1u;
-		probe_x_0_7 = text_row_counter;
+		passes_left = ((probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u)) - 1u;
+		probe_x_0_7 = passes_left;
 		probe_x_8_15 = probe_x_0_7;
-	} while (text_row_counter != 0xFFFFu);
+	} while (passes_left != 0xFFFFu);
 	return tile_address;
 }
 
-/* Fills two text blocks in work RAM with a fixed colour and row pattern, clearing the display area. */
-void clear_text_area(void)
+/* Writes one fixed cell (the same attribute and tile code) down eighteen rows at each of three tile RAM
+   positions listed in text_area_tile_addresses. */
+void fill_three_tile_columns(void)
 {
-	uint8_t tile_color_high = 0, tile_color_low = 0;
+	uint8_t cell_attribute = 0, cell_tile_code = 0;
 	uint16_t count = 0, count_2 = 0;
-	uint32_t tile_line_address = 0;
-	uint16_t column_index = 0, rows_left = 0;
+	uint32_t strip_cell_address = 0;
+	uint16_t strip_rows_left = 0, strips_left = 0;
 
-	tile_color_high = 0xC1u;
-	tile_color_low = 0xFDu;
+	cell_attribute = 0xC1u;
+	cell_tile_code = 0xFDu;
 	count = 2u;
 	do
 	{
-		tile_line_address = TABLE32(data_009892, (uint32_t)(int16_t)((uint32_t)count << 2));
+		strip_cell_address = TABLE32(text_area_tile_addresses, (uint32_t)(int16_t)((uint32_t)count << 2));
 		count_2 = 0x11u;
 		do
 		{
-			mem_write8(tile_line_address, tile_color_high);
-			mem_write8(tile_line_address + 1u, tile_color_low);
-			column_index = count_2 - 1u;
-			count_2 = column_index;
-			tile_line_address += 0x80u;
-		} while (column_index != 0xFFFFu);
-		rows_left = count - 1u;
-		count = rows_left;
-	} while (rows_left != 0xFFFFu);
+			mem_write8(strip_cell_address, cell_attribute);
+			mem_write8(strip_cell_address + 1u, cell_tile_code);
+			strip_rows_left = count_2 - 1u;
+			count_2 = strip_rows_left;
+			strip_cell_address += 0x80u;
+		} while (strip_rows_left != 0xFFFFu);
+		strips_left = count - 1u;
+		count = strips_left;
+	} while (strips_left != 0xFFFFu);
 }
 
-/* Draws a mixed digit string from a wave screen data table and builds its character tiles into tile RAM. */
-uint32_t draw_wave_screen_digits(uint16_t tile_index, uint8_t bank_number)
+/* Draws the CONTINUE text at the player's spot from a per-player address table, then draws the big digit
+   picture for the countdown value with build_char_tiles and returns its result. */
+uint32_t draw_continue_prompt(uint16_t tile_index, uint8_t bank_number)
 {
 	uint8_t char_index = 0, font_index = 0, is_sprite = 0;
-	uint32_t data_stream = 0, ignored = 0, tile_index_saved = 0, wave_screen_data = 0;
+	uint32_t continue_text_address = 0, data_stream = 0, ignored = 0, saved_player_index = 0;
 	uint16_t stack = 0, stack_4 = 0;
 
 	tile_index = (uint16_t)tile_index;
 	stack_4 = tile_index;
 	stack = bank_number;
-	wave_screen_data = data_009940[tile_index & 0x3FFFu];
-	tile_ram_cursor = wave_screen_data;
+	continue_text_address = continue_panel_tile_addresses[tile_index & 0x3FFFu];
+	tile_ram_cursor = continue_text_address;
 	is_sprite = 4u;
 	font_index = 0u;
-	data_stream = data_009950_ADDRESS;
-	draw_mixed_digit_string(is_sprite, font_index, data_stream, &wave_screen_data, &ignored);
-	tile_index_saved = stack_4;
-	fetch_x_offset_16_31 = tile_index_saved;
+	data_stream = continue_prompt_text_ADDRESS;
+	draw_mixed_digit_string(is_sprite, font_index, data_stream, &continue_text_address, &ignored);
+	saved_player_index = stack_4;
+	fetch_x_offset_16_31 = saved_player_index;
 	char_index = (uint8_t)stack;
-	wave_screen_data = (wave_screen_data & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-	return build_char_tiles(tile_index_saved, char_index, wave_screen_data);
+	continue_text_address = (continue_text_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+	return build_char_tiles(saved_player_index, char_index, continue_text_address);
 }
 
-/* Builds character tile data from a pattern table, writing colour and pattern bytes into tile RAM for
-   rendering. */
+/* Draws a picture of 8 cells by 9 rows into tile RAM from the pattern given by the low five bits of the
+   index in data_00a058: each pattern nibble (0 to 5) picks a tile code from data_00995a, written with a
+   fixed attribute. The patterns are the big digits of the continue countdown, with pattern 20 blank. */
 uint32_t build_char_tiles(uint32_t tile_base, uint8_t char_index, uint32_t tile_ram)
 {
-	uint8_t tile_line_base = 0;
-	uint16_t count_2 = 0, d6 = 0, pattern_nibble = 0;
+	uint8_t cell_attribute = 0;
+	uint16_t count_2 = 0, d6 = 0, low_nibble = 0;
 	uint32_t count = 0, pattern_source_ptr = 0;
-	uint16_t pixels_remaining = 0, rows_remaining = 0;
+	uint16_t row_bytes_left = 0, rows_remaining = 0;
 
 	pattern_source_ptr = data_00a058_ADDRESS + (uint16_t)((char_index & 0x1Fu) * 0x24u);
 	count = 8u;
@@ -1438,23 +1462,23 @@ uint32_t build_char_tiles(uint32_t tile_base, uint8_t char_index, uint32_t tile_
 	do
 	{
 		count_2 = 3u;
-		tile_line_base = 0x40u;
+		cell_attribute = 0x40u;
 		do
 		{
-			pattern_nibble = DATA8(pattern_source_ptr) >> 4;
-			mem_write8(tile_ram, tile_line_base);
+			low_nibble = DATA8(pattern_source_ptr) >> 4;
+			mem_write8(tile_ram, cell_attribute);
 			tile_ram++;
-			mem_write8(tile_ram, data_00995a[pattern_nibble]);
+			mem_write8(tile_ram, data_00995a[low_nibble]);
 			d6 = DATA8(pattern_source_ptr) & 0xFu;
 			tile_ram++;
-			mem_write8(tile_ram, tile_line_base);
+			mem_write8(tile_ram, cell_attribute);
 			tile_ram++;
 			mem_write8(tile_ram, data_00995a[d6]);
-			pixels_remaining = count_2 - 1u;
-			count_2 = pixels_remaining;
+			row_bytes_left = count_2 - 1u;
+			count_2 = row_bytes_left;
 			tile_ram++;
 			pattern_source_ptr++;
-		} while (pixels_remaining != 0xFFFFu);
+		} while (row_bytes_left != 0xFFFFu);
 		rows_remaining = count - 1u;
 		count = rows_remaining;
 		tile_ram += 0x70u;
@@ -1463,105 +1487,92 @@ uint32_t build_char_tiles(uint32_t tile_base, uint8_t char_index, uint32_t tile_
 	return count;
 }
 
-/* Clears the sprite digits at the indexed data position and then builds character tile data for
-   rendering from the tile RAM base. */
-uint32_t draw_char_tile_from_index(uint16_t char_index)
+/* Erases the CONTINUE text at the player's spot with clear_font_string, then draws the blank pattern 20
+   over the big countdown digits with build_char_tiles. */
+uint32_t erase_continue_prompt(uint16_t char_index)
 {
 	uint8_t char_index_2 = 0;
-	uint32_t char_slot_index = 0, data_stream = 0, tile_ram_address = 0;
+	uint32_t data_stream = 0, saved_player_index = 0, tile_ram_address = 0;
 	uint16_t stack = 0;
 
 	char_index = (uint16_t)char_index;
 	stack = char_index;
-	tile_ram_address = data_009940[char_index & 0x3FFFu];
+	tile_ram_address = continue_panel_tile_addresses[char_index & 0x3FFFu];
 	tile_ram_cursor = tile_ram_address;
 	ground_distance_0_7 = 0u;
-	data_stream = data_009950_ADDRESS;
-	tile_ram_address = clear_sprite_digits(tile_ram_address, data_stream);
-	char_slot_index = stack;
-	fetch_x_offset_16_31 = char_slot_index;
+	data_stream = continue_prompt_text_ADDRESS;
+	tile_ram_address = clear_font_string(tile_ram_address, data_stream);
+	saved_player_index = stack;
+	fetch_x_offset_16_31 = saved_player_index;
 	char_index_2 = 0x14u;
 	tile_ram_address = (tile_ram_address & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-	return build_char_tiles(char_slot_index, char_index_2, tile_ram_address);
+	return build_char_tiles(saved_player_index, char_index_2, tile_ram_address);
 }
 
-/* Writes a BCD digit and the full score value into the wave score display buffer. */
-void write_wave_score_digits(uint16_t score_value, uint32_t buffer_pointer, uint32_t extend)
+/* Writes the four BCD digits of the 16-bit value as text cells at the buffer, top digit first: the top
+   digit here, then the other three through the three-digit writer. */
+void write_four_digit_value_cells(uint16_t score_value, uint32_t buffer_pointer)
 {
 	uint8_t digit = 0;
 
-	digit = (uint8_t)m68k_shift(M68K_ROL, score_value, 4u, extend, 16);
-	write_bcd_digit(digit, &buffer_pointer, &extend);
-	write_score_high_byte(score_value, buffer_pointer);
+	digit = (uint8_t)m68k_shift(M68K_ROL, score_value, 4u, 0u, 16);
+	buffer_pointer = write_digit_cell(digit, buffer_pointer);
+	write_three_digit_value_cells(score_value, buffer_pointer);
 }
 
-/* Writes the high byte of the score as a BCD digit, then writes the full score value as two BCD digit
-   pairs into the display buffer. */
-void write_score_high_byte(uint16_t score_value, uint32_t buffer_pointer)
+/* Writes the low three BCD digits of the value as text cells at the buffer, hundreds first, then hands
+   the last two to write_two_digit_value_cells. */
+void write_three_digit_value_cells(uint16_t score_value, uint32_t buffer_pointer)
 {
-	uint32_t extend = 0;
 	uint8_t digit = 0;
 
 	digit = (uint8_t)(score_value >> 8);
-	write_bcd_digit(digit, &buffer_pointer, &extend);
-	extend = write_score_digits(score_value, buffer_pointer);
+	buffer_pointer = write_digit_cell(digit, buffer_pointer);
+	write_two_digit_value_cells(score_value, buffer_pointer);
 }
 
-/* Writes two BCD digits of a score value into the display buffer, zero-padding the tens place. */
-uint32_t write_score_digits(uint16_t score_value, uint32_t buffer_pointer)
+/* Writes the low two BCD digits of the value (tens, then ones) as text cells at the buffer and returns
+   the extend flag. */
+void write_two_digit_value_cells(uint16_t score_value, uint32_t buffer_pointer)
 {
-	uint32_t carry = 0, extend = 0;
-	uint16_t tens_digit = 0;
+	uint8_t digit = 0;
 
-	tens_digit = (uint16_t)score_value;
-	carry = (tens_digit >> 3) & 1u;
-	extend = carry;
-	tens_digit = tens_digit >> 4;
-	write_bcd_digit(tens_digit, &buffer_pointer, &extend);
-	return write_bcd_digit_to_buffer((uint8_t)score_value, buffer_pointer, extend);
+	digit = (uint8_t)(score_value >> 4);
+	buffer_pointer = write_digit_cell(digit, buffer_pointer);
+	write_one_digit_value_cell((uint8_t)score_value, buffer_pointer);
 }
 
-/* Writes a single BCD digit zero-padded into the score buffer at the given pointer and returns the
-   extended pointer. */
-uint32_t write_bcd_digit_to_buffer(uint8_t digit, uint32_t buffer_pointer, uint32_t extend)
+/* Writes the low BCD digit of the byte as a text cell at the buffer and returns the extend flag. */
+void write_one_digit_value_cell(uint8_t digit, uint32_t buffer_pointer)
 {
 	uint8_t digit_2 = 0;
 
 	digit_2 = (uint8_t)digit;
-	write_bcd_digit(digit_2, &buffer_pointer, &extend);
-	return extend;
+	write_digit_cell(digit_2, buffer_pointer);
 }
 
-/* Writes a single BCD digit (zero-padded) as two bytes into the score buffer and advances the pointer. */
-void write_bcd_digit(uint16_t digit, uint32_t *p_buffer_pointer, uint32_t *p_extend)
+/* Writes one hex digit as a text cell at the buffer, attribute zero and the digit as tile code (letters
+   A to F moved up by seven to reach the letter tiles), and advances the buffer pointer. */
+uint32_t write_digit_cell(uint16_t digit, uint32_t buffer_pointer)
 {
-	uint32_t buffer_pointer = *p_buffer_pointer;
-	uint32_t extend = *p_extend;
-	uint32_t carry = 0;
-
 	digit &= 0xFu;
 	if (digit > 9u)
-	{
-		carry = (uint16_t)(digit + 7u) < digit;
-		extend = carry;
 		digit += 7u;
-	}
 	mem_write8(buffer_pointer, 0u);
 	buffer_pointer++;
 	mem_write8(buffer_pointer, (uint8_t)digit);
 	buffer_pointer++;
-	*p_buffer_pointer = buffer_pointer;
-	*p_extend = extend;
+	return buffer_pointer;
 }
 
-/* Processes the display list and decrements a 16-bit countdown, incrementing a line counter when it
-   reaches one. */
+/* Processes the display list and counts down the 16-bit delay held in subsubstep_timer (high byte) and
+   scene_minor_step (low byte); when it runs out moves on to the next scene_subsubstep. */
 void advance_display_list_countdown(void)
 {
 	uint16_t combined_substep_counter = 0;
 	uint32_t subsubstep_timer_halfword = 0;
 
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	combined_substep_counter = (((uint32_t)subsubstep_timer << 8u) | scene_minor_step);
 	subsubstep_timer_halfword = combined_substep_counter - 1u;
 	subsubstep_timer = (uint8_t)(subsubstep_timer_halfword >> 8u);
@@ -1570,13 +1581,15 @@ void advance_display_list_countdown(void)
 		scene_subsubstep++;
 }
 
-/* Processes the display list, advances scroll offsets, and starts a new text line from the appropriate
-   table once the scroll reaches a threshold. */
+/* Processes the display list and ramps the scroll: adds the rate steps to the speeds of layers A and B
+   and the parallax divisor step to layer B's divisors. Once layer A's speed reaches layer_a_rate_target,
+   sets the x_speed of the first three objects to -4 and starts the text sequence from the region's text
+   command list (another list when region_variant is set). */
 void update_text_scroll_position(void)
 {
 	uint32_t text_command = 0;
 
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	layer_a_speed_x += (uint32_t)layer_a_rate_step << 8;
 	layer_b_speed_x += (uint32_t)layer_b_rate_step << 8;
 	b_parallax_divisor_one += parallax_divisor_step;
@@ -1592,35 +1605,37 @@ void update_text_scroll_position(void)
 	start_text_display(text_command);
 }
 
-/* Processes the display list, decrements the wave display counter, and on the first tick copies the text
-   string table and decodes the palette entries for the wave text. */
+/* Processes the display list and waits out substep_timer; then draws the text record featured_object
+   points at with draw_text_record, decodes the first palette fade list to start the fade and moves on to
+   the next scene_subsubstep. */
 void advance_wave_text_display(void)
 {
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source_table = 0;
 	uint8_t substep_timer_snapshot = 0;
 
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	substep_timer_snapshot = substep_timer;
 	substep_timer = substep_timer_snapshot - 1u;
 	if (substep_timer_snapshot == 1u)
 	{
 		source_table = mem_read32(featured_object);
-		copy_text_string_table(source_table);
+		draw_text_record(source_table);
 		entry_list = fade_06f294_ADDRESS;
-		decode_palette_entries(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
+		start_palette_fade(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
 		scene_subsubstep++;
 	}
 }
 
-/* Processes the display list, flushes sprite RAM, and when a pending update completes, loads a new line
-   offset and increments the line counter. */
-void flush_sprite_text_and_advance(void)
+/* Processes the display list and runs the palette fade step; once the fade is finished sets
+   boss_helper_count to 1 (which lets a button press skip the scene), loads substep_timer with the text's
+   display time from the record and moves on to the next scene_subsubstep. */
+void wait_for_text_palette_fade(void)
 {
 	uint32_t update_complete = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	process_display_list(0u);
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	step_colour_cycles(0u);
+	step_palette_fade(&ignored, &ignored_2, &ignored_3, &update_complete);
 	if (update_complete)
 	{
 		boss_helper_count = 1u;
@@ -1629,18 +1644,19 @@ void flush_sprite_text_and_advance(void)
 	}
 }
 
-/* Copies a text string table from source to destination, converting each pair of ASCII-encoded bytes
-   into a single byte, stopping at the 0x3F terminator. */
-void copy_text_string_table(uint32_t source_table)
+/* Draws a text record: for each group reads the tile RAM address and attribute byte and writes one cell
+   per character (the attribute and the character code less 30 hex), with 2F starting the next group and
+   3F ending the record. */
+void draw_text_record(uint32_t source_table)
 {
-	uint8_t encoded_char = 0, high_nibble_char = 0;
+	uint8_t attribute_byte = 0, encoded_char = 0;
 	uint32_t dest_write_ptr = 0;
 
 	for (;;)
 	{
 		dest_write_ptr = mem_read32(source_table);
 		source_table += 4u;
-		high_nibble_char = mem_read8(source_table);
+		attribute_byte = mem_read8(source_table);
 		source_table++;
 		for (;;)
 		{
@@ -1650,7 +1666,7 @@ void copy_text_string_table(uint32_t source_table)
 				return;
 			if (encoded_char == 0x2Fu)
 				break;
-			mem_write8(dest_write_ptr, high_nibble_char);
+			mem_write8(dest_write_ptr, attribute_byte);
 			dest_write_ptr++;
 			mem_write8(dest_write_ptr, encoded_char - 0x30u);
 			dest_write_ptr++;
@@ -1658,18 +1674,18 @@ void copy_text_string_table(uint32_t source_table)
 	}
 }
 
-/* Reads a source record and expands it into a destination buffer, writing each character followed by a
-   spacing byte, stopping at a terminator. */
-void build_text_line(uint32_t source_data)
+/* Erases a text record: for each group reads the tile RAM address and attribute byte and writes a blank
+   cell for every character, with 2F starting the next group and 3F ending the record. */
+void erase_text_record(uint32_t source_data)
 {
-	uint8_t char_byte = 0, space_byte = 0;
+	uint8_t attribute_byte = 0, char_byte = 0;
 	uint32_t dest_buffer = 0;
 
 	for (;;)
 	{
 		dest_buffer = mem_read32(source_data);
 		source_data += 4u;
-		space_byte = mem_read8(source_data);
+		attribute_byte = mem_read8(source_data);
 		source_data++;
 		for (;;)
 		{
@@ -1679,7 +1695,7 @@ void build_text_line(uint32_t source_data)
 				return;
 			if (char_byte == 0x2Fu)
 				break;
-			mem_write8(dest_buffer, space_byte);
+			mem_write8(dest_buffer, attribute_byte);
 			dest_buffer++;
 			mem_write8(dest_buffer, 0x10u);
 			dest_buffer++;
@@ -1687,44 +1703,46 @@ void build_text_line(uint32_t source_data)
 	}
 }
 
-/* Processes the display list, decrements the wave display counter, and on the first tick decodes the
-   second wave's palette entries. */
+/* Processes the display list and waits out substep_timer; then decodes the second palette fade list to
+   start that fade and moves on to the next scene_subsubstep. */
 void advance_wave_palette_display(void)
 {
 	uint32_t entry_list = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 	uint8_t wave_display_counter = 0;
 
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	wave_display_counter = substep_timer;
 	substep_timer = wave_display_counter - 1u;
 	if (wave_display_counter == 1u)
 	{
 		entry_list = fade_06f2aa_ADDRESS;
-		decode_palette_entries(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
+		start_palette_fade(entry_list, &ignored, &ignored_2, &ignored_3, &ignored_4);
 		scene_subsubstep++;
 	}
 }
 
-/* Processes the display list, flushes sprite RAM, and when a pending update completes, builds the next
-   text line from a source record and starts its display. */
-void build_and_display_next_text_line(void)
+/* Processes the display list and runs the palette fade step; once it is finished erases the text record
+   featured_object points at with erase_text_record and starts the next text command that follows the
+   record with start_text_display. */
+void erase_text_and_start_next(void)
 {
 	uint32_t update_complete = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, source_data = 0, text_record_pointer = 0;
 
-	process_display_list(0u);
-	update_sprite_ram_words(&ignored, &ignored_2, &ignored_3, &update_complete);
+	step_colour_cycles(0u);
+	step_palette_fade(&ignored, &ignored_2, &ignored_3, &update_complete);
 	if (update_complete == 0u)
 		return;
 	text_record_pointer = featured_object;
 	source_data = mem_read32(text_record_pointer);
 	text_record_pointer += 6u;
-	build_text_line(source_data);
+	erase_text_record(source_data);
 	start_text_display(text_record_pointer);
 }
 
-/* Reads a text command word; if it is the end marker it signals completion, otherwise stores the
-   character count and advances the data pointer. */
+/* Reads the next text command word: the end marker moves to the next scene_subsubstep with substep_timer
+   at 48 frames; otherwise substep_timer gets the delay before the text, featured_object points at the
+   text record after the word and scene_subsubstep goes to step 15, which draws it. */
 void start_text_display(uint32_t text_command)
 {
 	uint16_t text_command_word = 0;
@@ -1742,29 +1760,31 @@ void start_text_display(uint32_t text_command)
 	scene_subsubstep = 0xFu;
 }
 
-/* Processes the display list, decrements the wave display counter, and on the first tick removes palette
-   lookup entries, increments the wave counter, and plays sound zero. */
+/* Processes the display list and waits out substep_timer; then removes the colour cycle entries from the
+   palette lookup table, increments boss_encounter_state, plays wave sound 0 and moves on to the next
+   scene_subsubstep. */
 void advance_wave_fade_display(void)
 {
 	uint16_t sound_number = 0;
 	uint32_t entry_list = 0;
 	uint8_t substep_remaining = 0;
 
-	process_display_list(0u);
+	step_colour_cycles(0u);
 	substep_remaining = substep_timer;
 	substep_timer = substep_remaining - 1u;
 	if (substep_remaining != 1u)
 		return;
-	entry_list = colour_cycles_011074_ADDRESS;
-	remove_palette_lookup_entry(entry_list);
+	entry_list = wave_fade_colour_cycles_ADDRESS;
+	stop_colour_cycles(entry_list);
 	boss_encounter_state++;
 	sound_number = 0u;
-	play_wave_sound(sound_number);
+	queue_screen_fill_job(sound_number);
 	scene_subsubstep++;
 }
 
-/* When the wave display is not yet active, clears the text rows, sets all scroll speeds, builds the
-   palette lookup table, and initialises the wave display counter. */
+/* Once screen_building is clear: sets the y_speed of three objects with set_three_objects_y_speed, sets
+   all scroll speeds, builds the palette lookup table from the colour cycle list, sets substep_timer to
+   50 and moves on to the next scene_subsubstep. */
 void init_wave_display(void)
 {
 	uint32_t display_base = 0, entry_list = 0;
@@ -1772,21 +1792,20 @@ void init_wave_display(void)
 	if (screen_building == 0u)
 	{
 		display_base = SPRITE_RAM + 0x180u;
-		clear_text_rows(display_base);
-		set_all_scroll_speeds();
-		entry_list = colour_cycles_011086_ADDRESS;
-		build_palette_lookup_table(entry_list);
+		set_three_objects_y_speed(display_base);
+		scale_four_objects_by_height();
+		entry_list = wave_display_colour_cycles_ADDRESS;
+		start_colour_cycles(entry_list);
 		substep_timer = 0x32u;
 		scene_subsubstep++;
 	}
 }
 
-/* Writes a fixed value to two consecutive sixteen-bit positions spaced apart, clearing two rows of the
-   text display. */
-void clear_text_rows(uint32_t display_base)
+/* Sets the y_speed of three consecutive objects starting at display_base to a fixed value. */
+void set_three_objects_y_speed(uint32_t display_base)
 {
 	uint16_t count = 0, y_speed = 0;
-	uint16_t remaining = 0;
+	uint16_t objects_left = 0;
 
 	y_speed = 0xD0u;
 	count = 2u;
@@ -1794,7 +1813,7 @@ void clear_text_rows(uint32_t display_base)
 	{
 		OBJECT(display_base)->y_speed = y_speed;
 		display_base += 0x80u;
-		remaining = count - 1u;
-		count = remaining;
-	} while (remaining != 0xFFFFu);
+		objects_left = count - 1u;
+		count = objects_left;
+	} while (objects_left != 0xFFFFu);
 }

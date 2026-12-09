@@ -18,7 +18,7 @@ uint32_t spawn_boss_part(uint32_t object)
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
 	data_pointer = part_records_0275f8_ADDRESS;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->animation = 0x33u;
@@ -37,7 +37,7 @@ void update_boss_part_timer(uint32_t object)
 	uint16_t x_speed = 0;
 	uint8_t delay_byte = 0;
 
-	advance_object_frame_counter(object);
+	grow_object_scale(object);
 	delay_byte = OBJECT(object)->delay_byte;
 	OBJECT(object)->delay_byte = delay_byte - 1u;
 	if (delay_byte != 1u)
@@ -59,8 +59,8 @@ void update_boss_part_timer(uint32_t object)
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF0000u) | (OBJECT(object)->y & 0xFFFFu);
 }
 
-/* Runs the boss part phase, checks for a boss part at stage five to trigger a screen effect and clear
-   enemy slots, otherwise advances the frame counter. */
+/* Runs the boss part's current phase; when the featured object is in state 5 it sets board output and
+   EEPROM latch bits and clears the enemy slot table, otherwise it grows the part's scale. */
 void update_boss_part_phase(uint32_t boss_part, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_x_speed)
 {
 	uint32_t featured_object_ref = 0;
@@ -80,12 +80,11 @@ void update_boss_part_phase(uint32_t boss_part, uint32_t *p_x_position, uint32_t
 			return;
 		}
 	}
-	advance_object_frame_counter(boss_part);
+	grow_object_scale(boss_part);
 }
 
-/* Increments the object's frame counter by two and sets its animation flip flag, while the counter is
-   below 0x28. */
-void advance_object_frame_counter(uint32_t object)
+/* Grows the object's scale by 2 up to 0x28 and sets bit 0 of its animation_flags. */
+void grow_object_scale(uint32_t object)
 {
 	if (OBJECT(object)->scale < 0x28u)
 	{
@@ -101,13 +100,13 @@ void run_boss_part_phase(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_
 	switch ((uint16_t)((OBJECT(object)->counter & 3u) << 2))
 	{
 	case 0:
-		reset_object_on_speed_limit(object);
+		stop_boss_part_at_floor(object);
 		break;
 	case 4:
 		move_boss_part_down(object, p_x_position, p_y_position, p_x_speed);
 		break;
 	case 8:
-		check_enemy_reached_player(object);
+		stop_boss_part_at_floor_mirrored(object);
 		break;
 	case 12:
 		move_boss_part_up(object, p_x_position, p_y_position, p_x_speed);
@@ -115,9 +114,9 @@ void run_boss_part_phase(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_
 	}
 }
 
-/* When the object's word at offset 0x54 reaches 0xAC, sets its state to 0x29, clears four word fields,
-   and increments the byte at offset 0x35. */
-void reset_object_on_speed_limit(uint32_t object)
+/* When the object's y reaches 0xAC, stops it by clearing its speeds and accelerations, sets its angle to
+   0x29 and advances the counter. */
+void stop_boss_part_at_floor(uint32_t object)
 {
 	if (OBJECT(object)->y >= 0xACu)
 	{
@@ -168,9 +167,9 @@ void move_boss_part_down(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_
 	*p_x_speed = direction_x;
 }
 
-/* When the enemy's horizontal distance to the player exceeds a threshold, it changes to a different
-   state, zeroes four word fields, and advances its sub-state counter. */
-void check_enemy_reached_player(uint32_t enemy)
+/* When the enemy's y reaches 0xAC, stops it by clearing its speeds and accelerations, sets its angle to
+   0xD7 and advances the counter. */
+void stop_boss_part_at_floor_mirrored(uint32_t enemy)
 {
 	if (OBJECT(enemy)->y >= 0xACu)
 	{
@@ -229,7 +228,7 @@ uint32_t handle_boss_part_state(uint32_t return_value, uint16_t state, uint32_t 
 	case 0:
 		return spawn_boss_part_simple(object);
 	case 4:
-		advance_enemy_spawn_timer(object);
+		grow_boss_part_or_clear_slots(object);
 		return return_value;
 	}
 	unreachable();
@@ -242,7 +241,7 @@ uint32_t spawn_boss_part_simple(uint32_t object)
 	uint32_t data_pointer = 0, ignored = 0, parts_remaining = 0;
 
 	data_pointer = part_records_0275f8_ADDRESS;
-	OBJECT(object)->animations = 0x38F64u;
+	OBJECT(object)->animations = common_type_minus_3_first_animation_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object)->animation = 0x33u;
@@ -251,9 +250,9 @@ uint32_t spawn_boss_part_simple(uint32_t object)
 	return parts_remaining;
 }
 
-/* Advances the object's spawn timer by two each frame, sets the spawn flag, and clears the enemy slot
-   table when the spawn counter has expired. */
-void advance_enemy_spawn_timer(uint32_t object)
+/* Grows the object's scale by 2 per frame up to 0x20 and sets bit 0 of its animation_flags; when the
+   featured object is in state 5 it clears the enemy slot table instead. */
+void grow_boss_part_or_clear_slots(uint32_t object)
 {
 	uint32_t featured_object_ref = 0;
 
@@ -320,7 +319,7 @@ void update_boss_projectiles(uint32_t count, uint32_t priority_flags, uint32_t s
 						OBJECT(object)->sprite_offset_x = OBJECT(object)->base_offset_x;
 						OBJECT(object)->sprite_offset_y = OBJECT(object)->base_offset_y;
 						scale_object_size(object);
-						apply_group_speed_offset(final_y, object);
+						apply_scroll_movement_to_object(final_y, object);
 						final_y = update_entity_scroll_position(object);
 						x = OBJECT(object)->x;
 						if ((uint16_t)OBJECT(object)->x_speed == 0u || (x >= 0x60 && x <= 0x18F))
@@ -403,14 +402,15 @@ void update_boss_projectiles(uint32_t count, uint32_t priority_flags, uint32_t s
 	} while (part_index != 0xFFFFu);
 }
 
-/* Clears a chain of object records, reads a pointer from offset 0x44 of the first record, and returns
-   the remaining count and a carry flag. */
+/* Clears as many 128-byte object records as the object's parts field says, decrementing the
+   remaining-parts byte of the source object for each, and reports through carry when that count was
+   zero. */
 void clear_object_records(uint32_t object, uint32_t *p_pointer, uint32_t *p_count, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
 	uint32_t count = 0, object_2 = 0, source = 0;
-	uint8_t remaining_parts = 0;
-	uint16_t parts_left = 0;
+	uint8_t source_parts_remaining = 0;
+	uint16_t records_left = 0;
 
 	object_2 = object;
 	count = OBJECT(object)->parts;
@@ -430,14 +430,14 @@ void clear_object_records(uint32_t object, uint32_t *p_pointer, uint32_t *p_coun
 		probe_x_8_15 = *p_pointer;
 		if (source != 0u)
 		{
-			remaining_parts = mem_read8(source + 0x16u);
-			carry = remaining_parts == 0u;
-			mem_write8(source + 0x16u, remaining_parts - 1u);
+			source_parts_remaining = mem_read8(source + 0x16u);
+			carry = source_parts_remaining == 0u;
+			mem_write8(source + 0x16u, source_parts_remaining - 1u);
 		}
-		parts_left = count - 1u;
-		count = parts_left;
+		records_left = count - 1u;
+		count = records_left;
 		object_2 += 0x80u;
-	} while (parts_left != 0xFFFFu);
+	} while (records_left != 0xFFFFu);
 	script_arguments = object_2;
 	probe_y_0_15 = count & 0xFFu;
 	*p_count = count;
@@ -478,23 +478,23 @@ void load_next_boss_sprite_frame(uint32_t boss, uint32_t *p_sprite_index, uint32
 void load_boss_sprite_data(uint32_t boss_object, uint32_t sprite_data_source, uint32_t *p_updated_sprite_index, uint32_t *p_sprite_flags)
 {
 	uint16_t updated_sprite_index = (uint16_t)*p_updated_sprite_index;
-	uint8_t command_byte = 0, command_flags = 0, d0 = 0, frame_time = 0;
+	uint8_t command_flags = 0, d0 = 0, frame_time = 0, sprite_flag_bits = 0;
 	uint16_t base_offset_y = 0;
 	uint32_t command_stream_cursor = 0, sprite_data = 0, sprite_index = 0;
 
 	for (;;)
 	{
-		command_byte = mem_read8(sprite_data_source);
+		sprite_flag_bits = mem_read8(sprite_data_source);
 		sprite_data_source++;
 		frame_time = mem_read8(sprite_data_source);
 		sprite_data_source++;
-		if (command_byte == 0xFFu)
+		if (sprite_flag_bits == 0xFFu)
 		{
 			OBJECT(boss_object)->script_end = 0xFFu;
 			probe_y_0_15 = frame_time;
 			return;
 		}
-		if (command_byte != 0x80u)
+		if (sprite_flag_bits != 0x80u)
 			break;
 		sprite_data_source = mem_read32(sprite_data_source);
 	}
@@ -552,41 +552,41 @@ void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_spri
 	uint32_t not_finished = *p_not_finished;
 	uint32_t no_object_found = 0;
 	uint8_t direction_index = 0;
-	uint16_t box_width = 0, box_width_2 = 0, d1 = 0, vertical_offset = 0;
-	uint32_t a1 = 0, a2 = 0, boss_source_pointer = 0, box_x = 0, box_y = 0, d0 = 0, next_object_pointer = 0, source = 0, sprite_data_byte = 0, sprite_data_source = 0;
+	uint16_t box_width = 0, box_width_2 = 0, d1 = 0, side_offset = 0;
+	uint32_t a1 = 0, a2 = 0, angle_lookup = 0, box_x = 0, box_y = 0, d0 = 0, source = 0, sprite_data_source = 0, sprite_stream_table = 0, table_entry_pointer = 0;
 	uint32_t stack = 0, stack_8 = 0;
-	uint8_t combat_state = 0;
+	uint8_t script_end_state = 0;
 
-	next_object_pointer = OBJECT(boss_object)->source;
-	boss_source_pointer = next_object_pointer;
-	script_arguments = boss_source_pointer;
-	if ((mem_read8(next_object_pointer + 0x22u) & 2u) != 0u)
+	table_entry_pointer = OBJECT(boss_object)->source;
+	sprite_stream_table = table_entry_pointer;
+	script_arguments = sprite_stream_table;
+	if ((mem_read8(table_entry_pointer + 0x22u) & 2u) != 0u)
 	{
-		find_next_object_in_memory(p_updated_x_velocity, &next_object_pointer, &no_object_found);
+		find_next_object_in_memory(p_updated_x_velocity, &table_entry_pointer, &no_object_found);
 		if (no_object_found == 0u)
 		{
 			OBJECT(boss_object)->flags &= 0x7Fu;
-			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(boss_source_pointer + 0x50u);
-			vertical_offset = 8u;
-			if ((mem_read8(boss_source_pointer + 0xBu) & 0x10u) != 0u)
-				vertical_offset = (uint16_t)(0u - vertical_offset);
-			scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + vertical_offset);
+			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(sprite_stream_table + 0x50u);
+			side_offset = 8u;
+			if ((mem_read8(sprite_stream_table + 0xBu) & 0x10u) != 0u)
+				side_offset = (uint16_t)(0u - side_offset);
+			scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + side_offset);
 			box_width = 8u;
 			if (OBJECT(boss_object)->sprite_code != 0u)
 			{
-				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(next_object_pointer + 0xCu);
+				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(table_entry_pointer + 0xCu);
 				scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + (uint16_t)(OBJECT(boss_object)->link >> 16u));
 				box_width = 8u;
 				OBJECT(boss_object)->flags |= 0x80u;
 			}
 			OBJECT(boss_object)->box_width = box_width;
 			OBJECT(boss_object)->x = scroll_offset;
-			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(boss_source_pointer + 0x54u);
+			scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(sprite_stream_table + 0x54u);
 			d1 = 0x10u;
 			probe_y_0_15 = 0x10u;
 			box_width_2 = 8u;
 			second_probe_x_0_15 = 8u;
-			if ((mem_read8(boss_source_pointer + 0x23u) & 1u) != 0u)
+			if ((mem_read8(sprite_stream_table + 0x23u) & 1u) != 0u)
 			{
 				d1 = 0xEu;
 				probe_y_0_15 = 0xEu;
@@ -597,7 +597,7 @@ void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_spri
 			probe_x_8_15 = scroll_offset;
 			if (OBJECT(boss_object)->sprite_code != 0u)
 			{
-				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(next_object_pointer + 8u);
+				scroll_offset = (scroll_offset & ~0xFFFFu) | mem_read16(table_entry_pointer + 8u);
 				scroll_offset = (scroll_offset & ~0xFFFFu) | (uint16_t)(scroll_offset + (uint16_t)OBJECT(boss_object)->link);
 				probe_x_8_15 = scroll_offset;
 				box_width_2 = 8u;
@@ -610,9 +610,9 @@ void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_spri
 	refresh_scroll_object_line(boss_object, p_sprite_flags, p_updated_sprite_index, p_updated_speed, p_updated_x_velocity, p_updated_y_velocity, p_tile_pattern_table, p_vector_table);
 	if (OBJECT(boss_object)->combat != 0u)
 	{
-		combat_state = OBJECT(boss_object)->script_end;
-		not_finished = combat_state < 0xFFu;
-		if (combat_state == 0xFFu)
+		script_end_state = OBJECT(boss_object)->script_end;
+		not_finished = script_end_state < 0xFFu;
+		if (script_end_state == 0xFFu)
 		{
 			if (OBJECT(boss_object)->state == 4u)
 			{
@@ -622,7 +622,7 @@ void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_spri
 				stack = a1 + 1u;
 				a1 = sprite_stream_0677ca_ADDRESS;
 				if ((mem_read8(OBJECT(boss_object)->source + 0x27u) & 1u) != 0u)
-					a1 = sprite_stream_067892_ADDRESS;
+					a1 = boss_looping_alternate_stream_ADDRESS;
 				stack_8 = a1;
 				OBJECT(boss_object)->sprite_flags &= 0xCFu;
 				OBJECT(boss_object)->sprite_flags |= d0;
@@ -742,8 +742,8 @@ void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_spri
 				a2 = sprite_stream_table_058eda_ADDRESS;
 				if ((mem_read8(OBJECT(boss_object)->source + 0x27u) & 1u) != 0u)
 					a2 = sprite_stream_table_058f3a_ADDRESS;
-				sprite_data_byte = (((OBJECT(boss_object)->angle | (probe_x_8_15 & 0xFF00u)) >> 4) & 0xFu) * 6u;
-				a1 = a2 + sprite_data_byte;
+				angle_lookup = (((OBJECT(boss_object)->angle | (probe_x_8_15 & 0xFF00u)) >> 4) & 0xFu) * 6u;
+				a1 = a2 + angle_lookup;
 				scroll_offset = DATA16(a1);
 				probe_x_8_15 = scroll_offset;
 				sprite_data_source = DATA32(a1 + 2u);
@@ -760,7 +760,7 @@ void update_boss_sprite_and_movement(uint32_t *p_scroll_offset, uint32_t *p_spri
 	else
 	{
 		OBJECT(boss_object)->state++;
-		sprite_data_source = sprite_stream_067752_ADDRESS;
+		sprite_data_source = scroll_sprite_terrain_stream_ADDRESS;
 		load_boss_sprite_data(boss_object, sprite_data_source, p_sprite_flags, p_updated_sprite_index);
 		not_finished = reset_object_counters(boss_object);
 	}
@@ -804,15 +804,15 @@ void spawn_boss_projectile_by_state(uint32_t boss, uint32_t spawn_offset, uint32
 	uint32_t carry = *p_carry;
 	uint8_t direction = 0;
 	uint16_t status_bits = 0;
-	uint32_t animation_table = 0, speed_x = 0, sprite_data_source = 0, wave_offset = 0;
+	uint32_t animation_table = 0, projectile_x_offset = 0, speed_x = 0, sprite_data_source = 0;
 
-	sprite_data_source = sprite_stream_table_067364_ADDRESS;
+	sprite_data_source = boss_projectile_stream_table_ADDRESS;
 	if ((OBJECT(boss)->move_flags & 0x10u) != 0u)
 	{
 		animation_table = player_offset_table_067fc6_ADDRESS;
 		speed_x = 0u;
 		direction = 0u;
-		spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &wave_offset, p_speed_y, p_count, p_projectile);
+		spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &projectile_x_offset, p_speed_y, p_count, p_projectile);
 	}
 	else
 	{
@@ -821,39 +821,40 @@ void spawn_boss_projectile_by_state(uint32_t boss, uint32_t spawn_offset, uint32
 		{
 			speed_x = 0u;
 			direction = 0u;
-			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &wave_offset, p_speed_y, p_count, p_projectile);
+			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &projectile_x_offset, p_speed_y, p_count, p_projectile);
 		}
 		else
 		{
 			animation_table = player_offset_table_067d36_ADDRESS;
 			speed_x = 0u;
 			direction = 0u;
-			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &wave_offset, p_speed_y, p_count, p_projectile);
+			spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &projectile_x_offset, p_speed_y, p_count, p_projectile);
 			status_bits = OBJECT(boss)->status & 9u;
 			probe_x_8_15 = status_bits;
 			if (status_bits != 9u)
 			{
 				direction = 2u;
-				spawn_boss_projectile_shot(direction, boss, spawn_offset, &speed_x, &wave_offset, p_speed_y, p_count, p_projectile);
+				spawn_boss_projectile_shot(direction, boss, spawn_offset, &speed_x, &projectile_x_offset, p_speed_y, p_count, p_projectile);
 			}
 		}
 	}
 	carry = 0u;
 	*p_speed_x = speed_x;
-	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_offset & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (projectile_x_offset & 0xFFFFu);
 	*p_carry = carry;
 }
 
-/* Spawns a projectile from the boss, choosing the sprite stream and horizontal speed by facing and
-   state, and marks the projectile for split behaviour when the boss has not yet been hit. */
+/* Spawns a projectile from the boss with an x speed of 0x10 whose sign follows the boss's facing (zero
+   while start_ride_state is 2), and for boss kinds below 2 resets the new projectile's flags, state,
+   timer and combat fields. */
 void spawn_boss_projectile_shot(uint8_t direction, uint32_t boss, uint32_t spawn_offset, uint32_t *p_speed_x, uint32_t *p_wave_state, uint32_t *p_speed_y, uint32_t *p_count, uint32_t *p_projectile)
 {
 	uint8_t animations = 0;
-	uint32_t animation_table = 0, object = 0, speed_x = 0, sprite_data_source = 0, wave_offset = 0;
+	uint32_t animation_table = 0, object = 0, projectile_x_offset = 0, speed_x = 0, sprite_data_source = 0;
 
 	object = spawn_offset;
-	sprite_data_source = sprite_stream_table_067384_ADDRESS;
-	animation_table = player_offset_table_068096_ADDRESS;
+	sprite_data_source = boss_shot_stream_table_ADDRESS;
+	animation_table = boss_shot_offset_tables_ADDRESS;
 	animations = (uint8_t)(OBJECT(boss + 0x80u)->animations >> 24u);
 	speed_x = 0x10u;
 	if (animations < 0x90u)
@@ -862,10 +863,10 @@ void spawn_boss_projectile_shot(uint8_t direction, uint32_t boss, uint32_t spawn
 		speed_x = (uint8_t)(0u - speed_x);
 	if (OBJECT(boss)->start_ride_state == 2u)
 	{
-		sprite_data_source = sprite_stream_table_067364_ADDRESS;
+		sprite_data_source = boss_projectile_stream_table_ADDRESS;
 		speed_x = 0u;
 	}
-	spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &wave_offset, p_speed_y, p_count, &object);
+	spawn_boss_projectile_child((uint8_t)speed_x, direction, boss, sprite_data_source, animation_table, &projectile_x_offset, p_speed_y, p_count, &object);
 	if (OBJECT(boss)->kind < 2u)
 	{
 		OBJECT(object)->flags = 1u;
@@ -874,7 +875,7 @@ void spawn_boss_projectile_shot(uint8_t direction, uint32_t boss, uint32_t spawn
 		OBJECT(object)->combat = 0u;
 	}
 	*p_speed_x = speed_x;
-	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_offset & 0xFFFFu);
+	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (projectile_x_offset & 0xFFFFu);
 	*p_projectile = object;
 }
 
@@ -1009,8 +1010,8 @@ void spawn_boss_projectile_child(uint8_t speed_x, uint8_t direction, uint32_t bo
 	*p_projectile = projectile;
 }
 
-/* Sets the scroll object's refresh flag and fetches its scroll line with speed when the scroll offset is
-   non-zero, then clears the animation counter if the object is scrolling. */
+/* Sets bit 0x80 in the object's terrain_flags and, when its sprite_code is non-zero, fetches its scroll
+   line with speed and clears its combat field if terrain_flags bits 0x30 are set. */
 void refresh_scroll_object_line(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table)
 {
 	OBJECT(scroll_object)->terrain_flags |= 0x80u;
@@ -1022,8 +1023,9 @@ void refresh_scroll_object_line(uint32_t scroll_object, uint32_t *p_scroll_flags
 	}
 }
 
-/* Searches through a chain of object records in memory, advancing by 0x80 bytes each step, to find the
-   next object whose byte at offset 0x74 is nonzero or until a count limit is reached. */
+/* Picks the object record that goes with a boss part: when the status word masks to 1 it steps to the
+   next 0x80-byte record if the kind byte is 1, otherwise it scans up to six records for one whose byte
+   at offset 0x74 is non-zero, flagging when none is found. */
 void find_next_object_in_memory(uint32_t *p_count, uint32_t *p_object_record, uint32_t *p_no_object_found)
 {
 	uint32_t count = *p_count;
@@ -1073,8 +1075,9 @@ void find_next_object_in_memory(uint32_t *p_count, uint32_t *p_object_record, ui
 	*p_no_object_found = no_object_found;
 }
 
-/* Same search as find_next_object_in_memory but reads object fields through the I/O bus, advancing by
-   0x80 bytes to locate the next object with a nonzero byte at offset 0x74. */
+/* Same selection as find_next_object_in_memory but through the OBJECT accessors: when the status masks
+   to 1 it steps to the next record if kind is 1, otherwise it scans up to six records for a non-zero
+   action_time_byte and falls back to the original object when none is found. */
 void find_next_object_in_io(uint32_t object, uint32_t *p_count, uint32_t *p_object_record)
 {
 	uint32_t count = *p_count;
@@ -1112,8 +1115,8 @@ void find_next_object_in_io(uint32_t object, uint32_t *p_count, uint32_t *p_obje
 	*p_object_record = object_2;
 }
 
-/* Reads the object's byte at offset 0x16 (plus one more if a flag bit is set at offset 0x27) and returns
-   whether it is less than the value at offset 0x1B, negated. */
+/* Returns 1 when the object's animation_flags count (plus one when target_angle bit 2 is set) is at
+   least its script_end, otherwise 0. */
 uint32_t check_object_below_threshold(uint32_t object)
 {
 	uint32_t not_below_threshold = 0;
@@ -1127,8 +1130,9 @@ uint32_t check_object_below_threshold(uint32_t object)
 	return not_below_threshold;
 }
 
-/* Checks for sprite collisions by scanning rows of the object's sprite data, comparing against another
-   sprite's position, and returns a collision flag. */
+/* Scans the object slots from the object's frame pointer for free slots (byte at offset 2 is zero): one,
+   or two in a row when start_ride_state is not 1, plus a further free slot after them when target_angle
+   bit 2 is set; sets carry when the slots are taken or the search runs out. */
 void check_sprite_row_collisions(uint32_t object, uint32_t *p_scan_pointer, uint32_t *p_row_pointer, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
@@ -1218,9 +1222,10 @@ void check_sprite_row_collisions(uint32_t object, uint32_t *p_scan_pointer, uint
 	*p_carry = carry;
 }
 
-/* Unused: Checks for sprite collisions by scanning rows of the object's sprite data, but is never
-   called. */
-void unreached_05965c(uint32_t object)
+/* Unused: when the object's target_angle bit 0 is set and its byte at offset 0xFD is zero, walks the
+   object slots from the pointer at offset 0x1C counting free ones (byte at offset 2 is zero), and
+   returns nothing. */
+void boss_part_scan_sprite_rows_for_collision(uint32_t object)
 {
 	uint8_t row_count = 0;
 	uint16_t count = 0;
@@ -1250,8 +1255,9 @@ void unreached_05965c(uint32_t object)
 	} while (scan_count != 0xFFFFu);
 }
 
-/* Fetches the scroll layer line when the object has not transitioned and is moving left, then triggers a
-   boss sprite reload and plays a sound on the transition condition. */
+/* While the object's state is 0 and its y_speed is negative, fetches the scroll layer line and, when the
+   layer value is 3 or terrain_flags bit 0x40 is set, adds its speed to y, advances its state, clears its
+   velocities, loads its sprite stream and plays a sound. */
 void handle_scroll_layer_transition(uint32_t scroll_object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table)
 {
 	uint32_t scroll_flags = *p_scroll_flags;
@@ -1280,8 +1286,9 @@ void handle_scroll_layer_transition(uint32_t scroll_object, uint32_t *p_scroll_f
 	*p_tile_position = (*p_tile_position & 0xFFFF0000u) | (tile_position & 0xFFFFu);
 }
 
-/* Advances the boss's sprite phase counter when it reaches the target phase, then loads the next sprite
-   command stream to update the boss's animation state. */
+/* Clears the boss's x_acceleration once its x_speed is non-negative, and while its state is 0 and y
+   reaches start_health, snaps y to start_health, advances the state, zeroes y_speed and loads the next
+   sprite stream. */
 void advance_boss_sprite_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags)
 {
 	uint32_t sprite_index = *p_sprite_index;
@@ -1304,8 +1311,9 @@ void advance_boss_sprite_phase(uint32_t boss, uint32_t *p_sprite_index, uint32_t
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
-/* Updates a wave object's scroll layer, boss sprite frame, and projectile screen position each tick, or
-   clears the carry flag when the object is inactive. */
+/* Per-tick update of a wave object: runs the scroll layer transition, loads the next sprite frame,
+   copies its base offsets and updates its screen position; sets carry (remove) when its flags are 0 or
+   its script reaches the end marker. */
 void update_wave_object_state(uint32_t wave_object, uint32_t *p_screen_x, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
@@ -1421,8 +1429,9 @@ void update_boss_sprite_child(uint32_t projectile, uint32_t *p_scroll_x, uint32_
 	*p_carry = carry;
 }
 
-/* Updates a boss projectile's position from its sprite data when the boss is active, or clears the carry
-   flag when inactive. */
+/* Updates an attached part: spawns boss projectiles when its source object's frame changes, loads the
+   next sprite frame, places the part at the source object's position minus its stored offsets and
+   updates its screen position; reports it inactive when its flags are 0. */
 void update_boss_projectile_position(uint32_t boss, uint32_t *p_projectile_count, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_projectile, uint32_t *p_boss_inactive)
 {
 	uint32_t base_y = *p_base_y;
@@ -1501,8 +1510,9 @@ void update_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_spr
 	*p_carry = carry;
 }
 
-/* Advances the boss spawn sequence through its states, loading sprite data and scaling the boss on the
-   first step, ticking a countdown on the second, and cycling animation frames on the remaining steps. */
+/* Runs the boss spawn sequence by counter: at 1 loads its sprite stream, sets scale 8 and a delay of
+   0x20; at 2 grows the scale and moves y until the delay ends, then sets a delay of 0x10 and counter 3;
+   at 3 counts the delay down and then clears its part_animation, flags and contact_mask. */
 void update_boss_spawn_state(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_scale_value)
 {
 	uint32_t sprite_index = *p_sprite_index;
@@ -1535,7 +1545,7 @@ void update_boss_spawn_state(uint32_t boss, uint32_t *p_sprite_index, uint32_t *
 		}
 		else
 		{
-			boss_vertical_offset = OBJECT(boss)->y_fixed + pose_008000_ADDRESS;
+			boss_vertical_offset = OBJECT(boss)->y_fixed + half_fraction_value_ADDRESS;
 			OBJECT(boss)->y_fraction = boss_vertical_offset;
 			OBJECT(boss)->y = boss_vertical_offset >> 16;
 			OBJECT(boss)->scale++;
@@ -1552,8 +1562,9 @@ void update_boss_spawn_state(uint32_t boss, uint32_t *p_sprite_index, uint32_t *
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
 
-/* Loads the next boss sprite frame, scales the projectile position by velocity ratios from the boss, and
-   updates its screen position. */
+/* Loads the next boss sprite frame and, until its script ends, sets the sprite offsets to the base
+   offsets times 0x40 divided by the sprite zoom, then updates its screen position; flags removal when
+   its flags are 0 or the script ends. */
 void update_scaled_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_done)
 {
 	uint32_t screen_x = *p_screen_x;
@@ -1596,8 +1607,9 @@ void update_scaled_boss_projectile(uint32_t boss, uint32_t *p_screen_x, uint32_t
 	*p_done = done;
 }
 
-/* Updates a boss projectile's screen position by adding its scroll velocity, then checks whether it has
-   left the visible area and sets the carry flag to signal removal. */
+/* Applies the group speed offset and entity scroll position to the object, then flags it off screen when
+   its x is outside the visible width or its y outside the visible height (parts with part_animation 5
+   are never culled); otherwise refreshes the single projectile position. */
 void update_boss_projectile_screen_pos(uint32_t projectile, uint32_t *p_x_position, uint32_t *p_base_y, uint32_t *p_base_x, uint32_t *p_final_y, uint32_t *p_off_screen)
 {
 	uint32_t x_position = *p_x_position;
@@ -1606,7 +1618,7 @@ void update_boss_projectile_screen_pos(uint32_t projectile, uint32_t *p_x_positi
 	uint32_t off_screen = *p_off_screen;
 	uint32_t final_y = 0;
 
-	apply_group_speed_offset(final_y, projectile);
+	apply_scroll_movement_to_object(final_y, projectile);
 	*p_final_y = update_entity_scroll_position(projectile);
 	if (OBJECT(projectile)->part_animation == 5u)
 	{
@@ -1644,8 +1656,9 @@ void update_boss_projectile_screen_pos(uint32_t projectile, uint32_t *p_x_positi
 	*p_off_screen = off_screen;
 }
 
-/* Spawns a boss horse sprite from its stream, positions it relative to the group object, and sets its
-   animation and size. */
+/* Takes a free slot in the group, loads the horse sprite stream, places it near the group's position
+   with an upward and leftward initial speed and a ground height in start_health, and reports when no
+   slot is free. */
 void spawn_boss_horse(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_spawned_object, uint32_t *p_no_free_slot)
 {
 	uint32_t sprite_index = *p_sprite_index;
@@ -1654,12 +1667,12 @@ void spawn_boss_horse(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_spri
 	uint32_t boss_object = 0, ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(group, &ignored, &object, &no_free_slot);
+	find_free_boss_part_slot(group, &ignored, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		stack = group;
-		sprite_data_source = sprite_stream_067796_ADDRESS;
+		sprite_data_source = boss_horse_stream_ADDRESS;
 		boss_object = object;
 		load_boss_sprite_data(boss_object, sprite_data_source, &sprite_index, p_sprite_flags);
 		object_2 = stack;
@@ -1698,10 +1711,10 @@ void spawn_boss_rider(uint32_t group, uint32_t *p_sprite_index, uint32_t *p_spri
 	uint32_t boss_object = 0, ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(group, &ignored, &object, &no_free_slot);
+	find_free_boss_part_slot(group, &ignored, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		stack = group;
 		sprite_data_source = sprite_stream_0678ce_ADDRESS;
 		boss_object = object;
@@ -1731,10 +1744,10 @@ void spawn_boss_rider_variant(uint32_t group, uint32_t *p_sprite_index, uint32_t
 	uint32_t boss_object = 0, ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(group, &ignored, &object, &no_free_slot);
+	find_free_boss_part_slot(group, &ignored, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		stack = group;
 		sprite_data_source = sprite_stream_0678d8_ADDRESS;
 		boss_object = object;
@@ -1764,10 +1777,10 @@ void spawn_boss_rider_third(uint32_t group, uint32_t *p_sprite_index, uint32_t *
 	uint32_t boss_object = 0, ignored = 0, object = 0, object_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	find_active_slot_in_group(group, &ignored, &object, &no_free_slot);
+	find_free_boss_part_slot(group, &ignored, &object, &no_free_slot);
 	if (no_free_slot == 0u)
 	{
-		clear_word_array(object);
+		clear_object_block(object);
 		stack = group;
 		sprite_data_source = sprite_stream_0678e2_ADDRESS;
 		boss_object = object;
@@ -1787,8 +1800,9 @@ void spawn_boss_rider_third(uint32_t group, uint32_t *p_sprite_index, uint32_t *
 	*p_spawned_object = object;
 }
 
-/* Checks the state byte of a group slot; if state 9, clears the slot's flag and counter, if state 10,
-   sets the slot's action byte. */
+/* Looks at the part in the group's slot at offset 0x280: an active part with part_animation 9 is cleared
+   (part_animation, flags and contact_mask zeroed), an active part with part_animation 10 gets its
+   counter set to 1. */
 void clear_or_flag_group_slot(uint32_t group)
 {
 	uint16_t count = 0;
@@ -1866,19 +1880,19 @@ void spawn_boss_attack_variant(uint32_t boss_object, uint32_t *p_sprite_index, u
 {
 	uint32_t sprite_index = *p_sprite_index;
 	uint32_t carry = 0;
-	uint32_t a6 = 0, slot_pointer = 0;
+	uint32_t a6 = 0, free_slot = 0;
 
 	if ((OBJECT(boss_object)->move_flags & 8u) != 0u)
 	{
-		find_active_slot_in_projectile_group(boss_object, p_slot_count, &a6, &carry);
+		find_free_block_in_run(boss_object, p_slot_count, &a6, &carry);
 		if (carry == 0u)
 			spawn_boss_variant_sprite(boss_object, a6, &sprite_index, p_sprite_flags);
 	}
 	else
 	{
-		find_active_slot_in_group(boss_object, p_slot_count, &slot_pointer, &carry);
+		find_free_boss_part_slot(boss_object, p_slot_count, &free_slot, &carry);
 		if (carry == 0u)
-			spawn_boss_variant_sprite(boss_object, slot_pointer, &sprite_index, p_sprite_flags);
+			spawn_boss_variant_sprite(boss_object, free_slot, &sprite_index, p_sprite_flags);
 	}
 	*p_sprite_index = (*p_sprite_index & 0xFFFF0000u) | (sprite_index & 0xFFFFu);
 }
@@ -1891,7 +1905,7 @@ void spawn_boss_variant_sprite(uint32_t source_object, uint32_t target_object, u
 	uint32_t boss_object = 0, dest = 0, source = 0, source_2 = 0, sprite_data_source = 0;
 	uint32_t stack = 0;
 
-	clear_word_array(target_object);
+	clear_object_block(target_object);
 	stack = source_object;
 	sprite_data_source = sprite_stream_table_0673a4[((uint8_t)OBJECT(source_object + 0x80u)->y_acceleration & 3u) * 4u + (OBJECT(source_object)->kind & 3u)];
 	boss_object = target_object;

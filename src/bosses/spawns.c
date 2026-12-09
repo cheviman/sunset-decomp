@@ -11,12 +11,13 @@
  */
 #include "game.h"
 
-/* Jumps to the boss's current state handler from a table of addresses. */
+/* Dispatches on the boss's state index to load the El Greco boss, update its spawner timers, trigger its
+   explosion, or do nothing. */
 uint32_t run_boss_state_handler(uint32_t return_value, uint16_t state_index, uint32_t boss)
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0221cc, 0x8u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(el_greco_states, 0x8u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case load_el_greco_boss_ADDRESS:
@@ -40,10 +41,10 @@ uint32_t load_el_greco_boss(uint32_t boss)
 {
 	uint32_t ignored = 0, table_base_address = 0, table_offset = 0;
 
-	OBJECT(boss)->animations = 0x33F12u;
+	OBJECT(boss)->animations = el_greco_first_animation_ADDRESS;
 	table_base_address = el_greco_parts_ADDRESS;
 	load_object_data_from_table(boss, &table_offset, &ignored, &table_base_address);
-	set_object_initial_direction(boss, table_base_address);
+	set_boss_health_by_player_count(boss, table_base_address);
 	OBJECT(boss)->state++;
 	start_boss_appearance(boss);
 	return table_offset;
@@ -56,13 +57,13 @@ void update_boss_spawner_timers(uint32_t boss)
 	uint32_t entity = 0;
 
 	entity = boss + 0x500u;
-	update_spawner_timer(entity);
+	process_entity_hit(entity);
 	sound_number = 0x8Au;
 	tick_boss_entry_timer(sound_number, boss);
 }
 
-/* Triggers an explosion on the object by setting its state, resetting all its timers and speeds, and
-   incrementing the explosion counter. */
+/* Marks the boss defeated (state back one, boss_death_cleanup and boss_defeated set, scene_step
+   advanced), sets action 8 step 0 and zeroes its speeds and accelerations. */
 void trigger_explosion(uint32_t object)
 {
 	OBJECT(object)->state--;
@@ -77,7 +78,7 @@ void trigger_explosion(uint32_t object)
 	OBJECT(object)->y_speed = 0;
 }
 
-/* Resets the explosion system flags and counters to prepare for a new explosion sequence. */
+/* An empty handler that does nothing. */
 void reset_explosion_flags(void)
 {
 }
@@ -100,8 +101,8 @@ void dispatch_type_72_handler(uint16_t state_index, uint32_t object, uint32_t *p
 	}
 }
 
-/* Loads the type 72 object data from its parts table, sets the object's position and flags, writes its
-   state byte and returns the loaded count. */
+/* Loads the type 72 object's parts from its table, sets draw_order 4 on its four consecutive objects,
+   sets its animations and animation 0x1F, advances the state and returns the loaded count. */
 uint32_t spawn_type_minus_72(uint32_t table)
 {
 	uint32_t data_pointer = 0, ignored = 0, loaded_count = 0;
@@ -109,7 +110,7 @@ uint32_t spawn_type_minus_72(uint32_t table)
 	shared_object = table;
 	data_pointer = type_minus_72_parts_ADDRESS;
 	load_object_data_from_table(table, &loaded_count, &ignored, &data_pointer);
-	OBJECT(table)->animations = 0x38F64u;
+	OBJECT(table)->animations = common_type_minus_3_first_animation_ADDRESS;
 	OBJECT(table)->draw_order = 4u;
 	OBJECT(table + 0x80u)->draw_order = 4u;
 	OBJECT(table + 0x100u)->draw_order = 4u;
@@ -119,8 +120,8 @@ uint32_t spawn_type_minus_72(uint32_t table)
 	return loaded_count;
 }
 
-/* Resets the stream buffer, then loads three map blocks onto the enemy object with the given tile
-   offsets and data tables. */
+/* When the object's link byte is non-zero, clears animation_flags bit 2 and sets draw_order 0x40 on its
+   four objects, moves it by 0x40, loads three wave map blocks from fixed tables and advances the state. */
 void load_wave_map_blocks(uint32_t enemy, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_tile_index, uint32_t *p_tile_offset_out, uint32_t *p_source_pointer)
 {
 	uint8_t tile_offset = 0;
@@ -160,7 +161,7 @@ void load_wave_map_blocks(uint32_t enemy, uint32_t *p_column_count, uint32_t *p_
 	reset_object_stream_buffer();
 }
 
-/* Resets the object's stream buffer to its initial state. */
+/* An empty handler that does nothing. */
 void reset_object_stream_buffer(void)
 {
 }
@@ -188,8 +189,9 @@ void dispatch_boss_wave_handler(uint16_t state_index, uint32_t boss, uint32_t *p
 	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
-/* Loads the type 74 object data from its parts table, sets the object's position, flags and a word
-   value, writes its state byte and returns the count. */
+/* Loads the type 74 object's parts from its table, makes it the featured object, sets draw_order 4 on
+   its two objects, animation 0x21 and a countdown word of 0xF0, advances the state and returns the
+   loaded count. */
 uint32_t spawn_type_minus_74(uint32_t table)
 {
 	uint32_t data_pointer = 0, ignored = 0, object_count = 0;
@@ -197,7 +199,7 @@ uint32_t spawn_type_minus_74(uint32_t table)
 	featured_object = table;
 	data_pointer = type_minus_74_parts_ADDRESS;
 	load_object_data_from_table(table, &object_count, &ignored, &data_pointer);
-	OBJECT(table)->animations = 0x38F64u;
+	OBJECT(table)->animations = common_type_minus_3_first_animation_ADDRESS;
 	OBJECT(table)->draw_order = 4u;
 	OBJECT(table + 0x80u)->draw_order = 4u;
 	OBJECT(table)->animation = 0x21u;
@@ -211,7 +213,6 @@ uint32_t spawn_type_minus_74(uint32_t table)
 void spawn_boss_wave(uint32_t boss, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
 	uint32_t wave_state = *p_wave_state;
-	uint32_t extend = 0;
 	uint8_t sound_byte = 0;
 	uint32_t entity = 0, ignored = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, table_address = 0;
 	uint16_t wait = 0;
@@ -225,7 +226,7 @@ void spawn_boss_wave(uint32_t boss, uint32_t *p_wave_state, uint32_t *p_speed_x,
 		return;
 	sound_byte = 3u;
 	queue_or_play_sound(sound_byte, 0u);
-	OBJECT(boss)->animations = 0x30CCEu;
+	OBJECT(boss)->animations = types_19_minus_74_first_animation_ADDRESS;
 	OBJECT(boss)->animation = 0u;
 	OBJECT(boss)->animation_flags = 0u;
 	OBJECT(boss)->state++;
@@ -233,10 +234,10 @@ void spawn_boss_wave(uint32_t boss, uint32_t *p_wave_state, uint32_t *p_speed_x,
 	OBJECT(boss)->wait = 8u;
 	table_address = child_script_026d16_ADDRESS;
 	entity = boss;
-	spawn_wave_from_entity(entity, &ignored, &wave_state, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, &ignored_5, &table_address, &extend);
-	table_address = 0x26D1Eu;
+	spawn_wave_from_entity(entity, &ignored, &wave_state, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, &ignored_5, &table_address);
+	table_address = boss_wave_second_type_19_child_ADDRESS;
 	entity = boss;
-	spawn_wave_from_entity(entity, &ignored, &wave_state, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, p_wave_data, &table_address, &extend);
+	spawn_wave_from_entity(entity, &ignored, &wave_state, p_speed_x, p_speed_y, p_speed_z, &ignored_3, &ignored_4, p_wave_data, &table_address);
 	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
@@ -258,8 +259,9 @@ void decrement_object_delay(uint32_t object)
 	}
 }
 
-/* Dispatches the boss type handler by index, spawning enemies, clearing flash flags, or setting the
-   animation flip flag. */
+/* Dispatches on the state index to spawn the type 76 object, wait for its flash flag and play sound 4,
+   advance the state once animation_flags bit 2 is set, wait for the flash flag and play sound 5, or do
+   nothing. */
 uint32_t dispatch_boss_type_handler(uint32_t return_value, uint16_t state_index, uint32_t boss)
 {
 	switch ((uint32_t)(int16_t)state_index)
@@ -270,7 +272,7 @@ uint32_t dispatch_boss_type_handler(uint32_t return_value, uint16_t state_index,
 		clear_boss_flash_flag(boss);
 		return return_value;
 	case 8:
-		set_animation_flip_flag(boss);
+		advance_state_on_animation_flag(boss);
 		return return_value;
 	case 12:
 		clear_boss_flash_flag_alt(boss);
@@ -282,8 +284,8 @@ uint32_t dispatch_boss_type_handler(uint32_t return_value, uint16_t state_index,
 	unreachable();
 }
 
-/* Loads the type 76 object data from its parts table, sets the object's position and flags, writes its
-   state byte and returns the loaded count. */
+/* Loads the type 76 object's parts from its table, makes it the shared object, sets draw_order 4 on its
+   two objects and animation 0x22, advances the state and returns the loaded count. */
 uint32_t spawn_type_minus_76(uint32_t table)
 {
 	uint32_t data_pointer = 0, ignored = 0, loaded_count = 0;
@@ -291,7 +293,7 @@ uint32_t spawn_type_minus_76(uint32_t table)
 	shared_object = table;
 	data_pointer = type_minus_76_parts_ADDRESS;
 	load_object_data_from_table(table, &loaded_count, &ignored, &data_pointer);
-	OBJECT(table)->animations = 0x38F64u;
+	OBJECT(table)->animations = common_type_minus_3_first_animation_ADDRESS;
 	OBJECT(table)->draw_order = 4u;
 	OBJECT(table + 0x80u)->draw_order = 4u;
 	OBJECT(table)->animation = 0x22u;
@@ -299,7 +301,8 @@ uint32_t spawn_type_minus_76(uint32_t table)
 	return loaded_count;
 }
 
-/* Clears the boss's flash flag and plays sound four when the flag at offset 0x42 is set. */
+/* When the flag byte in the object's link word (offset 0x42) is set, clears it and bit 2 of
+   animation_flags on the object and the next one, plays sound 4 and advances the state. */
 void clear_boss_flash_flag(uint32_t boss)
 {
 	uint8_t sound_byte = 0;
@@ -315,14 +318,16 @@ void clear_boss_flash_flag(uint32_t boss)
 	}
 }
 
-/* Sets the animation flip flag on the object when its state flags have bit 2. */
-void set_animation_flip_flag(uint32_t object)
+/* Advances the object's state once bit 2 of its animation_flags is set. */
+void advance_state_on_animation_flag(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 		OBJECT(object)->state++;
 }
 
-/* Clears the boss's flash flag and plays sound five when the flag at offset 0x42 is set. */
+/* When the flag byte in the object's link word (offset 0x42) is set, clears it and bit 2 of
+   animation_flags on the object and the next one, plays sound 5 and advances the state; does nothing
+   otherwise. */
 void clear_boss_flash_flag_alt(uint32_t boss)
 {
 	uint8_t sound_byte = 0;
@@ -360,15 +365,15 @@ uint32_t dispatch_object_spawn_command(uint32_t result, uint16_t command, uint32
 	unreachable();
 }
 
-/* Loads the type 83 object data from its parts table, sets the object's position and its four sub-object
-   flags, then returns the loaded count. */
+/* Loads the type 83 object's parts from its table, sets draw_order 0x40 on its four consecutive objects
+   and animation 0x2B, advances the state and returns the loaded count. */
 uint32_t spawn_type_minus_83(uint32_t table)
 {
 	uint32_t data_pointer = 0, ignored = 0, loaded_part_count = 0;
 
 	data_pointer = type_minus_83_parts_ADDRESS;
 	load_object_data_from_table(table, &loaded_part_count, &ignored, &data_pointer);
-	OBJECT(table)->animations = 0x38F64u;
+	OBJECT(table)->animations = common_type_minus_3_first_animation_ADDRESS;
 	OBJECT(table)->draw_order = 0x40u;
 	OBJECT(table + 0x80u)->draw_order = 0x40u;
 	OBJECT(table + 0x100u)->draw_order = 0x40u;
@@ -386,8 +391,10 @@ void reset_enemy_slot_table(uint32_t table)
 		clear_enemy_slot_table(table);
 }
 
-/* Spawns the boss's sprite groups when its spawn state has no active group left, advancing the scroll
-   and resetting the combat state. */
+/* When the next object's x_acceleration high byte is non-zero and the boss's status has none of the busy
+   bits set, clears its combat, colour override and animation, then either enters the stage from the left
+   (contact_mask bit 0x20) or sets state 5 with a counter, spawns the first and follow-up groups and
+   resets its combat state. */
 void boss_spawn_on_clear(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_animation_link, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_sprite_flags_2, uint32_t *p_source_data, uint32_t *p_source_data_2)
 {
 	uint32_t sprite_flags = *p_sprite_flags;
@@ -616,7 +623,9 @@ void check_boss_spawn_ready(uint32_t boss, uint32_t *p_action_flags, uint32_t *p
 	*p_sprite_flags = sprite_flags;
 }
 
-/* Resets the boss's spawn flag and either spawns the initial group or sets the boss's action to idle. */
+/* Clears the boss's animation and sets status bit 15, then spawns its groups from the spawn parameters
+   when angle_offset is set, enters the stage from the left when terrain_flags bit 0x400 and contact_mask
+   bit 0x20 are both set, and otherwise sets state 5 with counter 0x2D. */
 void reset_boss_after_spawn(uint32_t boss, uint32_t *p_action_flags, uint32_t *p_sprite_flags, uint32_t *p_y_position, uint32_t *p_sprite_word, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_source_data_2)
 {
 	uint32_t carry = 0;
@@ -646,15 +655,15 @@ void init_boss_from_spawn_params(uint32_t boss, uint32_t *p_action_type, uint32_
 	select_sprite_index_and_spawn_boss_groups(boss, p_action_type, p_sprite_word, p_y_position, p_sprite_flags, &ignored, p_active_flag, &ignored_2, p_source_data, p_source_data_2, &carry);
 }
 
-/* Sets the object's word at offset 0x54 to a walk speed from a table, indexed by the object's direction
-   at offset 0x20. */
-void set_horse_walk_speed(uint32_t object)
+/* Sets the object's y to a value read from a per-stage table (indexed by stage_number), picked by the
+   low two bits of the object's kind. */
+void set_horse_y_from_stage_table(uint32_t object)
 {
 	OBJECT(object)->y = mem_read16(TABLE32(data_067a76, (uint32_t)(int16_t)((uint32_t)(int8_t)stage_number << 2)) + (uint16_t)((OBJECT(object)->kind & 3u) << 1));
 }
 
-/* Decrements the boss's timer each frame, plays a sound and returns when it reaches zero, otherwise
-   ticks the boss's action. */
+/* When the timer byte is 0, increments the byte its next object's record pointer points to and plays a
+   sound; otherwise decrements the timer and runs horse_rider_leave_mount for the boss. */
 void decrement_boss_timer_and_tick(uint32_t boss, uint32_t *p_timer, uint32_t *p_sprite_flags, uint32_t *p_y_position, uint32_t *p_sprite_word, uint32_t *p_unused_data, uint32_t *p_unused_data_a3, uint32_t *p_source_data, uint32_t *p_source_data_2)
 {
 	uint32_t timer = *p_timer;
@@ -680,7 +689,6 @@ void horse_rider_leave_mount(uint32_t horse_rider, uint32_t *p_dismount_type, ui
 {
 	uint32_t dismount_type = *p_dismount_type;
 	uint32_t sound_handle = *p_sound_handle;
-	uint32_t carry = 0, extend = 0;
 	uint8_t dismount_bonus_code = 0, score_flags = 0, sound_byte = 0;
 	uint32_t ignored = 0, ignored_2 = 0, record_pointer = 0;
 	uint32_t stack = 0;
@@ -700,10 +708,8 @@ void horse_rider_leave_mount(uint32_t horse_rider, uint32_t *p_dismount_type, ui
 		dismount_type = (dismount_type & ~0xFFu) | (uint8_t)OBJECT(horse_rider + 0x80u)->y_acceleration;
 		dismount_type = dismount_type & ~0xFFFCu;
 		probe_x_8_15 = dismount_type;
-		carry = (uint8_t)(dismount_type + 4u) < (uint8_t)dismount_type;
-		extend = carry;
 		dismount_type = (dismount_type & ~0xFFu) | (uint8_t)(dismount_type + 4u);
-		score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + dismount_bonus_code);
+		score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, 0u, 8) + dismount_bonus_code);
 		update_bonus_score_display(score_flags, p_animation_link, p_sprite_flags, p_sprite_attributes, p_sprite_data, &sound_handle);
 	}
 	else if ((uint8_t)dismount_type != 2u)
@@ -717,10 +723,8 @@ void horse_rider_leave_mount(uint32_t horse_rider, uint32_t *p_dismount_type, ui
 			dismount_type = (dismount_type & ~0xFFu) | (uint8_t)OBJECT(horse_rider + 0x80u)->y_acceleration;
 			dismount_type = dismount_type & ~0xFFFCu;
 			probe_x_8_15 = dismount_type;
-			carry = (uint8_t)(dismount_type + 4u) < (uint8_t)dismount_type;
-			extend = carry;
 			dismount_type = (dismount_type & ~0xFFu) | (uint8_t)(dismount_type + 4u);
-			score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + dismount_bonus_code);
+			score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, 0u, 8) + dismount_bonus_code);
 			update_bonus_score_display(score_flags, p_animation_link, p_sprite_flags, p_sprite_attributes, p_sprite_data, &sound_handle);
 		}
 		else
@@ -755,10 +759,8 @@ void horse_rider_leave_mount(uint32_t horse_rider, uint32_t *p_dismount_type, ui
 		dismount_type = (dismount_type & ~0xFFu) | (uint8_t)OBJECT(horse_rider + 0x80u)->y_acceleration;
 		dismount_type = dismount_type & ~0xFFFCu;
 		probe_x_8_15 = dismount_type;
-		carry = (uint8_t)(dismount_type + 4u) < (uint8_t)dismount_type;
-		extend = carry;
 		dismount_type = (dismount_type & ~0xFFu) | (uint8_t)(dismount_type + 4u);
-		score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, extend, 8) + dismount_bonus_code);
+		score_flags = (uint8_t)(m68k_shift(M68K_LSL, 1u, (uint8_t)dismount_type, 0u, 8) + dismount_bonus_code);
 		update_bonus_score_display(score_flags, p_animation_link, p_sprite_flags, p_sprite_attributes, p_sprite_data, &sound_handle);
 	}
 	else
@@ -826,7 +828,7 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
 			if ((action_flags & 0x100u) != 0u)
 			{
 				if ((action_flags & 0x10u) != 0u)
-					horse_rider_reset_dismount_timer(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, &sprite_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer, &carry);
+					horse_rider_restore_ride_state_and_update(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, &sprite_count, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer, &carry);
 				else
 				{
 					dismount_buttons = action_flags & 0x28u;
@@ -908,7 +910,7 @@ void handle_horse_rider_frame(uint32_t horse_rider, uint32_t *p_facing_direction
 				{
 					OBJECT(horse_rider)->status |= 0x100u;
 					carry = reset_object_combat_state(horse_rider);
-					spawn_boss_group_from_timer(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer);
+					spawn_boss_group_from_frame_number(horse_rider, &facing_direction, &action_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_source_data, p_source_data_2, p_object_slot, p_pointer);
 					carry = advance_sprite_scroll(horse_rider);
 					OBJECT(horse_rider)->status &= ~0x81u;
 					OBJECT(horse_rider)->x_acceleration = 0;
@@ -1258,7 +1260,7 @@ void horse_rider_update_state(uint32_t horse_rider, uint32_t *p_direction_flags,
 								count = 0x14u;
 								probe_x_8_15 = 0x14u;
 								spawn_boss_group_plain(horse_rider, &count, &state_flags, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
-								set_object_scroll_position(horse_rider);
+								set_rider_default_hit_box(horse_rider);
 							}
 							direction_flags = 0x2Eu;
 							boss_spawn_followup_group(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag, &carry);
@@ -1298,7 +1300,7 @@ void horse_rider_update_state(uint32_t horse_rider, uint32_t *p_direction_flags,
 							count = 0x46u;
 							probe_x_8_15 = 0x46u;
 							spawn_boss_group_plain(horse_rider, &count, &ignored_6, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, p_carry_flag);
-							set_object_scroll_position(horse_rider);
+							set_rider_default_hit_box(horse_rider);
 						}
 						else
 						{
@@ -1330,7 +1332,7 @@ void horse_rider_update_state(uint32_t horse_rider, uint32_t *p_direction_flags,
 							probe_x_8_15 = 0x14u;
 							spawn_boss_group_plain(horse_rider, &count, &state_flags, &ignored, p_sprite_flags, p_source_data, &ignored_2, &ignored_3, &ignored_4, &ignored_5);
 							load_boss_sprites_set_state(horse_rider, &direction_flags, &state_flags, p_sprite_attributes, p_sprite_flags, &sprite_count, p_source_data, p_active_flag, p_object_slot, p_source_data_2, p_carry_flag);
-							set_object_scroll_position(horse_rider);
+							set_rider_default_hit_box(horse_rider);
 						}
 						carry = advance_sprite_scroll(horse_rider);
 						OBJECT(horse_rider)->status &= ~0x181u;
@@ -1704,8 +1706,7 @@ void boss_spawn_group_72(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_an
 	*p_sprite_count = (*p_sprite_count & 0xFFFF0000u) | (sprite_count & 0xFFFFu);
 }
 
-/* Decrements the horse rider's dismount timer and, once it reaches three, calls horse_rider_update if
-   the rider is still active. */
+/* Calls horse_rider_update when the rider's substep is at least 4 and its ride_state is non-zero. */
 void horse_rider_tick_if_dismounted(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry)
 {
 	uint32_t state_byte = *p_state_byte;
@@ -1726,9 +1727,9 @@ void horse_rider_tick_if_dismounted(uint32_t horse_rider, uint32_t *p_state_byte
 	*p_carry = carry;
 }
 
-/* Resets the horse rider's dismount counter from offset 0x2D, decrements it, and once it reaches three
-   calls horse_rider_update unconditionally. */
-void horse_rider_reset_dismount_timer(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry)
+/* When the rider's substep is at least 4, sets its ride_state to start_ride_state and calls
+   horse_rider_update. */
+void horse_rider_restore_ride_state_and_update(uint32_t horse_rider, uint32_t *p_state_byte, uint32_t *p_sprite_index, uint32_t *p_animation_link, uint32_t *p_sprite_flags, uint32_t *p_sprite_count, uint32_t *p_source_data, uint32_t *p_sprite_table, uint32_t *p_sprite_data, uint32_t *p_source_data_2, uint32_t *p_carry_flag, uint32_t *p_carry)
 {
 	uint32_t state_byte = *p_state_byte;
 	uint32_t sprite_count = *p_sprite_count;
@@ -1755,9 +1756,9 @@ void set_script_pointer_from_index(uint32_t object)
 	OBJECT(object)->frame_time = (uint8_t)(OBJECT(object)->health >> 8u);
 }
 
-/* Replaces the low byte of direction with the object's facing byte and resets the object's timer when
-   the direction does not match the expected one. */
-uint32_t check_direction_and_reset_timer(uint8_t expected_direction, uint32_t direction, uint32_t object)
+/* Loads the low byte of the object's health (its facing byte) into the low byte of direction, zeroes the
+   object's x_speed when it differs from the expected direction, and returns the direction. */
+uint32_t check_facing_and_stop_x_speed(uint8_t expected_direction, uint32_t direction, uint32_t object)
 {
 	direction = (direction & ~0xFFu) | (uint8_t)OBJECT(object)->health;
 	if ((uint8_t)direction != expected_direction)
@@ -1770,7 +1771,7 @@ uint32_t check_direction_and_reset_timer(uint8_t expected_direction, uint32_t di
 void spawn_boss_group_from_direction(uint32_t boss, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2)
 {
 	uint8_t forward_offset_byte = 0;
-	uint16_t backward_offset = 0, d2 = 0, direction_offset = 0, forward_offset = 0;
+	uint16_t backward_offset = 0, d2 = 0, direction_offset = 0, frame_base = 0;
 	uint32_t direction_index = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, script_table_address = 0;
 	uint32_t stack = 0, stack_8 = 0, stack_C = 0;
 
@@ -1778,17 +1779,17 @@ void spawn_boss_group_from_direction(uint32_t boss, uint32_t *p_sprite_attribute
 	direction_offset = (uint16_t)(direction_index - 0x11Eu);
 	if (direction_offset < 8u)
 	{
-		forward_offset = 0xCDu;
+		frame_base = 0xCDu;
 		if ((OBJECT(boss)->target_angle & 2u) != 0u)
-			forward_offset = 0x12Fu;
-		direction_index = (uint16_t)(direction_offset + forward_offset);
+			frame_base = 0x12Fu;
+		direction_index = (uint16_t)(direction_offset + frame_base);
 	}
 	script_table_address = steve_scripts_81_ADDRESS;
 	d2 = 0x12Fu;
 	backward_offset = 0xCDu;
 	if ((OBJECT(boss)->target_angle & 2u) == 0u && (OBJECT(boss)->kind != 2u || (uint8_t)(OBJECT(boss + 0x80u)->animations >> 24u) != 0xE0u))
 	{
-		script_table_address = 0x66188u;
+		script_table_address = horse_rider_left_loop_script_ADDRESS;
 		d2 = 0xCDu;
 		backward_offset = 0x12Fu;
 	}
@@ -1844,14 +1845,14 @@ void spawn_boss_group_wrap_direction(uint32_t boss, uint32_t *p_direction, uint3
 	*p_direction = direction;
 }
 
-/* Reads the boss's timer, applies a wraparound adjustment when a condition is met, then spawns a boss
-   group with the result as sprite data. */
+/* Reads the next object's frame number, wraps it between two ranges of frames chosen by target_angle bit
+   2, start_ride_state and the facing byte, and spawns a plain boss group with that frame. */
 void spawn_boss_group_with_wraparound(uint32_t boss, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2)
 {
 	uint16_t wraparound_base = 0, wraparound_offset = 0;
-	uint32_t boss_timer = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
+	uint32_t current_frame = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0;
 
-	boss_timer = OBJECT(boss + 0x80u)->frame_number;
+	current_frame = OBJECT(boss + 0x80u)->frame_number;
 	wraparound_base = 0x12Du;
 	wraparound_offset = 0xCBu;
 	if ((OBJECT(boss)->target_angle & 2u) == 0u && (OBJECT(boss)->start_ride_state != 2u || (uint8_t)(OBJECT(boss + 0x80u)->animations >> 24u) != 0xE0u))
@@ -1859,14 +1860,15 @@ void spawn_boss_group_with_wraparound(uint32_t boss, uint32_t *p_sprite_attribut
 		wraparound_base = 0xCBu;
 		wraparound_offset = 0x12Du;
 	}
-	if ((uint16_t)(boss_timer - wraparound_base) >= 2u)
-		boss_timer = (uint16_t)(boss_timer - wraparound_offset + wraparound_base);
-	probe_x_8_15 = boss_timer;
+	if ((uint16_t)(current_frame - wraparound_base) >= 2u)
+		current_frame = (uint16_t)(current_frame - wraparound_offset + wraparound_base);
+	probe_x_8_15 = current_frame;
 	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | (wraparound_base & 0xFFu);
-	spawn_boss_group_plain(boss, &boss_timer, &ignored, &ignored_2, p_sprite_attributes, p_count_3, &ignored_3, &ignored_4, &ignored_5, p_source_data_2);
+	spawn_boss_group_plain(boss, &current_frame, &ignored, &ignored_2, p_sprite_attributes, p_count_3, &ignored_3, &ignored_4, &ignored_5, p_source_data_2);
 }
 
-/* Draws a background scroll layer or finds the closest sprite for a target, depending on the game mode. */
+/* Draws the background scroll layer unless the stage number is 3, in which case it finds the closest
+   sprite for the target instead. */
 void draw_scroll_or_find_sprite(uint32_t scroll_object, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
@@ -1958,25 +1960,25 @@ uint32_t advance_sprite_scroll(uint32_t object)
 	return carry;
 }
 
-/* Reads the scroll speed offset from the table selected by the object's index, applies it to the scroll
-   position, and stores the pointer to the offset for later use. */
+/* Places the object at its target's position plus a signed x and y offset read from a table indexed by
+   the facing byte, and links the target back to the object. */
 uint32_t apply_scroll_speed_offset(uint32_t object)
 {
 	uint32_t carry = 0;
-	uint16_t d0 = 0, scroll_speed_index = 0, y = 0;
-	uint32_t object_2 = 0, scroll_speed_offset_ptr = 0;
+	uint16_t d0 = 0, facing_table_index = 0, y = 0;
+	uint32_t object_2 = 0, position_offset_pointer = 0;
 
-	scroll_speed_index = ((uint8_t)(OBJECT(object + 0x80u)->animations >> 24u) >> 3) & 0x1Eu;
+	facing_table_index = ((uint8_t)(OBJECT(object + 0x80u)->animations >> 24u) >> 3) & 0x1Eu;
 	object_2 = OBJECT(object + 0x80u)->target;
 	OBJECT(object_2)->link = object;
-	scroll_speed_offset_ptr = data_0483b4_ADDRESS + scroll_speed_index;
-	OBJECT(object)->x = OBJECT(object_2)->x + (int8_t)DATA8(scroll_speed_offset_ptr);
-	scroll_speed_offset_ptr++;
-	d0 = (uint16_t)(int8_t)DATA8(scroll_speed_offset_ptr);
+	position_offset_pointer = data_0483b4_ADDRESS + facing_table_index;
+	OBJECT(object)->x = OBJECT(object_2)->x + (int8_t)DATA8(position_offset_pointer);
+	position_offset_pointer++;
+	d0 = (uint16_t)(int8_t)DATA8(position_offset_pointer);
 	y = (uint16_t)(OBJECT(object_2)->y + d0);
 	carry = 0u;
 	OBJECT(object)->y = y;
-	script_arguments = scroll_speed_offset_ptr;
+	script_arguments = position_offset_pointer;
 	probe_x_8_15 = d0;
 	probe_y_0_15 = y & 0xFFu;
 	return carry;
@@ -2002,8 +2004,10 @@ void spawn_boss_group_with_phase_data(uint32_t boss, uint32_t *p_sprite_data, ui
 	*p_carry = carry;
 }
 
-/* Sets the sprite flip flag on the object and its sub-objects, and when the flag is set copies the
-   priority byte from the scroll data. */
+/* Stores the low byte of flags into the boss's health low byte and, when flags bit 15 is set, sets
+   contact_mask bit 8 on the five following objects and gives them a draw_order taken from the next
+   object's box_width, with the boss using half its target's draw_order; otherwise it clears that
+   contact_mask bit and restores the boss's own draw_order. */
 void set_sprite_flip_priority(uint16_t flags, uint32_t object)
 {
 	uint8_t box_width = 0;
@@ -2077,8 +2081,8 @@ void boss_spawn_riders_if_ready(uint32_t boss, uint32_t *p_sprite_index, uint32_
 	*p_carry = carry;
 }
 
-/* Sets the spawn flags from the carry value and calls boss_spawn_rider_group, clearing the flags when
-   the boss is off screen and no special spawn condition is met. */
+/* Spawns the rider group with an x speed of 0x200, or with 0 when layer A's scroll flag bit 8 is set,
+   scroll_direction_flags bit 1 is clear and the boss's y_fixed has reached its limit. */
 void boss_spawn_riders_with_flags(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry)
 {
 	uint32_t spawn_flags = *p_spawn_flags;
@@ -2130,8 +2134,8 @@ void clear_state_and_spawn_riders(uint32_t boss, uint32_t *p_spawn_flags, uint32
 	*p_carry = carry;
 }
 
-/* Sets a direction flag in the spawn data, checks a game state condition and the boss's timer, and then
-   spawns the rider group with the appropriate direction. */
+/* Spawns the rider group with an x speed of -512 (leftward), or with 0 when layer A's scroll flag bit 8
+   is set, scroll_direction_flags bit 1 is set and the boss's y_fixed has reached its limit. */
 void spawn_riders_with_direction_check(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_count, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry)
 {
 	uint32_t spawn_flags = *p_spawn_flags;
@@ -2159,8 +2163,8 @@ void boss_spawn_rider_group(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_
 	uint32_t carry = *p_carry;
 	bool position_in_spawn_range = false;
 	uint8_t sound_byte = 0;
-	uint16_t d0 = 0, d1 = 0, health_offset = 0, projectile_offset = 0, projectile_offset_max = 0;
-	uint32_t a1 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, projectile_direction_table = 0, projectile_table_base = 0, spawn_offset_y = 0;
+	uint16_t current_script_index = 0, d0 = 0, d1 = 0, next_script_index = 0, projectile_offset_max = 0;
+	uint32_t a1 = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, projectile_direction_table = 0, script_table_pointer = 0, spawn_offset_y = 0;
 	uint32_t stack = 0, stack_8 = 0, saved_frame_time = 0, stack_10 = 0;
 
 	clear_object_walk_counter(boss);
@@ -2171,46 +2175,46 @@ void boss_spawn_rider_group(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_
 		OBJECT(boss)->countdown_byte = 0u;
 		if ((OBJECT(boss)->move_flags & 1u) != 0u)
 		{
-			projectile_offset = 0x107u;
-			projectile_table_base = data_05506a_ADDRESS;
+			current_script_index = 0x107u;
+			script_table_pointer = data_05506a_ADDRESS;
 			projectile_offset_max = 0x11Au;
 			second_probe_x_0_15 = 0x11Au;
 			projectile_direction_table = data_05509a_ADDRESS;
 			script_arguments = data_05509a_ADDRESS;
-			health_offset = (uint16_t)(OBJECT(boss)->start_health - 0xECu);
-			position_in_spawn_range = health_offset < 3u;
+			next_script_index = (uint16_t)(OBJECT(boss)->start_health - 0xECu);
+			position_in_spawn_range = next_script_index < 3u;
 			if (!position_in_spawn_range)
 			{
-				projectile_offset = 0x104u;
-				projectile_table_base = data_05505a_ADDRESS;
+				current_script_index = 0x104u;
+				script_table_pointer = data_05505a_ADDRESS;
 				projectile_offset_max = 0x116u;
 				second_probe_x_0_15 = 0x116u;
 				projectile_direction_table = data_05508a_ADDRESS;
 				script_arguments = data_05508a_ADDRESS;
-				health_offset -= 0x90u;
-				position_in_spawn_range = health_offset < 3u;
+				next_script_index -= 0x90u;
+				position_in_spawn_range = next_script_index < 3u;
 				if (!position_in_spawn_range)
 				{
-					projectile_offset = 0xE3u;
-					projectile_table_base = data_05504a_ADDRESS;
+					current_script_index = 0xE3u;
+					script_table_pointer = data_05504a_ADDRESS;
 					projectile_offset_max = 0xEFu;
 					second_probe_x_0_15 = 0xEFu;
 					projectile_direction_table = data_05507a_ADDRESS;
 					script_arguments = data_05507a_ADDRESS;
-					health_offset -= 3u;
-					position_in_spawn_range = health_offset < 3u;
+					next_script_index -= 3u;
+					position_in_spawn_range = next_script_index < 3u;
 				}
 			}
 			if (position_in_spawn_range)
 			{
 				if ((OBJECT(boss)->target_angle & 2u) != 0u)
 				{
-					projectile_offset = (uint16_t)projectile_offset_max;
-					projectile_table_base = projectile_direction_table;
+					current_script_index = (uint16_t)projectile_offset_max;
+					script_table_pointer = projectile_direction_table;
 				}
-				stack_8 = projectile_offset;
-				stack = projectile_table_base;
-				stack_10 = (uint16_t)(health_offset + projectile_offset);
+				stack_8 = current_script_index;
+				stack = script_table_pointer;
+				stack_10 = (uint16_t)(next_script_index + current_script_index);
 				saved_frame_time = OBJECT(boss)->frame_time;
 				spawn_boss_group_from_direction(boss, p_sprite_attributes, p_active_flag, p_carry_data);
 				spawn_offset_y = stack_10;
@@ -2242,7 +2246,7 @@ void boss_spawn_rider_group(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_
 		probe_x_8_15 = 0x12D00CBu;
 		spawn_boss_group_with_special_flip(boss, &spawn_flags, p_sprite_flags, p_sprite_attributes, p_active_flag, p_carry_data);
 		spawn_boss_group_with_position(boss, &spawn_flags, p_sprite_index, p_sprite_attributes, p_active_flag, p_count, p_source_data, p_object_slot, p_carry_data);
-		clear_explosion_object(boss);
+		clear_boss_projectile_type_a(boss);
 		boss_fire_projectile(boss, p_sprite_index, p_sprite_attributes, p_count, p_carry_data);
 		OBJECT(boss)->box_width = 0xAu;
 		OBJECT(boss)->box_height = 0xAu;
@@ -2290,7 +2294,8 @@ void set_facing_right_and_spawn(uint32_t boss, uint32_t *p_spawn_flags, uint32_t
 	*p_carry = carry;
 }
 
-/* Sets the boss to face right, places it at the right edge of the screen, and reappears it with a group. */
+/* Sets the spawn speed to -512 and the low byte of the boss's health to 0x10, then reappears the boss
+   through boss_reappear_center_right. */
 void boss_face_right_reappear(uint32_t boss, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_carry_data, uint32_t *p_carry)
 {
 	uint32_t carry = *p_carry;
@@ -2384,7 +2389,6 @@ void update_boss_wave_state(uint32_t *p_wave_entity, uint32_t *p_spawn_delay, ui
 void spawn_boss_wave_group(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address)
 {
 	uint32_t spawn_data = *p_spawn_data;
-	uint32_t extend = 0;
 	uint8_t sound_byte = 0;
 	uint32_t enemy = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, sound_id = 0, wave_entity = 0;
 
@@ -2408,8 +2412,8 @@ void spawn_boss_wave_group(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint
 		boss_encounter_state = 0u;
 		return;
 	}
-	sound_id = 0x5B356u;
-	spawn_wave_from_entity(wave_entity, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &sound_id, &extend);
+	sound_id = boss_wave_group_type_minus_110_step_ADDRESS;
+	spawn_wave_from_entity(wave_entity, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &sound_id);
 	subsubstep_timer = 0x14u;
 	sound_byte = 0x8Bu;
 	queue_or_play_sound(sound_byte, sound_id);
@@ -2432,7 +2436,6 @@ void set_enemy_state_to_five(uint32_t enemy)
 void update_boss_wave_spawner(uint32_t *p_command_stream, uint32_t *p_wave_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address)
 {
 	uint32_t wave_state = *p_wave_state;
-	uint32_t extend = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, spawned_boss_object = 0, table_address = 0;
 	uint8_t substep_countdown = 0;
 
@@ -2448,7 +2451,7 @@ void update_boss_wave_spawner(uint32_t *p_command_stream, uint32_t *p_wave_state
 		else
 		{
 			table_address = child_script_05b34e_ADDRESS;
-			spawn_wave_from_entity(spawned_boss_object, p_command_stream, &wave_state, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address, &extend);
+			spawn_wave_from_entity(spawned_boss_object, p_command_stream, &wave_state, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address);
 			substep_timer = 0x20u;
 			boss_helper_count++;
 			if (boss_helper_count == 3u)
@@ -2468,7 +2471,6 @@ void update_boss_wave_spawner(uint32_t *p_command_stream, uint32_t *p_wave_state
 void spawn_boss_delayed_wave(uint32_t *p_wave_entity, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_table_address)
 {
 	uint32_t spawn_data = *p_spawn_data;
-	uint32_t extend = 0;
 	uint32_t entity = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 	uint8_t remaining = 0;
 
@@ -2479,13 +2481,13 @@ void spawn_boss_delayed_wave(uint32_t *p_wave_entity, uint32_t *p_spawn_data, ui
 	if (remaining != 1u)
 		return;
 	entity = shared_object;
-	table_address = 0x5B35Eu;
-	spawn_wave_from_entity(entity, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address, &extend);
+	table_address = boss_delayed_wave_type_minus_113_step_ADDRESS;
+	spawn_wave_from_entity(entity, p_wave_entity, &spawn_data, p_speed_x, p_speed_y, &ignored, &ignored_2, &ignored_3, p_table_address, &table_address);
 	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
 /* Unused: Counts down a spawn delay and when it reaches one, plays a sound. */
-void unreached_05b332(void)
+void countdown_spawn_delay_and_play_sound(void)
 {
 	uint8_t sound_byte = 0;
 	uint8_t delay_remaining = 0;
@@ -2594,8 +2596,8 @@ void set_enemy_state_with_offset(uint32_t enemy)
 	OBJECT(enemy)->counter = counter;
 }
 
-/* Scans four sprite slots for one that is not yet active, leaving it selected, or clears the active flag
-   if all are active. */
+/* Walks the four boss sprite slots, leaving nearby_player on the first one still active (counter not
+   0x28), and clears boss_encounter_state when none is. */
 void clear_active_sprite_flag(void)
 {
 	uint32_t carry = 0;
@@ -2626,7 +2628,7 @@ void clear_active_sprite_flag(void)
 	}
 }
 
-/* Checks whether the sprite object is active and its sprite slot is still available. */
+/* Returns 1 when the object is active and its counter is not 0x28, otherwise 0. */
 uint32_t check_sprite_active(uint32_t object)
 {
 	uint32_t carry = 0;

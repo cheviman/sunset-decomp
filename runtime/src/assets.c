@@ -14,7 +14,7 @@
  *                      items, a type (u8, s8, u16, s16, u32, rgb) and its values (VALUE or VALUE*COUNT), text "..."
  *                      or ref NAME[+0xN]; what follows # is a comment
  *    A ref names a piece, or a place in the code, whose name ends in its address (func_001EF2, loc_008476,
- *    stream_handler_013688): the assets have no list of the code's names. When symbols.txt gives one a name with
+ *    frame_command_set_animation_flags): the assets have no list of the code's names. When symbols.txt gives one a name with
  *    no address, data_assets.py has to write one.
  *
  *    The kinds whose lines say what their bytes give rather than the bytes are packed as tools/data_shapes.py's

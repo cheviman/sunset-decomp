@@ -17,7 +17,7 @@ uint32_t dispatch_richard_rose_state(uint32_t return_value, uint16_t state_index
 {
 	uint32_t jump_target = 0;
 
-	jump_target = TABLE32(state_handlers_0299cc, 0x8u + (uint32_t)(int16_t)state_index);
+	jump_target = TABLE32(richard_rose_states, 0x8u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case load_richard_rose_parts_ADDRESS:
@@ -38,26 +38,27 @@ uint32_t dispatch_richard_rose_state(uint32_t return_value, uint16_t state_index
 	unreachable();
 }
 
-/* Initializes the object with a vertical speed offset, sets the parts table, loads object data from the
-   table, sets the initial direction, and increments the animation frame counter. */
+/* Makes the object the featured object and sets boss_active, shifts its y by 6, loads Richard Rose's
+   parts from his parts table, sets the initial direction, resets substep and advances the state. */
 uint32_t load_richard_rose_parts(uint32_t object)
 {
 	uint32_t ignored = 0, parts_remaining = 0, parts_table_pointer = 0;
 
 	featured_object = object;
 	OBJECT(object)->y += 6u;
-	OBJECT(object)->animations = 0x3F80Au;
+	OBJECT(object)->animations = sir_richard_rose_first_animation_ADDRESS;
 	boss_active = 1u;
 	parts_table_pointer = sir_richard_rose_parts_ADDRESS;
 	load_object_data_from_table(object, &parts_remaining, &ignored, &parts_table_pointer);
-	set_object_initial_direction(object, parts_table_pointer);
+	set_boss_health_by_player_count(object, parts_table_pointer);
 	OBJECT(object)->sub_step = 0u;
 	OBJECT(object)->state++;
 	return parts_remaining;
 }
 
-/* Handles the object's death by decrementing the frame counter, setting the death state, and playing the
-   appropriate sound depending on whether the object is in a special state. */
+/* Marks the boss defeated (state back one, boss_death_cleanup and boss_defeated set) and picks the death
+   action: 13 with sound 9 when the next object's link byte is 0, otherwise action 12 with scene_step
+   advanced and sounds 0xFE and 9. */
 void handle_object_death(uint32_t object)
 {
 	uint8_t sound_byte = 0;
@@ -83,8 +84,7 @@ void handle_object_death(uint32_t object)
 	queue_or_play_sound(sound_byte, ignored);
 }
 
-/* When the boss entry flag is set, increments the boss's counter and starts the boss appearance
-   sequence. */
+/* When section_flags bit 0x80 is set, advances the boss's state and starts its appearance sequence. */
 void trigger_boss_entry(uint32_t boss)
 {
 	if ((section_flags & 0x80u) != 0u)
@@ -145,7 +145,7 @@ void update_rider_main_state(uint32_t object, uint32_t *p_x_position, uint32_t *
 		return;
 	case 4:
 		second_probe_x_0_15 = *p_speed_flag;
-		handle_boss_vertical_state(object, p_x_position, p_tile_number, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		handle_rider_timed_move_state(object, p_x_position, p_tile_number, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 14:
 		second_probe_x_0_15 = *p_speed_flag;
@@ -153,7 +153,7 @@ void update_rider_main_state(uint32_t object, uint32_t *p_x_position, uint32_t *
 		return;
 	case 5:
 		second_probe_x_0_15 = *p_speed_flag;
-		handle_rider_facing_knockback(*p_tile_number, object, p_x_position, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		handle_rider_diagonal_jump_state(*p_tile_number, object, p_x_position, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 6:
 		second_probe_x_0_15 = *p_speed_flag;
@@ -197,31 +197,31 @@ void dispatch_boss_sequence_state(uint32_t boss_object, uint32_t *p_x_position, 
 	switch ((uint32_t)(int8_t)OBJECT(boss_object)->step)
 	{
 	case 0:
-		trigger_boss_screen_flash(boss_object);
+		advance_when_camera_stopped(boss_object);
 		return;
 	case 1:
-		clear_hit_flash_frames(boss_object);
+		lower_parts_draw_order_on_shared_animation(boss_object);
 		return;
 	case 2:
-		stop_hit_flash_timer(boss_object);
+		start_wait_on_part_animation_flag(boss_object);
 		return;
 	case 3:
-		tick_hit_flash_countdown(boss_object);
+		start_animation_one_after_wait(boss_object);
 		return;
 	case 4:
 		spawn_wave_from_object(boss_object, p_x_position, p_tile_number, p_collision_tile, p_y_distance, p_map_flags, p_target_slot);
 		return;
 	case 5:
-		trigger_hit_flash_frames(boss_object);
+		raise_parts_draw_order_on_part_animation(boss_object);
 		return;
 	case 6:
 		clear_direction_high_bit(boss_object);
 		return;
 	case 7:
-		decrement_bullet_timer(boss_object);
+		start_fall_after_wait(boss_object);
 		return;
 	case 8:
-		rider_hit_by_projectile(boss_object, p_x_position, p_y_position, p_map_row_count, p_tile_number, p_collision_tile, p_y_distance, p_map_flags, p_target_slot);
+		land_object_and_load_map_block(boss_object, p_x_position, p_y_position, p_map_row_count, p_tile_number, p_collision_tile, p_y_distance, p_map_flags, p_target_slot);
 		return;
 	}
 }

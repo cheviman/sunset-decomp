@@ -11,23 +11,24 @@
  */
 #include "game.h"
 
-/* Determines the active joystick port and reads a 32-bit setting value from the table at that port's
-   index. */
-uint32_t get_player_setting(uint32_t settings_table)
+/* Returns the entry of the given table (a list of handlers) for the test mode key that player 1 is
+   pressing now, the key code being 0 for none. */
+uint32_t look_up_test_key_handler(uint32_t settings_table)
 {
-	uint32_t player_port = 0;
+	uint32_t key_code = 0;
 
-	player_port = 0u;
-	player_port = get_joyboard_port(player_port);
-	settings_table = mem_read32(settings_table + (uint16_t)(player_port << 2));
+	key_code = 0u;
+	key_code = read_test_key(key_code);
+	settings_table = mem_read32(settings_table + (uint16_t)(key_code << 2));
 	return settings_table;
 }
 
-/* Determines which joystick port (one through six) is active, with a countdown timer for multi-port
-   selection, returning the port number. */
-uint32_t get_joyboard_port(uint32_t default_port)
+/* Turns player 1's controls into a test mode key code: 5 while the button is held, 6 on the frame after
+   it was held, 1 to 4 for a held direction, given at once and again each time colour_editor_repeat
+   counts down, and 0 for nothing. */
+uint32_t read_test_key(uint32_t default_port)
 {
-	uint16_t port_selection_timer = 0, port_selection_timer_2 = 0, port_selection_timer_3 = 0, port_selection_timer_4 = 0;
+	uint16_t repeat_left_key_one = 0, repeat_left_key_two = 0, repeat_left_key_three = 0, repeat_left_key_four = 0;
 
 	if ((p1_controls & 0x10u) != 0u)
 	{
@@ -43,9 +44,9 @@ uint32_t get_joyboard_port(uint32_t default_port)
 	{
 		if ((p1_controls_last & 4u) != 0u)
 		{
-			port_selection_timer = colour_editor_repeat;
-			colour_editor_repeat = port_selection_timer - 1u;
-			if (port_selection_timer != 1u)
+			repeat_left_key_one = colour_editor_repeat;
+			colour_editor_repeat = repeat_left_key_one - 1u;
+			if (repeat_left_key_one != 1u)
 				return default_port;
 		}
 		default_port = 1u;
@@ -56,9 +57,9 @@ uint32_t get_joyboard_port(uint32_t default_port)
 	{
 		if ((p1_controls_last & 8u) != 0u)
 		{
-			port_selection_timer_2 = colour_editor_repeat;
-			colour_editor_repeat = port_selection_timer_2 - 1u;
-			if (port_selection_timer_2 != 1u)
+			repeat_left_key_two = colour_editor_repeat;
+			colour_editor_repeat = repeat_left_key_two - 1u;
+			if (repeat_left_key_two != 1u)
 				return default_port;
 		}
 		default_port = 2u;
@@ -69,9 +70,9 @@ uint32_t get_joyboard_port(uint32_t default_port)
 	{
 		if ((p1_controls_last & 2u) != 0u)
 		{
-			port_selection_timer_3 = colour_editor_repeat;
-			colour_editor_repeat = port_selection_timer_3 - 1u;
-			if (port_selection_timer_3 != 1u)
+			repeat_left_key_three = colour_editor_repeat;
+			colour_editor_repeat = repeat_left_key_three - 1u;
+			if (repeat_left_key_three != 1u)
 				return default_port;
 		}
 		default_port = 3u;
@@ -82,9 +83,9 @@ uint32_t get_joyboard_port(uint32_t default_port)
 		return default_port;
 	if ((p1_controls_last & 1u) != 0u)
 	{
-		port_selection_timer_4 = colour_editor_repeat;
-		colour_editor_repeat = port_selection_timer_4 - 1u;
-		if (port_selection_timer_4 != 1u)
+		repeat_left_key_four = colour_editor_repeat;
+		colour_editor_repeat = repeat_left_key_four - 1u;
+		if (repeat_left_key_four != 1u)
 			return default_port;
 	}
 	default_port = 4u;

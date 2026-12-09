@@ -21,7 +21,7 @@ void run_animation_phase_action(uint16_t phase_action, uint32_t object, uint32_t
 		apply_animation_phase(object);
 		break;
 	case 4:
-		*p_sound_number = play_footstep_sound(*p_sound_number, object);
+		*p_sound_number = play_phase_sound_and_advance(*p_sound_number, object);
 		break;
 	case 8:
 		*p_next_object = transition_object_animation(object);
@@ -36,13 +36,15 @@ void run_animation_phase_action(uint16_t phase_action, uint32_t object, uint32_t
 	OBJECT(object)->link &= 0xFFFFu;
 }
 
-/* Sets the object's animation state and sprite offsets from lookup tables indexed by the object's state
-   field, handling the idle and playing branches differently. */
+/* Reads the object's position index from the top byte of link: with none it just shows animation 3;
+   while animation_phase_skip is set it advances its state with a timer of 4; otherwise it shows the
+   object and its next part at the table position for its status, starts animation 2 and advances its
+   state with a timer of 1 when link bit 4 is newly set. */
 void apply_animation_phase(uint32_t object)
 {
 	uint16_t angle = 0, link_flags = 0, palette_index = 0, sprite_offset = 0, status = 0;
 	uint32_t sprite_base_offset = 0;
-	uint8_t tile_flip = 0;
+	uint8_t new_link_bit_four = 0;
 
 	angle = (uint8_t)(OBJECT(object)->link >> 24u) & 0xFu;
 	OBJECT(object)->angle = (uint8_t)angle;
@@ -81,9 +83,9 @@ void apply_animation_phase(uint32_t object)
 	link_flags = (uint8_t)(OBJECT(object)->link >> 24u);
 	link_flags = link_flags ^ (uint8_t)(OBJECT(object)->link >> 16u);
 	link_flags = link_flags & (uint8_t)(OBJECT(object)->link >> 16u);
-	tile_flip = link_flags & 0x10u;
-	probe_tile_kind_0_15 = tile_flip;
-	if (tile_flip != 0u)
+	new_link_bit_four = link_flags & 0x10u;
+	probe_tile_kind_0_15 = new_link_bit_four;
+	if (new_link_bit_four != 0u)
 	{
 		OBJECT(object)->state++;
 		OBJECT(object)->timer = 1u;
@@ -92,24 +94,25 @@ void apply_animation_phase(uint32_t object)
 	second_probe_x_0_15 = palette_index & 0xFF00u;
 }
 
-/* Counts down the object's footstep timer and, when it reaches one, plays the appropriate footstep sound
-   based on the surface type. */
-uint32_t play_footstep_sound(uint32_t fallback_sound, uint32_t object)
+/* Counts the object's timer down and, when it ends, takes its position index from the link bytes
+   (keeping the old angle when there is none), stores the mapped value in angle, plays the sound a table
+   gives for its speed and advances its state. */
+uint32_t play_phase_sound_and_advance(uint32_t fallback_sound, uint32_t object)
 {
 	uint8_t sound_byte = 0;
-	uint32_t surface_type = 0;
-	uint8_t timer = 0, tile_kind = 0;
+	uint32_t link_bits_both = 0;
+	uint8_t timer = 0, position_index = 0;
 
 	timer = OBJECT(object)->timer;
 	OBJECT(object)->timer = timer - 1u;
 	if (timer != 1u)
 		return fallback_sound;
-	surface_type = (uint8_t)(OBJECT(object)->link >> 24u);
-	surface_type = surface_type & (uint8_t)(OBJECT(object)->link >> 16u);
-	tile_kind = surface_type & 0xFu;
-	fallback_sound = tile_kind;
+	link_bits_both = (uint8_t)(OBJECT(object)->link >> 24u);
+	link_bits_both = link_bits_both & (uint8_t)(OBJECT(object)->link >> 16u);
+	position_index = link_bits_both & 0xFu;
+	fallback_sound = position_index;
 	probe_tile_kind_0_15 = fallback_sound;
-	if (tile_kind == 0u)
+	if (position_index == 0u)
 	{
 		fallback_sound = OBJECT(object)->angle;
 		probe_tile_kind_0_15 = fallback_sound;
@@ -126,8 +129,8 @@ uint32_t play_footstep_sound(uint32_t fallback_sound, uint32_t object)
    from lookup tables, returning the related object address. */
 uint32_t transition_object_animation(uint32_t object)
 {
-	uint16_t angle_byte_offset = 0, angle_scale_index = 0, colour_palette_index = 0, d6 = 0, d7 = 0, speed = 0, status = 0;
-	uint32_t a6 = 0, animation_base_pointer = 0, object_2 = 0;
+	uint16_t angle_table_offset = 0, colour_palette_index = 0, d6 = 0, d7 = 0, speed = 0, status = 0, table_index = 0;
+	uint32_t a6 = 0, object_2 = 0, position_table = 0;
 
 	object_2 = 0x180000u + (int16_t)((uint32_t)OBJECT(object)->angle << 8);
 	if (OBJECT(object_2)->countdown_byte == 0u)
@@ -160,12 +163,12 @@ uint32_t transition_object_animation(uint32_t object)
 	OBJECT(object + 0x80u)->flags &= 0x7Fu;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object + 0x80u)->draw_order = 0x40u;
-	angle_byte_offset = (uint16_t)((uint32_t)OBJECT(object)->angle << 2);
-	OBJECT(object)->x = data_0078ec[angle_byte_offset / 2u];
-	OBJECT(object)->y = rom_0078EE[angle_byte_offset / 2u];
-	angle_scale_index = data_007b56[OBJECT(object)->angle];
-	OBJECT(object)->scale = data_0078e6[angle_scale_index];
-	OBJECT(object + 0x80u)->scale = data_0078e6[angle_scale_index];
+	angle_table_offset = (uint16_t)((uint32_t)OBJECT(object)->angle << 2);
+	OBJECT(object)->x = data_0078ec[angle_table_offset / 2u];
+	OBJECT(object)->y = transition_object_y_by_angle[angle_table_offset / 2u];
+	table_index = data_007b56[OBJECT(object)->angle];
+	OBJECT(object)->scale = data_0078e6[table_index];
+	OBJECT(object + 0x80u)->scale = data_0078e6[table_index];
 	colour_palette_index = OBJECT(object)->speed;
 	OBJECT(object)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)colour_palette_index);
 	OBJECT(object + 0x80u)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)colour_palette_index);
@@ -174,8 +177,8 @@ uint32_t transition_object_animation(uint32_t object)
 	OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)d7);
 	OBJECT(object)->animation = 0u;
 	OBJECT(object)->animation_flags = 0u;
-	animation_base_pointer = TABLE32(data_0078c6, (uint32_t)(int16_t)d7);
-	mem_write8(animation_base_pointer, mem_read8(animation_base_pointer) + 1u);
+	position_table = TABLE32(data_0078c6, (uint32_t)(int16_t)d7);
+	mem_write8(position_table, mem_read8(position_table) + 1u);
 	mem_write8(TABLE32(data_0078d6, (uint32_t)(int16_t)d7) + 0x31u, 2u);
 	OBJECT(object_2)->state = 0xFFu;
 	OBJECT(object_2)->countdown_byte = 0u;
@@ -184,8 +187,8 @@ uint32_t transition_object_animation(uint32_t object)
 	return object_2;
 }
 
-/* Stops the object's animation and clears its animation pointer and frame counter when the
-   animation-stop flag is set. */
+/* When the object's animation has finished, hides it and its next part (flags bit 7), clears its
+   animations pointer, advances its state and sets its timer to 1. */
 void stop_object_animation(uint32_t object)
 {
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
@@ -199,8 +202,7 @@ void stop_object_animation(uint32_t object)
 	}
 }
 
-/* Decrements the object's timer at offset 0x30 and resets the frame counter at offset 0x31 to zero when
-   the timer reaches one. */
+/* Counts the object's timer down and sets its state back to 0 when it runs out. */
 void countdown_object_timer(uint32_t object)
 {
 	uint8_t timer = 0;
@@ -211,8 +213,7 @@ void countdown_object_timer(uint32_t object)
 		OBJECT(object)->state = 0u;
 }
 
-/* Dispatches an object command, loading the object's record or resetting its position depending on the
-   command value. */
+/* Dispatches an object command: 0 loads the object's record, 4 does nothing. */
 void dispatch_object_command(uint16_t command, uint32_t object)
 {
 	switch ((uint32_t)(int16_t)command)
@@ -221,13 +222,13 @@ void dispatch_object_command(uint16_t command, uint32_t object)
 		load_object_record(object);
 		return;
 	case 4:
-		reset_object_position();
+		empty_object_command();
 		return;
 	}
 }
 
-/* Loads the object's state from a record table indexed by the value at offset 0x22, copying speed,
-   position and animation data into the object and incrementing its state counter. */
+/* Takes the record for the object's status from a table, sets one part, copies the record's draw order,
+   x, y and animations pointer into the object and advances its state. */
 void load_object_record(uint32_t object)
 {
 	uint32_t record_pointer = 0;
@@ -243,8 +244,8 @@ void load_object_record(uint32_t object)
 	OBJECT(object)->state++;
 }
 
-/* Resets the object's position or movement state. */
-void reset_object_position(void)
+/* Does nothing: an empty command handler (a bare return). */
+void empty_object_command(void)
 {
 }
 
@@ -258,7 +259,7 @@ void dispatch_object_event(uint16_t event, uint32_t object)
 		init_object_default_state(object);
 		return;
 	case 4:
-		update_object_state();
+		empty_object_event();
 		return;
 	case 8:
 		clear_object_offset_two(object);
@@ -266,8 +267,8 @@ void dispatch_object_event(uint16_t event, uint32_t object)
 	}
 }
 
-/* Sets the object to a default state with fixed speed values at offsets 0x50 and 0x54, assigns an
-   animation table, sets the byte at offset 0x18 to one, and increments the state counter. */
+/* Places the object at x 0x100, y 0x68 with draw_order 0x40 on it and its next part, points its
+   animations at a fixed table, sets sprite_mirror to 1 and advances its state. */
 void init_object_default_state(uint32_t object)
 {
 	OBJECT(object)->draw_order = 0x40u;
@@ -279,8 +280,8 @@ void init_object_default_state(uint32_t object)
 	OBJECT(object)->state++;
 }
 
-/* Updates the object's current state or advances its logic. */
-void update_object_state(void)
+/* Does nothing: an empty event handler (a bare return). */
+void empty_object_event(void)
 {
 }
 
