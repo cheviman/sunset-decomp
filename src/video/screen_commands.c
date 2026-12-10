@@ -44,7 +44,7 @@ void dispatch_screen_command(uint8_t command, uint32_t axis_value, uint32_t *p_p
 			start_camera_axis_move(axis_value);
 			break;
 		case set_camera_axis_table_ADDRESS:
-			axis_and_sign = (uint8_t)(probe_y_0_15 & 0xFFu);
+			axis_and_sign = probe_y_0_15 & 0xFFu;
 			set_camera_axis_table(axis_and_sign, axis_value);
 			break;
 		case skip_camera_command_ADDRESS:
@@ -157,29 +157,29 @@ void start_camera_axis_move(uint32_t axis_config)
    0, and sets bit 0 (rate ramping) in the scroll flags byte at the address it is given. */
 void set_camera_axis_table(uint8_t axis_and_sign, uint32_t register_address)
 {
-	uint16_t camera_rate_step = 0, camera_rate_target = 0, d0 = 0;
+	uint16_t camera_rate_step = 0, camera_rate_target = 0, camera_rate_target_word = 0;
 	uint32_t camera_table_base = 0;
 	uint8_t layer_select = 0;
 
-	camera_rate_target = (uint16_t)((axis_and_sign & 0xFEu) << 1);
+	camera_rate_target = (axis_and_sign & 0xFEu) << 1;
 	camera_table_base = data_04e430_ADDRESS;
 	camera_rate_step = data_04e430[camera_rate_target / 2u];
-	d0 = camera_rate_targets[camera_rate_target / 2u];
+	camera_rate_target_word = camera_rate_targets[camera_rate_target / 2u];
 	layer_select = axis_and_sign & 1u;
 	probe_y_0_15 = layer_select;
 	if (layer_select != 0u)
 	{
 		layer_b_rate_step = camera_rate_step;
-		layer_b_rate_target = d0;
+		layer_b_rate_target = camera_rate_target_word;
 	}
 	else
 	{
 		layer_a_rate_step = camera_rate_step;
-		layer_a_rate_target = d0;
+		layer_a_rate_target = camera_rate_target_word;
 	}
 	mem_write8(register_address, mem_read8(register_address) | 1u);
 	script_arguments = camera_table_base;
-	probe_x_8_15 = d0;
+	probe_x_8_15 = camera_rate_target_word;
 	second_probe_x_0_15 = camera_rate_step;
 	skip_camera_command();
 }

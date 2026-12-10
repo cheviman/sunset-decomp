@@ -19,8 +19,7 @@ void start_palette_fade(uint32_t entry_list, uint32_t *p_count, uint32_t *p_last
 {
 	uint16_t count = (uint16_t)*p_count;
 	uint16_t last_palette_word = (uint16_t)*p_last_palette_word;
-	uint32_t tile_pointer = *p_tile_pointer;
-	uint16_t count_2 = 0, current_red = 0, d7 = 0, fade_shift = 0, target_colour = 0;
+	uint16_t blue_level = 0, count_2 = 0, current_red = 0, fade_shift = 0, green_or_blue_level = 0, target_colour = 0;
 	uint32_t entry_list_cursor = 0, fade_buffer_ptr = 0, last_shifted_word = 0, target_colours_ptr = 0;
 	uint16_t entry_count = 0, color_index = 0, remaining_entries = 0;
 	uint32_t red_start_ptr = 0, red_step_ptr = 0, green_start_ptr = 0, green_step_ptr = 0, blue_start_ptr = 0, blue_step_ptr = 0;
@@ -36,12 +35,12 @@ void start_palette_fade(uint32_t entry_list, uint32_t *p_count, uint32_t *p_last
 		probe_y_0_15 = fade_shift;
 		palette_blend_steps = m68k_shift(M68K_LSL, 1u, fade_shift & 0x3Fu, 0u, 16);
 		entry_list_cursor = entry_list + 2u;
-		fade_buffer_ptr = 0x105300u;
+		fade_buffer_ptr = TILE_SLOT_ADDRESS(0);
 		do
 		{
-			get_fade_palette_address(&entry_list_cursor, &tile_pointer);
+			get_fade_palette_address(&entry_list_cursor, p_tile_pointer);
 			target_colours_ptr = mem_read32(entry_list_cursor);
-			mem_write32(fade_buffer_ptr, tile_pointer);
+			mem_write32(fade_buffer_ptr, *p_tile_pointer);
 			count = 0xFu;
 			entry_list_cursor += 4u;
 			fade_buffer_ptr += 4u;
@@ -49,27 +48,27 @@ void start_palette_fade(uint32_t entry_list, uint32_t *p_count, uint32_t *p_last
 			{
 				target_colour = mem_read16(target_colours_ptr);
 				probe_tile_kind_0_15 = target_colour;
-				last_palette_word = mem_read16(tile_pointer);
+				last_palette_word = mem_read16(*p_tile_pointer);
 				ground_distance_0_7 = last_palette_word;
-				current_red = ((uint32_t)last_palette_word << 8) & 0x1F00u;
+				current_red = (last_palette_word << 8) & 0x1F00u;
 				red_start_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
 				mem_write16(red_start_ptr, current_red);
 				red_step_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
-				mem_write16(red_step_ptr, m68k_shift(M68K_ASR, (uint16_t)((((uint32_t)target_colour << 8) & 0x1F00u) - current_red), fade_shift & 0x3Fu, 0u, 16));
-				d7 = ((uint32_t)last_palette_word << 3) & 0x1F00u;
+				mem_write16(red_step_ptr, m68k_shift(M68K_ASR, (uint16_t)(((target_colour << 8) & 0x1F00u) - current_red), fade_shift & 0x3Fu, 0u, 16));
+				green_or_blue_level = (last_palette_word << 3) & 0x1F00u;
 				green_start_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
-				mem_write16(green_start_ptr, d7);
+				mem_write16(green_start_ptr, green_or_blue_level);
 				green_step_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
-				mem_write16(green_step_ptr, m68k_shift(M68K_ASR, (uint16_t)((((uint32_t)target_colour << 3) & 0x1F00u) - d7), fade_shift & 0x3Fu, 0u, 16));
-				d7 = (last_palette_word >> 2) & 0x1F00u;
+				mem_write16(green_step_ptr, m68k_shift(M68K_ASR, (uint16_t)(((target_colour << 3) & 0x1F00u) - green_or_blue_level), fade_shift & 0x3Fu, 0u, 16));
+				blue_level = (last_palette_word >> 2) & 0x1F00u;
 				blue_start_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
-				mem_write16(blue_start_ptr, d7);
-				last_shifted_word = m68k_shift(M68K_ASR, (uint16_t)(((target_colour >> 2) & 0x1F00u) - d7), fade_shift & 0x3Fu, 0u, 16);
+				mem_write16(blue_start_ptr, blue_level);
+				last_shifted_word = m68k_shift(M68K_ASR, (uint16_t)(((target_colour >> 2) & 0x1F00u) - blue_level), fade_shift & 0x3Fu, 0u, 16);
 				fetch_x_offset_0_7 = last_shifted_word;
 				blue_step_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
@@ -78,7 +77,7 @@ void start_palette_fade(uint32_t entry_list, uint32_t *p_count, uint32_t *p_last
 				count = color_index;
 				probe_tile_number_8_15 = count;
 				target_colours_ptr += 2u;
-				tile_pointer += 2u;
+				*p_tile_pointer += 2u;
 			} while (color_index != 0xFFFFu);
 			remaining_entries = count_2 - 1u;
 			count_2 = remaining_entries;
@@ -88,7 +87,6 @@ void start_palette_fade(uint32_t entry_list, uint32_t *p_count, uint32_t *p_last
 	*p_count = (*p_count & 0xFFFF0000u) | count;
 	*p_last_palette_word = (*p_last_palette_word & 0xFFFF0000u) | last_palette_word;
 	*p_last_shifted_word = (*p_last_shifted_word & 0xFFFF0000u) | (last_shifted_word & 0xFFFFu);
-	*p_tile_pointer = tile_pointer;
 }
 
 /* Takes the next fade entry word and works out the palette RAM address of the palette it names: the bank
@@ -96,11 +94,8 @@ void start_palette_fade(uint32_t entry_list, uint32_t *p_count, uint32_t *p_last
    advances the entry pointer past the word. */
 void get_fade_palette_address(uint32_t *p_entry_pointer, uint32_t *p_tile_pointer)
 {
-	uint32_t entry_pointer = *p_entry_pointer;
-
-	*p_tile_pointer = TABLE32(palette_banks_00ce52, (mem_read16(entry_pointer) & 0x300u) >> 6) + (uint16_t)((mem_read16(entry_pointer) & 0xFFu) << 5);
-	entry_pointer += 2u;
-	*p_entry_pointer = entry_pointer;
+	*p_tile_pointer = TABLE32(palette_banks_00ce52, (mem_read16(*p_entry_pointer) & 0x300u) >> 6) + ((mem_read16(*p_entry_pointer) & 0xFFu) << 5);
+	*p_entry_pointer += 2u;
 }
 
 /* Advances the palette fade by one frame: adds each colour's step to its red, green and blue levels in
@@ -110,22 +105,20 @@ void step_palette_fade(uint32_t *p_count, uint32_t *p_packed_nybbles, uint32_t *
 {
 	uint16_t count = (uint16_t)*p_count;
 	uint16_t packed_nybbles = (uint16_t)*p_packed_nybbles;
-	uint32_t next_write_ptr = *p_next_write_ptr;
-	uint32_t update_complete = *p_update_complete;
-	uint16_t d7 = 0, red_level = 0;
+	uint16_t blue_level = 0, green_or_blue_level = 0, red_level = 0;
 	uint32_t fade_buffer_ptr = 0;
 	uint16_t remaining_words = 0, remaining_blend_steps = 0;
 
 	if (palette_blend_steps == 0u)
-		update_complete = 1u;
+		*p_update_complete = 1u;
 	else
 	{
-		fade_buffer_ptr = 0x105300u;
+		fade_buffer_ptr = TILE_SLOT_ADDRESS(0);
 		do
 		{
-			next_write_ptr = mem_read32(fade_buffer_ptr);
+			*p_next_write_ptr = mem_read32(fade_buffer_ptr);
 			fade_buffer_ptr += 4u;
-			if (next_write_ptr == 0u)
+			if (*p_next_write_ptr == 0u)
 				fade_buffer_ptr += 0xC0u;
 			else
 			{
@@ -138,37 +131,35 @@ void step_palette_fade(uint32_t *p_count, uint32_t *p_packed_nybbles, uint32_t *
 					fade_buffer_ptr += 2u;
 					mem_write16(fade_buffer_ptr - 4u, red_level);
 					packed_nybbles = red_level >> 8;
-					d7 = mem_read16(fade_buffer_ptr);
+					green_or_blue_level = mem_read16(fade_buffer_ptr);
 					fade_buffer_ptr += 2u;
-					d7 += mem_read16(fade_buffer_ptr);
+					green_or_blue_level += mem_read16(fade_buffer_ptr);
 					fade_buffer_ptr += 2u;
-					mem_write16(fade_buffer_ptr - 4u, d7);
-					packed_nybbles |= (d7 & 0x1F00u) >> 3;
-					d7 = mem_read16(fade_buffer_ptr);
+					mem_write16(fade_buffer_ptr - 4u, green_or_blue_level);
+					packed_nybbles |= (green_or_blue_level & 0x1F00u) >> 3;
+					blue_level = mem_read16(fade_buffer_ptr);
 					fade_buffer_ptr += 2u;
-					d7 += mem_read16(fade_buffer_ptr);
+					blue_level += mem_read16(fade_buffer_ptr);
 					fade_buffer_ptr += 2u;
-					mem_write16(fade_buffer_ptr - 4u, d7);
-					packed_nybbles |= (d7 & 0x1F00u) << 2;
+					mem_write16(fade_buffer_ptr - 4u, blue_level);
+					packed_nybbles |= (blue_level & 0x1F00u) << 2;
 					fetch_x_offset_0_7 = packed_nybbles;
-					mem_write16(next_write_ptr, packed_nybbles);
+					mem_write16(*p_next_write_ptr, packed_nybbles);
 					remaining_words = count - 1u;
 					count = remaining_words;
 					probe_tile_number_8_15 = count;
-					next_write_ptr += 2u;
+					*p_next_write_ptr += 2u;
 				} while (remaining_words != 0xFFFFu);
 			}
 		} while (fade_buffer_ptr < 0x105798u);
 		remaining_blend_steps = palette_blend_steps;
-		update_complete = remaining_blend_steps == 0u;
+		*p_update_complete = remaining_blend_steps == 0u;
 		palette_blend_steps = remaining_blend_steps - 1u;
 		if (remaining_blend_steps == 1u)
-			update_complete = 1u;
+			*p_update_complete = 1u;
 	}
 	*p_count = (*p_count & 0xFFFF0000u) | count;
 	*p_packed_nybbles = (*p_packed_nybbles & 0xFFFF0000u) | packed_nybbles;
-	*p_next_write_ptr = next_write_ptr;
-	*p_update_complete = update_complete;
 }
 
 /* Empties the palette fade buffer by zeroing the palette address that starts each of its six slots, and
@@ -179,7 +170,7 @@ uint32_t clear_palette_fade_buffer(uint32_t count)
 	uint16_t remaining_slots = 0;
 
 	palette_blend_steps = 0u;
-	fade_slot_ptr = 0x105300u;
+	fade_slot_ptr = TILE_SLOT_ADDRESS(0);
 	count = (count & ~0xFFFFu) | 5u;
 	empty_address = 0u;
 	do
@@ -199,7 +190,7 @@ void start_stage_colour_cycles(void)
 	uint32_t stage_cycle_list = 0;
 
 	stage_cycle_list = palette_table_00d16a[stage_number];
-	if (mem_read16(stage_cycle_list) == 0u)
+	if (COLOUR_CYCLE_LIST(stage_cycle_list)->count == 0u)
 		return;
 	start_colour_cycles(stage_cycle_list);
 }
@@ -213,7 +204,7 @@ void start_colour_cycles(uint32_t entry_list)
 	uint32_t cycle_list_cursor = 0, cycle_ptr = 0, cycle_slot_ptr = 0, palette_bank = 0, video_ram_address = 0;
 	uint16_t cycle_count = 0, remaining_cycles = 0;
 
-	cycle_count = mem_read16(entry_list);
+	cycle_count = COLOUR_CYCLE_LIST(entry_list)->count;
 	count = cycle_count;
 	entry_list += 2u;
 	if (cycle_count == 0u)
@@ -223,7 +214,7 @@ void start_colour_cycles(uint32_t entry_list)
 	cycle_list_cursor = entry_list;
 	do
 	{
-		cycle_ptr = mem_read32(cycle_list_cursor);
+		cycle_ptr = COLOUR_CYCLE_ENTRY(cycle_list_cursor);
 		cycle_list_cursor += 4u;
 		do
 		{
@@ -257,16 +248,14 @@ void start_colour_cycles(uint32_t entry_list)
    the word. */
 void read_colour_cycle_address(uint32_t *p_palette_bank, uint32_t *p_video_ram_address, uint32_t *p_source_pointer)
 {
-	uint32_t source_pointer = *p_source_pointer;
 	uint8_t palette_bank = 0;
 	uint16_t bank_offset_bits = 0;
 
-	bank_offset_bits = mem_read8(source_pointer) & 0x30u;
-	palette_bank = (uint8_t)bank_offset_bits;
-	*p_video_ram_address = TABLE32(palette_banks_00ce52, bank_offset_bits >> 2) + (uint16_t)((mem_read16(source_pointer) & 0xFFFu) << 1);
-	source_pointer += 2u;
+	bank_offset_bits = mem_read8(*p_source_pointer) & 0x30u;
+	palette_bank = bank_offset_bits;
+	*p_video_ram_address = TABLE32(palette_banks_00ce52, bank_offset_bits >> 2) + ((mem_read16(*p_source_pointer) & 0xFFFu) << 1);
+	*p_source_pointer += 2u;
 	*p_palette_bank = (*p_palette_bank & 0xFFFFFF00u) | palette_bank;
-	*p_source_pointer = source_pointer;
 }
 
 /* Stops each colour cycle of a list: finds the table slot that animates the same palette RAM colour and
@@ -318,40 +307,40 @@ uint32_t step_colour_cycles(uint32_t count)
 	count = (count & ~0xFFFFu) | 0x3Fu;
 	do
 	{
-		if (mem_read8(cycle_slot_ptr + 1u) != 0u)
+		if (COLOUR_CYCLE(cycle_slot_ptr)->delay != 0u)
 		{
-			slot_delay = mem_read8(cycle_slot_ptr + 1u);
-			mem_write8(cycle_slot_ptr + 1u, slot_delay - 1u);
+			slot_delay = COLOUR_CYCLE(cycle_slot_ptr)->delay;
+			COLOUR_CYCLE(cycle_slot_ptr)->delay = slot_delay - 1u;
 			if (slot_delay == 1u)
 			{
-				cycle_step_ptr = mem_read32(cycle_slot_ptr + 2u);
-				cycle_colour_ptr = mem_read32(cycle_slot_ptr + 6u);
+				cycle_step_ptr = COLOUR_CYCLE(cycle_slot_ptr)->step_pointer;
+				cycle_colour_ptr = COLOUR_CYCLE(cycle_slot_ptr)->colour_pointer;
 				for (;;)
 				{
-					step_flags = mem_read8(cycle_step_ptr);
+					step_flags = COLOUR_CYCLE_STEP(cycle_step_ptr)->flags;
 					probe_tile_kind_0_15 = step_flags;
 					display_list_bits |= step_flags & 0xFu;
 					if ((step_flags & 0x80u) != 0u)
 					{
-						mem_write8(cycle_slot_ptr + 1u, 0u);
+						COLOUR_CYCLE(cycle_slot_ptr)->delay = 0u;
 						break;
 					}
 					if ((step_flags & 0x40u) != 0u)
 					{
-						cycle_step_ptr = mem_read32(cycle_step_ptr + 2u);
+						cycle_step_ptr = COLOUR_CYCLE_STEP(cycle_step_ptr)->next_steps;
 						continue;
 					}
 					if ((step_flags & 0x20u) != 0u)
 						break;
 					if ((step_flags & 0x10u) != 0u)
-						mem_write8(cycle_slot_ptr, mem_read8(cycle_slot_ptr) ^ 0x10u);
-					mem_write8(cycle_slot_ptr + 1u, mem_read8(cycle_step_ptr + 1u));
-					mem_write16(cycle_colour_ptr, mem_read16(cycle_step_ptr + 2u));
-					if ((mem_read8(cycle_slot_ptr) & 0x10u) != 0u)
+						COLOUR_CYCLE(cycle_slot_ptr)->flags ^= 0x10u;
+					COLOUR_CYCLE(cycle_slot_ptr)->delay = COLOUR_CYCLE_STEP(cycle_step_ptr)->delay;
+					mem_write16(cycle_colour_ptr, COLOUR_CYCLE_STEP(cycle_step_ptr)->colour);
+					if ((COLOUR_CYCLE(cycle_slot_ptr)->flags & 0x10u) != 0u)
 						cycle_step_ptr -= 4u;
 					else
 						cycle_step_ptr += 4u;
-					mem_write32(cycle_slot_ptr + 2u, cycle_step_ptr);
+					COLOUR_CYCLE(cycle_slot_ptr)->step_pointer = cycle_step_ptr;
 					break;
 				}
 			}
@@ -379,39 +368,39 @@ void step_first_bank_colour_cycles(void)
 	count = 0x3Fu;
 	do
 	{
-		if ((mem_read8(cycle_slot_ptr) & 0x20u) != 0u && mem_read8(cycle_slot_ptr + 1u) != 0u)
+		if ((COLOUR_CYCLE(cycle_slot_ptr)->flags & 0x20u) != 0u && COLOUR_CYCLE(cycle_slot_ptr)->delay != 0u)
 		{
-			slot_delay = mem_read8(cycle_slot_ptr + 1u);
-			mem_write8(cycle_slot_ptr + 1u, slot_delay - 1u);
+			slot_delay = COLOUR_CYCLE(cycle_slot_ptr)->delay;
+			COLOUR_CYCLE(cycle_slot_ptr)->delay = slot_delay - 1u;
 			if (slot_delay == 1u)
 			{
-				cycle_step_ptr = mem_read32(cycle_slot_ptr + 2u);
-				cycle_colour_ptr = mem_read32(cycle_slot_ptr + 6u);
+				cycle_step_ptr = COLOUR_CYCLE(cycle_slot_ptr)->step_pointer;
+				cycle_colour_ptr = COLOUR_CYCLE(cycle_slot_ptr)->colour_pointer;
 				for (;;)
 				{
-					step_flags = mem_read8(cycle_step_ptr);
+					step_flags = COLOUR_CYCLE_STEP(cycle_step_ptr)->flags;
 					display_list_bits |= step_flags & 0xFu;
 					if ((step_flags & 0x80u) != 0u)
 					{
-						mem_write8(cycle_slot_ptr + 1u, 0u);
+						COLOUR_CYCLE(cycle_slot_ptr)->delay = 0u;
 						break;
 					}
 					if ((step_flags & 0x40u) != 0u)
 					{
-						cycle_step_ptr = mem_read32(cycle_step_ptr + 2u);
+						cycle_step_ptr = COLOUR_CYCLE_STEP(cycle_step_ptr)->next_steps;
 						continue;
 					}
 					if ((step_flags & 0x20u) != 0u)
 						break;
 					if ((step_flags & 0x10u) != 0u)
-						mem_write8(cycle_slot_ptr, mem_read8(cycle_slot_ptr) ^ 0x10u);
-					mem_write8(cycle_slot_ptr + 1u, mem_read8(cycle_step_ptr + 1u));
-					mem_write16(cycle_colour_ptr, mem_read16(cycle_step_ptr + 2u));
-					if ((mem_read8(cycle_slot_ptr) & 0x10u) != 0u)
+						COLOUR_CYCLE(cycle_slot_ptr)->flags ^= 0x10u;
+					COLOUR_CYCLE(cycle_slot_ptr)->delay = COLOUR_CYCLE_STEP(cycle_step_ptr)->delay;
+					mem_write16(cycle_colour_ptr, COLOUR_CYCLE_STEP(cycle_step_ptr)->colour);
+					if ((COLOUR_CYCLE(cycle_slot_ptr)->flags & 0x10u) != 0u)
 						cycle_step_ptr -= 4u;
 					else
 						cycle_step_ptr += 4u;
-					mem_write32(cycle_slot_ptr + 2u, cycle_step_ptr);
+					COLOUR_CYCLE(cycle_slot_ptr)->step_pointer = cycle_step_ptr;
 					break;
 				}
 			}
@@ -429,18 +418,18 @@ uint32_t load_next_palette_bank(void)
 {
 	uint32_t more_palette_banks = 0;
 	uint8_t bank_mask = 0;
-	uint16_t d7 = 0, stage_table_offset = 0;
+	uint16_t palette_step_offset = 0, stage_table_offset = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, palette_bank_address = 0;
 
 	stage_table_offset = stage_number;
-	stage_table_offset = (uint8_t)((uint32_t)stage_table_offset << 2);
+	stage_table_offset = (uint8_t)(stage_table_offset << 2);
 	palette_bank_address = palette_table_00d3c2[stage_table_offset / 4u];
-	d7 = palette_load_step;
-	d7 = (uint8_t)((uint32_t)d7 << 1);
+	palette_step_offset = palette_load_step;
+	palette_step_offset = (uint8_t)(palette_step_offset << 1);
 	palette_load_step++;
-	bank_mask = (uint8_t)palette_step_bits_00d000[d7 / 2u];
-	d7 = (uint8_t)((uint32_t)d7 << 1);
-	palette_bank_address += d7;
+	bank_mask = palette_step_bits_00d000[palette_step_offset / 2u];
+	palette_step_offset = (uint8_t)(palette_step_offset << 1);
+	palette_bank_address += palette_step_offset;
 	copy_palette_banks_by_mask(bank_mask, palette_bank_address, &ignored, &ignored_2, &ignored_3);
 	more_palette_banks = palette_load_step < 4u;
 	return more_palette_banks;
@@ -452,18 +441,18 @@ uint32_t load_next_palette_bank_alt(void)
 {
 	uint32_t palette_steps_left = 0;
 	uint8_t bank_mask = 0;
-	uint16_t d7 = 0, step_offset = 0;
+	uint16_t palette_step_offset = 0, step_offset = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, palette_source_address = 0;
 
 	step_offset = stage_number;
-	step_offset = (uint8_t)((uint32_t)step_offset << 2);
+	step_offset = (uint8_t)(step_offset << 2);
 	palette_source_address = palette_table_00d18a[step_offset / 4u];
-	d7 = palette_load_step;
-	d7 = (uint8_t)((uint32_t)d7 << 1);
+	palette_step_offset = palette_load_step;
+	palette_step_offset = (uint8_t)(palette_step_offset << 1);
 	palette_load_step++;
-	bank_mask = (uint8_t)palette_step_bits_00d046[d7 / 2u];
-	d7 = (uint8_t)((uint32_t)d7 << 1);
-	palette_source_address += d7;
+	bank_mask = palette_step_bits_00d046[palette_step_offset / 2u];
+	palette_step_offset = (uint8_t)(palette_step_offset << 1);
+	palette_source_address += palette_step_offset;
 	copy_palette_banks_by_mask(bank_mask, palette_source_address, &ignored, &ignored_2, &ignored_3);
 	palette_steps_left = palette_load_step < 4u;
 	return palette_steps_left;
@@ -476,7 +465,7 @@ void copy_palette_from_record(uint32_t record, uint32_t *p_entry_count, uint32_t
 	uint8_t bank_mask = 0;
 
 	probe_tile_kind_0_15 = mem_read16(record);
-	bank_mask = (uint8_t)(probe_tile_kind_0_15 & 0xFFu);
+	bank_mask = probe_tile_kind_0_15 & 0xFFu;
 	record += 2u;
 	copy_palette_banks_by_mask(bank_mask, record, p_entry_count, p_fill_mask, p_first_entry);
 }
@@ -486,42 +475,40 @@ void copy_palette_from_record(uint32_t record, uint32_t *p_entry_count, uint32_t
    for the fourth) and the fifth bit fills thirty-two palettes with a fixed colour instead. */
 void copy_palette_banks_by_mask(uint8_t bank_mask, uint32_t source_list, uint32_t *p_entry_count, uint32_t *p_fill_mask, uint32_t *p_first_entry)
 {
-	uint32_t entry_count = *p_entry_count;
 	uint32_t dest = 0, list_base = 0;
 
 	if ((bank_mask & 1u) != 0u)
 	{
 		dest = 0x140000u;
-		entry_count = 7u;
-		copy_next_palette_list(dest, &entry_count, p_first_entry, &source_list);
+		*p_entry_count = 7u;
+		copy_next_palette_list(dest, p_entry_count, p_first_entry, &source_list);
 	}
 	if ((bank_mask & 2u) != 0u)
 	{
 		dest = PALETTE_RAM + 0x800u;
-		entry_count = 7u;
-		copy_next_palette_list(dest, &entry_count, p_first_entry, &source_list);
+		*p_entry_count = 7u;
+		copy_next_palette_list(dest, p_entry_count, p_first_entry, &source_list);
 	}
 	if ((bank_mask & 4u) != 0u)
 	{
 		dest = PALETTE_RAM + 0xA00u;
-		entry_count = 7u;
-		copy_next_palette_list(dest, &entry_count, p_first_entry, &source_list);
+		*p_entry_count = 7u;
+		copy_next_palette_list(dest, p_entry_count, p_first_entry, &source_list);
 	}
 	if ((bank_mask & 8u) != 0u)
 	{
 		dest = PALETTE_RAM + 0x400u;
-		entry_count = 0x1Fu;
-		copy_next_palette_list(dest, &entry_count, p_first_entry, &source_list);
+		*p_entry_count = 0x1Fu;
+		copy_next_palette_list(dest, p_entry_count, p_first_entry, &source_list);
 	}
 	if ((bank_mask & 0x10u) != 0u)
 	{
 		list_base = PALETTE_RAM + 0xC00u;
-		entry_count = 0x1Fu;
+		*p_entry_count = 0x1Fu;
 		tile_ram_cursor = PALETTE_RAM + 0xC00u;
 		ground_distance_0_7 = 0x1Fu;
-		fill_palettes_with_colour(list_base, &entry_count, p_fill_mask);
+		fill_palettes_with_colour(list_base, p_entry_count, p_fill_mask);
 	}
-	*p_entry_count = entry_count;
 }
 
 /* Takes the next palette list pointer from the source list and copies that list's palettes (the count
@@ -553,8 +540,9 @@ void copy_palettes_from_list(uint32_t dest, uint32_t *p_count, uint32_t *p_src)
 		src_read_offset = mem_read32(*p_src);
 		src_entry_word0 = src_read_offset;
 		src_read_offset += 4u;
-		dest_entry_word0 = (dest & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-		dest = ((dest & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu)) + 4u;
+		dest = (dest & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+		dest_entry_word0 = dest;
+		dest += 4u;
 		mem_write32(dest_entry_word0, mem_read32(src_entry_word0));
 		src_entry_word1 = src_read_offset;
 		src_read_offset += 4u;
@@ -592,7 +580,8 @@ void copy_palettes_from_list(uint32_t dest, uint32_t *p_count, uint32_t *p_src)
 		dest += 4u;
 		tile_ram_cursor = dest;
 		mem_write32(dest_entry_word7, mem_read32(src_entry_word7));
-		next_count = ((count & ~0xFFu) | (ground_distance_0_7 & 0xFFu)) - 1u;
+		count = (count & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		next_count = count - 1u;
 		count = next_count;
 		ground_distance_0_7 = count;
 		*p_src += 4u;
@@ -660,38 +649,37 @@ void copy_palettes_from_pointer_list_one_step_brighter(uint16_t count, uint32_t 
 void fill_palettes_with_colour(uint32_t list_base, uint32_t *p_count, uint32_t *p_fill_value)
 {
 	uint16_t count = (uint16_t)*p_count;
-	uint32_t fill_value = 0;
 	uint16_t remaining_palettes = 0;
-	uint32_t first_colour_ptr = 0, last_colour_ptr = 0;
+	uint32_t last_colour_ptr = 0;
 
-	fill_value = 0x1F001Fu;
+	*p_fill_value = 0x1F001Fu;
 	do
 	{
-		first_colour_ptr = LINKED(list_base, tile_ram_cursor & 0xFFFFu);
-		list_base = LINKED(list_base, tile_ram_cursor & 0xFFFFu) + 4u;
-		mem_write32(first_colour_ptr, fill_value);
-		mem_write32(list_base, fill_value);
+		list_base = LINKED(list_base, tile_ram_cursor & 0xFFFFu);
+		mem_write32(list_base, *p_fill_value);
 		list_base += 4u;
-		mem_write32(list_base, fill_value);
+		mem_write32(list_base, *p_fill_value);
 		list_base += 4u;
-		mem_write32(list_base, fill_value);
+		mem_write32(list_base, *p_fill_value);
 		list_base += 4u;
-		mem_write32(list_base, fill_value);
+		mem_write32(list_base, *p_fill_value);
 		list_base += 4u;
-		mem_write32(list_base, fill_value);
+		mem_write32(list_base, *p_fill_value);
 		list_base += 4u;
-		mem_write32(list_base, fill_value);
+		mem_write32(list_base, *p_fill_value);
+		list_base += 4u;
+		mem_write32(list_base, *p_fill_value);
 		list_base += 4u;
 		last_colour_ptr = list_base;
 		list_base += 4u;
 		tile_ram_cursor = list_base;
-		mem_write32(last_colour_ptr, fill_value);
-		remaining_palettes = ((count & ~0xFFu) | (ground_distance_0_7 & 0xFFu)) - 1u;
+		mem_write32(last_colour_ptr, *p_fill_value);
+		count = (count & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		remaining_palettes = count - 1u;
 		count = remaining_palettes;
 		ground_distance_0_7 = count;
 	} while (remaining_palettes != 0xFFFFu);
 	*p_count = (*p_count & 0xFFFF0000u) | count;
-	*p_fill_value = fill_value;
 }
 
 /* Unused: Copies a list of single palettes into palette RAM: each record gives a bank, a palette number
@@ -709,7 +697,7 @@ void load_listed_palettes_into_palette_banks(uint32_t data)
 	{
 		palette_dest_address = palette_banks_00ce52[mem_read8(data_read_cursor) & 3u];
 		data_read_cursor++;
-		palette_dest_address += (uint16_t)((uint32_t)mem_read8(data_read_cursor) << 5);
+		palette_dest_address += mem_read8(data_read_cursor) << 5;
 		count_2 = 0u;
 		tile_ram_cursor = palette_dest_address;
 		ground_distance_0_7 = 0u;
@@ -987,7 +975,6 @@ void play_countdown_beep(void)
 void copy_next_palette_record(uint32_t *p_palette_record_index, uint32_t *p_more_palette_records)
 {
 	uint16_t palette_record_index = (uint16_t)*p_palette_record_index;
-	uint32_t more_palette_records = *p_more_palette_records;
 	uint32_t ignored = 0, ignored_2 = 0, palette_byte_offset = 0, palette_entry_address = 0;
 
 	palette_entry_address = palette_table_06d6c0[palette_record_index & 0x3FFFu];
@@ -995,9 +982,8 @@ void copy_next_palette_record(uint32_t *p_palette_record_index, uint32_t *p_more
 	palette_load_step++;
 	palette_entry_address += (int16_t)palette_byte_offset;
 	copy_palette_from_record(palette_entry_address, &ignored, &palette_byte_offset, &ignored_2);
-	more_palette_records = palette_load_step < 4u;
+	*p_more_palette_records = palette_load_step < 4u;
 	*p_palette_record_index = palette_byte_offset;
-	*p_more_palette_records = more_palette_records;
 }
 
 /* Map command that writes the first of three fixed K053251 layer register settings, the one the bounty
@@ -1091,8 +1077,7 @@ void start_palette_fade_from_records(uint32_t source, uint32_t *p_count, uint32_
 {
 	uint16_t count = (uint16_t)*p_count;
 	uint16_t palette_offset = (uint16_t)*p_palette_offset;
-	uint32_t palette_ram_address = *p_palette_ram_address;
-	uint16_t count_2 = 0, current_red = 0, d4 = 0, fade_shift = 0;
+	uint16_t blue_level = 0, count_2 = 0, current_red = 0, fade_shift = 0, green_or_blue_level = 0;
 	uint32_t fade_buffer_ptr = 0, result = 0, source_read_cursor = 0, target_colours_ptr = 0;
 	uint16_t palette_count = 0, entry_count = 0, remaining_records = 0;
 	uint32_t red_start_ptr = 0, red_step_ptr = 0, green_start_ptr = 0, green_step_ptr = 0, blue_start_ptr = 0, blue_step_ptr = 0;
@@ -1108,12 +1093,12 @@ void start_palette_fade_from_records(uint32_t source, uint32_t *p_count, uint32_
 		probe_y_0_15 = fade_shift;
 		palette_blend_steps = m68k_shift(M68K_LSL, 1u, fade_shift & 0x3Fu, 0u, 16);
 		source_read_cursor = source + 2u;
-		fade_buffer_ptr = 0x105300u;
+		fade_buffer_ptr = TILE_SLOT_ADDRESS(0);
 		do
 		{
-			read_palette_record_entry(&source_read_cursor, &palette_ram_address);
+			read_palette_record_entry(&source_read_cursor, p_palette_ram_address);
 			target_colours_ptr = mem_read32(source_read_cursor);
-			mem_write32(fade_buffer_ptr, palette_ram_address);
+			mem_write32(fade_buffer_ptr, *p_palette_ram_address);
 			count = 0xFu;
 			source_read_cursor += 4u;
 			fade_buffer_ptr += 4u;
@@ -1121,35 +1106,35 @@ void start_palette_fade_from_records(uint32_t source, uint32_t *p_count, uint32_
 			{
 				result = mem_read16(target_colours_ptr);
 				fetch_x_offset_0_7 = result;
-				palette_offset = mem_read16(palette_ram_address);
+				palette_offset = mem_read16(*p_palette_ram_address);
 				ground_distance_0_7 = palette_offset;
-				current_red = ((uint32_t)palette_offset << 8) & 0x1F00u;
+				current_red = (palette_offset << 8) & 0x1F00u;
 				red_start_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
 				mem_write16(red_start_ptr, current_red);
 				red_step_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
 				mem_write16(red_step_ptr, m68k_shift(M68K_ASR, (uint16_t)(((result << 8) & 0x1F00u) - current_red), fade_shift & 0x3Fu, 0u, 16));
-				d4 = ((uint32_t)palette_offset << 3) & 0x1F00u;
+				green_or_blue_level = (palette_offset << 3) & 0x1F00u;
 				green_start_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
-				mem_write16(green_start_ptr, d4);
+				mem_write16(green_start_ptr, green_or_blue_level);
 				green_step_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
-				mem_write16(green_step_ptr, m68k_shift(M68K_ASR, (uint16_t)(((result << 3) & 0x1F00u) - d4), fade_shift & 0x3Fu, 0u, 16));
-				d4 = (palette_offset >> 2) & 0x1F00u;
-				probe_tile_kind_0_15 = d4;
+				mem_write16(green_step_ptr, m68k_shift(M68K_ASR, (uint16_t)(((result << 3) & 0x1F00u) - green_or_blue_level), fade_shift & 0x3Fu, 0u, 16));
+				blue_level = (palette_offset >> 2) & 0x1F00u;
+				probe_tile_kind_0_15 = blue_level;
 				blue_start_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
-				mem_write16(blue_start_ptr, d4);
+				mem_write16(blue_start_ptr, blue_level);
 				blue_step_ptr = fade_buffer_ptr;
 				fade_buffer_ptr += 2u;
-				mem_write16(blue_step_ptr, m68k_shift(M68K_ASR, (uint16_t)(((result >> 2) & 0x1F00u) - d4), fade_shift & 0x3Fu, 0u, 16));
+				mem_write16(blue_step_ptr, m68k_shift(M68K_ASR, (uint16_t)(((result >> 2) & 0x1F00u) - blue_level), fade_shift & 0x3Fu, 0u, 16));
 				entry_count = count - 1u;
 				count = entry_count;
 				probe_tile_number_8_15 = count;
 				target_colours_ptr += 2u;
-				palette_ram_address += 2u;
+				*p_palette_ram_address += 2u;
 			} while (entry_count != 0xFFFFu);
 			remaining_records = count_2 - 1u;
 			count_2 = remaining_records;
@@ -1158,7 +1143,6 @@ void start_palette_fade_from_records(uint32_t source, uint32_t *p_count, uint32_
 	*p_count = (*p_count & 0xFFFF0000u) | count;
 	*p_palette_offset = (*p_palette_offset & 0xFFFF0000u) | palette_offset;
 	*p_result = (*p_result & 0xFFFF0000u) | (result & 0xFFFFu);
-	*p_palette_ram_address = palette_ram_address;
 }
 
 /* Reads a fade record's palette word, asks the protection chip to translate it into a palette number,
@@ -1166,14 +1150,11 @@ void start_palette_fade_from_records(uint32_t source, uint32_t *p_count, uint32_
    times the palette size, advancing the record pointer. */
 void read_palette_record_entry(uint32_t *p_record_pointer, uint32_t *p_palette_ram_address)
 {
-	uint32_t record_pointer = *p_record_pointer;
-
-	*p_palette_ram_address = TABLE32(palette_banks_05c358, (mem_read16(record_pointer) & 0x700u) >> 6);
-	protection_argument = mem_read16(record_pointer);
+	*p_palette_ram_address = TABLE32(palette_banks_05c358, (mem_read16(*p_record_pointer) & 0x700u) >> 6);
+	protection_argument = mem_read16(*p_record_pointer);
 	protection_command = 0x6007u;
-	*p_palette_ram_address += (int16_t)((uint32_t)io_read16(PROTECTION_1C0800) << 5);
-	record_pointer += 2u;
-	*p_record_pointer = record_pointer;
+	*p_palette_ram_address += (int16_t)(io_read16(PROTECTION_1C0800) << 5);
+	*p_record_pointer += 2u;
 }
 
 /* Empties the palette fade buffer by zeroing the palette address that starts each of its six slots, like
@@ -1183,7 +1164,7 @@ uint32_t clear_fade_buffer_slots(uint32_t count)
 	uint32_t empty_address = 0, fade_slot_ptr = 0;
 	uint16_t remaining_slots = 0;
 
-	fade_slot_ptr = 0x105300u;
+	fade_slot_ptr = TILE_SLOT_ADDRESS(0);
 	count = (count & ~0xFFFFu) | 5u;
 	empty_address = 0u;
 	do

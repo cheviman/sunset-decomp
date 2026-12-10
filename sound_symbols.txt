@@ -1526,3 +1526,102 @@ local pcm_sound_set_pan_shape 004FC9 r0 restored_word
 local pcm_sound_set_pan_shape 004FC1 r1 table_entry_pointer
 local pcm_sound_set_pan_shape 004FBD r2 table_cursor
 local pcm_sound_set_pan_shape 004FC1 t1 shape_pointer_word
+
+# ---- the program's data the C read by its address, named (09-12-2026, build/names/rom.txt) ----
+1697  table  volume_steps[8] u8                  # the step a music or effect volume command (D0-D7) adds, by the command's low nibble
+195D  table  octave_steps[8] u8                  # the octave offsets (0, 12 ... 84) of music commands DC and F0-F7
+482C  table  pcm_volume_steps[8] u8              # the same steps for the PCM channels' volume commands
+460F  table  pcm_pitches[96] u16                 # a PCM note's pitch by its number (the C reads it from note 1: 460D + 2 x note)
+25BB  table  fm_voice_pointers[256] u16          # the address of each of the 256 FM voices of the music, by the voice number
+6531  table  effect_fm_voice_pointers[80] u16    # the address of each of the 80 FM voices of the effects, by the voice number
+4FD3  table  pcm_sample_pointers[9] u16          # the address of each PCM sample's record, by the sample number
+503F  table  pcm_drum_kits[3] u16                # the PCM drums' kits, by the channel's octave
+55B9  table  fm_shapes[16] u16                   # the address of each FM volume/pitch shape, by the shape number
+55D9  table  pcm_shapes_60[16] u16               # the PCM pitch shapes' addresses, by the shape number
+55F9  table  pcm_shapes_5e[5] u16                # the PCM volume shapes' addresses, by the shape number
+5603  table  pcm_shapes_62[5] u16                # the PCM pan shapes' addresses, by the shape number
+5735  table  song_pointers[25] u16               # the address of each of the 25 songs' header (the song table: asset piece `songs`, 50 bytes), by the command less 0x80
+594A  table  effect_pointers[114] u16             # the address of each of the 114 effects' record (the effect table: asset piece `effects`, 228 bytes), by the command number
+2417  table  track_commands[48] u16               # the code each track byte D0-FF of an effect's FM track jumps to
+1C05  table  track_commands_2[48] u16             # the code each track byte D0-FF of a music FM track jumps to
+4C33  table  track_commands_3[48] u16             # the code each track byte D0-FF of a PCM track jumps to
+111B  table  command_kinds[16] u16                # the code each kind (the low nibble of an entry's first byte) of a 68000 sound command runs
+# ---- the sound program's indexes of its jumps through tables (09-12-2026, build/names/leftovers.txt) ----
+local sound_command 000E32 t0 command_kind
+local run_fm_channel 001C6F t0 track_command_number
+local fm_effect_run 001FC3 t0 track_command_number
+local pcm_voice_update 004C2C t0 track_command_number
+# round 4 of the 99 % (09-12-2026): the registers functions are entered with, by their role
+local fm_chip_byte_write 0011D2 r12 channel_control_value
+local write_fm_chip_when_ready 001206 r0 restored_value_pair
+local write_fm_chip_when_ready 001206 r1 restored_address_port
+local write_fm_chip_when_ready 001202 r2 restored_release_pointer
+local sound_command 000B60 r6 incoming_command_copy
+local sound_command 000BD0 r6 sound_entry_byte
+local silence_fm_channel 000D3F r0 restored_channel_pair
+local fm_effect_begin 001050 r6 received_command_copy
+local fm_effect_begin 00104C r0 restored_channel_pair
+local fm_effect_begin 00104C r1 restored_entry_pair
+local sound_reset 0000A5 r11 test_pattern_start
+local sound_reset 0000BA r11 test_pattern_next
+local sound_reset 0000A7 r2 ram_test_cursor
+local sound_main 00029B r2 shadow_clear_cursor
+local stop_everything 0002B5 r11 clear_count
+local stop_everything 0002CB r11 pcm_control_flags
+local stop_everything 0002DA r11 pcm_control_flags_keyed
+local stop_everything 0002DB r6 pcm_control_value
+local stop_everything 000350 r12 priority_register_value
+local silence_all_channels 00061C r12 zero_register_value
+local sound_main_loop 0007DC r6 pcm_poll_byte
+local sound_main_loop 000926 r2 next_random_byte_pointer
+local music_shape_step 001540 r11 shape_offset_high
+local music_shape_step 001536 r12 current_shape_index
+local music_glide 0015E4 r6 restored_fraction_byte
+local music_glide 0015E9 r2 scaled_distance_sum
+local music_glide 00160E r0 saved_hl_value
+local fm_effect_glide 001F80 r6 restored_fraction_byte
+local fm_effect_glide 001F85 r2 scaled_difference_sum
+local fm_effect_glide 001FAA r0 saved_hl_value
+local pcm_glide 004549 r6 restored_fraction_byte
+local pcm_glide 00454E r2 scaled_difference_sum
+local pcm_glide 004573 r0 saved_hl_value
+local fm_effect_shape_step 001ED7 r11 shape_index_high
+local fm_effect_shape_step 001EDC r12 next_shape_index
+local set_channel_operator_volume 001AFF r12 restored_flags_low
+local set_channel_operator_volume 001AEF r1 field_pointer_plus_one
+local set_channel_operator_volume 001AFB r2 fm_chip_data_port
+local fm_effect_set_volume 0024B8 r12 restored_flags_low
+local fm_effect_set_volume 0024EE r11 restored_flags_high
+local fm_effect_set_volume 0024AB r1 field_pointer_plus_one
+local fm_effect_set_volume 0024B9 r2 fm_chip_data_port
+local load_fm_voice 001B82 r2 fm_chip_data_port
+local fm_effect_load_voice 00253E r6 voice_register_number
+local fm_effect_load_voice 00252F r0 voice_table_offset
+local fm_effect_load_voice 002538 r2 fm_chip_data_port
+local pcm_voice_update 00423F r1 sweep_low_byte
+local pcm_voice_update 004276 r0 glide_held_pair
+local pcm_key_on_with_end 0043E6 r11 key_on_voice_keys
+local pcm_key_on_with_end 0043D9 r2 voice_start_address
+local pcm_pitch_shape_read 0044BF r6 command_nibble_copy
+local pcm_pitch_shape_read 0044D1 r13 pitch_high_byte
+local pcm_pitch_shape_read 0044BE r14 shape_byte_low
+local pcm_pan_shape_read 0045AF r6 count_nibble_rotated
+local pcm_write_pan 0046F7 r6 pan_bits_rotated
+local pcm_write_pan 004700 r12 pan_bits_shifted
+local pcm_load_sample 00471E r6 voice_mask_high_bits
+local pcm_load_sample 004709 r11 sample_index_high
+local pcm_load_sample 004776 r1 sample_start_pointer
+local pcm_sound_volume 004D11 r6 restored_volume
+local pcm_sound_start 004D9C r11 length_upper_byte
+local pcm_sound_start 004D64 r12 key_copy_low
+local pcm_sound_start 004DE5 r0 volume_shape_held_pair
+local pcm_sound_start 004D60 r2 sound_field_cursor
+local pcm_sound_update 004EC4 r6 release_volume_remaining
+local pcm_sound_update 004EB8 r12 release_level_step
+local pcm_sound_update 004EB8 r0 hold_ticks_pair
+local pcm_sound_set_pan_shape 004FB8 r0 pan_shape_offset
+local pcm_sound_set_pan_shape 004FBF r2 pan_shape_table_pointer
+param load_fm_voice bc parked_register_pair
+param load_fm_voice hl parked_data_port
+local update_map_collision_animations 047152 r6 group_member_remaining
+local set_part_priorities_from_map_tile 047194 r6 part_remaining

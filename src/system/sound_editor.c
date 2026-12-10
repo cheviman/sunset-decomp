@@ -27,9 +27,9 @@ void advance_wave_from_table(uint8_t index, uint32_t wave_table)
 {
 	uint16_t value = 0;
 
-	value = mem_read16(wave_table + (uint16_t)((uint32_t)index << 2));
+	value = mem_read16(wave_table + (uint16_t)(index << 2));
 	enqueue_job_word(value);
-	value = mem_read16(wave_table + 2u + (uint16_t)((uint32_t)test_item_cursor << 2));
+	value = mem_read16(wave_table + 2u + (test_item_cursor << 2));
 	enqueue_job_word(value);
 }
 
@@ -149,28 +149,27 @@ void update_coin_options_page(void)
 	draw_coin_options_labels();
 	count = 4u;
 	settings_block_address = sound_wave_block_ADDRESS;
-	record_list_cursor = data_01905c_ADDRESS;
+	record_list_cursor = coin_options_line_addresses_ADDRESS;
 	do
 	{
-		record_cursor = DATA32(record_list_cursor);
-		line_tile_address = mem_read32(record_cursor);
+		record_cursor = SETTINGS_SCREEN_LINE_POINTER(record_list_cursor);
+		line_tile_address = SETTINGS_SCREEN_LINE(record_cursor)->value_place;
 		record_cursor += 4u;
-		setting_index = mem_read16(record_cursor);
+		setting_index = SETTINGS_SCREEN_LINE(record_cursor - 0x4u)->setting_index;
 		value_colour = 0x60u;
 		setting_value = sound_wave_block((uint32_t)(int16_t)setting_index);
 		record_list_cursor += 4u;
 		record_cursor += 2u;
-		if (setting_value != TABLE8(data_019a52, (uint32_t)(int16_t)setting_index))
+		if (setting_value != TABLE8(default_eeprom_image, (uint32_t)(int16_t)setting_index))
 			value_colour = 0x20u;
-		setting_value = (uint16_t)setting_value;
-		jump_target = mem_read32(record_cursor);
+		jump_target = SETTINGS_SCREEN_LINE(record_cursor - 0x6u)->draw_routine;
 		switch (jump_target)
 		{
 		case draw_lives_per_credit_line_ADDRESS:
-			draw_lives_per_credit_line(value_colour, (uint8_t)setting_value, line_tile_address);
+			draw_lives_per_credit_line(value_colour, setting_value, line_tile_address);
 			break;
 		case draw_extra_life_line_ADDRESS:
-			draw_extra_life_line(value_colour, (uint8_t)setting_value, line_tile_address);
+			draw_extra_life_line(value_colour, setting_value, line_tile_address);
 			break;
 		case draw_difficulty_line_ADDRESS:
 			draw_difficulty_line(value_colour, setting_value, line_tile_address);
@@ -179,25 +178,25 @@ void update_coin_options_page(void)
 			skip_cabinet_type_value();
 			break;
 		case draw_screen_flip_value_ADDRESS:
-			draw_screen_flip_value(value_colour, (uint8_t)setting_value, line_tile_address);
+			draw_screen_flip_value(value_colour, setting_value, line_tile_address);
 			break;
 		case draw_sound_output_value_ADDRESS:
-			draw_sound_output_value(value_colour, (uint8_t)setting_value, line_tile_address);
+			draw_sound_output_value(value_colour, setting_value, line_tile_address);
 			break;
 		case draw_attract_sound_value_ADDRESS:
-			draw_attract_sound_value(value_colour, (uint8_t)setting_value, line_tile_address);
+			draw_attract_sound_value(value_colour, setting_value, line_tile_address);
 			break;
 		case skip_hidden_option_value_ADDRESS:
 			skip_hidden_option_value();
 			break;
 		case draw_no_or_yes_ADDRESS:
-			draw_no_or_yes(value_colour, (uint8_t)setting_value, line_tile_address);
+			draw_no_or_yes(value_colour, setting_value, line_tile_address);
 			break;
 		case draw_no_value_ADDRESS:
 			draw_no_value();
 			break;
 		case draw_premium_start_value_ADDRESS:
-			draw_premium_start_value(value_colour, (uint8_t)setting_value, line_tile_address);
+			draw_premium_start_value(value_colour, setting_value, line_tile_address);
 			break;
 		case draw_coin_a_rate_ADDRESS:
 			draw_coin_a_rate(value_colour, line_tile_address);
@@ -245,7 +244,7 @@ void decode_font_variant_unless_wave_block_flag_set(uint8_t character, uint8_t v
 	if (sound_wave_block(0) != 0u)
 		return;
 	source = common_coin_slot_text_ADDRESS;
-	if ((uint8_t)variant == 0u)
+	if (variant == 0u)
 	{
 		decode_font_encoding(character, destination, source);
 		return;
@@ -283,7 +282,7 @@ void draw_premium_start_value(uint8_t character, uint8_t variant, uint32_t desti
    followed by the plural letter unless the number is one. */
 void draw_coin_a_rate(uint8_t colour, uint32_t destination)
 {
-	uint8_t coins_needed = 0, coins_plural_tile = 0, d3 = 0, d4 = 0;
+	uint8_t coins_needed = 0, coins_plural_tile = 0, credits_given_count = 0, plural_letter_tile = 0;
 	uint32_t source = 0;
 
 	if (sound_wave_block(0) != 0u)
@@ -303,16 +302,16 @@ void draw_coin_a_rate(uint8_t colour, uint32_t destination)
 	destination++;
 	mem_write8(destination, coins_plural_tile);
 	destination += 3u;
-	d3 = 0x10u;
-	d4 = coin_a_credits;
-	if (d4 != 1u)
-		d3 = 0x23u;
+	plural_letter_tile = 0x10u;
+	credits_given_count = coin_a_credits;
+	if (credits_given_count != 1u)
+		plural_letter_tile = 0x23u;
 	mem_write8(destination, colour);
 	destination++;
-	mem_write8(destination, d4);
+	mem_write8(destination, credits_given_count);
 	destination += 0xFu;
 	mem_write8(destination, colour);
-	mem_write8(destination + 1u, d3);
+	mem_write8(destination + 1u, plural_letter_tile);
 }
 
 /* Draws the coin slot B line of the COIN OPTIONS page: the COIN and CREDIT template filled with the
@@ -320,7 +319,7 @@ void draw_coin_a_rate(uint8_t colour, uint32_t destination)
    unless the number is one. */
 void draw_coin_b_rate(uint8_t colour, uint32_t destination)
 {
-	uint8_t coins_needed = 0, coins_plural_tile = 0, d3 = 0, d4 = 0;
+	uint8_t coins_needed = 0, coins_plural_tile = 0, credits_given_count = 0, plural_letter_tile = 0;
 	uint32_t source = 0;
 
 	if (sound_wave_block(0) != 0u)
@@ -340,16 +339,16 @@ void draw_coin_b_rate(uint8_t colour, uint32_t destination)
 	destination++;
 	mem_write8(destination, coins_plural_tile);
 	destination += 3u;
-	d3 = 0x10u;
-	d4 = coin_b_credits;
-	if (d4 != 1u)
-		d3 = 0x23u;
+	plural_letter_tile = 0x10u;
+	credits_given_count = coin_b_credits;
+	if (credits_given_count != 1u)
+		plural_letter_tile = 0x23u;
 	mem_write8(destination, colour);
 	destination++;
-	mem_write8(destination, d4);
+	mem_write8(destination, credits_given_count);
 	destination += 0xFu;
 	mem_write8(destination, colour);
-	mem_write8(destination + 1u, d3);
+	mem_write8(destination + 1u, plural_letter_tile);
 }
 
 /* Draws the labels of the COIN OPTIONS page into tile RAM, highlighting the line test_item_cursor is on:
@@ -416,22 +415,22 @@ void draw_coin_options_labels(void)
 void handle_coin_options_input(void)
 {
 	uint8_t cursor_mask = 0, direction = 0, input_copy = 0;
-	uint16_t button_selector = 0, d0 = 0;
+	uint16_t button_selector = 0, cursor_move_mask = 0;
 	uint32_t settings_block_address = 0, source_table = 0;
 	uint8_t cursor_move_bits = 0, value_change_bits = 0;
 
 	button_selector = test_pressed_inputs;
-	input_copy = (uint8_t)button_selector;
+	input_copy = button_selector;
 	if (button_selector == 0u)
 	{
 		leave_setting_unchanged();
 		return;
 	}
 	cursor_move_bits = button_selector & 0xCu;
-	d0 = cursor_move_bits;
+	cursor_move_mask = cursor_move_bits;
 	if (cursor_move_bits != 0u)
 	{
-		switch (d0)
+		switch (cursor_move_mask)
 		{
 		case 4:
 			move_coin_cursor_back();
@@ -457,7 +456,7 @@ void handle_coin_options_input(void)
 		return;
 	}
 	settings_block_address = sound_wave_block_ADDRESS;
-	source_table = data_019a52_ADDRESS;
+	source_table = default_eeprom_image_ADDRESS;
 	switch (test_item_cursor)
 	{
 	case 6:
@@ -790,10 +789,10 @@ void queue_coin_cursor_jobs(uint32_t table_index)
 	table = data_0193f4_ADDRESS;
 	table_index = table_index & 0xFFu;
 	table_index = read_table_word_low(table_index, table);
-	enqueue_job_word((uint16_t)table_index);
+	enqueue_job_word(table_index);
 	new_line_job = test_item_cursor;
 	new_line_job = read_table_word_high(new_line_job, table);
-	enqueue_job_word((uint16_t)new_line_job);
+	enqueue_job_word(new_line_job);
 }
 
 /* Returns the first word of a line's job table entry, the entry being four bytes per line; when the coin
@@ -873,7 +872,7 @@ void check_settings_changed(void)
 		count = entries_remaining;
 		if (entries_remaining == 0xFFFFu)
 		{
-			settings_changed = 0u;
+			SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->tile_position &= 0xFFu;
 			mode_timer = 0u;
 			game_scene = 0u;
 			scene_timer = 0u;
@@ -881,16 +880,16 @@ void check_settings_changed(void)
 			return;
 		}
 	}
-	if (settings_changed != 0u)
+	if ((uint8_t)(SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->tile_position >> 8u) != 0u)
 	{
-		settings_changed = 0u;
+		SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->tile_position &= 0xFFu;
 		mode_timer = 0u;
 		game_scene = 0u;
 		scene_timer = 0u;
 		scene_step = 0u;
 		return;
 	}
-	settings_changed = 0xFFu;
+	SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->tile_position = (SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->tile_position & 0xFFu) | 0xFF00u;
 	scene_step++;
 	if (test_item_cursor != 6u)
 	{
@@ -933,7 +932,7 @@ void handle_save_prompt_input(void)
 	uint16_t direction_bits = 0;
 
 	pressed_inputs = test_pressed_inputs;
-	pressed_inputs_copy = (uint8_t)pressed_inputs;
+	pressed_inputs_copy = pressed_inputs;
 	if (pressed_inputs == 0u)
 	{
 		leave_setting_unchanged();
@@ -943,7 +942,7 @@ void handle_save_prompt_input(void)
 	direction_key_value = direction_bits;
 	if (direction_bits != 0u)
 	{
-		switch ((uint16_t)((uint32_t)direction_key_value << 2))
+		switch ((uint16_t)(direction_key_value << 2))
 		{
 		case 0:
 		case 12:
@@ -1026,7 +1025,7 @@ void copy_edited_settings_to_use(void)
 	scene_step++;
 	value = 0x1963u;
 	enqueue_job_word(value);
-	settings_write_wait = 3u;
+	SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->y = (SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->y & 0xFF00u) | 0x3u;
 	edited_settings_cursor = sound_wave_block_ADDRESS;
 	settings_in_use_cursor = free_play_ADDRESS;
 	count = 0x1Fu;
@@ -1061,7 +1060,7 @@ void queue_settings_check(void)
 
 	if (jobs_pending != 0u)
 		return;
-	settings_write_status = 0u;
+	SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->y &= 0xFFu;
 	scene_step++;
 	jobs_pending = 1u;
 	value = 0x1E00u;
@@ -1078,10 +1077,10 @@ void retry_or_finish_settings_save(void)
 
 	if (jobs_pending != 0u)
 		return;
-	if (settings_write_status != 0u)
+	if ((uint8_t)(SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->y >> 8u) != 0u)
 	{
-		settings_write_remaining = settings_write_wait;
-		settings_write_wait = settings_write_remaining - 1u;
+		settings_write_remaining = (uint8_t)SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->y;
+		SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->y = (SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->y & 0xFF00u) | (settings_write_remaining - 1u & 0xFFu);
 		if (settings_write_remaining == 1u)
 		{
 			value = 0x1F00u;
@@ -1115,7 +1114,7 @@ void leave_page_when_timer_ends(void)
 	{
 		enable_flag = flip_screen;
 		set_screen_flip(enable_flag);
-		settings_changed = 0u;
+		SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(3))->tile_position &= 0xFFu;
 		mode_timer = 0u;
 		game_scene = 0u;
 		scene_timer = 0u;
@@ -1447,12 +1446,12 @@ void load_wave_palette_three(void)
    mode scenes from the first one. */
 void update_input_test_screen(void)
 {
-	uint8_t coin_and_service_bits = 0, d0 = 0, pattern_index = 0, switch_bits = 0;
+	uint8_t buttons = 0, coin_and_service_bits = 0, pattern_index = 0, switch_bits = 0;
 	uint32_t byte_value = 0, destination = 0, io_address = 0, io_base_address = 0;
 
 	if (jobs_pending != 0u)
 		return;
-	if ((uint8_t)((p1_controls & 0x10u) | ((p2_controls & 0x10u) << 1)) == 0x30u)
+	if (((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 0x10u) | ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(1))->buttons & 0x10u) << 1)) == 0x30u)
 	{
 		mode_timer = 0u;
 		game_scene = 0u;
@@ -1462,31 +1461,31 @@ void update_input_test_screen(void)
 	}
 	io_base_address = TILE_RAM + 0x52Au;
 	destination = TILE_RAM + 0x31Eu;
-	switch_bits = p1_controls;
+	switch_bits = CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons;
 	coin_and_service_bits = system_inputs >> 4;
-	pattern_index = (uint8_t)switch_bits;
+	pattern_index = switch_bits;
 	draw_player_input_marks(switch_bits, coin_and_service_bits, io_base_address);
 	draw_joystick_picture(pattern_index, destination);
 	io_base_address = TILE_RAM + 0x53Cu;
 	destination = TILE_RAM + 0x330u;
-	d0 = p2_controls;
+	buttons = CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(1))->buttons;
 	coin_and_service_bits = coin_and_service_bits >> 1;
-	pattern_index = (uint8_t)d0;
-	draw_player_input_marks(d0, coin_and_service_bits, io_base_address);
+	pattern_index = buttons;
+	draw_player_input_marks(buttons, coin_and_service_bits, io_base_address);
 	draw_joystick_picture(pattern_index, destination);
 	io_base_address = TILE_RAM + 0x54Eu;
 	destination = TILE_RAM + 0x342u;
-	d0 = p3_controls;
+	buttons = CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(2))->buttons;
 	coin_and_service_bits = coin_and_service_bits >> 1;
-	pattern_index = (uint8_t)d0;
-	draw_player_input_marks(d0, coin_and_service_bits, io_base_address);
+	pattern_index = buttons;
+	draw_player_input_marks(buttons, coin_and_service_bits, io_base_address);
 	draw_joystick_picture(pattern_index, destination);
 	io_base_address = TILE_RAM + 0x560u;
 	destination = TILE_RAM + 0x354u;
-	d0 = p4_controls;
+	buttons = CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(3))->buttons;
 	coin_and_service_bits = coin_and_service_bits >> 1;
-	pattern_index = (uint8_t)d0;
-	draw_player_input_marks(d0, coin_and_service_bits, io_base_address);
+	pattern_index = buttons;
+	draw_player_input_marks(buttons, coin_and_service_bits, io_base_address);
 	draw_joystick_picture(pattern_index, destination);
 	byte_value = system_inputs;
 	io_address = TILE_RAM + 0xAC8u;
@@ -1520,18 +1519,16 @@ void draw_player_input_marks(uint32_t data_bits, uint8_t extra_bits, uint32_t io
 void draw_bit_mark(uint32_t *p_byte_value, uint32_t *p_io_address)
 {
 	uint8_t byte_value = (uint8_t)*p_byte_value;
-	uint32_t io_address = *p_io_address;
 	uint32_t extend = 0;
 	uint8_t bit_value = 0;
 
 	extend = byte_value & 1u;
-	byte_value = (uint8_t)byte_value >> 1;
+	byte_value = byte_value >> 1;
 	bit_value = m68k_shift(M68K_ROXL, 0u, 1u, extend, 8);
-	io_write8(io_address, (uint32_t)bit_value << 5);
-	io_write8(io_address + 1u, bit_value);
-	io_address += 0x80u;
+	io_write8(*p_io_address, bit_value << 5);
+	io_write8(*p_io_address + 1u, bit_value);
+	*p_io_address += 0x80u;
 	*p_byte_value = (*p_byte_value & 0xFFFFFF00u) | byte_value;
-	*p_io_address = io_address;
 }
 
 /* Draws a player's joystick picture: the low four bits of pattern_index (the stick directions) pick a
@@ -1707,7 +1704,7 @@ void update_sound_test(void)
 		return;
 	}
 	select_sound_test_mode();
-	switch ((uint16_t)((sound_test_mode & 3u) << 2))
+	switch ((sound_test_mode & 3u) << 2)
 	{
 	case 0:
 		send_wave_start_command();
@@ -1756,11 +1753,10 @@ void select_sound_test_mode(void)
    base_value and then the one sound_test_mode selects. */
 void queue_sound_test_item_jobs(uint16_t base_value)
 {
-	base_value = (uint16_t)base_value;
-	base_value = (uint16_t)(((uint8_t)((uint32_t)base_value << 1) + 0x7Au) | 0x1900u);
+	base_value = (uint16_t)(((uint8_t)(base_value << 1) + 0x7Au) | 0x1900u);
 	enqueue_job_word(base_value);
-	base_value = (uint16_t)((base_value & ~0xFFu) | sound_test_mode);
-	base_value = (uint16_t)((((base_value & ~0xFFu) | (uint8_t)((uint32_t)base_value << 1)) + 0x7Bu) | 0x1900u);
+	base_value = (base_value & ~0xFFu) | sound_test_mode;
+	base_value = (uint16_t)((((base_value & ~0xFFu) | (uint8_t)(base_value << 1)) + 0x7Bu) | 0x1900u);
 	enqueue_job_word(base_value);
 }
 
@@ -1821,7 +1817,7 @@ void send_sound_command_byte(uint8_t sound_byte)
    out, every 8 frames. */
 void update_sound_test_code(void)
 {
-	uint8_t d0 = 0, frequency_step = 0;
+	uint8_t button_bits_or_step = 0, code_step_amount = 0, d0 = 0, frequency_step = 0;
 	uint8_t raw_input_buttons = 0, button_bit = 0, raw_p1_buttons = 0, repeat_countdown = 0, repeat_bit = 0;
 
 	raw_input_buttons = test_pressed_inputs & 3u;
@@ -1838,19 +1834,19 @@ void update_sound_test_code(void)
 		draw_sound_test_code();
 		return;
 	}
-	raw_p1_buttons = p1_controls & 3u;
-	d0 = raw_p1_buttons;
+	raw_p1_buttons = CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 3u;
+	button_bits_or_step = raw_p1_buttons;
 	if (raw_p1_buttons == 0u)
 		return;
 	repeat_countdown = sound_test_repeat;
 	sound_test_repeat = repeat_countdown - 1u;
 	if (repeat_countdown != 1u)
 		return;
-	repeat_bit = d0 & 1u;
-	d0 = repeat_bit;
+	repeat_bit = button_bits_or_step & 1u;
+	code_step_amount = repeat_bit;
 	if (repeat_bit == 0u)
-		d0 = 0xFFu;
-	sound_test_code -= d0;
+		code_step_amount = 0xFFu;
+	sound_test_code -= code_step_amount;
 	sound_test_sent = 0u;
 	sound_test_repeat = 8u;
 	draw_sound_test_code();
@@ -1867,11 +1863,11 @@ void draw_sound_test_code(void)
 	destination = TILE_RAM + 0x5C6u;
 	sound_code = sound_test_code;
 	value = 0u;
-	digit = (uint8_t)sound_code;
+	digit = sound_code;
 	destination = write_hex_digit_pair(value, digit, destination);
 	digit = sound_code >> 4;
 	destination = write_hex_digit_pair(value, digit, destination);
-	digit = (uint8_t)(sound_code >> 8);
+	digit = sound_code >> 8;
 	write_hex_digit_pair(value, digit, destination);
 }
 

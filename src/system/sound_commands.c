@@ -25,7 +25,7 @@ uint32_t queue_or_play_sound(uint8_t sound_byte, uint32_t unused_data)
 {
 	if (game_mode == 3u || game_on != 0u)
 		return enqueue_sound_byte(sound_byte);
-	if ((uint8_t)sound_byte < 0x80u || (uint8_t)sound_byte > 0xFFu)
+	if (sound_byte < 0x80u || sound_byte > 0xFFu)
 		return play_sound_if_enabled(sound_byte, unused_data);
 	return unused_data;
 }
@@ -77,66 +77,60 @@ void dequeue_sound_byte(uint8_t command)
    with the chip select pulses. */
 void send_fixed_value_sound_command_after_start_signal(uint16_t command_byte)
 {
-	uint32_t carry = 0;
+	uint32_t ignored_2 = 0;
 	uint32_t ignored = 0;
 
 	io_write8(IO_1C0201, 0x10u);
-	carry = delay_loop();
-	command_byte = (uint16_t)((command_byte & ~0xFFu) | 0xCu);
+	delay_loop();
+	command_byte = (command_byte & ~0xFFu) | 0xCu;
 	probe_x_0_7 = command_byte;
 	probe_x_8_15 = command_byte;
 	probe_y_0_15 = 0x4800u;
 	shift_out_eeprom_bits();
-	end_eeprom_command(&ignored, &carry);
+	end_eeprom_command(&ignored, &ignored_2);
 }
 
 /* Unlocks the EEPROM for writing: shifts the unlock command out through the EEPROM port and ends the
    command. */
 void unlock_eeprom(void)
 {
-	uint32_t carry = 0;
+	uint32_t ignored_2 = 0;
 	uint32_t ignored = 0;
 
 	io_write8(IO_1C0201, 0x10u);
-	carry = delay_loop();
+	delay_loop();
 	probe_x_0_7 = 0xCu;
 	probe_x_8_15 = 0xCu;
 	probe_y_0_15 = 0x4C00u;
 	shift_out_eeprom_bits();
-	end_eeprom_command(&ignored, &carry);
+	end_eeprom_command(&ignored, &ignored_2);
 }
 
 /* Ends an EEPROM command: raises and drops the chip select and gives the clock one more pulse through
    the EEPROM port, so the chip carries out the command just shifted in. */
 void end_eeprom_command(uint32_t *p_next_stage, uint32_t *p_carry)
 {
-	uint32_t carry = *p_carry;
-
 	io_write8(IO_1C0201, 0x12u);
-	carry = delay_loop();
+	delay_loop();
 	io_write8(IO_1C0201, 0x10u);
-	carry = delay_loop();
+	delay_loop();
 	io_write8(IO_1C0201, 0x14u);
-	carry = delay_loop();
-	*p_next_stage = 0x197DCu;
+	delay_loop();
+	*p_next_stage = eeprom_command_end_return_ADDRESS;
 	io_write8(IO_1C0201, 0x10u);
-	carry = delay_loop();
-	*p_carry = carry;
+	*p_carry = delay_loop();
 }
 
 /* Locks the EEPROM against writes again: shifts the lock command out through the EEPROM port and ends
    the command. */
 void lock_eeprom(uint32_t *p_command_byte, uint32_t *p_data_pointer, uint32_t *p_carry)
 {
-	uint32_t carry = *p_carry;
-
 	*p_command_byte = 0xCu;
 	probe_x_0_7 = 0xCu;
 	probe_x_8_15 = 0xCu;
 	probe_y_0_15 = 0x4000u;
 	shift_out_eeprom_bits();
-	end_eeprom_command(p_data_pointer, &carry);
-	*p_carry = carry;
+	end_eeprom_command(p_data_pointer, p_carry);
 }
 
 /* Writes one byte to the EEPROM: shifts out the write command and the address held in the top bits of
@@ -144,10 +138,9 @@ void lock_eeprom(uint32_t *p_command_byte, uint32_t *p_data_pointer, uint32_t *p
    chip is ready. */
 void write_eeprom_byte(uint16_t wave_value)
 {
-	uint32_t carry = 0;
 	uint8_t bit_flags = 0;
 	uint16_t count = 0;
-	uint8_t t1 = 0;
+	uint8_t data_byte_before_shift = 0;
 	uint16_t bit_count = 0;
 
 	probe_x_0_7 = 5u;
@@ -156,32 +149,32 @@ void write_eeprom_byte(uint16_t wave_value)
 	shift_out_eeprom_bits();
 	probe_x_0_7 = 6u;
 	probe_x_8_15 = 6u;
-	probe_y_0_15 = (uint16_t)wave_value;
+	probe_y_0_15 = wave_value;
 	shift_out_eeprom_bits();
 	count = 7u;
 	do
 	{
 		bit_flags = 2u;
-		t1 = fetch_x_offset_0_7;
-		fetch_x_offset_0_7 = (uint8_t)((uint32_t)t1 << 1);
-		if (t1 >> 7)
+		data_byte_before_shift = fetch_x_offset_0_7;
+		fetch_x_offset_0_7 = (uint8_t)(data_byte_before_shift << 1);
+		if (data_byte_before_shift >> 7)
 			bit_flags |= 1u;
 		bit_flags |= 0x10u;
 		io_write8(IO_1C0201, bit_flags);
-		carry = delay_loop();
+		delay_loop();
 		io_write8(IO_1C0201, bit_flags | 4u | 0x10u);
-		carry = delay_loop();
+		delay_loop();
 		bit_count = count - 1u;
 		count = bit_count;
 	} while (bit_count != 0xFFFFu);
 	io_write8(IO_1C0201, 0x12u);
-	carry = delay_loop();
+	delay_loop();
 	io_write8(IO_1C0201, 0x10u);
-	carry = delay_loop();
+	delay_loop();
 	io_write8(IO_1C0201, 0x14u);
-	carry = delay_loop();
+	delay_loop();
 	io_write8(IO_1C0201, 0x10u);
-	carry = delay_loop();
+	delay_loop();
 	wait_for_eeprom_ready();
 }
 
@@ -211,19 +204,19 @@ uint32_t write_eeprom_checksum(uint8_t parameter_one, uint32_t base_value, uint8
 
 	base_value = (base_value & ~0xFFFFu) | 0xFC00u;
 	fetch_x_offset_0_7 = parameter_one;
-	write_eeprom_byte((uint16_t)base_value);
+	write_eeprom_byte(base_value);
 	status_byte_one = io_read8(IO_1C0401);
 	base_value = (base_value & ~0xFFFFu) | 0xFE00u;
-	fetch_x_offset_0_7 = (uint16_t)parameter_two;
-	write_eeprom_byte((uint16_t)base_value);
+	fetch_x_offset_0_7 = parameter_two;
+	write_eeprom_byte(base_value);
 	status_byte_two = io_read8(IO_1C0401);
 	base_value = (base_value & ~0xFFFFu) | 0xEC00u;
 	fetch_x_offset_0_7 = parameter_three;
-	write_eeprom_byte((uint16_t)base_value);
+	write_eeprom_byte(base_value);
 	status_byte_three = io_read8(IO_1C0401);
 	base_value = (base_value & ~0xFFFFu) | 0xEE00u;
 	fetch_x_offset_0_7 = parameter_four;
-	write_eeprom_byte((uint16_t)base_value);
+	write_eeprom_byte(base_value);
 	status_byte_four = io_read8(IO_1C0401);
 	return base_value;
 }
@@ -233,8 +226,7 @@ uint32_t write_eeprom_checksum(uint8_t parameter_one, uint32_t base_value, uint8
    stage_script_place (low half) and script_arguments (high byte) for the EEPROM's checksum cells. */
 void compute_block_checksum(uint32_t *p_checksum, uint32_t *p_data_pointer)
 {
-	uint32_t data_pointer = *p_data_pointer;
-	uint16_t checksum = 0, checksum_byte = 0, count = 0, d0 = 0, running_sum = 0;
+	uint16_t block_byte_or_complement = 0, checksum = 0, checksum_byte = 0, checksum_complement = 0, count = 0, running_sum = 0;
 	uint16_t byte_count = 0;
 
 	checksum_byte = 0u;
@@ -242,20 +234,19 @@ void compute_block_checksum(uint32_t *p_checksum, uint32_t *p_data_pointer)
 	count = 0x7Fu;
 	do
 	{
-		d0 = mem_read8(data_pointer);
-		running_sum += d0;
+		block_byte_or_complement = mem_read8(*p_data_pointer);
+		running_sum += block_byte_or_complement;
 		byte_count = count - 1u;
 		count = byte_count;
-		data_pointer++;
+		(*p_data_pointer)++;
 	} while (byte_count != 0xFFFFu);
-	d0 = (uint16_t)(0xFFFFu - running_sum);
+	checksum_complement = (uint16_t)(0xFFFFu - running_sum);
 	checksum = running_sum >> 8;
-	data_pointer = (int16_t)running_sum;
-	stage_script_place = (int16_t)d0;
-	script_arguments = d0 >> 8;
+	*p_data_pointer = (int16_t)running_sum;
+	stage_script_place = (int16_t)checksum_complement;
+	script_arguments = checksum_complement >> 8;
 	second_probe_x_0_15 = count;
 	*p_checksum = (*p_checksum & 0xFFFF0000u) | checksum;
-	*p_data_pointer = data_pointer;
 }
 
 /* Adds up the 128 bytes of the factory default settings (120 from the default table, six from a second
@@ -263,36 +254,36 @@ void compute_block_checksum(uint32_t *p_checksum, uint32_t *p_data_pointer)
    complement in stage_script_place and script_arguments. */
 uint32_t checksum_default_settings(uint32_t checksum)
 {
-	uint16_t checksum_byte = 0, count = 0, d0 = 0, running_sum = 0;
-	uint32_t a1 = 0, test_table_pointer = 0;
+	uint16_t checksum_byte = 0, count = 0, d0 = 0, default_eeprom_byte = 0, last_byte_or_complement = 0, running_sum = 0, settings_byte_or_complement = 0;
+	uint32_t signature_cursor = 0, test_table_pointer = 0;
 	uint16_t byte_count = 0, test_count = 0;
 
-	test_table_pointer = data_019a52_ADDRESS;
+	test_table_pointer = default_eeprom_image_ADDRESS;
 	checksum_byte = 0u;
 	running_sum = 0u;
 	count = 0x77u;
 	do
 	{
-		d0 = DATA8(test_table_pointer);
-		running_sum += d0;
+		default_eeprom_byte = DEFAULT_EEPROM_BYTE(test_table_pointer);
+		running_sum += default_eeprom_byte;
 		byte_count = count - 1u;
 		count = byte_count;
 		test_table_pointer++;
 	} while (byte_count != 0xFFFFu);
-	a1 = test_values_001dc6_ADDRESS;
+	signature_cursor = eeprom_signature_entries_ADDRESS;
 	count = 5u;
 	do
 	{
-		d0 = DATA8(a1);
-		running_sum += d0;
+		default_eeprom_byte = DEFAULT_EEPROM_BYTE(signature_cursor);
+		running_sum += default_eeprom_byte;
 		test_count = count - 1u;
 		count = test_count;
-		a1++;
+		signature_cursor++;
 	} while (test_count != 0xFFFFu);
-	d0 = data_019ad0;
-	running_sum += d0;
-	d0 = eeprom_image_checksum_last_byte[0];
-	running_sum += d0;
+	settings_byte_or_complement = data_019ad0;
+	running_sum += settings_byte_or_complement;
+	last_byte_or_complement = eeprom_image_checksum_last_byte[0];
+	running_sum += last_byte_or_complement;
 	d0 = (uint16_t)(0xFFFFu - running_sum);
 	checksum = (checksum & ~0xFFFFu) | running_sum;
 	checksum = (checksum & ~0xFFFFu) | ((uint16_t)checksum >> 8);
@@ -346,16 +337,16 @@ void write_settings_to_eeprom(uint32_t data_table)
 void write_default_settings_to_eeprom(void)
 {
 	uint16_t count = 0, eeprom_address_word = 0;
-	uint32_t a1 = 0, trailer_data = 0;
+	uint32_t signature_cursor = 0, trailer_data = 0;
 	uint8_t status_byte_one = 0, status_byte_two = 0;
 	uint16_t loop_count = 0, trailer_count = 0;
 
-	trailer_data = data_019a52_ADDRESS;
+	trailer_data = default_eeprom_image_ADDRESS;
 	eeprom_address_word = 0u;
 	count = 0x75u;
 	do
 	{
-		fetch_x_offset_0_7 = DATA8(trailer_data);
+		fetch_x_offset_0_7 = DEFAULT_EEPROM_BYTE(trailer_data);
 		trailer_data++;
 		write_eeprom_byte(eeprom_address_word);
 		status_byte_one = io_read8(IO_1C0401);
@@ -364,12 +355,12 @@ void write_default_settings_to_eeprom(void)
 		count = loop_count;
 	} while (loop_count != 0xFFFFu);
 	eeprom_address_word += 0x400u;
-	a1 = test_values_001dc6_ADDRESS;
+	signature_cursor = eeprom_signature_entries_ADDRESS;
 	count = 5u;
 	do
 	{
-		fetch_x_offset_0_7 = DATA8(a1);
-		a1++;
+		fetch_x_offset_0_7 = DEFAULT_EEPROM_BYTE(signature_cursor);
+		signature_cursor++;
 		write_eeprom_byte(eeprom_address_word);
 		status_byte_two = io_read8(IO_1C0401);
 		eeprom_address_word += 0x200u;
@@ -383,36 +374,33 @@ void write_default_settings_to_eeprom(void)
    and characters written as colour and tile pairs, a block marker starting the next block and an end
    marker stopping; an index with its top bit set fills each block with blank tiles of the block's colour
    instead. */
-void write_indexed_text_entry_to_tile_layer(uint16_t tile_index, uint32_t dest_address)
+void write_indexed_text_entry_to_tile_layer(uint16_t tile_index)
 {
-	uint8_t d6 = 0, d7 = 0, text_char_byte = 0, tile_code_byte = 0;
-	uint32_t a0 = 0, a4 = 0, entry_cursor = 0, vram_destination = 0;
+	uint8_t block_char_byte = 0, block_colour_byte = 0, text_char_byte = 0, tile_code_byte = 0;
+	uint32_t block_table_cursor = 0, block_vram_cursor = 0, entry_cursor = 0, vram_destination = 0;
 
-	tile_index = (uint16_t)((uint32_t)tile_index << 2);
+	tile_index = (uint16_t)(tile_index << 2);
 	if ((tile_index & 0x200u) != 0u)
 	{
-		a4 = TABLE32(data_019ad2, tile_index & 0x1FFu);
+		block_table_cursor = TABLE32(data_019ad2, tile_index & 0x1FFu);
 		for (;;)
 		{
-			a0 = mem_read32(a4);
-			a4 += 4u;
-			d6 = mem_read8(a4);
-			a4++;
+			block_vram_cursor = mem_read32(block_table_cursor);
+			block_table_cursor += 4u;
+			block_colour_byte = mem_read8(block_table_cursor);
+			block_table_cursor++;
 			for (;;)
 			{
-				d7 = mem_read8(a4);
-				a4++;
-				if (d7 == 0x7Eu)
-				{
-					invalid_jump(dest_address);
+				block_char_byte = mem_read8(block_table_cursor);
+				block_table_cursor++;
+				if (block_char_byte == 0x7Eu)
 					return;
-				}
-				if (d7 == 0x7Fu)
+				if (block_char_byte == 0x7Fu)
 					break;
-				mem_write8(a0, d6);
-				a0++;
-				mem_write8(a0, 0x10u);
-				a0++;
+				mem_write8(block_vram_cursor, block_colour_byte);
+				block_vram_cursor++;
+				mem_write8(block_vram_cursor, 0x10u);
+				block_vram_cursor++;
 			}
 		}
 	}
@@ -428,10 +416,7 @@ void write_indexed_text_entry_to_tile_layer(uint16_t tile_index, uint32_t dest_a
 			text_char_byte = mem_read8(entry_cursor);
 			entry_cursor++;
 			if (text_char_byte == 0x7Eu)
-			{
-				invalid_jump(dest_address);
 				return;
-			}
 			if (text_char_byte == 0x7Fu)
 				break;
 			mem_write8(vram_destination, tile_code_byte);
@@ -443,7 +428,6 @@ void write_indexed_text_entry_to_tile_layer(uint16_t tile_index, uint32_t dest_a
 }
 
 /* Unused: Traps execution by jumping to an invalid address. */
-void return_to_caller_by_indirect_jump(uint32_t dest_address)
+void return_to_caller_by_indirect_jump(void)
 {
-	invalid_jump(dest_address);
 }

@@ -137,7 +137,7 @@ void update_rider_main_state(uint32_t object, uint32_t *p_x_position, uint32_t *
 		return;
 	case 2:
 		second_probe_x_0_15 = *p_speed_flag;
-		handle_rider_map_state((uint16_t)*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		handle_rider_map_state(*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 3:
 		second_probe_x_0_15 = *p_speed_flag;
@@ -157,27 +157,27 @@ void update_rider_main_state(uint32_t object, uint32_t *p_x_position, uint32_t *
 		return;
 	case 6:
 		second_probe_x_0_15 = *p_speed_flag;
-		handle_rider_state_move((uint16_t)*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		handle_rider_state_move(*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 7:
 		second_probe_x_0_15 = *p_speed_flag;
-		update_rider_state_animations((uint16_t)*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		update_rider_state_animations(*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 8:
 		second_probe_x_0_15 = *p_speed_flag;
-		run_rider_state_machine((uint16_t)*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		run_rider_state_machine(*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 9:
 		second_probe_x_0_15 = *p_speed_flag;
-		run_rider_walk_state_machine((uint16_t)*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		run_rider_walk_state_machine(*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 10:
 		second_probe_x_0_15 = *p_speed_flag;
-		rider_update_state_animations((uint16_t)*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		rider_update_state_animations(*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 11:
 		second_probe_x_0_15 = *p_speed_flag;
-		update_rider_player_state((uint16_t)*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		update_rider_player_state(*p_x_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	case 12:
 		second_probe_x_0_15 = *p_speed_flag;
@@ -185,7 +185,7 @@ void update_rider_main_state(uint32_t object, uint32_t *p_x_position, uint32_t *
 		return;
 	case 13:
 		second_probe_x_0_15 = *p_speed_flag;
-		update_rider_enemy_state((uint16_t)*p_x_position, *p_tile_number, object, p_walk_speed, p_collision_tile, p_y_distance, p_count, p_target_slot);
+		update_rider_enemy_state(*p_x_position, *p_tile_number, object, p_walk_speed, p_collision_tile, p_y_distance, p_count, p_target_slot);
 		return;
 	}
 }
@@ -194,7 +194,7 @@ void update_rider_main_state(uint32_t object, uint32_t *p_x_position, uint32_t *
    handlers. */
 void dispatch_boss_sequence_state(uint32_t boss_object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_map_row_count, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_map_flags, uint32_t *p_target_slot)
 {
-	switch ((uint32_t)(int8_t)OBJECT(boss_object)->step)
+	switch (OBJECT(boss_object)->step)
 	{
 	case 0:
 		advance_when_camera_stopped(boss_object);

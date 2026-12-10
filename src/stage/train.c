@@ -15,9 +15,7 @@
    clear state. */
 void dispatch_train_car_state(uint16_t state_index, uint32_t object, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_tile_line, uint32_t *p_scroll_offset, uint32_t *p_tile_data_table)
 {
-	uint32_t scroll_offset = *p_scroll_offset;
-
-	switch ((uint32_t)(int16_t)state_index)
+	switch (state_index)
 	{
 	case 8:
 	case 16:
@@ -27,7 +25,7 @@ void dispatch_train_car_state(uint16_t state_index, uint32_t object, uint32_t *p
 		*p_tile_offset = init_train_car_object(object);
 		break;
 	case 4:
-		drop_train_car_to_ground(object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, &scroll_offset, p_tile_data_table);
+		drop_train_car_to_ground(object, p_map_base, p_tile_index, p_tile_offset, p_tile_line, p_scroll_offset, p_tile_data_table);
 		break;
 	case 12:
 		clear_flag_and_advance_step(object);
@@ -42,7 +40,6 @@ void dispatch_train_car_state(uint16_t state_index, uint32_t object, uint32_t *p
 		clear_train_car_state();
 		break;
 	}
-	*p_scroll_offset = (*p_scroll_offset & 0xFFFF0000u) | (scroll_offset & 0xFFFFu);
 }
 
 /* Starts the train car: loads its parts from the part records table, gives its three objects draw order
@@ -167,37 +164,33 @@ void clear_train_car_state(void)
    palettes, and loading palette data. */
 void dispatch_train_stage_handler(uint16_t state_index, uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_palette_result, uint32_t *p_palette_address)
 {
-	uint32_t wave_state = *p_wave_state;
-
-	switch ((uint32_t)(int16_t)state_index)
+	switch (state_index)
 	{
 	case 0:
-		init_train_stage_wave(train_object, &wave_state, p_object_count, p_palette_offset, p_palette_result, p_palette_address);
-		break;
+		init_train_stage_wave(train_object, p_wave_state, p_object_count, p_palette_offset, p_palette_result, p_palette_address);
+		return;
 	case 4:
-		update_object_and_sprite_ram(train_object, &wave_state, p_palette_result, p_palette_address);
-		break;
+		update_object_and_sprite_ram(train_object, p_wave_state, p_palette_result, p_palette_address);
+		return;
 	case 8:
 		*p_palette_result = flash_object_palette_on_timeout(*p_palette_result, train_object);
-		break;
+		return;
 	case 12:
-		update_train_flash_wave(train_object, &wave_state, p_object_count, p_palette_offset, p_palette_result, p_palette_address);
-		break;
+		update_train_flash_wave(train_object, p_wave_state, p_object_count, p_palette_offset, p_palette_result, p_palette_address);
+		return;
 	case 16:
-		load_train_palette_data(train_object, &wave_state, p_palette_offset, p_palette_result, p_palette_address);
-		break;
+		load_train_palette_data(train_object, p_wave_state, p_palette_offset, p_palette_result, p_palette_address);
+		return;
 	case 20:
-		flush_sprites_and_clear_enemies(train_object, &wave_state, p_palette_result, p_palette_address);
-		break;
+		flush_sprites_and_clear_enemies(train_object, p_wave_state, p_palette_result, p_palette_address);
+		return;
 	}
-	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
 /* Initialises a train stage object with sprite and animation data, loads its palette, then spawns the
    enemy wave entries for the stage. */
 void init_train_stage_wave(uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_address)
 {
-	uint32_t wave_state = *p_wave_state;
 	uint32_t data_pointer = 0, entity = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, source = 0, table_address = 0;
 
 	featured_object = train_object;
@@ -214,71 +207,66 @@ void init_train_stage_wave(uint32_t train_object, uint32_t *p_wave_state, uint32
 	OBJECT(train_object)->y_speed = 0x2D;
 	OBJECT(train_object)->countdown = 0x10Eu;
 	source = fade_06f1a6_ADDRESS;
-	start_palette_fade_from_records(source, &wave_state, p_palette_offset, p_result, p_palette_address);
+	start_palette_fade_from_records(source, p_wave_state, p_palette_offset, p_result, p_palette_address);
 	entity = train_object;
 	table_address = child_script_026fe2_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_minus_32_y_32_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_0_y_0_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_16_y_minus_48_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_minus_24_y_48_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_minus_40_y_0_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_16_y_48_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_32_y_minus_16_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_48_y_16_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_minus_24_y_minus_16_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_minus_32_y_minus_40_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_40_y_minus_32_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_24_y_24_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_minus_16_y_16_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, &ignored_4, &table_address);
 	entity = train_object;
 	table_address = train_stage_child_type_minus_99_x_24_y_0_ADDRESS;
-	spawn_wave_from_entity(entity, &ignored_2, &wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, p_palette_address, &table_address);
+	spawn_wave_from_entity(entity, &ignored_2, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored, &ignored_3, p_palette_address, &table_address);
 	OBJECT(train_object)->state++;
-	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
 /* Shrinks the object's scale step by step, counts its countdown down, copies the sprite RAM buffer into
    video RAM and moves to the next state when the copy is complete. */
 void update_object_and_sprite_ram(uint32_t object, uint32_t *p_count, uint32_t *p_packed_nybbles, uint32_t *p_next_write_ptr)
 {
-	uint32_t count = *p_count;
-	uint32_t packed_nybbles = *p_packed_nybbles;
 	uint32_t update_complete = 0;
 
 	shrink_object_scale_over_time(object);
 	OBJECT(object)->countdown--;
-	step_palette_fade(&count, &packed_nybbles, p_next_write_ptr, &update_complete);
+	step_palette_fade(p_count, p_packed_nybbles, p_next_write_ptr, &update_complete);
 	if (update_complete)
 		OBJECT(object)->state++;
-	*p_count = (*p_count & 0xFFFF0000u) | (count & 0xFFFFu);
-	*p_packed_nybbles = (*p_packed_nybbles & 0xFFFF0000u) | (packed_nybbles & 0xFFFFu);
 }
 
 /* Shrinks the object's scale, counts its countdown down and, when it reaches 1, sets the top byte of its
@@ -286,7 +274,7 @@ void update_object_and_sprite_ram(uint32_t object, uint32_t *p_count, uint32_t *
    values and starts the palette flash. */
 uint32_t flash_object_palette_on_timeout(uint32_t colour, uint32_t object)
 {
-	uint32_t carry = 0;
+	uint32_t ignored = 0;
 	uint16_t countdown = 0;
 
 	shrink_object_scale_over_time(object);
@@ -299,7 +287,7 @@ uint32_t flash_object_palette_on_timeout(uint32_t colour, uint32_t object)
 		OBJECT(object)->state++;
 		io_write8(PRIORITY_5C0713, 0x3Cu);
 		io_write8(PRIORITY_5C0715, 0x36u);
-		flash_palette_colour(object, &colour, &carry);
+		flash_palette_colour(object, &colour, &ignored);
 	}
 	return colour;
 }
@@ -327,16 +315,14 @@ void shrink_object_scale_over_time(uint32_t object)
    keeps the carry flag set for the next call. */
 void flash_object_byte_timer(uint32_t object, uint32_t *p_colour, uint32_t *p_carry)
 {
-	uint32_t carry = *p_carry;
 	uint8_t countdown_byte = 0;
 
 	countdown_byte = OBJECT(object)->countdown_byte;
 	OBJECT(object)->countdown_byte = countdown_byte - 1u;
 	if (countdown_byte != 1u)
-		carry = 1u;
+		*p_carry = 1u;
 	else
-		flash_palette_colour(object, p_colour, &carry);
-	*p_carry = carry;
+		flash_palette_colour(object, p_colour, p_carry);
 }
 
 /* Fills 1024 bytes of palette RAM from offset 0xC00 with one colour taken from a four-entry table
@@ -344,32 +330,31 @@ void flash_object_byte_timer(uint32_t object, uint32_t *p_colour, uint32_t *p_ca
    layer priority values and returns carry 0, otherwise it sets countdown_byte to 2 and returns carry 1. */
 void flash_palette_colour(uint32_t object, uint32_t *p_colour, uint32_t *p_carry)
 {
-	uint32_t carry = *p_carry;
 	uint16_t count = 0;
-	uint32_t colour = 0, colour_source = 0, palette_write_cursor = 0;
+	uint32_t colour_source = 0, palette_write_cursor = 0;
 	uint16_t palette_count = 0;
 
 	colour_source = data_02711c_ADDRESS;
-	colour = data_02711c[(uint8_t)OBJECT(object)->countdown];
+	*p_colour = data_02711c[(uint8_t)OBJECT(object)->countdown];
 	palette_write_cursor = PALETTE_RAM + 0xC00u;
 	count = 0x1Fu;
 	do
 	{
-		io_write32(palette_write_cursor, colour);
+		io_write32(palette_write_cursor, *p_colour);
 		palette_write_cursor += 4u;
-		io_write32(palette_write_cursor, colour);
+		io_write32(palette_write_cursor, *p_colour);
 		palette_write_cursor += 4u;
-		io_write32(palette_write_cursor, colour);
+		io_write32(palette_write_cursor, *p_colour);
 		palette_write_cursor += 4u;
-		io_write32(palette_write_cursor, colour);
+		io_write32(palette_write_cursor, *p_colour);
 		palette_write_cursor += 4u;
-		io_write32(palette_write_cursor, colour);
+		io_write32(palette_write_cursor, *p_colour);
 		palette_write_cursor += 4u;
-		io_write32(palette_write_cursor, colour);
+		io_write32(palette_write_cursor, *p_colour);
 		palette_write_cursor += 4u;
-		io_write32(palette_write_cursor, colour);
+		io_write32(palette_write_cursor, *p_colour);
 		palette_write_cursor += 4u;
-		io_write32(palette_write_cursor, colour);
+		io_write32(palette_write_cursor, *p_colour);
 		palette_count = count - 1u;
 		count = palette_count;
 		palette_write_cursor += 4u;
@@ -379,28 +364,23 @@ void flash_palette_colour(uint32_t object, uint32_t *p_colour, uint32_t *p_carry
 	{
 		io_write8(PRIORITY_5C0713, 4u);
 		io_write8(PRIORITY_5C0715, 0x3Fu);
-		carry = 0u;
+		*p_carry = 0u;
 		nearby_player = colour_source;
-		fetch_x_offset_0_7 = colour;
-		fetch_x_offset_16_31 = colour;
+		fetch_x_offset_0_7 = *p_colour;
+		fetch_x_offset_16_31 = *p_colour;
+		return;
 	}
-	else
-	{
-		OBJECT(object)->countdown_byte = 2u;
-		carry = 1u;
-		nearby_player = colour_source;
-		fetch_x_offset_0_7 = colour;
-		fetch_x_offset_16_31 = colour;
-	}
-	*p_colour = colour;
-	*p_carry = carry;
+	OBJECT(object)->countdown_byte = 2u;
+	*p_carry = 1u;
+	nearby_player = colour_source;
+	fetch_x_offset_0_7 = *p_colour;
+	fetch_x_offset_16_31 = *p_colour;
 }
 
 /* Steps the palette flash and, once it has finished, clears bit 2 of the object's animation_flags,
    spawns a second set of 19 enemies, sets the countdown to 144 and moves to the next state. */
 void update_train_flash_wave(uint32_t train_object, uint32_t *p_wave_state, uint32_t *p_object_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_address)
 {
-	uint32_t wave_state = *p_wave_state;
 	uint32_t carry = 0;
 	uint32_t entity = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
@@ -410,131 +390,116 @@ void update_train_flash_wave(uint32_t train_object, uint32_t *p_wave_state, uint
 		OBJECT(train_object)->animation_flags &= ~4u;
 		entity = train_object;
 		table_address = child_script_02724c_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_minus_32_y_32_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_minus_16_y_8_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_minus_32_y_minus_8_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_minus_48_y_24_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_minus_8_y_minus_16_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_0_y_0_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_minus_24_y_minus_24_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_0_y_minus_32_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_minus_40_y_8_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_108_x_minus_40_y_minus_40_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_100_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_flash_child_type_minus_101_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_wave_type_minus_102_step_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_wave_type_minus_103_step_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_wave_type_minus_104_step_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_wave_type_minus_105_step_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_wave_type_minus_106_step_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, &ignored_4, &table_address);
 		entity = train_object;
 		table_address = train_wave_type_minus_107_step_ADDRESS;
-		spawn_wave_from_entity(entity, &ignored, &wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, p_palette_address, &table_address);
+		spawn_wave_from_entity(entity, &ignored, p_wave_state, p_object_count, p_palette_offset, p_result, &ignored_2, &ignored_3, p_palette_address, &table_address);
 		OBJECT(train_object)->countdown = 0x90u;
 		OBJECT(train_object)->state++;
 	}
-	*p_wave_state = (*p_wave_state & 0xFFFF0000u) | (wave_state & 0xFFFFu);
 }
 
 /* Counts the train car's countdown down and, when it reaches 1, decompresses a set of palette records
    into palette RAM and moves to the next state. */
 void load_train_palette_data(uint32_t train_car, uint32_t *p_count, uint32_t *p_palette_offset, uint32_t *p_result, uint32_t *p_palette_ram_address)
 {
-	uint32_t count = *p_count;
-	uint32_t palette_offset = *p_palette_offset;
-	uint16_t result = (uint16_t)*p_result;
-	uint32_t decompressed_count = 0, source = 0;
+	uint32_t source = 0;
 	uint16_t countdown = 0;
 
 	countdown = OBJECT(train_car)->countdown;
 	OBJECT(train_car)->countdown = countdown - 1u;
-	if (countdown != 1u)
-		return;
-	source = fade_06f1c2_ADDRESS;
-	start_palette_fade_from_records(source, &count, &palette_offset, &decompressed_count, p_palette_ram_address);
-	OBJECT(train_car)->state++;
-	*p_count = (*p_count & 0xFFFF0000u) | (count & 0xFFFFu);
-	*p_palette_offset = (*p_palette_offset & 0xFFFF0000u) | (palette_offset & 0xFFFFu);
-	*p_result = (*p_result & 0xFFFF0000u) | (decompressed_count & 0xFFFFu);
+	if (countdown == 1u)
+	{
+		source = fade_06f1c2_ADDRESS;
+		start_palette_fade_from_records(source, p_count, p_palette_offset, p_result, p_palette_ram_address);
+		OBJECT(train_car)->state++;
+	}
 }
 
 /* Flushes pending sprite RAM words; when the buffer is fully written it clears the enemy slot table at
    the given base address. */
 void flush_sprites_and_clear_enemies(uint32_t table_base, uint32_t *p_packed_count, uint32_t *p_packed_nybbles, uint32_t *p_next_write_ptr)
 {
-	uint32_t packed_count = *p_packed_count;
-	uint32_t packed_nybbles = *p_packed_nybbles;
 	uint32_t update_complete = 0;
 
-	step_palette_fade(&packed_count, &packed_nybbles, p_next_write_ptr, &update_complete);
+	step_palette_fade(p_packed_count, p_packed_nybbles, p_next_write_ptr, &update_complete);
 	if (update_complete)
 		clear_enemy_slot_table(table_base);
-	*p_packed_count = (*p_packed_count & 0xFFFF0000u) | (packed_count & 0xFFFFu);
-	*p_packed_nybbles = (*p_packed_nybbles & 0xFFFF0000u) | (packed_nybbles & 0xFFFFu);
 }
 
 /* Runs the train part's state machine, dispatching to init, tick, or group setup based on the state. */
 void run_train_part_state(uint16_t state, uint32_t train_object, uint32_t *p_object_count, uint32_t *p_spacing, uint32_t *p_offset)
 {
-	uint32_t spacing = *p_spacing;
-	uint32_t offset = *p_offset;
-
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
-		init_train_part_object(train_object, p_object_count, &spacing, &offset);
+		init_train_part_object(train_object, p_object_count, p_spacing, p_offset);
 		break;
 	case 4:
 		tick_object_and_clear_if_flagged(train_object);
 		break;
 	case 8:
-		setup_train_car_group(train_object, &spacing, &offset);
+		setup_train_car_group(train_object, p_spacing, p_offset);
 		break;
 	}
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
-	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
 }
 
 /* Loads the train part's data from the part records table, sets its animation set, draw order 64,
    animation 19 and X speed -64, moves it to the next state and randomises the spacing of the car group. */
 void init_train_part_object(uint32_t train_object, uint32_t *p_object_count, uint32_t *p_spacing, uint32_t *p_offset)
 {
-	uint32_t car_group_offset = 0, car_group_spacing = 0, data_pointer = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
 	data_pointer = common_parts_type_minus_98_ADDRESS;
 	load_object_data_from_table(train_object, p_object_count, &ignored, &data_pointer);
@@ -543,23 +508,20 @@ void init_train_part_object(uint32_t train_object, uint32_t *p_object_count, uin
 	OBJECT(train_object)->animation = 0x13u;
 	OBJECT(train_object)->x_speed = -0x40;
 	OBJECT(train_object)->state++;
-	randomise_train_group_spacing(train_object, &car_group_spacing, &car_group_offset);
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (car_group_spacing & 0xFFFFu);
-	*p_offset = (*p_offset & 0xFFFF0000u) | (car_group_offset & 0xFFFFu);
+	randomise_train_group_spacing(train_object, p_spacing, p_offset);
 }
 
 /* Randomises the spacing between train car groups and stores the result on the train car. */
 void randomise_train_group_spacing(uint32_t train_car, uint32_t *p_spacing, uint32_t *p_offset)
 {
 	uint16_t car_group_offset = 0;
-	uint32_t action_time_byte = 0, spacing = 0;
+	uint32_t action_time_byte = 0;
 
 	fetch_x_offset_0_7 = 0x30u;
 	action_time_byte = 0x58u;
 	car_group_offset = 0x30u;
-	randomise_group_spacing(car_group_offset, &spacing, &action_time_byte);
+	randomise_group_spacing(car_group_offset, p_spacing, &action_time_byte);
 	OBJECT(train_car)->action_time_byte = action_time_byte;
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
 	*p_offset = (*p_offset & 0xFFFF0000u) | car_group_offset;
 }
 
@@ -580,7 +542,7 @@ void tick_object_and_clear_if_flagged(uint32_t object)
 	}
 	stage_flag_base = featured_object;
 	nearby_player = stage_flag_base;
-	if (mem_read8(stage_flag_base + 0x40u) != 0u)
+	if ((uint8_t)(OBJECT(stage_flag_base)->link >> 24u) != 0u)
 		clear_enemy_slot_table(object);
 }
 
@@ -589,49 +551,40 @@ void tick_object_and_clear_if_flagged(uint32_t object)
    object is set. */
 void setup_train_car_group(uint32_t train_car, uint32_t *p_spacing, uint32_t *p_offset)
 {
-	uint32_t spacing = *p_spacing;
-	uint32_t offset = *p_offset;
 	uint32_t stage_flag_base = 0;
 
 	if ((OBJECT(train_car)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(train_car)->state--;
-		randomise_train_group_spacing(train_car, &spacing, &offset);
+		randomise_train_group_spacing(train_car, p_spacing, p_offset);
 	}
 	stage_flag_base = featured_object;
 	nearby_player = stage_flag_base;
-	if (mem_read8(stage_flag_base + 0x40u) != 0u)
+	if ((uint8_t)(OBJECT(stage_flag_base)->link >> 24u) != 0u)
 		clear_enemy_slot_table(train_car);
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
-	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
 }
 
 /* Runs the train car's state machine, dispatching to setup, tick, or respawn based on the state. */
 void run_train_car_state(uint16_t state, uint32_t train_car, uint32_t *p_object, uint32_t *p_spacing, uint32_t *p_offset)
 {
-	uint32_t spacing = *p_spacing;
-	uint32_t offset = *p_offset;
-
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
-		setup_train_car_object(train_car, p_object, &spacing, &offset);
+		setup_train_car_object(train_car, p_object, p_spacing, p_offset);
 		break;
 	case 4:
 		tick_boss_part_timer(train_car);
 		break;
 	case 8:
-		respawn_train_car(train_car, &spacing, &offset);
+		respawn_train_car(train_car, p_spacing, p_offset);
 		break;
 	}
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
-	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
 }
 
 /* Spawns a train object for type zero or initialises the boss for type four. */
 uint32_t spawn_train_dispatch_object(uint32_t result, uint16_t type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)type)
+	switch (type)
 	{
 	case 0:
 		return spawn_train_object(object);
@@ -645,7 +598,7 @@ uint32_t spawn_train_dispatch_object(uint32_t result, uint16_t type, uint32_t ob
 /* Spawns an explosion effect for type zero or initialises the boss for type four. */
 uint32_t spawn_explosion_dispatch_object(uint32_t result, uint16_t type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)type)
+	switch (type)
 	{
 	case 0:
 		return spawn_explosion_effect(object);
@@ -659,7 +612,7 @@ uint32_t spawn_explosion_dispatch_object(uint32_t result, uint16_t type, uint32_
 /* Spawns a dust puff effect for type zero or initialises the boss for type four. */
 uint32_t spawn_dust_dispatch_object(uint32_t result, uint16_t type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)type)
+	switch (type)
 	{
 	case 0:
 		return spawn_dust_puff_effect(object);
@@ -673,7 +626,7 @@ uint32_t spawn_dust_dispatch_object(uint32_t result, uint16_t type, uint32_t obj
 /* Spawns a smoke puff effect for type zero or initialises the boss for type four. */
 uint32_t spawn_smoke_dispatch_object(uint32_t result, uint16_t type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)type)
+	switch (type)
 	{
 	case 0:
 		return spawn_smoke_puff_effect(object);
@@ -687,7 +640,7 @@ uint32_t spawn_smoke_dispatch_object(uint32_t result, uint16_t type, uint32_t ob
 /* Spawns a small spark effect for type zero or initialises the boss for type four. */
 uint32_t spawn_spark_dispatch_object(uint32_t result, uint16_t type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)type)
+	switch (type)
 	{
 	case 0:
 		return spawn_small_spark_effect(object);
@@ -701,7 +654,7 @@ uint32_t spawn_spark_dispatch_object(uint32_t result, uint16_t type, uint32_t ob
 /* Spawns an alternate explosion effect or initialises the boss object depending on the phase. */
 uint32_t boss_part_spawn_or_init(uint32_t saved_value, uint16_t state, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		return spawn_explosion_effect_alt(object);
@@ -715,7 +668,7 @@ uint32_t boss_part_spawn_or_init(uint32_t saved_value, uint16_t state, uint32_t 
 /* Spawns a small smoke effect or initialises the boss object depending on the phase. */
 uint32_t boss_part_smoke_or_init(uint32_t saved_value, uint16_t state, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		return spawn_small_smoke_effect(object);
@@ -729,7 +682,7 @@ uint32_t boss_part_smoke_or_init(uint32_t saved_value, uint16_t state, uint32_t 
 /* Spawns a boss part at the screen origin or initialises the boss object depending on the phase. */
 uint32_t boss_part_origin_or_init(uint32_t saved_value, uint16_t state, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		return spawn_boss_at_origin(object);
@@ -746,17 +699,14 @@ void setup_train_car_object(uint32_t train_car, uint32_t *p_object, uint32_t *p_
 {
 	uint8_t direction = 0;
 	uint16_t x_position = 0, y_position = 0;
-	uint32_t car_group_offset = 0, car_group_spacing = 0;
 
-	randomise_train_group_spacing(train_car, &car_group_spacing, &car_group_offset);
+	randomise_train_group_spacing(train_car, p_spacing, p_offset);
 	direction = 0x19u;
 	probe_y_0_15 = 0xFFC0u;
 	second_probe_x_0_15 = 0u;
 	x_position = 0xFFC0u;
 	y_position = 0u;
 	*p_object = load_object_from_table(direction, x_position, y_position, train_car);
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (car_group_spacing & 0xFFFFu);
-	*p_offset = (*p_offset & 0xFFFF0000u) | (car_group_offset & 0xFFFFu);
 }
 
 /* Sets the object's scale to 32 and starts it with animation 20 and speed (-128, 32) through
@@ -927,19 +877,14 @@ void tick_boss_part_timer(uint32_t object)
    spacing again; in every case it then runs init_boss_object. */
 void respawn_train_car(uint32_t train_car, uint32_t *p_spacing, uint32_t *p_offset)
 {
-	uint32_t spacing = *p_spacing;
-	uint32_t offset = *p_offset;
-
 	if ((OBJECT(train_car)->animation_flags & 4u) == 0u)
 		init_boss_object(train_car);
 	else
 	{
 		OBJECT(train_car)->state--;
-		randomise_train_group_spacing(train_car, &spacing, &offset);
+		randomise_train_group_spacing(train_car, p_spacing, p_offset);
 		init_boss_object(train_car);
 	}
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
-	*p_offset = (*p_offset & 0xFFFF0000u) | (offset & 0xFFFFu);
 }
 
 /* Checks the boss slot flag and clears the enemy slot table if the boss is not yet active. */
@@ -949,7 +894,7 @@ void init_boss_object(uint32_t table_base)
 
 	boss_state_base = featured_object;
 	nearby_player = boss_state_base;
-	if (mem_read8(boss_state_base + 2u) == 0u)
+	if (OBJECT(boss_state_base)->flags == 0u)
 		clear_enemy_slot_table(table_base);
 }
 
@@ -957,7 +902,7 @@ void init_boss_object(uint32_t table_base)
    phase. */
 void run_boss_part_up_state(uint16_t state, uint32_t boss_part, uint32_t *p_result, uint32_t *p_x_position, uint32_t *p_x_speed)
 {
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		*p_result = spawn_boss_part_upward(boss_part);
@@ -975,7 +920,7 @@ void run_boss_part_up_state(uint16_t state, uint32_t boss_part, uint32_t *p_resu
    phase. */
 void run_boss_part_down_state(uint16_t state, uint32_t boss_part, uint32_t *p_result, uint32_t *p_x_position, uint32_t *p_x_speed)
 {
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		*p_result = spawn_boss_part_downward(boss_part);

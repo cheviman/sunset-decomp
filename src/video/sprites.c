@@ -130,7 +130,7 @@ void schedule_next_wave_event(uint32_t event_data)
 	}
 	for (;;)
 	{
-		object = 0x180000u + (int16_t)((uint32_t)(uint8_t)event_data << 8);
+		object = 0x180000u + (int16_t)((uint8_t)event_data << 8);
 		if (OBJECT(object)->state == 0u)
 			break;
 		event_data = (event_data + 1u) & 7u;
@@ -167,7 +167,7 @@ void run_sprite_ram_handlers(uint32_t flags, uint32_t extra_one, uint32_t extra_
 		{
 			state_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(object)->state << 2);
 			nearby_player = object + 0x80u;
-			switch ((uint32_t)(int8_t)OBJECT(object)->kind)
+			switch (OBJECT(object)->kind)
 			{
 			case 0:
 				sound_number = dispatch_horse_rider_state(sound_number, state_offset, object);
@@ -202,7 +202,7 @@ void setup_four_player_sprites(void)
 	OBJECT(SPRITE_RAM + 0xE00u)->parts = 2u;
 	OBJECT(SPRITE_RAM + 0xE00u)->status = 0u;
 	OBJECT(SPRITE_RAM + 0xE00u)->speed &= 0xFFu;
-	OBJECT(SPRITE_RAM + 0xE00u)->speed = (OBJECT(SPRITE_RAM + 0xE00u)->speed & 0xFF00u) | (p1_character & 0xFFu);
+	OBJECT(SPRITE_RAM + 0xE00u)->speed = (OBJECT(SPRITE_RAM + 0xE00u)->speed & 0xFF00u) | (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character & 0xFFu);
 	OBJECT(SPRITE_RAM + 0xE00u)->flags = 0x41u;
 	OBJECT(SPRITE_RAM + 0xE00u)->contact_mask = 0u;
 	OBJECT(SPRITE_RAM + 0xE80u)->flags = 0x41u;
@@ -211,7 +211,7 @@ void setup_four_player_sprites(void)
 	OBJECT(SPRITE_RAM + 0xF00u)->parts = 2u;
 	OBJECT(SPRITE_RAM + 0xF00u)->status = 1u;
 	OBJECT(SPRITE_RAM + 0xF00u)->speed &= 0xFFu;
-	OBJECT(SPRITE_RAM + 0xF00u)->speed = (OBJECT(SPRITE_RAM + 0xF00u)->speed & 0xFF00u) | (p2_character & 0xFFu);
+	OBJECT(SPRITE_RAM + 0xF00u)->speed = (OBJECT(SPRITE_RAM + 0xF00u)->speed & 0xFF00u) | (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character & 0xFFu);
 	OBJECT(SPRITE_RAM + 0xF00u)->flags = 0x41u;
 	OBJECT(SPRITE_RAM + 0xF00u)->contact_mask = 0u;
 	OBJECT(SPRITE_RAM + 0xF80u)->flags = 0x41u;
@@ -220,7 +220,7 @@ void setup_four_player_sprites(void)
 	OBJECT(SPRITE_RAM + 0x1000u)->parts = 2u;
 	OBJECT(SPRITE_RAM + 0x1000u)->status = 2u;
 	OBJECT(SPRITE_RAM + 0x1000u)->speed &= 0xFFu;
-	OBJECT(SPRITE_RAM + 0x1000u)->speed = (OBJECT(SPRITE_RAM + 0x1000u)->speed & 0xFF00u) | (p3_character & 0xFFu);
+	OBJECT(SPRITE_RAM + 0x1000u)->speed = (OBJECT(SPRITE_RAM + 0x1000u)->speed & 0xFF00u) | (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(2))->character & 0xFFu);
 	OBJECT(SPRITE_RAM + 0x1000u)->flags = 0x41u;
 	OBJECT(SPRITE_RAM + 0x1000u)->contact_mask = 0u;
 	OBJECT(SPRITE_RAM + 0x1080u)->flags = 0x41u;
@@ -229,7 +229,7 @@ void setup_four_player_sprites(void)
 	OBJECT(SPRITE_RAM + 0x1100u)->parts = 2u;
 	OBJECT(SPRITE_RAM + 0x1100u)->status = 3u;
 	OBJECT(SPRITE_RAM + 0x1100u)->speed &= 0xFFu;
-	OBJECT(SPRITE_RAM + 0x1100u)->speed = (OBJECT(SPRITE_RAM + 0x1100u)->speed & 0xFF00u) | (p4_character & 0xFFu);
+	OBJECT(SPRITE_RAM + 0x1100u)->speed = (OBJECT(SPRITE_RAM + 0x1100u)->speed & 0xFF00u) | (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(3))->character & 0xFFu);
 	OBJECT(SPRITE_RAM + 0x1100u)->flags = 0x41u;
 	OBJECT(SPRITE_RAM + 0x1100u)->contact_mask = 0u;
 	OBJECT(SPRITE_RAM + 0x1180u)->flags = 0x41u;
@@ -272,7 +272,7 @@ void setup_four_sprites_high_priority(void)
 	OBJECT(SPRITE_RAM + 0x800u)->parts = 2u;
 	OBJECT(SPRITE_RAM + 0x800u)->status = 0u;
 	OBJECT(SPRITE_RAM + 0x800u)->speed &= 0xFFu;
-	OBJECT(SPRITE_RAM + 0x800u)->speed = (OBJECT(SPRITE_RAM + 0x800u)->speed & 0xFF00u) | (p1_character & 0xFFu);
+	OBJECT(SPRITE_RAM + 0x800u)->speed = (OBJECT(SPRITE_RAM + 0x800u)->speed & 0xFF00u) | (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character & 0xFFu);
 	OBJECT(SPRITE_RAM + 0x800u)->flags = 0xC1u;
 	OBJECT(SPRITE_RAM + 0x800u)->contact_mask = 0u;
 	OBJECT(SPRITE_RAM + 0x880u)->flags = 0xC1u;
@@ -281,7 +281,7 @@ void setup_four_sprites_high_priority(void)
 	OBJECT(SPRITE_RAM + 0x900u)->parts = 2u;
 	OBJECT(SPRITE_RAM + 0x900u)->status = 1u;
 	OBJECT(SPRITE_RAM + 0x900u)->speed &= 0xFFu;
-	OBJECT(SPRITE_RAM + 0x900u)->speed = (OBJECT(SPRITE_RAM + 0x900u)->speed & 0xFF00u) | (p2_character & 0xFFu);
+	OBJECT(SPRITE_RAM + 0x900u)->speed = (OBJECT(SPRITE_RAM + 0x900u)->speed & 0xFF00u) | (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character & 0xFFu);
 	OBJECT(SPRITE_RAM + 0x900u)->flags = 0xC1u;
 	OBJECT(SPRITE_RAM + 0x900u)->contact_mask = 0u;
 	OBJECT(SPRITE_RAM + 0x980u)->flags = 0xC1u;
@@ -290,7 +290,7 @@ void setup_four_sprites_high_priority(void)
 	OBJECT(SPRITE_RAM + 0xA00u)->parts = 2u;
 	OBJECT(SPRITE_RAM + 0xA00u)->status = 2u;
 	OBJECT(SPRITE_RAM + 0xA00u)->speed &= 0xFFu;
-	OBJECT(SPRITE_RAM + 0xA00u)->speed = (OBJECT(SPRITE_RAM + 0xA00u)->speed & 0xFF00u) | (p3_character & 0xFFu);
+	OBJECT(SPRITE_RAM + 0xA00u)->speed = (OBJECT(SPRITE_RAM + 0xA00u)->speed & 0xFF00u) | (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(2))->character & 0xFFu);
 	OBJECT(SPRITE_RAM + 0xA00u)->flags = 0xC1u;
 	OBJECT(SPRITE_RAM + 0xA00u)->contact_mask = 0u;
 	OBJECT(SPRITE_RAM + 0xA80u)->flags = 0xC1u;
@@ -299,7 +299,7 @@ void setup_four_sprites_high_priority(void)
 	OBJECT(SPRITE_RAM + 0xB00u)->parts = 2u;
 	OBJECT(SPRITE_RAM + 0xB00u)->status = 3u;
 	OBJECT(SPRITE_RAM + 0xB00u)->speed &= 0xFFu;
-	OBJECT(SPRITE_RAM + 0xB00u)->speed = (OBJECT(SPRITE_RAM + 0xB00u)->speed & 0xFF00u) | (p4_character & 0xFFu);
+	OBJECT(SPRITE_RAM + 0xB00u)->speed = (OBJECT(SPRITE_RAM + 0xB00u)->speed & 0xFF00u) | (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(3))->character & 0xFFu);
 	OBJECT(SPRITE_RAM + 0xB00u)->flags = 0xC1u;
 	OBJECT(SPRITE_RAM + 0xB00u)->contact_mask = 0u;
 	OBJECT(SPRITE_RAM + 0xB80u)->flags = 0xC1u;
@@ -346,31 +346,27 @@ void advance_event_object_state(void)
    handing back the final position and stream pointer. */
 void clear_font_string_records(uint32_t *p_output_vram_pos, uint32_t *p_data_stream)
 {
-	uint32_t data_stream = *p_data_stream;
 	uint8_t clear_count = 0, string_char = 0;
-	uint32_t output_vram_pos = 0;
 
 	for (;;)
 	{
-		output_vram_pos = mem_read32(data_stream);
-		tile_ram_cursor = output_vram_pos;
-		data_stream += 5u;
+		*p_output_vram_pos = mem_read32(*p_data_stream);
+		tile_ram_cursor = *p_output_vram_pos;
+		*p_data_stream += 5u;
 		for (;;)
 		{
-			string_char = mem_read8(data_stream);
-			data_stream++;
+			string_char = mem_read8(*p_data_stream);
+			(*p_data_stream)++;
 			if (string_char == 0x3Fu)
 			{
 				fetch_x_offset_0_7 = string_char;
-				*p_output_vram_pos = output_vram_pos;
-				*p_data_stream = data_stream;
 				return;
 			}
 			if (string_char == 0x2Fu)
 				break;
-			clear_count = (uint8_t)(ground_distance_0_7 & 0xFFu);
-			output_vram_pos = (output_vram_pos & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-			output_vram_pos = clear_font_glyph(clear_count, output_vram_pos);
+			clear_count = ground_distance_0_7 & 0xFFu;
+			*p_output_vram_pos = (*p_output_vram_pos & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+			*p_output_vram_pos = clear_font_glyph(clear_count, *p_output_vram_pos);
 		}
 	}
 }
@@ -455,9 +451,9 @@ void draw_mixed_digit_string(uint8_t is_sprite, uint16_t font_index, uint32_t da
 {
 	uint8_t stream_byte = 0;
 
-	font_index = (uint16_t)((font_index & 1u) << 2);
+	font_index = (font_index & 1u) << 2;
 	*p_font_table = font_table_0090e4[font_index / 4u];
-	probe_tile_kind_0_15 = (uint8_t)((uint32_t)is_sprite << 5);
+	probe_tile_kind_0_15 = (uint8_t)(is_sprite << 5);
 	for (;;)
 	{
 		stream_byte = mem_read8(data_stream);
@@ -469,7 +465,7 @@ void draw_mixed_digit_string(uint8_t is_sprite, uint16_t font_index, uint32_t da
 		if (stream_byte == 0x2Fu)
 			break;
 		stream_byte -= 0x30u;
-		*p_vram_position = draw_font_glyph((uint8_t)font_index, stream_byte, *p_vram_position, *p_font_table);
+		*p_vram_position = draw_font_glyph(font_index, stream_byte, *p_vram_position, *p_font_table);
 	}
 	ground_distance_0_7 = font_index;
 	draw_font_string_records(*p_font_table, p_vram_position, &data_stream);
@@ -491,7 +487,7 @@ uint32_t clear_font_string(uint32_t vram_position, uint32_t data_stream)
 			return vram_position;
 		if (string_char == 0x2Fu)
 			break;
-		clear_count = (uint8_t)(ground_distance_0_7 & 0xFFu);
+		clear_count = ground_distance_0_7 & 0xFFu;
 		vram_position = (vram_position & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 		vram_position = clear_font_glyph(clear_count, vram_position);
 	}
@@ -507,56 +503,54 @@ void draw_stage_text_block(uint8_t stage_index, uint32_t *p_sprite_table, uint32
 {
 	uint8_t priority = 0, text_byte = 0;
 	uint16_t glyph_code = 0;
-	uint32_t a4 = 0, end_pointer = 0, tile_ram_position = 0;
+	uint32_t glyph_tile_ram_position = 0, tile_ram_position = 0;
 
 	*p_sprite_table = draw_score_with_font_ADDRESS;
 	if ((stage_index & 0x80u) != 0u)
 	{
-		end_pointer = stage_texts_33[stage_index & 0x7Fu];
+		*p_end_pointer = stage_texts_33[stage_index & 0x7Fu];
 		for (;;)
 		{
-			a4 = mem_read32(end_pointer);
-			tile_ram_cursor = a4;
-			end_pointer += 5u;
+			glyph_tile_ram_position = mem_read32(*p_end_pointer);
+			tile_ram_cursor = glyph_tile_ram_position;
+			*p_end_pointer += 5u;
 			for (;;)
 			{
-				text_byte = mem_read8(end_pointer);
-				end_pointer++;
+				text_byte = mem_read8(*p_end_pointer);
+				(*p_end_pointer)++;
 				if (text_byte == 0x3Fu)
 				{
 					fetch_x_offset_0_7 = text_byte;
-					*p_end_pointer = end_pointer;
 					return;
 				}
 				if (text_byte == 0x2Fu)
 					break;
-				a4 = (a4 & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
-				a4 = clear_tall_font_glyph(a4);
+				glyph_tile_ram_position = (glyph_tile_ram_position & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
+				glyph_tile_ram_position = clear_tall_font_glyph(glyph_tile_ram_position);
 			}
 		}
 	}
-	end_pointer = stage_texts_33[stage_index & 0x7Fu];
+	*p_end_pointer = stage_texts_33[stage_index & 0x7Fu];
 	for (;;)
 	{
-		tile_ram_position = mem_read32(end_pointer);
+		tile_ram_position = mem_read32(*p_end_pointer);
 		tile_ram_cursor = tile_ram_position;
-		end_pointer += 4u;
-		probe_tile_kind_0_15 = (uint8_t)((uint32_t)mem_read8(end_pointer) << 5);
-		end_pointer++;
+		*p_end_pointer += 4u;
+		probe_tile_kind_0_15 = (uint8_t)(mem_read8(*p_end_pointer) << 5);
+		(*p_end_pointer)++;
 		for (;;)
 		{
-			glyph_code = mem_read8(end_pointer);
-			end_pointer++;
+			glyph_code = mem_read8(*p_end_pointer);
+			(*p_end_pointer)++;
 			if (glyph_code == 0x3Fu)
 			{
 				fetch_x_offset_0_7 = glyph_code;
-				*p_end_pointer = end_pointer;
 				return;
 			}
 			if (glyph_code == 0x2Fu)
 				break;
 			glyph_code = (uint8_t)(glyph_code - 0x30u);
-			priority = (uint8_t)(probe_tile_kind_0_15 & 0xFFu);
+			priority = probe_tile_kind_0_15 & 0xFFu;
 			tile_ram_position = (tile_ram_position & ~0xFFFFu) | (tile_ram_cursor & 0xFFFFu);
 			tile_ram_position = draw_tall_font_glyph(priority, glyph_code, tile_ram_position, *p_sprite_table);
 		}
@@ -577,14 +571,14 @@ uint32_t draw_tall_font_glyph(uint8_t priority, uint16_t sprite_index, uint32_t 
 		tile_ram_cursor = tile_ram;
 		return tile_ram;
 	}
-	priority_byte = (uint8_t)priority;
+	priority_byte = priority;
 	if (sprite_index != 0x10u)
 	{
 		priority_byte += 0x1Eu;
 		if (sprite_index <= 9u)
 			priority_byte++;
 	}
-	sprite_index = (uint16_t)((uint32_t)sprite_index << 3);
+	sprite_index = (uint16_t)(sprite_index << 3);
 	mem_write8(tile_ram + 0x180u, priority_byte);
 	mem_write8(tile_ram + 0x181u, mem_read8(tile_data + 3u + sprite_index));
 	mem_write8(tile_ram + 0x100u, priority_byte);
@@ -650,7 +644,7 @@ void draw_large_glyph_text_with_priority_and_sections(uint8_t priority, uint32_t
 	uint32_t tile_data = 0;
 
 	tile_data = draw_score_with_font_ADDRESS;
-	priority = (uint8_t)((uint32_t)priority << 5);
+	priority = (uint8_t)(priority << 5);
 	for (;;)
 	{
 		glyph_code = mem_read8(text_data);
@@ -662,7 +656,7 @@ void draw_large_glyph_text_with_priority_and_sections(uint8_t priority, uint32_t
 			tile_ram = mem_read32(text_data);
 			tile_ram_cursor = tile_ram;
 			text_data += 4u;
-			priority = (uint8_t)((uint32_t)mem_read8(text_data) << 5);
+			priority = (uint8_t)(mem_read8(text_data) << 5);
 			text_data++;
 			continue;
 		}
@@ -731,7 +725,7 @@ void resolve_all_sprite_overlaps(void)
    their boxes overlap and the player's state is not 4 hands the pair to resolve_object_player_contact. */
 void resolve_sprite_overlaps(void)
 {
-	uint16_t abs_x_distance = 0, abs_y_distance = 0, box_height = 0, box_width = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, x_reach = 0, y_reach = 0;
+	uint16_t abs_x_distance = 0, abs_y_distance = 0, box_height = 0, box_width = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, later_x_gap = 0, later_x_overlap_limit = 0, later_y_gap = 0, later_y_overlap_limit = 0, x_gap = 0, x_overlap_limit = 0, x_reach = 0, y_gap = 0, y_overlap_limit = 0, y_reach = 0;
 	uint32_t object = 0, object_2 = 0;
 	uint16_t box_x_2 = 0, box_y_2 = 0, box_x_3 = 0, box_y_3 = 0, box_x_4 = 0, box_y_4 = 0, box_x_5 = 0, box_y_5 = 0;
 
@@ -766,38 +760,38 @@ void resolve_sprite_overlaps(void)
 			object_2 = SPRITE_RAM + 0x1F80u;
 			if ((OBJECT(SPRITE_RAM + 0x1F80u)->flags & 1u) != 0u)
 			{
-				d6 = (uint16_t)(OBJECT(object_2)->box_width + box_width);
+				x_overlap_limit = (uint16_t)(OBJECT(object_2)->box_width + box_width);
 				box_x_3 = OBJECT(object_2)->box_x;
-				d4 = (uint16_t)(box_x_3 - box_x);
+				x_gap = (uint16_t)(box_x_3 - box_x);
 				if (box_x_3 < box_x)
-					d4 = (uint16_t)(0u - d4);
-				if (d4 <= d6)
+					x_gap = (uint16_t)(0u - x_gap);
+				if (x_gap <= x_overlap_limit)
 				{
-					d7 = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+					y_overlap_limit = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 					box_y_3 = OBJECT(object_2)->box_y;
-					d5 = (uint16_t)(box_y_3 - box_y);
+					y_gap = (uint16_t)(box_y_3 - box_y);
 					if (box_y_3 < box_y)
-						d5 = (uint16_t)(0u - d5);
-					if (d5 <= d7 && OBJECT(object_2)->state != 4u)
+						y_gap = (uint16_t)(0u - y_gap);
+					if (y_gap <= y_overlap_limit && OBJECT(object_2)->state != 4u)
 						resolve_object_player_contact(object, object_2);
 				}
 			}
 			object_2 = SPRITE_RAM + 0x2280u;
 			if ((OBJECT(SPRITE_RAM + 0x2280u)->flags & 1u) != 0u)
 			{
-				d6 = (uint16_t)(OBJECT(object_2)->box_width + box_width);
+				later_x_overlap_limit = (uint16_t)(OBJECT(object_2)->box_width + box_width);
 				box_x_4 = OBJECT(object_2)->box_x;
-				d4 = (uint16_t)(box_x_4 - box_x);
+				later_x_gap = (uint16_t)(box_x_4 - box_x);
 				if (box_x_4 < box_x)
-					d4 = (uint16_t)(0u - d4);
-				if (d4 <= d6)
+					later_x_gap = (uint16_t)(0u - later_x_gap);
+				if (later_x_gap <= later_x_overlap_limit)
 				{
-					d7 = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+					later_y_overlap_limit = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 					box_y_4 = OBJECT(object_2)->box_y;
-					d5 = (uint16_t)(box_y_4 - box_y);
+					later_y_gap = (uint16_t)(box_y_4 - box_y);
 					if (box_y_4 < box_y)
-						d5 = (uint16_t)(0u - d5);
-					if (d5 <= d7 && OBJECT(object_2)->state != 4u)
+						later_y_gap = (uint16_t)(0u - later_y_gap);
+					if (later_y_gap <= later_y_overlap_limit && OBJECT(object_2)->state != 4u)
 						resolve_object_player_contact(object, object_2);
 				}
 			}
@@ -908,7 +902,7 @@ void note_player_contact(uint8_t priority, uint32_t sprite, uint32_t sprite_ram)
 void apply_object_hits_to_players(void)
 {
 	bool first_candidate_rejected = false, second_candidate_rejected = false;
-	uint16_t abs_x_distance = 0, abs_y_distance = 0, attacker_box_width = 0, box_height = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, x_reach = 0, y_reach = 0;
+	uint16_t abs_x_distance = 0, abs_y_distance = 0, attacker_box_width = 0, box_height = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, later_x_gap = 0, later_x_overlap_limit = 0, later_y_gap = 0, later_y_overlap_limit = 0, x_gap = 0, x_overlap_limit = 0, x_reach = 0, y_gap = 0, y_overlap_limit = 0, y_reach = 0;
 	uint32_t object = 0, object_2 = 0;
 	uint16_t box_width = 0, box_x_2 = 0, box_y_2 = 0, box_x_3 = 0, box_y_3 = 0, box_x_4 = 0, box_y_4 = 0, box_x_5 = 0, box_y_5 = 0;
 
@@ -952,20 +946,20 @@ void apply_object_hits_to_players(void)
 					second_candidate_rejected = (OBJECT(SPRITE_RAM + 0x1F80u)->combat & 0x80u) == 0u || (OBJECT(object_2)->contact_mask & 0x30u & OBJECT(object)->contact_mask) == 0u;
 					if (!second_candidate_rejected)
 					{
-						d6 = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
+						x_overlap_limit = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
 						box_x_3 = OBJECT(object_2)->box_x;
-						d4 = (uint16_t)(box_x_3 - box_x);
+						x_gap = (uint16_t)(box_x_3 - box_x);
 						if (box_x_3 < box_x)
-							d4 = (uint16_t)(0u - d4);
-						second_candidate_rejected = d6 < d4;
+							x_gap = (uint16_t)(0u - x_gap);
+						second_candidate_rejected = x_overlap_limit < x_gap;
 						if (!second_candidate_rejected)
 						{
-							d7 = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+							y_overlap_limit = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 							box_y_3 = OBJECT(object_2)->box_y;
-							d5 = (uint16_t)(box_y_3 - box_y);
+							y_gap = (uint16_t)(box_y_3 - box_y);
 							if (box_y_3 < box_y)
-								d5 = (uint16_t)(0u - d5);
-							second_candidate_rejected = d7 < d5;
+								y_gap = (uint16_t)(0u - y_gap);
+							second_candidate_rejected = y_overlap_limit < y_gap;
 							if (!second_candidate_rejected)
 								copy_sprite_direction_to_target(object, object_2);
 						}
@@ -997,12 +991,12 @@ void apply_object_hits_to_players(void)
 						}
 						else
 						{
-							d6 = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
+							later_x_overlap_limit = (uint16_t)(OBJECT(object_2)->box_width + attacker_box_width);
 							box_x_5 = OBJECT(object_2)->box_x;
-							d4 = (uint16_t)(box_x_5 - box_x);
+							later_x_gap = (uint16_t)(box_x_5 - box_x);
 							if (box_x_5 < box_x)
-								d4 = (uint16_t)(0u - d4);
-							if (d6 < d4)
+								later_x_gap = (uint16_t)(0u - later_x_gap);
+							if (later_x_overlap_limit < later_x_gap)
 							{
 								object_2 = SPRITE_RAM + 0x2580u;
 								if ((OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x80u) != 0u && (OBJECT(object_2)->contact_mask & 0x30u & OBJECT(object)->contact_mask) != 0u)
@@ -1026,12 +1020,12 @@ void apply_object_hits_to_players(void)
 							}
 							else
 							{
-								d7 = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+								later_y_overlap_limit = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 								box_y_5 = OBJECT(object_2)->box_y;
-								d5 = (uint16_t)(box_y_5 - box_y);
+								later_y_gap = (uint16_t)(box_y_5 - box_y);
 								if (box_y_5 < box_y)
-									d5 = (uint16_t)(0u - d5);
-								if (d7 < d5)
+									later_y_gap = (uint16_t)(0u - later_y_gap);
+								if (later_y_overlap_limit < later_y_gap)
 								{
 									object_2 = SPRITE_RAM + 0x2580u;
 									if ((OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x80u) != 0u && (OBJECT(object_2)->contact_mask & 0x30u & OBJECT(object)->contact_mask) != 0u)
@@ -1091,7 +1085,7 @@ void copy_sprite_direction_to_target(uint32_t source, uint32_t target)
 void apply_late_block_hits_to_players(void)
 {
 	bool first_candidate_missed = false, second_candidate_missed = false;
-	uint16_t abs_x_distance = 0, abs_y_distance = 0, box_height = 0, box_width = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, x_reach = 0, y_reach = 0;
+	uint16_t abs_x_distance = 0, abs_y_distance = 0, box_height = 0, box_width = 0, box_x = 0, box_y = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, later_x_gap = 0, later_x_overlap_limit = 0, later_y_gap = 0, later_y_overlap_limit = 0, x_gap = 0, x_overlap_limit = 0, x_reach = 0, y_gap = 0, y_overlap_limit = 0, y_reach = 0;
 	uint32_t object = 0, object_2 = 0;
 	uint16_t box_x_2 = 0, box_y_2 = 0, box_x_3 = 0, box_y_3 = 0, box_x_4 = 0, box_y_4 = 0, box_x_5 = 0, box_y_5 = 0;
 
@@ -1132,20 +1126,20 @@ void apply_late_block_hits_to_players(void)
 				second_candidate_missed = (OBJECT(SPRITE_RAM + 0x1F80u)->combat & 0x40u) == 0u;
 				if (!second_candidate_missed)
 				{
-					d6 = (uint16_t)(OBJECT(object_2)->box_width + box_width);
+					x_overlap_limit = (uint16_t)(OBJECT(object_2)->box_width + box_width);
 					box_x_3 = OBJECT(object_2)->box_x;
-					d4 = (uint16_t)(box_x_3 - box_x);
+					x_gap = (uint16_t)(box_x_3 - box_x);
 					if (box_x_3 < box_x)
-						d4 = (uint16_t)(0u - d4);
-					second_candidate_missed = d6 < d4;
+						x_gap = (uint16_t)(0u - x_gap);
+					second_candidate_missed = x_overlap_limit < x_gap;
 					if (!second_candidate_missed)
 					{
-						d7 = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+						y_overlap_limit = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 						box_y_3 = OBJECT(object_2)->box_y;
-						d5 = (uint16_t)(box_y_3 - box_y);
+						y_gap = (uint16_t)(box_y_3 - box_y);
 						if (box_y_3 < box_y)
-							d5 = (uint16_t)(0u - d5);
-						second_candidate_missed = d7 < d5;
+							y_gap = (uint16_t)(0u - y_gap);
+						second_candidate_missed = y_overlap_limit < y_gap;
 						if (!second_candidate_missed)
 							copy_sprite_angle_to_target(object, object_2);
 					}
@@ -1177,12 +1171,12 @@ void apply_late_block_hits_to_players(void)
 					}
 					else
 					{
-						d6 = (uint16_t)(OBJECT(object_2)->box_width + box_width);
+						later_x_overlap_limit = (uint16_t)(OBJECT(object_2)->box_width + box_width);
 						box_x_5 = OBJECT(object_2)->box_x;
-						d4 = (uint16_t)(box_x_5 - box_x);
+						later_x_gap = (uint16_t)(box_x_5 - box_x);
 						if (box_x_5 < box_x)
-							d4 = (uint16_t)(0u - d4);
-						if (d6 < d4)
+							later_x_gap = (uint16_t)(0u - later_x_gap);
+						if (later_x_overlap_limit < later_x_gap)
 						{
 							object_2 = SPRITE_RAM + 0x2580u;
 							if ((OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x40u) != 0u)
@@ -1206,12 +1200,12 @@ void apply_late_block_hits_to_players(void)
 						}
 						else
 						{
-							d7 = (uint16_t)(OBJECT(object_2)->box_height + box_height);
+							later_y_overlap_limit = (uint16_t)(OBJECT(object_2)->box_height + box_height);
 							box_y_5 = OBJECT(object_2)->box_y;
-							d5 = (uint16_t)(box_y_5 - box_y);
+							later_y_gap = (uint16_t)(box_y_5 - box_y);
 							if (box_y_5 < box_y)
-								d5 = (uint16_t)(0u - d5);
-							if (d7 < d5)
+								later_y_gap = (uint16_t)(0u - later_y_gap);
+							if (later_y_overlap_limit < later_y_gap)
 							{
 								object_2 = SPRITE_RAM + 0x2580u;
 								if ((OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x40u) != 0u)
@@ -1492,29 +1486,22 @@ void set_copy_sprite_priority(uint32_t target_slot, uint32_t source_slot)
    the point offset from position_object by x_offset and y_offset; when one is found it returns the high
    nibble of its attack, the point's vertical distance worked out from the box's height, the object's
    slot and the carry flag set, and with none found the carry flag is clear. */
-void find_object_box_at_point(uint16_t x_offset, uint16_t y_offset, uint32_t position_object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_found_slot, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend)
+void find_object_box_at_point(uint16_t x_offset, uint16_t y_offset, uint32_t position_object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_found_slot, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_sprite_found, uint32_t *p_sprite_found_x)
 {
-	uint32_t tile_number = *p_tile_number;
 	uint16_t y_distance = (uint16_t)*p_y_distance;
-	uint32_t zero = *p_zero;
-	uint32_t negative = *p_negative;
-	uint32_t overflow = *p_overflow;
-	uint32_t carry = *p_carry;
-	uint32_t extend = *p_extend;
 	uint16_t box_width = 0, box_y = 0, target_x_position = 0;
-	uint32_t object = 0;
 	uint16_t box_x = 0, candidate_x_position = 0, box_y_2 = 0, candidate_y_position = 0;
 
 	target_x_position = (uint16_t)(x_offset + OBJECT(position_object)->x);
 	box_y = (uint16_t)(y_offset + OBJECT(position_object)->y);
-	object = SPRITE_RAM + 0x200u;
+	*p_found_slot = SPRITE_RAM + 0x200u;
 	for (;;)
 	{
-		if ((OBJECT(object)->combat & 0x20u) != 0u)
+		if ((OBJECT(*p_found_slot)->combat & 0x20u) != 0u)
 		{
-			y_distance = (uint16_t)box_y;
+			y_distance = box_y;
 			ground_distance_0_7 = y_distance;
-			box_x = OBJECT(object)->box_x;
+			box_x = OBJECT(*p_found_slot)->box_x;
 			candidate_x_position = target_x_position;
 			box_width = (uint16_t)(candidate_x_position - box_x);
 			probe_tile_kind_0_15 = box_width;
@@ -1523,9 +1510,9 @@ void find_object_box_at_point(uint16_t x_offset, uint16_t y_offset, uint32_t pos
 				box_width = (uint16_t)(0u - box_width);
 				probe_tile_kind_0_15 = box_width;
 			}
-			if (box_width <= OBJECT(object)->box_width)
+			if (box_width <= OBJECT(*p_found_slot)->box_width)
 			{
-				box_y_2 = OBJECT(object)->box_y;
+				box_y_2 = OBJECT(*p_found_slot)->box_y;
 				candidate_y_position = y_distance;
 				y_distance = (uint16_t)(candidate_y_position - box_y_2);
 				ground_distance_0_7 = y_distance;
@@ -1534,51 +1521,44 @@ void find_object_box_at_point(uint16_t x_offset, uint16_t y_offset, uint32_t pos
 					y_distance = (uint16_t)(0u - y_distance);
 					ground_distance_0_7 = y_distance;
 				}
-				if (y_distance <= OBJECT(object)->box_height)
+				if (y_distance <= OBJECT(*p_found_slot)->box_height)
 				{
 					probe_tile_number_8_15 = 0u;
-					tile_number = OBJECT(object)->attack;
-					tile_number = tile_number >> 4;
-					if (OBJECT(object)->box_y <= box_y)
+					*p_tile_number = OBJECT(*p_found_slot)->attack;
+					*p_tile_number = *p_tile_number >> 4;
+					if (OBJECT(*p_found_slot)->box_y <= box_y)
 					{
-						y_distance = (uint16_t)(0u - (y_distance - OBJECT(object)->box_height));
+						y_distance = (uint16_t)(0u - (y_distance - OBJECT(*p_found_slot)->box_height));
 						ground_distance_0_7 = y_distance;
 					}
 					else
 					{
-						y_distance += OBJECT(object)->box_height;
+						y_distance += OBJECT(*p_found_slot)->box_height;
 						ground_distance_0_7 = y_distance;
 					}
-					extend = 1u;
-					negative = 0u;
-					zero = 0u;
-					overflow = 0u;
-					carry = 1u;
+					*p_sprite_found_x = 1u;
+					*p_negative = 0u;
+					*p_zero = 0u;
+					*p_overflow = 0u;
+					*p_sprite_found = 1u;
 					probe_y_0_15 = box_y;
 					break;
 				}
 			}
 		}
-		object += 0x80u;
-		if (object == SPRITE_RAM + 0xC00u)
+		*p_found_slot += 0x80u;
+		if (*p_found_slot == SPRITE_RAM + 0xC00u)
 		{
-			extend = 0u;
-			negative = 0u;
-			zero = 0u;
-			overflow = 0u;
-			carry = 0u;
+			*p_sprite_found_x = 0u;
+			*p_negative = 0u;
+			*p_zero = 0u;
+			*p_overflow = 0u;
+			*p_sprite_found = 0u;
 			probe_y_0_15 = box_y;
 			break;
 		}
 	}
-	*p_tile_number = tile_number;
 	*p_y_distance = (*p_y_distance & 0xFFFF0000u) | y_distance;
-	*p_found_slot = object;
-	*p_zero = zero;
-	*p_negative = negative;
-	*p_overflow = overflow;
-	*p_carry = carry;
-	*p_extend = extend;
 }
 
 /* Scans backwards through the same twenty blocks as find_object_box_at_point for the first object with
@@ -1587,23 +1567,20 @@ void find_object_box_at_point(uint16_t x_offset, uint16_t y_offset, uint32_t pos
    found flag. */
 void find_object_box_at_point_reverse(uint16_t target_x, uint16_t target_y, uint32_t offset_source, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_sprite_slot, uint32_t *p_sprite_found)
 {
-	uint32_t found_flags = *p_found_flags;
 	uint16_t distance = (uint16_t)*p_distance;
-	uint32_t sprite_found = *p_sprite_found;
 	uint16_t adjusted_target_x = 0, box_width = 0, box_y = 0;
-	uint32_t object = 0;
 	uint16_t box_x = 0, target_x_copy = 0, box_y_2 = 0, target_y_copy = 0;
 
 	adjusted_target_x = (uint16_t)(target_x + OBJECT(offset_source)->x);
 	box_y = (uint16_t)(target_y + OBJECT(offset_source)->y);
-	object = SPRITE_RAM + 0xB80u;
+	*p_sprite_slot = SPRITE_RAM + 0xB80u;
 	for (;;)
 	{
-		if ((OBJECT(object)->combat & 0x10u) != 0u)
+		if ((OBJECT(*p_sprite_slot)->combat & 0x10u) != 0u)
 		{
-			distance = (uint16_t)box_y;
+			distance = box_y;
 			ground_distance_0_7 = distance;
-			box_x = OBJECT(object)->box_x;
+			box_x = OBJECT(*p_sprite_slot)->box_x;
 			target_x_copy = adjusted_target_x;
 			box_width = (uint16_t)(target_x_copy - box_x);
 			probe_tile_kind_0_15 = box_width;
@@ -1612,9 +1589,9 @@ void find_object_box_at_point_reverse(uint16_t target_x, uint16_t target_y, uint
 				box_width = (uint16_t)(0u - box_width);
 				probe_tile_kind_0_15 = box_width;
 			}
-			if (box_width <= OBJECT(object)->box_width)
+			if (box_width <= OBJECT(*p_sprite_slot)->box_width)
 			{
-				box_y_2 = OBJECT(object)->box_y;
+				box_y_2 = OBJECT(*p_sprite_slot)->box_y;
 				target_y_copy = distance;
 				distance = (uint16_t)(target_y_copy - box_y_2);
 				ground_distance_0_7 = distance;
@@ -1623,39 +1600,36 @@ void find_object_box_at_point_reverse(uint16_t target_x, uint16_t target_y, uint
 					distance = (uint16_t)(0u - distance);
 					ground_distance_0_7 = distance;
 				}
-				if (distance <= OBJECT(object)->box_height)
+				if (distance <= OBJECT(*p_sprite_slot)->box_height)
 				{
 					probe_tile_number_8_15 = 0u;
-					found_flags = OBJECT(object)->attack;
-					found_flags = found_flags >> 4;
-					if (OBJECT(object)->box_y <= box_y)
+					*p_found_flags = OBJECT(*p_sprite_slot)->attack;
+					*p_found_flags = *p_found_flags >> 4;
+					if (OBJECT(*p_sprite_slot)->box_y <= box_y)
 					{
-						distance = (uint16_t)(0u - (distance - OBJECT(object)->box_height));
+						distance = (uint16_t)(0u - (distance - OBJECT(*p_sprite_slot)->box_height));
 						ground_distance_0_7 = distance;
 					}
 					else
 					{
-						distance += OBJECT(object)->box_height;
+						distance += OBJECT(*p_sprite_slot)->box_height;
 						ground_distance_0_7 = distance;
 					}
-					sprite_found = 1u;
+					*p_sprite_found = 1u;
 					probe_y_0_15 = box_y;
 					break;
 				}
 			}
 		}
-		object -= 0x80u;
-		if (object == SPRITE_RAM + 0x180u)
+		*p_sprite_slot -= 0x80u;
+		if (*p_sprite_slot == SPRITE_RAM + 0x180u)
 		{
-			sprite_found = 0u;
+			*p_sprite_found = 0u;
 			probe_y_0_15 = box_y;
 			break;
 		}
 	}
-	*p_found_flags = found_flags;
 	*p_distance = (*p_distance & 0xFFFF0000u) | distance;
-	*p_sprite_slot = object;
-	*p_sprite_found = sprite_found;
 }
 
 /* Scans the six blocks after the fourteen that follow the first four for the first object with combat
@@ -1667,21 +1641,20 @@ void find_visible_sprite_in_window(uint32_t window, uint32_t *p_y_range, uint32_
 	uint16_t x_range = (uint16_t)*p_x_range;
 	uint16_t y_distance = (uint16_t)*p_y_distance;
 	uint16_t box_height = 0, box_width = 0, box_x = 0, box_y = 0, x_separation = 0, y_separation = 0;
-	uint32_t object = 0;
 	uint16_t box_x_2 = 0, box_y_2 = 0;
 
 	box_x = OBJECT(window)->box_x;
 	box_y = OBJECT(window)->box_y;
 	box_width = OBJECT(window)->box_width;
 	box_height = OBJECT(window)->box_height;
-	object = SPRITE_RAM + 0x900u;
+	*p_sprite_slot = SPRITE_RAM + 0x900u;
 	do
 	{
-		if ((OBJECT(object)->combat & 0x80u) != 0u && (OBJECT(object)->contact_mask & 0x30u & OBJECT(window)->contact_mask) != 0u)
+		if ((OBJECT(*p_sprite_slot)->combat & 0x80u) != 0u && (OBJECT(*p_sprite_slot)->contact_mask & 0x30u & OBJECT(window)->contact_mask) != 0u)
 		{
-			y_distance = (uint16_t)(OBJECT(object)->box_width + box_width);
+			y_distance = (uint16_t)(OBJECT(*p_sprite_slot)->box_width + box_width);
 			fetch_x_offset_0_7 = y_distance;
-			box_x_2 = OBJECT(object)->box_x;
+			box_x_2 = OBJECT(*p_sprite_slot)->box_x;
 			x_separation = (uint16_t)(box_x_2 - box_x);
 			probe_tile_kind_0_15 = x_separation;
 			if (box_x_2 < box_x)
@@ -1691,8 +1664,8 @@ void find_visible_sprite_in_window(uint32_t window, uint32_t *p_y_range, uint32_
 			}
 			if (x_separation <= y_distance)
 			{
-				y_separation = (uint16_t)(OBJECT(object)->box_height + box_height);
-				box_y_2 = OBJECT(object)->box_y;
+				y_separation = (uint16_t)(OBJECT(*p_sprite_slot)->box_height + box_height);
+				box_y_2 = OBJECT(*p_sprite_slot)->box_y;
 				x_range = (uint16_t)(box_y_2 - box_y);
 				ground_distance_0_7 = x_range;
 				if (box_y_2 < box_y)
@@ -1702,20 +1675,19 @@ void find_visible_sprite_in_window(uint32_t window, uint32_t *p_y_range, uint32_
 				}
 				if (x_range <= y_separation)
 				{
-					copy_sprite_priority_and_flags(window, object);
+					copy_sprite_priority_and_flags(window, *p_sprite_slot);
 					break;
 				}
 			}
 		}
-		object += 0x80u;
-	} while (object != SPRITE_RAM + 0xC00u);
+		*p_sprite_slot += 0x80u;
+	} while (*p_sprite_slot != SPRITE_RAM + 0xC00u);
 	probe_y_0_15 = box_y;
 	second_probe_x_0_15 = box_width;
 	probe_tile_number_8_15 = box_height;
 	*p_y_range = (*p_y_range & 0xFFFF0000u) | box_height;
 	*p_x_range = (*p_x_range & 0xFFFF0000u) | x_range;
 	*p_y_distance = (*p_y_distance & 0xFFFF0000u) | y_distance;
-	*p_sprite_slot = object;
 }
 
 /* Sets the low byte of the source's countdown to 255 and the destination's combat bit 0, copies the low
@@ -1775,7 +1747,7 @@ uint32_t rise_part_to_target_height(uint32_t scroll_value, uint32_t layer)
    fourteen blocks after the first four whose kind is minus 22. */
 uint32_t collect_boss_objects(void)
 {
-	uint32_t a1 = 0, count = 0, object = 0, table_write_pointer = 0;
+	uint32_t boss_table_cursor = 0, count = 0, object = 0, table_write_pointer = 0;
 	uint16_t slot_index = 0;
 
 	table_write_pointer = boss_objects_ADDRESS;
@@ -1788,18 +1760,18 @@ uint32_t collect_boss_objects(void)
 		count = slot_index;
 		table_write_pointer += 4u;
 	} while (slot_index != 0xFFFFu);
-	a1 = boss_objects_ADDRESS;
+	boss_table_cursor = boss_objects_ADDRESS;
 	object = SPRITE_RAM + 0x200u;
 	do
 	{
 		if (OBJECT(object)->flags != 0u && OBJECT(object)->kind == 0xEAu)
 		{
-			mem_write32(a1, object);
-			a1 += 4u;
+			mem_write32(boss_table_cursor, object);
+			boss_table_cursor += 4u;
 		}
 		object += 0x80u;
 	} while (object < SPRITE_RAM + 0x900u);
-	nearby_player = a1;
+	nearby_player = boss_table_cursor;
 	probe_x_8_15 = count;
 	return count;
 }
@@ -1858,7 +1830,7 @@ void idle_object_step(void)
    draw_sprite_batch with flag 1, moving the list on, until an entry is still ahead or the decode fails. */
 void place_layer_a_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table)
 {
-	uint32_t carry = 0;
+	uint32_t no_free_slot = 0;
 	uint16_t x_offset = 0;
 	uint32_t sprite_list_cursor = 0, sprite_pair_x_position = 0, sprite_pair_y_position = 0, table = 0;
 	uint16_t sprite_list_read_position = 0, sprite_list_end_position = 0;
@@ -1872,13 +1844,13 @@ void place_layer_a_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t 
 		sprite_list_cursor += 2u;
 		if (sprite_list_read_position < sprite_list_end_position)
 			break;
-		decode_sprite_pair_entry(x_offset, &sprite_pair_x_position, &sprite_pair_y_position, &sprite_list_cursor, &carry);
-		if (carry)
+		decode_sprite_pair_entry(x_offset, &sprite_pair_x_position, &sprite_pair_y_position, &sprite_list_cursor, &no_free_slot);
+		if (no_free_slot)
 			break;
 		layer_a_object_list = sprite_list_cursor;
 		*p_flags = 1u;
 		table = script_arguments;
-		draw_sprite_batch((uint8_t)*p_flags, (uint16_t)sprite_pair_x_position, (uint16_t)sprite_pair_y_position, table, p_colour_a, p_colour_b, p_source_table);
+		draw_sprite_batch(*p_flags, sprite_pair_x_position, sprite_pair_y_position, table, p_colour_a, p_colour_b, p_source_table);
 	}
 }
 
@@ -1887,7 +1859,7 @@ void place_layer_a_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t 
    draw_sprite_batch with flag 2, moving the list on, until an entry is still ahead or the decode fails. */
 void place_layer_b_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table)
 {
-	uint32_t carry = 0;
+	uint32_t no_free_slot = 0;
 	uint16_t x_offset = 0;
 	uint32_t object_list_cursor = 0, sprite_x_position = 0, sprite_y_position = 0, table = 0;
 	uint16_t current_scroll_position = 0, next_scroll_position = 0;
@@ -1901,13 +1873,13 @@ void place_layer_b_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t 
 		object_list_cursor += 2u;
 		if (current_scroll_position < next_scroll_position)
 			break;
-		decode_sprite_pair_entry(x_offset, &sprite_y_position, &sprite_x_position, &object_list_cursor, &carry);
-		if (carry)
+		decode_sprite_pair_entry(x_offset, &sprite_y_position, &sprite_x_position, &object_list_cursor, &no_free_slot);
+		if (no_free_slot)
 			break;
 		layer_b_object_list = object_list_cursor;
 		*p_flags = 2u;
 		table = script_arguments;
-		draw_sprite_batch((uint8_t)*p_flags, (uint16_t)sprite_y_position, (uint16_t)sprite_x_position, table, p_colour_a, p_colour_b, p_source_table);
+		draw_sprite_batch(*p_flags, sprite_y_position, sprite_x_position, table, p_colour_a, p_colour_b, p_source_table);
 	}
 }
 
@@ -1915,55 +1887,53 @@ void place_layer_b_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t 
    layer has scrolled past the entry's trigger position when the layer moves on that axis, finds the
    entry's batch record and leaves its pointer in script_arguments. Carry is set when sprite_pair_slots
    has no free slot for it. */
-void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t *p_y_screen, uint32_t *p_entry_pointer, uint32_t *p_carry)
+void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t *p_y_screen, uint32_t *p_entry_pointer, uint32_t *p_no_free_slot)
 {
-	uint32_t entry_pointer = *p_entry_pointer;
-	uint32_t carry = *p_carry;
-	uint16_t batch_entry_count = 0, count = 0, d1 = 0, slot_counter = 0, x_screen = 0, y_screen = 0;
+	uint16_t batch_entry_count = 0, count = 0, max_slot_scan_count = 0, slot_counter = 0, x_screen = 0, y_screen = 0;
 	uint32_t batch_record_pointer = 0, sprite_slot_pointer = 0;
 	uint16_t slot_count_remaining = 0, slots_remaining = 0;
 
-	x_screen = mem_read16(entry_pointer);
-	slot_counter = (uint16_t)x_offset;
-	entry_pointer += 2u;
+	x_screen = mem_read16(*p_entry_pointer);
+	slot_counter = x_offset;
+	*p_entry_pointer += 2u;
 	if ((uint16_t)(layer_a_speed_x >> 16u) != 0u)
 	{
 		if ((int16_t)(uint16_t)(layer_a_speed_x >> 16u) < 0)
 			x_offset = (uint16_t)(0u - x_offset);
 		x_screen += x_offset;
 	}
-	y_screen = mem_read16(entry_pointer);
-	entry_pointer += 2u;
+	y_screen = mem_read16(*p_entry_pointer);
+	*p_entry_pointer += 2u;
 	if ((uint16_t)(layer_a_speed_y >> 16u) != 0u)
 	{
 		if ((int16_t)(uint16_t)(layer_a_speed_y >> 16u) < 0)
 			slot_counter = (uint16_t)(0u - slot_counter);
 		y_screen += slot_counter;
 	}
-	batch_record_pointer = layer_b_sprite_pair_templates_ADDRESS + (int16_t)mem_read16(entry_pointer);
-	batch_entry_count = DATA16(batch_record_pointer);
-	batch_entry_count = (uint16_t)((batch_entry_count & ~0xFFu) | (uint8_t)(batch_entry_count + 1u));
-	sprite_slot_pointer = sprite_pair_slots_ADDRESS;
-	d1 = 0x2Du;
-	entry_pointer += 2u;
-	if (sprite_pair_slots != 0u)
+	batch_record_pointer = layer_b_sprite_pair_templates_ADDRESS + (int16_t)mem_read16(*p_entry_pointer);
+	batch_entry_count = SPRITE_PAIR_BATCH(batch_record_pointer)->entries_less_one;
+	batch_entry_count = (batch_entry_count & ~0xFFu) | (uint8_t)(batch_entry_count + 1u);
+	sprite_slot_pointer = SPRITE_PAIR_SLOT_ADDRESS(0);
+	max_slot_scan_count = 0x2Du;
+	*p_entry_pointer += 2u;
+	if (SPRITE_PAIR_SLOT(SPRITE_PAIR_SLOT_ADDRESS(0))->layer != 0u)
 	{
-		slot_count_remaining = d1 - 1u;
+		slot_count_remaining = max_slot_scan_count - 1u;
 		count = slot_count_remaining;
 		sprite_slot_pointer += 0xCu;
 		if (slot_count_remaining != 0xFFFFu)
 		{
 			for (;;)
 			{
-				carry = 0u;
-				if (mem_read8(sprite_slot_pointer) == 0u)
+				*p_no_free_slot = 0u;
+				if (SPRITE_PAIR_SLOT(sprite_slot_pointer)->layer == 0u)
 					break;
 				slots_remaining = count - 1u;
 				count = slots_remaining;
 				sprite_slot_pointer += 0xCu;
 				if (slots_remaining == 0xFFFFu)
 				{
-					carry = 1u;
+					*p_no_free_slot = 1u;
 					break;
 				}
 			}
@@ -1971,33 +1941,33 @@ void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t 
 		}
 		else
 		{
-			carry = 1u;
+			*p_no_free_slot = 1u;
 			script_arguments = batch_record_pointer;
 		}
 	}
 	else
 	{
-		carry = batch_entry_count == 0u;
+		*p_no_free_slot = batch_entry_count == 0u;
 		if (batch_entry_count == 1u)
 			script_arguments = batch_record_pointer;
 		else
 		{
-			slot_count_remaining = d1 - 1u;
+			slot_count_remaining = max_slot_scan_count - 1u;
 			count = slot_count_remaining;
 			sprite_slot_pointer += 0xCu;
 			if (slot_count_remaining != 0xFFFFu)
 			{
 				for (;;)
 				{
-					carry = 0u;
-					if (mem_read8(sprite_slot_pointer) == 0u)
+					*p_no_free_slot = 0u;
+					if (SPRITE_PAIR_SLOT(sprite_slot_pointer)->layer == 0u)
 						break;
 					slots_remaining = count - 1u;
 					count = slots_remaining;
 					sprite_slot_pointer += 0xCu;
 					if (slots_remaining == 0xFFFFu)
 					{
-						carry = 1u;
+						*p_no_free_slot = 1u;
 						break;
 					}
 				}
@@ -2005,15 +1975,13 @@ void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t 
 			}
 			else
 			{
-				carry = 1u;
+				*p_no_free_slot = 1u;
 				script_arguments = batch_record_pointer;
 			}
 		}
 	}
 	*p_x_screen = (*p_x_screen & 0xFFFF0000u) | x_screen;
 	*p_y_screen = (*p_y_screen & 0xFFFF0000u) | y_screen;
-	*p_entry_pointer = entry_pointer;
-	*p_carry = carry;
 }
 
 /* Places the entries of a sprite batch table into free sprite_pair_slots: each entry gets a cleared slot
@@ -2023,43 +1991,43 @@ void draw_sprite_batch(uint8_t flags, uint16_t start_x, uint16_t start_y, uint32
 {
 	uint32_t table_full = 0;
 	uint16_t count = 0;
-	uint32_t ignored = 0, layer_state = 0, slot_pointer = 0, tile_row_address = 0;
-	uint32_t stack = 0, stack_8 = 0, stack_C = 0, stack_10 = 0, stack_14 = 0, saved_fetch_x_offset_16 = 0;
+	uint32_t ignored = 0, layer_state = 0, sprite_pair_slot = 0, tile_row_address = 0;
+	uint32_t stack = 0, saved_start_x = 0, saved_batch_flags = 0, saved_entry_count = 0, saved_batch_table = 0, saved_fetch_x_offset_16 = 0;
 	uint16_t remaining_entries = 0;
 
 	saved_fetch_x_offset_16 = fetch_x_offset_16_31;
-	count = mem_read16(table);
+	count = SPRITE_PAIR_BATCH(table)->entries_less_one;
 	table += 2u;
 	do
 	{
-		stack_10 = count;
-		stack_C = flags;
-		stack_8 = start_x;
+		saved_entry_count = count;
+		saved_batch_flags = flags;
+		saved_start_x = start_x;
 		stack = start_y;
-		find_next_sprite_slot(&slot_pointer, &table_full);
+		find_next_sprite_slot(&sprite_pair_slot, &table_full);
 		if (table_full == 0u)
 		{
-			*p_source_table = clear_sprite_pair_slot(slot_pointer);
-			mem_write8(slot_pointer, flags);
-			start_x += mem_read16(table);
+			*p_source_table = clear_sprite_pair_slot(sprite_pair_slot);
+			SPRITE_PAIR_SLOT(sprite_pair_slot)->layer = flags;
+			start_x += SPRITE_PAIR_BATCH(table)->entries_less_one;
 			table += 2u;
-			start_y += mem_read16(table);
-			mem_write16(slot_pointer + 2u, start_x);
-			mem_write16(slot_pointer + 4u, start_y);
+			start_y += SPRITE_PAIR_BATCH(table)->entries_less_one;
+			SPRITE_PAIR_SLOT(sprite_pair_slot)->x = start_x;
+			SPRITE_PAIR_SLOT(sprite_pair_slot)->y = start_y;
 			table += 2u;
-			tile_row_address = data_068be4_ADDRESS + (int16_t)mem_read16(table);
+			tile_row_address = data_068be4_ADDRESS + (int16_t)SPRITE_PAIR_BATCH(table)->entries_less_one;
 			table += 2u;
-			stack_14 = table;
-			mem_write32(slot_pointer + 8u, tile_row_address);
-			layer_state = slot_pointer;
+			saved_batch_table = table;
+			SPRITE_PAIR_SLOT(sprite_pair_slot)->command_pointer = tile_row_address;
+			layer_state = sprite_pair_slot;
 			script_arguments = table;
 			advance_text_layer_row(layer_state, p_colour_a, p_colour_b, &ignored, p_source_table);
-			table = stack_14;
+			table = saved_batch_table;
 		}
-		flags = (uint8_t)stack_C;
-		start_x = (uint16_t)stack_8;
-		start_y = (uint16_t)stack;
-		remaining_entries = stack_10 - 1u;
+		flags = saved_batch_flags;
+		start_x = saved_start_x;
+		start_y = stack;
+		remaining_entries = saved_entry_count - 1u;
 		count = remaining_entries;
 	} while (remaining_entries != 0xFFFFu);
 	fetch_x_offset_16_31 = saved_fetch_x_offset_16;
@@ -2070,29 +2038,23 @@ void draw_sprite_batch(uint8_t flags, uint16_t start_x, uint16_t start_y, uint32
    table's capacity. */
 void find_next_sprite_slot(uint32_t *p_slot_pointer, uint32_t *p_table_full)
 {
-	uint32_t table_full = *p_table_full;
 	uint16_t count = 0;
-	uint32_t slot_pointer = 0;
 	uint16_t slots_remaining = 0;
 
-	slot_pointer = sprite_pair_slots_ADDRESS;
+	*p_slot_pointer = SPRITE_PAIR_SLOT_ADDRESS(0);
 	count = 0x2Du;
-	for (;;)
+	do
 	{
-		table_full = 0u;
-		if (mem_read8(slot_pointer) == 0u)
-			break;
+		*p_table_full = 0u;
+		if (SPRITE_PAIR_SLOT(*p_slot_pointer)->layer == 0u)
+		{
+			return;
+		}
 		slots_remaining = count - 1u;
 		count = slots_remaining;
-		slot_pointer += 0xCu;
-		if (slots_remaining == 0xFFFFu)
-		{
-			table_full = 1u;
-			break;
-		}
-	}
-	*p_slot_pointer = slot_pointer;
-	*p_table_full = table_full;
+		*p_slot_pointer += 0xCu;
+	} while (slots_remaining != 0xFFFFu);
+	*p_table_full = 1u;
 }
 
 /* Zeroes one whole twelve-byte entry of sprite_pair_slots and returns the address just past it. */
@@ -2133,7 +2095,7 @@ void wait_then_clear_boss_encounter_state(void)
    advance_map_script_step waits on before it parses the next map command. */
 uint32_t dispatch_first_object_motion_step(void)
 {
-	switch ((uint32_t)(int8_t)scene_minor_step)
+	switch (scene_minor_step)
 	{
 	case 0:
 		return launch_first_object();
@@ -2150,7 +2112,6 @@ uint32_t dispatch_first_object_motion_step(void)
    scene_minor_step. Leaves nearby_player pointing at it and always returns busy. */
 uint32_t launch_first_object(void)
 {
-	uint32_t carry = 0;
 	uint32_t object = 0;
 
 	object = SPRITE_RAM;
@@ -2162,9 +2123,8 @@ uint32_t launch_first_object(void)
 		subsubstep_timer = 0x18u;
 		scene_minor_step++;
 	}
-	carry = 1u;
 	nearby_player = object;
-	return carry;
+	return 1u;
 }
 
 /* Step 1 of the first object's motion: waits out subsubstep_timer, then points nearby_player at the
@@ -2172,7 +2132,6 @@ uint32_t launch_first_object(void)
    subsubstep_timer to 8 and moves to the next scene_minor_step. Always returns busy. */
 uint32_t redirect_first_object(void)
 {
-	uint32_t scroll_step_done = 0;
 	uint8_t subsubstep_remaining = 0;
 
 	subsubstep_remaining = subsubstep_timer;
@@ -2186,8 +2145,7 @@ uint32_t redirect_first_object(void)
 		subsubstep_timer = 8u;
 		scene_minor_step++;
 	}
-	scroll_step_done = 1u;
-	return scroll_step_done;
+	return 1u;
 }
 
 /* Step 2 of the first object's motion: waits out subsubstep_timer (returning busy meanwhile), then

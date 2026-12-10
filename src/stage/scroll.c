@@ -18,15 +18,15 @@ void give_player_one_lives_from_credits(uint32_t *p_count, uint32_t *p_result)
 	uint32_t lives = 0;
 
 	clear_player_one_state(p_count, p_result);
-	lives = p1_credits;
+	lives = COIN_CREDIT(COIN_CREDIT_ADDRESS(0))->credits;
 	if (free_play != 0u)
 		lives = 1u;
 	fetch_x_offset_16_31 = 0u;
 	lives = lives * lives_per_credit;
 	if (lives >= 0x100u)
 		lives = 0xFFu;
-	p1_lives = lives;
-	p1_credits = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives = lives;
+	COIN_CREDIT(COIN_CREDIT_ADDRESS(0))->credits = 0u;
 }
 
 /* Resets player 2's lives and continue data, then sets player 2's lives to the credits times lives per
@@ -36,15 +36,15 @@ void give_player_two_lives_from_credits(uint32_t *p_count, uint32_t *p_result)
 	uint32_t lives = 0;
 
 	clear_player_two_state(p_count, p_result);
-	lives = p2_credits;
+	lives = COIN_CREDIT(COIN_CREDIT_ADDRESS(1))->credits;
 	if (free_play != 0u)
 		lives = 1u;
 	fetch_x_offset_16_31 = 0u;
 	lives = lives * lives_per_credit;
 	if (lives >= 0x100u)
 		lives = 0xFFu;
-	p2_lives = lives;
-	p2_credits = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives = lives;
+	COIN_CREDIT(COIN_CREDIT_ADDRESS(1))->credits = 0u;
 }
 
 /* Resets player 3's lives and continue data, then sets player 3's lives to the credits times lives per
@@ -54,15 +54,15 @@ void give_player_three_lives_from_credits(uint32_t *p_count, uint32_t *p_result)
 	uint32_t lives = 0;
 
 	clear_player_three_state(p_count, p_result);
-	lives = p3_credits;
+	lives = COIN_CREDIT(COIN_CREDIT_ADDRESS(2))->credits;
 	if (free_play != 0u)
 		lives = 1u;
 	fetch_x_offset_16_31 = 0u;
 	lives = lives * lives_per_credit;
 	if (lives >= 0x100u)
 		lives = 0xFFu;
-	p3_lives = lives;
-	p3_credits = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->lives = lives;
+	COIN_CREDIT(COIN_CREDIT_ADDRESS(2))->credits = 0u;
 }
 
 /* Resets player 4's lives and continue data, then sets player 4's lives to the credits times lives per
@@ -72,15 +72,15 @@ void give_player_four_lives_from_credits(uint32_t *p_count, uint32_t *p_result)
 	uint32_t lives = 0;
 
 	clear_player_four_state(p_count, p_result);
-	lives = p4_credits;
+	lives = COIN_CREDIT(COIN_CREDIT_ADDRESS(3))->credits;
 	if (free_play != 0u)
 		lives = 1u;
 	fetch_x_offset_16_31 = 0u;
 	lives = lives * lives_per_credit;
 	if (lives >= 0x100u)
 		lives = 0xFFu;
-	p4_lives = lives;
-	p4_credits = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->lives = lives;
+	COIN_CREDIT(COIN_CREDIT_ADDRESS(3))->credits = 0u;
 }
 
 /* Moves the entering-player bits into the spawning-player bits and clears the entering bits when any are
@@ -134,15 +134,15 @@ void process_dying_players_and_continues(void)
 		return;
 	if ((players_dying & 1u) != 0u)
 	{
-		if (p1_lives > 1u || scene_step == 0u)
+		if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives > 1u || scene_step == 0u)
 		{
 			if (p1_lives_lost != 0xFFu)
 				p1_lives_lost++;
-			saved_p1_lives = p1_lives;
-			p1_lives = saved_p1_lives - 1u;
+			saved_p1_lives = PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives;
+			PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives = saved_p1_lives - 1u;
 			if (saved_p1_lives == 0u)
-				p1_lives = 0u;
-			if (p1_lives == 0u)
+				PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives = 0u;
+			if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives == 0u)
 			{
 				players_playing &= ~1u;
 				players_in_game &= ~1u;
@@ -151,7 +151,7 @@ void process_dying_players_and_continues(void)
 					if (continues_closed == 0u)
 					{
 						players_continuing |= 1u;
-						p1_continue_timer = 0x13u;
+						PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->continue_timer = 0x13u;
 						sound_byte = 0x39u;
 						queue_or_play_sound(sound_byte, 0u);
 					}
@@ -166,15 +166,15 @@ void process_dying_players_and_continues(void)
 	}
 	if ((players_dying & 2u) != 0u)
 	{
-		if (p2_lives > 1u || scene_step == 0u)
+		if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives > 1u || scene_step == 0u)
 		{
 			if (p2_lives_lost != 0xFFu)
 				p2_lives_lost++;
-			saved_p2_lives = p2_lives;
-			p2_lives = saved_p2_lives - 1u;
+			saved_p2_lives = PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives;
+			PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives = saved_p2_lives - 1u;
 			if (saved_p2_lives == 0u)
-				p2_lives = 0u;
-			if (p2_lives == 0u)
+				PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives = 0u;
+			if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives == 0u)
 			{
 				players_playing &= ~2u;
 				players_in_game &= ~2u;
@@ -183,7 +183,7 @@ void process_dying_players_and_continues(void)
 					if (continues_closed == 0u)
 					{
 						players_continuing |= 2u;
-						p2_continue_timer = 0x13u;
+						PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->continue_timer = 0x13u;
 						sound_byte = 0x39u;
 						queue_or_play_sound(sound_byte, ignored);
 					}
@@ -198,22 +198,22 @@ void process_dying_players_and_continues(void)
 	}
 	if ((players_dying & 4u) != 0u)
 	{
-		if (p3_lives > 1u || scene_step == 0u)
+		if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->lives > 1u || scene_step == 0u)
 		{
 			if (p3_lives_lost != 0xFFu)
 				p3_lives_lost++;
-			saved_p3_lives = p3_lives;
-			p3_lives = saved_p3_lives - 1u;
+			saved_p3_lives = PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->lives;
+			PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->lives = saved_p3_lives - 1u;
 			if (saved_p3_lives == 0u)
-				p3_lives = 0u;
-			if (p3_lives == 0u)
+				PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->lives = 0u;
+			if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->lives == 0u)
 			{
 				players_playing &= ~4u;
 				players_in_game &= ~4u;
 				if (game_on != 0u && continues_closed == 0u)
 				{
 					players_continuing |= 4u;
-					p3_continue_timer = 0x13u;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->continue_timer = 0x13u;
 					sound_byte = 0x39u;
 					queue_or_play_sound(sound_byte, ignored);
 				}
@@ -237,15 +237,15 @@ void process_dying_players_and_continues(void)
 		}
 		return;
 	}
-	if (p4_lives > 1u || scene_step == 0u)
+	if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->lives > 1u || scene_step == 0u)
 	{
 		if (p4_lives_lost != 0xFFu)
 			p4_lives_lost++;
-		saved_p4_lives = p4_lives;
-		p4_lives = saved_p4_lives - 1u;
+		saved_p4_lives = PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->lives;
+		PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->lives = saved_p4_lives - 1u;
 		if (saved_p4_lives == 0u)
-			p4_lives = 0u;
-		if (p4_lives == 0u)
+			PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->lives = 0u;
+		if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->lives == 0u)
 		{
 			players_playing &= ~8u;
 			players_in_game &= ~8u;
@@ -264,7 +264,7 @@ void process_dying_players_and_continues(void)
 				return;
 			}
 			players_continuing |= 8u;
-			p4_continue_timer = 0x13u;
+			PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->continue_timer = 0x13u;
 			sound_byte = 0x39u;
 			queue_or_play_sound(sound_byte, ignored);
 			players_dying_copy = players_dying;
@@ -318,7 +318,7 @@ void reset_scroll_and_stage_state(void)
 	count = 0x1FFu;
 	do
 	{
-		mem_write32(scroll_buffer_pointer, zero_word);
+		SCROLL_CLEAR_LONG(scroll_buffer_pointer) = zero_word;
 		rows_remaining = count - 1u;
 		count = rows_remaining;
 		scroll_buffer_pointer += 4u;
@@ -336,7 +336,7 @@ void reset_scroll_and_stage_state(void)
    clears them for the other stages. */
 void update_stage_display(void)
 {
-	switch ((uint32_t)(int8_t)stage_number)
+	switch (stage_number)
 	{
 	case 1:
 		reset_stage_display();
@@ -398,97 +398,97 @@ void load_stage_record(void)
 	uint32_t record_pointer = 0;
 
 	record_pointer = TABLE32(area_records, (uint32_t)(int16_t)((uint32_t)(int8_t)stage_number << 2));
-	layer_control_flags = mem_read8(record_pointer);
+	layer_control_flags = STAGE_RECORD(record_pointer)->control_flags;
 	record_pointer++;
-	layer_a_map_rows = mem_read8(record_pointer);
+	layer_a_map_rows = STAGE_RECORD(record_pointer - 0x1u)->a_map_rows;
 	record_pointer++;
-	layer_a_tile_setting = mem_read16(record_pointer);
+	layer_a_tile_setting = STAGE_RECORD(record_pointer - 0x2u)->a_tile_setting;
 	record_pointer += 2u;
-	layer_b_tile_setting = mem_read16(record_pointer);
+	layer_b_tile_setting = STAGE_RECORD(record_pointer - 0x4u)->b_tile_setting;
 	record_pointer += 2u;
-	layer_b_map_rows = (layer_b_map_rows & 0xFFu) | ((mem_read8(record_pointer) & 0xFFu) << 8u);
+	layer_b_map_rows = (layer_b_map_rows & 0xFFu) | ((STAGE_RECORD(record_pointer - 0x6u)->b_map_rows & 0xFFu) << 8u);
 	record_pointer++;
-	scroll_direction_flags = mem_read8(record_pointer);
+	scroll_direction_flags = STAGE_RECORD(record_pointer - 0x7u)->scroll_directions;
 	next_scroll_direction = scroll_direction_flags;
 	record_pointer++;
-	camera_end_progress = mem_read16(record_pointer);
+	camera_end_progress = STAGE_RECORD(record_pointer - 0x8u)->camera_end;
 	record_pointer += 2u;
-	layer_a_camera_keys = mem_read32(record_pointer);
+	layer_a_camera_keys = STAGE_RECORD(record_pointer - 0xAu)->a_camera_keys;
 	record_pointer += 4u;
-	layer_b_camera_keys = mem_read32(record_pointer);
+	layer_b_camera_keys = STAGE_RECORD(record_pointer - 0xEu)->b_camera_keys;
 	record_pointer += 4u;
-	layer_a_map_data = mem_read32(record_pointer);
+	layer_a_map_data = STAGE_RECORD(record_pointer - 0x12u)->a_map;
 	record_pointer += 4u;
-	layer_b_map_data = mem_read32(record_pointer);
+	layer_b_map_data = STAGE_RECORD(record_pointer - 0x16u)->b_map;
 	record_pointer += 4u;
-	stage_record_spare_three = mem_read32(record_pointer);
+	stage_record_spare_three = STAGE_RECORD(record_pointer - 0x1Au)->spare_pointer_one;
 	record_pointer += 4u;
-	stage_record_spare_four = mem_read32(record_pointer);
+	stage_record_spare_four = STAGE_RECORD(record_pointer - 0x1Eu)->spare_pointer_two;
 	record_pointer += 4u;
-	stage_record_spare_one = mem_read32(record_pointer);
+	stage_record_spare_one = STAGE_RECORD(record_pointer - 0x22u)->spare_pointer_three;
 	record_pointer += 4u;
-	stage_record_spare_two = mem_read32(record_pointer);
+	stage_record_spare_two = STAGE_RECORD(record_pointer - 0x26u)->spare_pointer_four;
 	record_pointer += 4u;
-	layer_a_block_table = mem_read32(record_pointer);
+	layer_a_block_table = STAGE_RECORD(record_pointer - 0x2Au)->a_block_table;
 	record_pointer += 4u;
-	layer_b_block_table = mem_read32(record_pointer);
+	layer_b_block_table = STAGE_RECORD(record_pointer - 0x2Eu)->b_block_table;
 	record_pointer += 4u;
-	layer_a_x = (layer_a_x & 0xFFFFu) | ((mem_read16(record_pointer) & 0xFFFFu) << 16u);
+	layer_a_x = (layer_a_x & 0xFFFFu) | ((STAGE_RECORD(record_pointer - 0x32u)->a_x & 0xFFFFu) << 16u);
 	record_pointer += 2u;
-	layer_a_y = (layer_a_y & 0xFFFFu) | ((mem_read16(record_pointer) & 0xFFFFu) << 16u);
+	layer_a_y = (layer_a_y & 0xFFFFu) | ((STAGE_RECORD(record_pointer - 0x34u)->a_y & 0xFFFFu) << 16u);
 	layer_a_base_y = (layer_a_base_y & 0xFFFFu) | (((uint16_t)(layer_a_y >> 16u) & 0xFFFFu) << 16u);
 	record_pointer += 2u;
-	layer_b_x = (layer_b_x & 0xFFFFu) | ((mem_read16(record_pointer) & 0xFFFFu) << 16u);
+	layer_b_x = (layer_b_x & 0xFFFFu) | ((STAGE_RECORD(record_pointer - 0x36u)->b_x & 0xFFFFu) << 16u);
 	record_pointer += 2u;
-	layer_b_y = (layer_b_y & 0xFFFFu) | ((mem_read16(record_pointer) & 0xFFFFu) << 16u);
+	layer_b_y = (layer_b_y & 0xFFFFu) | ((STAGE_RECORD(record_pointer - 0x38u)->b_y & 0xFFFFu) << 16u);
 	layer_b_base_y = (layer_b_base_y & 0xFFFFu) | (((uint16_t)(layer_b_y >> 16u) & 0xFFFFu) << 16u);
 	record_pointer += 2u;
-	layer_a_rate_x = mem_read32(record_pointer);
+	layer_a_rate_x = STAGE_RECORD(record_pointer - 0x3Au)->a_rate_x;
 	record_pointer += 4u;
-	layer_a_rate_y = mem_read32(record_pointer);
+	layer_a_rate_y = STAGE_RECORD(record_pointer - 0x3Eu)->a_rate_y;
 	record_pointer += 4u;
-	layer_b_rate_x = mem_read32(record_pointer);
+	layer_b_rate_x = STAGE_RECORD(record_pointer - 0x42u)->b_rate_x;
 	record_pointer += 4u;
-	layer_b_rate_y = mem_read32(record_pointer);
+	layer_b_rate_y = STAGE_RECORD(record_pointer - 0x46u)->b_rate_y;
 	record_pointer += 4u;
-	layer_a_progress = mem_read16(record_pointer);
+	layer_a_progress = STAGE_RECORD(record_pointer - 0x4Au)->a_progress;
 	record_pointer += 2u;
-	layer_b_progress = (layer_b_progress & 0xFFFFu) | ((mem_read16(record_pointer) & 0xFFFFu) << 16u);
+	layer_b_progress = (layer_b_progress & 0xFFFFu) | ((STAGE_RECORD(record_pointer - 0x4Cu)->b_progress & 0xFFFFu) << 16u);
 	record_pointer += 2u;
-	io_write8(PRIORITY_5C0709, mem_read8(record_pointer));
+	io_write8(PRIORITY_5C0709, STAGE_RECORD(record_pointer - 0x4Eu)->priority_a);
 	record_pointer++;
-	io_write8(PRIORITY_5C0707, mem_read8(record_pointer));
+	io_write8(PRIORITY_5C0707, STAGE_RECORD(record_pointer - 0x4Fu)->priority_b);
 	record_pointer++;
-	io_write8(TILES_603B00, mem_read8(record_pointer));
+	io_write8(TILES_603B00, STAGE_RECORD(record_pointer - 0x50u)->tile_bank_a);
 	record_pointer++;
-	io_write8(TILES_603E00, mem_read8(record_pointer));
+	io_write8(TILES_603E00, STAGE_RECORD(record_pointer - 0x51u)->tile_bank_b);
 	record_pointer++;
-	layer_a_wrap_one = mem_read8(record_pointer);
+	layer_a_wrap_one = STAGE_RECORD(record_pointer - 0x52u)->a_wrap_one;
 	record_pointer++;
-	layer_a_wrap_two = mem_read8(record_pointer);
+	layer_a_wrap_two = STAGE_RECORD(record_pointer - 0x53u)->a_wrap_two;
 	record_pointer++;
-	layer_a_wrap_three = mem_read8(record_pointer);
+	layer_a_wrap_three = STAGE_RECORD(record_pointer - 0x54u)->a_wrap_three;
 	record_pointer++;
-	layer_a_wrap_four = mem_read8(record_pointer);
+	layer_a_wrap_four = STAGE_RECORD(record_pointer - 0x55u)->a_wrap_four;
 	record_pointer++;
-	layer_b_wrap_one = mem_read8(record_pointer);
+	layer_b_wrap_one = STAGE_RECORD(record_pointer - 0x56u)->b_wrap_one;
 	record_pointer++;
-	layer_b_wrap_two = mem_read8(record_pointer);
+	layer_b_wrap_two = STAGE_RECORD(record_pointer - 0x57u)->b_wrap_two;
 	record_pointer++;
-	layer_b_wrap_three = mem_read8(record_pointer);
+	layer_b_wrap_three = STAGE_RECORD(record_pointer - 0x58u)->b_wrap_three;
 	record_pointer++;
-	layer_b_wrap_four = mem_read8(record_pointer);
+	layer_b_wrap_four = STAGE_RECORD(record_pointer - 0x59u)->b_wrap_four;
 	record_pointer++;
-	layer_a_object_list = mem_read32(record_pointer);
+	layer_a_object_list = STAGE_RECORD(record_pointer - 0x5Au)->a_object_list;
 	record_pointer += 4u;
-	layer_b_object_list = mem_read32(record_pointer);
+	layer_b_object_list = STAGE_RECORD(record_pointer - 0x5Eu)->b_object_list;
 	record_pointer += 4u;
-	layer_a_tile_base = mem_read32(record_pointer);
+	layer_a_tile_base = STAGE_RECORD(record_pointer - 0x62u)->a_tile_base;
 	record_pointer += 4u;
-	layer_b_tile_base = mem_read32(record_pointer);
+	layer_b_tile_base = STAGE_RECORD(record_pointer - 0x66u)->b_tile_base;
 	record_pointer += 4u;
-	layer_a_palette_base = mem_read32(record_pointer);
-	layer_b_palette_base = mem_read32(record_pointer + 4u);
+	layer_a_palette_base = STAGE_RECORD(record_pointer - 0x6Au)->a_palette_base;
+	layer_b_palette_base = STAGE_RECORD(record_pointer - 0x6Au)->b_palette_base;
 }
 
 /* Sets a pending event flag and initialises camera speeds or clears the stage flag depending on the
@@ -496,7 +496,7 @@ void load_stage_record(void)
 void trigger_camera_event(void)
 {
 	stage_intro_active = 1u;
-	switch ((uint32_t)(int8_t)stage_intro_step)
+	switch (stage_intro_step)
 	{
 	case 0:
 		init_camera_speeds();
@@ -512,7 +512,7 @@ void trigger_camera_event(void)
 void init_camera_speeds(void)
 {
 	uint16_t value = 0;
-	uint32_t d1 = 0, d2 = 0, layer_b_speed = 0, layer_b_x_step = 0;
+	uint32_t layer_b_initial_speed_x = 0, layer_b_initial_x_offset = 0, layer_b_speed = 0, layer_b_x_step = 0;
 
 	push_speed_x = 0;
 	push_speed_y = 0;
@@ -535,16 +535,16 @@ void init_camera_speeds(void)
 	layer_a_x += layer_b_x_step;
 	layer_a_x &= ~0x1FFFFFu;
 	layer_a_speed_x = layer_b_speed;
-	d1 = 0x40000u;
-	d2 = 0xFEA00000u;
+	layer_b_initial_speed_x = 0x40000u;
+	layer_b_initial_x_offset = 0xFEA00000u;
 	if ((scroll_direction_flags & 4u) != 0u)
 	{
-		d1 = 0u - d1;
-		d2 = 0u - d2;
+		layer_b_initial_speed_x = 0u - layer_b_initial_speed_x;
+		layer_b_initial_x_offset = 0u - layer_b_initial_x_offset;
 	}
-	layer_b_x += d2;
+	layer_b_x += layer_b_initial_x_offset;
 	layer_b_x &= ~0x1FFFFFu;
-	layer_b_speed_x = d1;
+	layer_b_speed_x = layer_b_initial_speed_x;
 	if (stage_number == 4u)
 		layer_b_x = 0u;
 	value = 0x1300u;
@@ -585,12 +585,12 @@ void render_scroll_and_camera(uint32_t *p_scroll_command_byte, uint32_t *p_flipp
 	axis_value = layer_a_scroll_flags_ADDRESS;
 	*p_scroll_command_byte = (*p_scroll_command_byte & ~0xFFu) | screen_command_a;
 	probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | screen_command_arg_a;
-	dispatch_screen_command((uint8_t)*p_scroll_command_byte, axis_value, p_horizontal_speed, p_source_table);
+	dispatch_screen_command(*p_scroll_command_byte, axis_value, p_horizontal_speed, p_source_table);
 	screen_command_a = 0u;
 	axis_value = layer_b_scroll_flags_ADDRESS;
 	*p_scroll_command_byte = (*p_scroll_command_byte & ~0xFFu) | screen_command_b;
 	probe_y_0_15 = (probe_y_0_15 & ~0xFFu) | screen_command_arg_b;
-	dispatch_screen_command((uint8_t)*p_scroll_command_byte, axis_value, p_horizontal_speed, p_source_table);
+	dispatch_screen_command(*p_scroll_command_byte, axis_value, p_horizontal_speed, p_source_table);
 	screen_command_b = 0u;
 	if (push_scroll_mode == 0u || (int8_t)push_scroll_mode < 0)
 	{
@@ -647,148 +647,134 @@ void render_scroll_and_camera(uint32_t *p_scroll_command_byte, uint32_t *p_flipp
    and reading a camera keyframe table when the camera reaches the end of the current segment. */
 void update_camera_scroll(uint32_t *p_camera_x, uint32_t *p_scroll_speed, uint32_t *p_vertical_speed, uint32_t *p_horizontal_speed)
 {
-	uint32_t camera_x = *p_camera_x;
-	uint32_t scroll_speed = *p_scroll_speed;
 	uint32_t zero = 0;
 	uint8_t command_byte = 0;
-	uint32_t d3 = 0, ignored = 0, keyframe_cursor = 0, overshoot_past_stage_end = 0, scroll_delta = 0, speed_index = 0, stage_end_position = 0, y_speed = 0;
-	uint32_t combined_speed = 0, current_camera_x = 0, camera_x_at_keyframe_check = 0, distance_to_keyframe = 0;
+	uint32_t ignored = 0, keyframe_cursor = 0, overshoot_past_stage_end = 0, scroll_delta = 0, scroll_speed_word = 0, speed_index = 0, stage_end_position = 0;
+	uint32_t current_camera_x = 0, camera_x_at_keyframe_check = 0, distance_to_keyframe = 0;
 
 	set_stage_camera_pan();
 	layer_a_step_x = 0;
 	layer_a_step_y = 0;
-	if ((layer_control_flags & 8u) == 0u)
+	if ((layer_control_flags & 8u) != 0u)
+		return;
+	compute_scroll_speed(&scroll_delta, &scroll_speed_word, &speed_index);
+	fetch_x_offset_16_31 = scroll_speed_word;
+	if (scroll_delta == 0u)
 	{
-		compute_scroll_speed(&scroll_delta, &y_speed, &speed_index);
-		fetch_x_offset_16_31 = y_speed;
-		if (scroll_delta == 0u)
-		{
-			combined_speed = (y_speed & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
-			scroll_delta = combined_speed;
-			if ((int32_t)combined_speed < 0)
-				scroll_delta = 0u - scroll_delta;
-		}
-		else if ((int32_t)scroll_delta < 0)
+		scroll_speed_word = (scroll_speed_word & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
+		scroll_delta = scroll_speed_word;
+		if ((int32_t)scroll_speed_word < 0)
 			scroll_delta = 0u - scroll_delta;
-		camera_x = AT32(layer_a_progress, -2) + scroll_delta;
-		AT32(layer_a_progress, -2) = camera_x;
-		*p_horizontal_speed = scroll_delta;
-		stage_end_position = camera_end_progress;
-		stage_end_position = (stage_end_position << 16) | (stage_end_position >> 16);
-		current_camera_x = camera_x;
-		overshoot_past_stage_end = current_camera_x - stage_end_position;
-		if ((int32_t)stage_end_position <= (int32_t)current_camera_x)
-		{
-			AT32(layer_a_progress, -2) = stage_end_position;
-			camera_stop_pending = 1u;
-			next_camera_control &= 0x7Fu;
-			scroll_delta -= overshoot_past_stage_end;
-			second_probe_x_0_15 = camera_x & 0xFF00u;
-			get_horizontal_camera_speed(scroll_delta, (uint8_t)speed_index, &scroll_speed, p_vertical_speed);
-		}
-		else
-		{
-			keyframe_cursor = layer_a_camera_keys;
-			d3 = mem_read16(keyframe_cursor);
-			keyframe_cursor += 2u;
-			if (d3 == 0xFFFFu)
-			{
-				nearby_player = keyframe_cursor;
-				second_probe_x_0_15 = camera_x & 0xFF00u;
-				get_horizontal_camera_speed(scroll_delta, (uint8_t)speed_index, &scroll_speed, p_vertical_speed);
-			}
-			else
-			{
-				d3 = (d3 << 16) | (d3 >> 16);
-				camera_x_at_keyframe_check = camera_x;
-				distance_to_keyframe = camera_x_at_keyframe_check - d3;
-				zero = distance_to_keyframe == 0u;
-				camera_x = distance_to_keyframe;
-				if (camera_x_at_keyframe_check < d3)
-				{
-					nearby_player = keyframe_cursor;
-					second_probe_x_0_15 = camera_x & 0xFF00u;
-					get_horizontal_camera_speed(scroll_delta, (uint8_t)speed_index, &scroll_speed, p_vertical_speed);
-				}
-				else
-				{
-					if (zero == 0u && (mem_read32(keyframe_cursor) != (uint32_t)layer_a_speed_x || mem_read32(keyframe_cursor + 4u) != (uint32_t)layer_a_speed_y))
-					{
-						AT32(layer_a_progress, -2) = d3;
-						scroll_delta -= camera_x;
-					}
-					get_horizontal_camera_speed(scroll_delta, (uint8_t)speed_index, &ignored, p_vertical_speed);
-					layer_a_rate_x = mem_read32(keyframe_cursor);
-					keyframe_cursor += 4u;
-					scroll_speed = mem_read32(keyframe_cursor);
-					layer_a_rate_y = scroll_speed;
-					keyframe_cursor += 4u;
-					scroll_speed = (scroll_speed & ~0xFFu) | mem_read8(keyframe_cursor);
-					next_scroll_direction &= ~3u;
-					next_scroll_direction |= scroll_speed;
-					keyframe_cursor++;
-					scroll_speed = (scroll_speed & ~0xFFu) | mem_read8(keyframe_cursor);
-					next_camera_control = scroll_speed;
-					keyframe_cursor++;
-					command_byte = mem_read8(keyframe_cursor);
-					keyframe_cursor++;
-					screen_command_a = mem_read8(keyframe_cursor);
-					screen_command_arg_a = command_byte;
-					keyframe_cursor++;
-					layer_a_camera_keys = keyframe_cursor;
-					nearby_player = keyframe_cursor;
-					second_probe_x_0_15 = camera_x & 0xFF00u;
-					probe_tile_number_8_15 = scroll_speed;
-				}
-			}
-		}
 	}
-	*p_camera_x = camera_x;
-	*p_scroll_speed = scroll_speed;
+	else if ((int32_t)scroll_delta < 0)
+		scroll_delta = 0u - scroll_delta;
+	*p_camera_x = AT32(layer_a_progress, -2) + scroll_delta;
+	AT32(layer_a_progress, -2) = *p_camera_x;
+	*p_horizontal_speed = scroll_delta;
+	stage_end_position = camera_end_progress;
+	stage_end_position = (stage_end_position << 16) | (stage_end_position >> 16);
+	current_camera_x = *p_camera_x;
+	overshoot_past_stage_end = current_camera_x - stage_end_position;
+	if ((int32_t)stage_end_position <= (int32_t)current_camera_x)
+	{
+		AT32(layer_a_progress, -2) = stage_end_position;
+		camera_stop_pending = 1u;
+		next_camera_control &= 0x7Fu;
+		scroll_delta -= overshoot_past_stage_end;
+		second_probe_x_0_15 = *p_camera_x & 0xFF00u;
+		get_horizontal_camera_speed(scroll_delta, speed_index, p_scroll_speed, p_vertical_speed);
+		return;
+	}
+	keyframe_cursor = layer_a_camera_keys;
+	*p_scroll_speed = mem_read16(keyframe_cursor);
+	keyframe_cursor += 2u;
+	if (*p_scroll_speed == 0xFFFFu)
+	{
+		nearby_player = keyframe_cursor;
+		second_probe_x_0_15 = *p_camera_x & 0xFF00u;
+		get_horizontal_camera_speed(scroll_delta, speed_index, p_scroll_speed, p_vertical_speed);
+		return;
+	}
+	*p_scroll_speed = (*p_scroll_speed << 16) | (*p_scroll_speed >> 16);
+	camera_x_at_keyframe_check = *p_camera_x;
+	distance_to_keyframe = camera_x_at_keyframe_check - *p_scroll_speed;
+	zero = distance_to_keyframe == 0u;
+	*p_camera_x = distance_to_keyframe;
+	if (camera_x_at_keyframe_check < *p_scroll_speed)
+	{
+		nearby_player = keyframe_cursor;
+		second_probe_x_0_15 = *p_camera_x & 0xFF00u;
+		get_horizontal_camera_speed(scroll_delta, speed_index, p_scroll_speed, p_vertical_speed);
+		return;
+	}
+	if (zero == 0u && (mem_read32(keyframe_cursor) != (uint32_t)layer_a_speed_x || mem_read32(keyframe_cursor + 4u) != (uint32_t)layer_a_speed_y))
+	{
+		AT32(layer_a_progress, -2) = *p_scroll_speed;
+		scroll_delta -= *p_camera_x;
+	}
+	get_horizontal_camera_speed(scroll_delta, speed_index, &ignored, p_vertical_speed);
+	layer_a_rate_x = mem_read32(keyframe_cursor);
+	keyframe_cursor += 4u;
+	*p_scroll_speed = mem_read32(keyframe_cursor);
+	layer_a_rate_y = *p_scroll_speed;
+	keyframe_cursor += 4u;
+	*p_scroll_speed = (*p_scroll_speed & ~0xFFu) | mem_read8(keyframe_cursor);
+	next_scroll_direction &= ~3u;
+	next_scroll_direction |= *p_scroll_speed;
+	keyframe_cursor++;
+	*p_scroll_speed = (*p_scroll_speed & ~0xFFu) | mem_read8(keyframe_cursor);
+	next_camera_control = *p_scroll_speed;
+	keyframe_cursor++;
+	command_byte = mem_read8(keyframe_cursor);
+	keyframe_cursor++;
+	screen_command_a = mem_read8(keyframe_cursor);
+	screen_command_arg_a = command_byte;
+	keyframe_cursor++;
+	layer_a_camera_keys = keyframe_cursor;
+	nearby_player = keyframe_cursor;
+	second_probe_x_0_15 = *p_camera_x & 0xFF00u;
+	probe_tile_number_8_15 = *p_scroll_speed;
 }
 
 /* Computes the horizontal camera scroll speed by scaling or snapping the current rate, then stores and
    returns both speed components. */
 void get_horizontal_camera_speed(uint32_t speed_factor, uint8_t snap_flag, uint32_t *p_x_speed, uint32_t *p_y_speed)
 {
-	uint32_t scaled_x_speed = 0, scaled_y_speed = 0;
 	uint32_t raw_x_speed = 0, raw_y_speed = 0;
 
 	if (snap_flag == 0u)
 	{
-		scaled_x_speed = layer_a_speed_x;
-		scaled_y_speed = layer_a_speed_y;
-		scale_speed_pair(speed_factor, &scaled_x_speed, &scaled_y_speed);
+		*p_x_speed = layer_a_speed_x;
+		*p_y_speed = layer_a_speed_y;
+		scale_speed_pair(speed_factor, p_x_speed, p_y_speed);
 	}
 	else
 	{
 		raw_x_speed = layer_a_speed_x;
-		scaled_x_speed = raw_x_speed;
+		*p_x_speed = raw_x_speed;
 		if (raw_x_speed != 0u)
 		{
 			if (layer_a_speed_x >= 0)
-				scaled_x_speed = speed_factor;
+				*p_x_speed = speed_factor;
 			else
-				scaled_x_speed = 0u - speed_factor;
+				*p_x_speed = 0u - speed_factor;
 		}
 		raw_y_speed = layer_a_speed_y;
-		scaled_y_speed = raw_y_speed;
+		*p_y_speed = raw_y_speed;
 		if (raw_y_speed != 0u)
 		{
 			if (layer_a_speed_y >= 0)
-				scaled_y_speed = speed_factor;
+				*p_y_speed = speed_factor;
 			else
-				scaled_y_speed = 0u - speed_factor;
+				*p_y_speed = 0u - speed_factor;
 		}
 	}
-	scaled_x_speed = scaled_x_speed >> 8;
-	scaled_y_speed = scaled_y_speed >> 8;
-	layer_a_step_x = scaled_x_speed;
-	layer_a_step_y = scaled_y_speed;
-	probe_tile_number_8_15 = scaled_x_speed;
-	probe_tile_kind_0_15 = scaled_y_speed;
-	*p_x_speed = scaled_x_speed;
-	*p_y_speed = scaled_y_speed;
+	*p_x_speed = *p_x_speed >> 8;
+	*p_y_speed = *p_y_speed >> 8;
+	layer_a_step_x = *p_x_speed;
+	layer_a_step_y = *p_y_speed;
+	probe_tile_number_8_15 = *p_x_speed;
+	probe_tile_kind_0_15 = *p_y_speed;
 }
 
 /* Scales both a speed pair by a fixed-point factor derived from the first argument's upper byte. */
@@ -822,196 +808,179 @@ void set_stage_camera_pan(void)
    calling get_vertical_camera_speed to set the new vertical rates. */
 void update_vertical_camera_scroll(uint32_t *p_scroll_position, uint32_t *p_vertical_speed, uint32_t *p_vertical_subpixel_speed, uint32_t *p_scroll_distance)
 {
-	uint32_t scroll_position = *p_scroll_position;
-	uint32_t vertical_speed = *p_vertical_speed;
 	uint32_t zero = 0;
 	uint8_t scroll_entry_argument = 0;
-	uint32_t absolute_scroll_distance = 0, boundary_scroll_swapped = 0, camera_key_cursor = 0, d3 = 0, ignored = 0, overshoot_past_stage_end = 0, scroll_speed_direction = 0, y_speed = 0;
-	uint32_t combined_scroll_position = 0, scroll_position_copy = 0, scroll_position_at_keyframe_check = 0, distance_to_next_boundary = 0;
+	uint32_t absolute_scroll_distance = 0, boundary_scroll_swapped = 0, camera_key_cursor = 0, ignored = 0, overshoot_past_stage_end = 0, scroll_speed_direction = 0, vertical_speed_word = 0;
+	uint32_t scroll_position_copy = 0, scroll_position_at_keyframe_check = 0, distance_to_next_boundary = 0;
 
 	layer_b_step_x = 0;
 	layer_b_step_y = 0;
-	if ((layer_control_flags & 0x80u) == 0u)
+	if ((layer_control_flags & 0x80u) != 0u)
+		return;
+	compute_scroll_speed_multi(&absolute_scroll_distance, &vertical_speed_word, &scroll_speed_direction);
+	fetch_x_offset_16_31 = vertical_speed_word;
+	if (absolute_scroll_distance == 0u)
 	{
-		compute_scroll_speed_multi(&absolute_scroll_distance, &y_speed, &scroll_speed_direction);
-		fetch_x_offset_16_31 = y_speed;
-		if (absolute_scroll_distance == 0u)
-		{
-			combined_scroll_position = (y_speed & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
-			absolute_scroll_distance = combined_scroll_position;
-			if ((int32_t)combined_scroll_position < 0)
-				absolute_scroll_distance = 0u - absolute_scroll_distance;
-		}
-		else if ((int32_t)absolute_scroll_distance < 0)
+		vertical_speed_word = (vertical_speed_word & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
+		absolute_scroll_distance = vertical_speed_word;
+		if ((int32_t)vertical_speed_word < 0)
 			absolute_scroll_distance = 0u - absolute_scroll_distance;
-		scroll_position = layer_b_progress + absolute_scroll_distance;
-		*p_scroll_distance = absolute_scroll_distance;
-		layer_b_progress = scroll_position;
-		boundary_scroll_swapped = camera_end_progress;
-		boundary_scroll_swapped = (boundary_scroll_swapped << 16) | (boundary_scroll_swapped >> 16);
-		scroll_position_copy = scroll_position;
-		overshoot_past_stage_end = scroll_position_copy - boundary_scroll_swapped;
-		if ((int32_t)boundary_scroll_swapped <= (int32_t)scroll_position_copy)
-		{
-			layer_b_progress = boundary_scroll_swapped;
-			absolute_scroll_distance -= overshoot_past_stage_end;
-			second_probe_x_0_15 = scroll_position & 0xFF00u;
-			get_vertical_camera_speed(absolute_scroll_distance, (uint8_t)scroll_speed_direction, &vertical_speed, p_vertical_subpixel_speed);
-		}
-		else
-		{
-			camera_key_cursor = layer_b_camera_keys;
-			d3 = mem_read16(camera_key_cursor);
-			camera_key_cursor += 2u;
-			if (d3 == 0xFFFFu)
-			{
-				nearby_player = camera_key_cursor;
-				second_probe_x_0_15 = scroll_position & 0xFF00u;
-				get_vertical_camera_speed(absolute_scroll_distance, (uint8_t)scroll_speed_direction, &vertical_speed, p_vertical_subpixel_speed);
-			}
-			else
-			{
-				d3 = (d3 << 16) | (d3 >> 16);
-				scroll_position_at_keyframe_check = scroll_position;
-				distance_to_next_boundary = scroll_position_at_keyframe_check - d3;
-				zero = distance_to_next_boundary == 0u;
-				scroll_position = distance_to_next_boundary;
-				if (scroll_position_at_keyframe_check < d3)
-				{
-					nearby_player = camera_key_cursor;
-					second_probe_x_0_15 = scroll_position & 0xFF00u;
-					get_vertical_camera_speed(absolute_scroll_distance, (uint8_t)scroll_speed_direction, &vertical_speed, p_vertical_subpixel_speed);
-				}
-				else
-				{
-					if (zero == 0u && (mem_read32(camera_key_cursor) != (uint32_t)layer_b_speed_x || mem_read32(camera_key_cursor + 4u) != layer_b_speed_y))
-					{
-						layer_b_progress = d3;
-						absolute_scroll_distance -= scroll_position;
-					}
-					get_vertical_camera_speed(absolute_scroll_distance, (uint8_t)scroll_speed_direction, &ignored, p_vertical_subpixel_speed);
-					layer_b_rate_x = mem_read32(camera_key_cursor);
-					camera_key_cursor += 4u;
-					vertical_speed = mem_read32(camera_key_cursor);
-					layer_b_rate_y = vertical_speed;
-					camera_key_cursor += 4u;
-					vertical_speed = (vertical_speed & ~0xFFu) | mem_read8(camera_key_cursor);
-					next_scroll_direction &= ~0xCu;
-					next_scroll_direction |= vertical_speed;
-					camera_key_cursor++;
-					vertical_speed = (vertical_speed & ~0xFFu) | mem_read8(camera_key_cursor);
-					next_camera_control |= vertical_speed;
-					camera_key_cursor++;
-					scroll_entry_argument = mem_read8(camera_key_cursor);
-					camera_key_cursor++;
-					screen_command_b = mem_read8(camera_key_cursor);
-					screen_command_arg_b = scroll_entry_argument;
-					camera_key_cursor++;
-					layer_b_camera_keys = camera_key_cursor;
-					nearby_player = camera_key_cursor;
-					second_probe_x_0_15 = scroll_position & 0xFF00u;
-					probe_tile_number_8_15 = vertical_speed;
-				}
-			}
-		}
 	}
-	*p_scroll_position = scroll_position;
-	*p_vertical_speed = vertical_speed;
+	else if ((int32_t)absolute_scroll_distance < 0)
+		absolute_scroll_distance = 0u - absolute_scroll_distance;
+	*p_scroll_position = layer_b_progress + absolute_scroll_distance;
+	*p_scroll_distance = absolute_scroll_distance;
+	layer_b_progress = *p_scroll_position;
+	boundary_scroll_swapped = camera_end_progress;
+	boundary_scroll_swapped = (boundary_scroll_swapped << 16) | (boundary_scroll_swapped >> 16);
+	scroll_position_copy = *p_scroll_position;
+	overshoot_past_stage_end = scroll_position_copy - boundary_scroll_swapped;
+	if ((int32_t)boundary_scroll_swapped <= (int32_t)scroll_position_copy)
+	{
+		layer_b_progress = boundary_scroll_swapped;
+		absolute_scroll_distance -= overshoot_past_stage_end;
+		second_probe_x_0_15 = *p_scroll_position & 0xFF00u;
+		get_vertical_camera_speed(absolute_scroll_distance, scroll_speed_direction, p_vertical_speed, p_vertical_subpixel_speed);
+		return;
+	}
+	camera_key_cursor = layer_b_camera_keys;
+	*p_vertical_speed = mem_read16(camera_key_cursor);
+	camera_key_cursor += 2u;
+	if (*p_vertical_speed == 0xFFFFu)
+	{
+		nearby_player = camera_key_cursor;
+		second_probe_x_0_15 = *p_scroll_position & 0xFF00u;
+		get_vertical_camera_speed(absolute_scroll_distance, scroll_speed_direction, p_vertical_speed, p_vertical_subpixel_speed);
+		return;
+	}
+	*p_vertical_speed = (*p_vertical_speed << 16) | (*p_vertical_speed >> 16);
+	scroll_position_at_keyframe_check = *p_scroll_position;
+	distance_to_next_boundary = scroll_position_at_keyframe_check - *p_vertical_speed;
+	zero = distance_to_next_boundary == 0u;
+	*p_scroll_position = distance_to_next_boundary;
+	if (scroll_position_at_keyframe_check < *p_vertical_speed)
+	{
+		nearby_player = camera_key_cursor;
+		second_probe_x_0_15 = *p_scroll_position & 0xFF00u;
+		get_vertical_camera_speed(absolute_scroll_distance, scroll_speed_direction, p_vertical_speed, p_vertical_subpixel_speed);
+		return;
+	}
+	if (zero == 0u && (mem_read32(camera_key_cursor) != (uint32_t)layer_b_speed_x || mem_read32(camera_key_cursor + 4u) != layer_b_speed_y))
+	{
+		layer_b_progress = *p_vertical_speed;
+		absolute_scroll_distance -= *p_scroll_position;
+	}
+	get_vertical_camera_speed(absolute_scroll_distance, scroll_speed_direction, &ignored, p_vertical_subpixel_speed);
+	layer_b_rate_x = mem_read32(camera_key_cursor);
+	camera_key_cursor += 4u;
+	*p_vertical_speed = mem_read32(camera_key_cursor);
+	layer_b_rate_y = *p_vertical_speed;
+	camera_key_cursor += 4u;
+	*p_vertical_speed = (*p_vertical_speed & ~0xFFu) | mem_read8(camera_key_cursor);
+	next_scroll_direction &= ~0xCu;
+	next_scroll_direction |= *p_vertical_speed;
+	camera_key_cursor++;
+	*p_vertical_speed = (*p_vertical_speed & ~0xFFu) | mem_read8(camera_key_cursor);
+	next_camera_control |= *p_vertical_speed;
+	camera_key_cursor++;
+	scroll_entry_argument = mem_read8(camera_key_cursor);
+	camera_key_cursor++;
+	screen_command_b = mem_read8(camera_key_cursor);
+	screen_command_arg_b = scroll_entry_argument;
+	camera_key_cursor++;
+	layer_b_camera_keys = camera_key_cursor;
+	nearby_player = camera_key_cursor;
+	second_probe_x_0_15 = *p_scroll_position & 0xFF00u;
+	probe_tile_number_8_15 = *p_vertical_speed;
 }
 
 /* Computes the vertical camera scroll speed by scaling or snapping the current rate, then stores and
    returns both speed components. */
 void get_vertical_camera_speed(uint32_t speed_factor, uint8_t snap_flag, uint32_t *p_x_speed, uint32_t *p_y_speed)
 {
-	uint32_t camera_scroll_x = 0, camera_scroll_y = 0;
 	uint32_t horizontal_scroll_base = 0, vertical_scroll_base = 0;
 
-	if ((uint8_t)snap_flag == 0u)
+	if (snap_flag == 0u)
 	{
-		camera_scroll_x = layer_b_speed_x;
-		camera_scroll_y = layer_b_speed_y;
-		scale_speed_pair(speed_factor, &camera_scroll_x, &camera_scroll_y);
+		*p_x_speed = layer_b_speed_x;
+		*p_y_speed = layer_b_speed_y;
+		scale_speed_pair(speed_factor, p_x_speed, p_y_speed);
 	}
 	else
 	{
 		horizontal_scroll_base = layer_b_speed_x;
-		camera_scroll_x = horizontal_scroll_base;
+		*p_x_speed = horizontal_scroll_base;
 		if (horizontal_scroll_base != 0u)
 		{
 			if (layer_b_speed_x >= 0)
-				camera_scroll_x = speed_factor;
+				*p_x_speed = speed_factor;
 			else
-				camera_scroll_x = 0u - speed_factor;
+				*p_x_speed = 0u - speed_factor;
 		}
 		vertical_scroll_base = layer_a_speed_y;
-		camera_scroll_y = vertical_scroll_base;
+		*p_y_speed = vertical_scroll_base;
 		if (vertical_scroll_base != 0u)
 		{
 			if (layer_a_speed_y >= 0)
-				camera_scroll_y = speed_factor;
+				*p_y_speed = speed_factor;
 			else
-				camera_scroll_y = 0u - speed_factor;
+				*p_y_speed = 0u - speed_factor;
 		}
 	}
-	camera_scroll_x = camera_scroll_x >> 8;
-	camera_scroll_y = camera_scroll_y >> 8;
-	layer_b_step_x = camera_scroll_x;
-	layer_b_step_y = camera_scroll_y;
-	probe_tile_number_8_15 = camera_scroll_x;
-	probe_tile_kind_0_15 = camera_scroll_y;
-	*p_x_speed = camera_scroll_x;
-	*p_y_speed = camera_scroll_y;
+	*p_x_speed = *p_x_speed >> 8;
+	*p_y_speed = *p_y_speed >> 8;
+	layer_b_step_x = *p_x_speed;
+	layer_b_step_y = *p_y_speed;
+	probe_tile_number_8_15 = *p_x_speed;
+	probe_tile_kind_0_15 = *p_y_speed;
 }
 
 /* Fetches the scroll tile line for the object, then loads the appropriate sprite stream based on its
    state flags and resets its counters. */
 void load_stage_scroll_sprite(uint32_t object, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
-	uint32_t carry = *p_carry;
 	uint32_t zero = 0;
 	uint8_t object_low_byte = 0;
 	uint16_t object_state_flags = 0;
-	uint32_t sprite_data_source = 0, tile_line = 0;
+	uint32_t sprite_data_source = 0;
 
-	fetch_scroll_line_with_speed(object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, &tile_line, p_tile_data_table, p_tile_pattern_table);
+	fetch_scroll_line_with_speed(object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, p_tile_position, p_tile_data_table, p_tile_pattern_table);
 	zero = check_object_bit_clear(object);
 	if (zero == 0u)
 	{
 		sprite_data_source = scroll_sprite_default_stream_ADDRESS;
 		load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
-		carry = reset_object_counters(object);
+		*p_carry = reset_object_counters(object);
+		return;
 	}
-	else
+	object_state_flags = OBJECT(object)->terrain_flags;
+	probe_x_8_15 = object_state_flags;
+	object_low_byte = object_state_flags;
+	*p_carry = 0u;
+	if ((object_state_flags & 0x30u) != 0u)
 	{
-		object_state_flags = OBJECT(object)->terrain_flags;
-		probe_x_8_15 = object_state_flags;
-		object_low_byte = (uint8_t)object_state_flags;
-		carry = 0u;
-		if ((object_state_flags & 0x30u) != 0u)
-		{
-			sprite_data_source = scroll_sprite_terrain_stream_ADDRESS;
-			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
-			carry = reset_object_counters(object);
-		}
-		else if ((object_low_byte & 0x40u) == 0u)
-			probe_y_0_15 = object_low_byte;
-		else if ((object_low_byte & 7u) == 4u)
-		{
-			tile_line = apply_speed_to_object_y(tile_line, object);
-			sprite_data_source = sprite_stream_0674a8_ADDRESS;
-			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
-			carry = reset_object_counters(object);
-		}
-		else
-		{
-			tile_line = apply_speed_to_object_y(tile_line, object);
-			sprite_data_source = horse_rider_scroll_sprite_stream_ADDRESS;
-			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
-			carry = reset_object_counters(object);
-		}
+		sprite_data_source = scroll_sprite_terrain_stream_ADDRESS;
+		load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+		*p_carry = reset_object_counters(object);
+		return;
 	}
-	*p_tile_position = tile_line;
-	*p_carry = carry;
+	if ((object_low_byte & 0x40u) == 0u)
+	{
+		probe_y_0_15 = object_low_byte;
+		return;
+	}
+	if ((object_low_byte & 7u) == 4u)
+	{
+		*p_tile_position = apply_speed_to_object_y(*p_tile_position, object);
+		sprite_data_source = sprite_stream_0674a8_ADDRESS;
+		load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+		*p_carry = reset_object_counters(object);
+		return;
+	}
+	*p_tile_position = apply_speed_to_object_y(*p_tile_position, object);
+	sprite_data_source = horse_rider_scroll_sprite_stream_ADDRESS;
+	load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+	*p_carry = reset_object_counters(object);
 }
 
 /* Clears the object's x and y speeds and combat byte, steps its state forward by one and returns whether
@@ -1034,14 +1003,12 @@ uint32_t reset_object_counters(uint32_t object)
    the records unchanged. */
 void clear_boss_records_on_end(uint32_t boss_object, uint32_t *p_updated_pointer, uint32_t *p_updated_count, uint32_t *p_not_ended)
 {
-	uint32_t not_ended = *p_not_ended;
 	uint8_t boss_state = 0;
 
 	boss_state = OBJECT(boss_object)->script_end;
-	not_ended = boss_state < 0xFFu;
+	*p_not_ended = boss_state < 0xFFu;
 	if (boss_state == 0xFFu)
-		clear_object_records(boss_object, p_updated_pointer, p_updated_count, &not_ended);
-	*p_not_ended = not_ended;
+		clear_object_records(boss_object, p_updated_pointer, p_updated_count, p_not_ended);
 }
 
 /* Finds the next object in memory from the object's source pointer and, if found, places this object at
@@ -1049,7 +1016,6 @@ void clear_boss_records_on_end(uint32_t boss_object, uint32_t *p_updated_pointer
    when it expires, sets flags to 0x81, steps its state back by 3 and sets combat to 0x80. */
 void update_scroll_object_position(uint32_t object, uint32_t *p_count, uint32_t *p_carry)
 {
-	uint32_t carry = *p_carry;
 	uint32_t no_object_found = 0;
 	uint16_t y = 0;
 	uint32_t next_object_address = 0;
@@ -1059,33 +1025,30 @@ void update_scroll_object_position(uint32_t object, uint32_t *p_count, uint32_t 
 	find_next_object_in_memory(p_count, &next_object_address, &no_object_found);
 	if (no_object_found == 0u)
 	{
-		OBJECT(object)->x = mem_read16(next_object_address + 0xCu) + (uint16_t)(OBJECT(object)->link >> 16u);
-		y = (uint16_t)(mem_read16(next_object_address + 8u) + (uint16_t)OBJECT(object)->link);
+		OBJECT(object)->x = OBJECT(next_object_address)->sprite_x + (uint16_t)(OBJECT(object)->link >> 16u);
+		y = (uint16_t)(OBJECT(next_object_address)->sprite_y + (uint16_t)OBJECT(object)->link);
 		probe_x_8_15 = y;
 		OBJECT(object)->y = y;
 	}
 	timer = OBJECT(object)->timer;
-	carry = timer == 0u;
+	*p_carry = timer == 0u;
 	OBJECT(object)->timer = timer - 1u;
 	if (timer == 1u)
 	{
 		OBJECT(object)->flags = 0x81u;
 		OBJECT(object)->state -= 3u;
-		carry = 0u;
+		*p_carry = 0u;
 		OBJECT(object)->combat = 0x80u;
 	}
-	*p_carry = carry;
 }
 
 /* Counts the object's timer down, fetches the scroll tile line, then loads the matching sprite stream
    and moves the object by its speed. */
 void update_stage_scroll_sprite(uint32_t object, uint32_t *p_speed_flags, uint32_t *p_scroll_flags, uint32_t *p_map_base, uint32_t *p_tile_index, uint32_t *p_tile_line, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_carry)
 {
-	uint32_t speed_flags = *p_speed_flags;
-	uint32_t carry = *p_carry;
 	uint32_t zero = 0;
 	uint8_t movement_state_byte = 0;
-	uint32_t scroll_tile_position = 0, sprite_data_source = 0;
+	uint32_t sprite_data_source = 0;
 	uint8_t timer = 0, movement_type_bits = 0;
 	uint16_t y = 0;
 	uint32_t new_x_fraction = 0, new_y_fraction = 0;
@@ -1101,95 +1064,92 @@ void update_stage_scroll_sprite(uint32_t object, uint32_t *p_speed_flags, uint32
 			new_x_fraction = OBJECT(object)->x_fixed + ((uint32_t)(int16_t)OBJECT(object)->box_x << 8);
 			OBJECT(object)->x_fraction = new_x_fraction;
 			OBJECT(object)->x = new_x_fraction >> 16;
-			speed_flags = (uint32_t)(int16_t)OBJECT(object)->box_y << 8;
-			new_y_fraction = OBJECT(object)->y_fixed + speed_flags;
+			*p_speed_flags = (uint32_t)(int16_t)OBJECT(object)->box_y << 8;
+			new_y_fraction = OBJECT(object)->y_fixed + *p_speed_flags;
 			OBJECT(object)->y_fraction = new_y_fraction;
 			OBJECT(object)->y = new_y_fraction >> 16;
-			speed_flags |= OBJECT(object)->scale;
-			speed_flags = speed_flags & ~0xFF00u;
-			speed_flags = (speed_flags & ~0xFFFFu) | ((uint16_t)speed_flags >> 3);
-			OBJECT(object)->box_width = speed_flags;
-			OBJECT(object)->box_height = speed_flags;
+			*p_speed_flags |= OBJECT(object)->scale;
+			*p_speed_flags = *p_speed_flags & ~0xFF00u;
+			*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | ((uint16_t)*p_speed_flags >> 3);
+			OBJECT(object)->box_width = *p_speed_flags;
+			OBJECT(object)->box_height = *p_speed_flags;
 		}
 	}
-	fetch_scroll_line_with_speed(object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, &scroll_tile_position, p_tile_data_table, p_tile_pattern_table);
+	fetch_scroll_line_with_speed(object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, p_tile_position, p_tile_data_table, p_tile_pattern_table);
 	zero = check_object_bit_clear(object);
 	if (zero == 0u)
 	{
 		sprite_data_source = scroll_sprite_default_stream_ADDRESS;
 		load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
 		OBJECT(object)->scale = 0x20u;
-		carry = reset_object_counters(object);
-		speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(OBJECT(object)->table >> 16u);
-		OBJECT(object)->x += speed_flags;
-		speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)OBJECT(object)->table;
-		speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(speed_flags + 4u);
+		reset_object_counters(object);
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)(OBJECT(object)->table >> 16u);
+		OBJECT(object)->x += *p_speed_flags;
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)OBJECT(object)->table;
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)(*p_speed_flags + 4u);
 		y = OBJECT(object)->y;
-		carry = (uint16_t)(y + speed_flags) < y;
-		OBJECT(object)->y = y + speed_flags;
-		probe_x_8_15 = speed_flags;
+		*p_carry = (uint16_t)(y + *p_speed_flags) < y;
+		OBJECT(object)->y = y + *p_speed_flags;
+		probe_x_8_15 = *p_speed_flags;
+		return;
 	}
-	else
+	*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | OBJECT(object)->terrain_flags;
+	probe_x_8_15 = *p_speed_flags;
+	movement_state_byte = *p_speed_flags;
+	movement_type_bits = *p_speed_flags & 0x30u;
+	*p_carry = 0u;
+	*p_speed_flags = (*p_speed_flags & ~0xFFu) | movement_type_bits;
+	if (movement_type_bits != 0u)
 	{
-		speed_flags = (speed_flags & ~0xFFFFu) | OBJECT(object)->terrain_flags;
-		probe_x_8_15 = speed_flags;
-		movement_state_byte = (uint8_t)speed_flags;
-		movement_type_bits = speed_flags & 0x30u;
-		carry = 0u;
-		speed_flags = (speed_flags & ~0xFFu) | movement_type_bits;
-		if (movement_type_bits != 0u)
-		{
-			sprite_data_source = sprite_stream_06781a_ADDRESS;
-			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
-			OBJECT(object)->scale = 0x20u;
-			carry = reset_object_counters(object);
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(OBJECT(object)->table >> 16u);
-			OBJECT(object)->x += speed_flags;
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)OBJECT(object)->table;
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(speed_flags + 4u);
-			y = OBJECT(object)->y;
-			carry = (uint16_t)(y + speed_flags) < y;
-			OBJECT(object)->y = y + speed_flags;
-			probe_x_8_15 = speed_flags;
-		}
-		else if ((movement_state_byte & 0x40u) == 0u)
-			probe_y_0_15 = movement_state_byte;
-		else if ((movement_state_byte & 7u) == 4u)
-		{
-			scroll_tile_position = apply_speed_to_object_y(scroll_tile_position, object);
-			sprite_data_source = sprite_stream_0674a8_ADDRESS;
-			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
-			OBJECT(object)->scale = 0x20u;
-			carry = reset_object_counters(object);
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(OBJECT(object)->table >> 16u);
-			OBJECT(object)->x += speed_flags;
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)OBJECT(object)->table;
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(speed_flags + 4u);
-			y = OBJECT(object)->y;
-			carry = (uint16_t)(y + speed_flags) < y;
-			OBJECT(object)->y = y + speed_flags;
-			probe_x_8_15 = speed_flags;
-		}
-		else
-		{
-			scroll_tile_position = apply_speed_to_object_y(scroll_tile_position, object);
-			sprite_data_source = sprite_stream_0677e0_ADDRESS;
-			load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
-			OBJECT(object)->scale = 0x20u;
-			carry = reset_object_counters(object);
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(OBJECT(object)->table >> 16u);
-			OBJECT(object)->x += speed_flags;
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)OBJECT(object)->table;
-			speed_flags = (speed_flags & ~0xFFFFu) | (uint16_t)(speed_flags + 4u);
-			y = OBJECT(object)->y;
-			carry = (uint16_t)(y + speed_flags) < y;
-			OBJECT(object)->y = y + speed_flags;
-			probe_x_8_15 = speed_flags;
-		}
+		sprite_data_source = sprite_stream_06781a_ADDRESS;
+		load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+		OBJECT(object)->scale = 0x20u;
+		reset_object_counters(object);
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)(OBJECT(object)->table >> 16u);
+		OBJECT(object)->x += *p_speed_flags;
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)OBJECT(object)->table;
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)(*p_speed_flags + 4u);
+		y = OBJECT(object)->y;
+		*p_carry = (uint16_t)(y + *p_speed_flags) < y;
+		OBJECT(object)->y = y + *p_speed_flags;
+		probe_x_8_15 = *p_speed_flags;
+		return;
 	}
-	*p_speed_flags = speed_flags;
-	*p_tile_position = scroll_tile_position;
-	*p_carry = carry;
+	if ((movement_state_byte & 0x40u) == 0u)
+	{
+		probe_y_0_15 = movement_state_byte;
+		return;
+	}
+	if ((movement_state_byte & 7u) == 4u)
+	{
+		*p_tile_position = apply_speed_to_object_y(*p_tile_position, object);
+		sprite_data_source = sprite_stream_0674a8_ADDRESS;
+		load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+		OBJECT(object)->scale = 0x20u;
+		reset_object_counters(object);
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)(OBJECT(object)->table >> 16u);
+		OBJECT(object)->x += *p_speed_flags;
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)OBJECT(object)->table;
+		*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)(*p_speed_flags + 4u);
+		y = OBJECT(object)->y;
+		*p_carry = (uint16_t)(y + *p_speed_flags) < y;
+		OBJECT(object)->y = y + *p_speed_flags;
+		probe_x_8_15 = *p_speed_flags;
+		return;
+	}
+	*p_tile_position = apply_speed_to_object_y(*p_tile_position, object);
+	sprite_data_source = sprite_stream_0677e0_ADDRESS;
+	load_boss_sprite_data(object, sprite_data_source, p_scroll_flags, p_map_base);
+	OBJECT(object)->scale = 0x20u;
+	reset_object_counters(object);
+	*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)(OBJECT(object)->table >> 16u);
+	OBJECT(object)->x += *p_speed_flags;
+	*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)OBJECT(object)->table;
+	*p_speed_flags = (*p_speed_flags & ~0xFFFFu) | (uint16_t)(*p_speed_flags + 4u);
+	y = OBJECT(object)->y;
+	*p_carry = (uint16_t)(y + *p_speed_flags) < y;
+	OBJECT(object)->y = y + *p_speed_flags;
+	probe_x_8_15 = *p_speed_flags;
 }
 
 /* Fetches the scroll layer's tile line for the object and updates its animation state when the fetch
@@ -1207,8 +1167,9 @@ void fetch_scroll_layer_line(uint32_t scroll_object, uint32_t *p_scroll_flags, u
 	scroll_flags = 0u;
 	fetch_scroll_line_full_scroll_layer(scroll_object, &scroll_flags, p_scroll_flags, p_map_base, p_tile_index, p_scroll_offset, &tile_line, p_tile_data_table, p_tile_pattern_table, &tile_wrapped);
 	if (tile_wrapped)
-		set_object_terrain_flags_by_kind((uint8_t)*p_scroll_flags, (uint16_t)tile_line, scroll_object);
-	OBJECT(scroll_object)->terrain_flags |= (*p_scroll_flags & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		set_object_terrain_flags_by_kind(*p_scroll_flags, tile_line, scroll_object);
+	*p_scroll_flags = (*p_scroll_flags & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+	OBJECT(scroll_object)->terrain_flags |= *p_scroll_flags;
 	if (stage_number == 2u)
 	{
 		start_health = OBJECT(scroll_object)->start_health;
@@ -1225,30 +1186,28 @@ void fetch_scroll_line_with_speed(uint32_t scroll_object, uint32_t *p_scroll_fla
 {
 	uint32_t tile_wrapped = 0;
 	uint8_t scroll_flags = 0;
-	uint32_t tile_line = 0, tile_position = 0;
 
-	tile_line = 4u;
+	*p_tile_line = 4u;
 	fetch_x_offset_16_31 = 4u;
 	if ((uint16_t)OBJECT(scroll_object)->x_speed == 0u)
 	{
-		tile_line = 0u;
+		*p_tile_line = 0u;
 		fetch_x_offset_16_31 = 0u;
 	}
 	else if (OBJECT(scroll_object)->x_speed < 0)
-		tile_line = (uint16_t)(0u - tile_line);
-	tile_position = 8u;
+		*p_tile_line = (uint16_t)(0u - *p_tile_line);
+	*p_tile_position = 8u;
 	if ((uint16_t)OBJECT(scroll_object)->y_speed == 0u)
-		tile_position = 0u;
+		*p_tile_position = 0u;
 	else if (OBJECT(scroll_object)->y_speed < 0)
-		tile_position = (uint16_t)(0u - tile_position);
+		*p_tile_position = (uint16_t)(0u - *p_tile_position);
 	OBJECT(scroll_object)->terrain_flags = 0u;
 	scroll_flags = 0u;
-	fetch_scroll_line_full(scroll_flags, scroll_object, p_scroll_flags, p_map_base, p_tile_index, &tile_line, &tile_position, p_tile_data_table, p_tile_pattern_table, &tile_wrapped);
+	fetch_scroll_line_full(scroll_flags, scroll_object, p_scroll_flags, p_map_base, p_tile_index, p_tile_line, p_tile_position, p_tile_data_table, p_tile_pattern_table, &tile_wrapped);
 	if (tile_wrapped)
-		set_object_terrain_flags_by_kind((uint8_t)*p_scroll_flags, (uint16_t)tile_position, scroll_object);
-	OBJECT(scroll_object)->terrain_flags |= (*p_scroll_flags & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-	*p_tile_line = tile_line;
-	*p_tile_position = tile_position;
+		set_object_terrain_flags_by_kind(*p_scroll_flags, *p_tile_position, scroll_object);
+	*p_scroll_flags = (*p_scroll_flags & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+	OBJECT(scroll_object)->terrain_flags |= *p_scroll_flags;
 }
 
 /* Records the low nibble of the first argument in probe_tile_kind_0_15; for kind 3 it sets bits 0x30 of
@@ -1281,25 +1240,25 @@ void scroll_camera_layer_rows(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32
 	uint8_t slot_delay = 0;
 	uint16_t slots_left = 0;
 
-	camera_state_pointer = sprite_pair_slots_ADDRESS;
+	camera_state_pointer = SPRITE_PAIR_SLOT_ADDRESS(0);
 	count = 0x2Du;
 	do
 	{
-		if (mem_read8(camera_state_pointer) != 0u)
+		if (SPRITE_PAIR_SLOT(camera_state_pointer)->layer != 0u)
 		{
 			update_camera_position(camera_state_pointer);
 			carry = check_camera_x_bounds(camera_state_pointer);
 			if (carry == 0u)
-				mem_write8(camera_state_pointer, 0u);
+				SPRITE_PAIR_SLOT(camera_state_pointer)->layer = 0u;
 			else
 			{
 				carry = check_camera_y_bounds(camera_state_pointer);
 				if (carry == 0u)
-					mem_write8(camera_state_pointer, 0u);
+					SPRITE_PAIR_SLOT(camera_state_pointer)->layer = 0u;
 				else if ((push_scroll_mode & 0x80u) == 0u)
 				{
-					slot_delay = mem_read8(camera_state_pointer + 1u);
-					mem_write8(camera_state_pointer + 1u, slot_delay - 1u);
+					slot_delay = SPRITE_PAIR_SLOT(camera_state_pointer)->delay;
+					SPRITE_PAIR_SLOT(camera_state_pointer)->delay = slot_delay - 1u;
 					if (slot_delay == 1u)
 						advance_text_layer_row(camera_state_pointer, p_colour_a, p_colour_b, p_row_offset, p_source_table);
 				}
@@ -1320,8 +1279,8 @@ uint32_t check_camera_x_bounds(uint32_t camera_record)
 	uint32_t carry = 0;
 	uint16_t relative_x = 0;
 
-	relative_x = (uint16_t)(mem_read16(camera_record + 2u) - 0x60u);
-	if (mem_read8(camera_record) != 1u)
+	relative_x = (uint16_t)(SPRITE_PAIR_SLOT(camera_record)->x - 0x60u);
+	if (SPRITE_PAIR_SLOT(camera_record)->layer != 1u)
 	{
 		if ((int16_t)(uint16_t)(layer_b_speed_x >> 16u) < 0)
 		{
@@ -1382,8 +1341,8 @@ uint32_t check_camera_y_bounds(uint32_t camera_record)
 	uint32_t camera_can_scroll = 0;
 	uint16_t camera_y_position = 0;
 
-	camera_y_position = mem_read16(camera_record + 4u);
-	if (mem_read8(camera_record) != 1u)
+	camera_y_position = SPRITE_PAIR_SLOT(camera_record)->y;
+	if (SPRITE_PAIR_SLOT(camera_record)->layer != 1u)
 	{
 		if ((int16_t)(uint16_t)(layer_b_speed_y >> 16u) >= 0)
 		{
@@ -1436,111 +1395,102 @@ uint32_t check_camera_y_bounds(uint32_t camera_record)
    are skipped. */
 void advance_text_layer_row(uint32_t layer_state, uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_row_offset, uint32_t *p_source_table)
 {
-	uint32_t colour_a = *p_colour_a;
-	uint32_t colour_b = *p_colour_b;
-	uint32_t row_offset = *p_row_offset;
-	uint32_t source_table = *p_source_table;
-	uint8_t index = 0;
-	uint16_t base_offset = 0;
-	uint32_t a4 = 0, destination = 0, ignored = 0, ignored_2 = 0, table = 0, text_command_pointer = 0, tile_ram_base_address = 0, tile_ram_position = 0;
-	uint32_t stack_C = 0;
+	uint8_t y = 0;
+	uint16_t x = 0;
+	uint32_t destination = 0, ignored = 0, ignored_2 = 0, layer_page_tile_address = 0, slot_tile_ram_address = 0, table = 0, text_command_pointer = 0, tile_ram_base_address = 0, tile_ram_position = 0;
+	uint32_t saved_layer_state = 0;
 
-	text_command_pointer = mem_read32(layer_state + 8u);
+	text_command_pointer = SPRITE_PAIR_SLOT(layer_state)->command_pointer;
 	for (;;)
 	{
-		colour_a = (colour_a & ~0xFFu) | mem_read8(text_command_pointer);
+		*p_colour_a = (*p_colour_a & ~0xFFu) | mem_read8(text_command_pointer);
 		text_command_pointer++;
-		colour_b = (colour_b & ~0xFFu) | mem_read8(text_command_pointer);
+		*p_colour_b = (*p_colour_b & ~0xFFu) | mem_read8(text_command_pointer);
 		text_command_pointer++;
-		if ((colour_a & 0x80u) != 0u)
+		if ((*p_colour_a & 0x80u) != 0u)
+		{
+			return;
+		}
+		if ((*p_colour_a & 0x40u) == 0u)
 			break;
-		if ((colour_a & 0x40u) != 0u)
-		{
-			text_command_pointer = mem_read32(text_command_pointer);
-			continue;
-		}
-		mem_write8(layer_state + 1u, colour_b);
-		if (mem_read8(layer_state) != 1u)
-		{
-			tile_ram_base_address = TILE_RAM + 0x3000u;
-			source_table = layer_b_map_data;
-		}
-		else
-		{
-			tile_ram_base_address = TILE_RAM + 0x2000u;
-			source_table = layer_a_map_data;
-		}
-		colour_a = (colour_a & ~0xFFFFu) | mem_read16(layer_state + 2u);
-		if ((uint16_t)colour_a >= 0x200u)
-		{
-			mem_write32(layer_state + 8u, text_command_pointer + 2u);
-			second_probe_x_0_15 = colour_a & 0xFF00u;
-			break;
-		}
-		colour_b = (colour_b & ~0xFFFFu) | mem_read16(layer_state + 4u);
-		colour_b = (colour_b & ~0xFFFFu) | (uint16_t)(colour_b - 0x20u);
-		probe_tile_number_8_15 = colour_b;
-		if ((uint16_t)colour_b >= 0xE0u)
-		{
-			mem_write32(layer_state + 8u, text_command_pointer + 2u);
-			second_probe_x_0_15 = colour_a & 0xFF00u;
-			break;
-		}
-		if (mem_read16(layer_state + 6u) == 0u)
-		{
-			stack_C = layer_state;
-			base_offset = mem_read16(layer_state + 2u);
-			index = (uint8_t)mem_read16(layer_state + 4u);
-			row_offset = mem_read8(layer_state);
-			row_offset = (uint8_t)(row_offset - 1u) * 0x14u;
-			tile_ram_position = data_00c3aa_ADDRESS + row_offset;
-			destination = DATA32(tile_ram_position);
-			tile_ram_position += 4u;
-			script_arguments = DATA32(tile_ram_position);
-			a4 = DATA32(tile_ram_position + 4u);
-			table = script_arguments;
-			calculate_tile_offset(base_offset, index, table, &tile_ram_base_address, &destination, &a4);
-			layer_state = stack_C;
-			mem_write16(layer_state + 6u, a4 - 0x600000u);
-		}
-		a4 = mem_read16(layer_state + 6u) + 0x600000u;
-		stack_C = layer_state;
-		colour_b = 2u;
-		probe_tile_number_8_15 = 2u;
-		second_probe_x_0_15 = 0u;
-		colour_a = 0u;
-		nearby_player = layer_state;
-		tile_ram_cursor = a4;
-		probe_y_0_15 = 0u;
-		copy_metatile_block(tile_ram_base_address, (uint16_t)colour_a, (uint8_t)colour_b, a4, source_table, &row_offset, &ignored, &ignored_2, &text_command_pointer);
-		mem_write32(stack_C + 8u, text_command_pointer);
-		break;
+		text_command_pointer = mem_read32(text_command_pointer);
 	}
-	*p_colour_a = colour_a;
-	*p_colour_b = colour_b;
-	*p_row_offset = row_offset;
-	*p_source_table = source_table;
+	SPRITE_PAIR_SLOT(layer_state)->delay = *p_colour_b;
+	if (SPRITE_PAIR_SLOT(layer_state)->layer != 1u)
+	{
+		tile_ram_base_address = TILE_RAM + 0x3000u;
+		*p_source_table = layer_b_map_data;
+	}
+	else
+	{
+		tile_ram_base_address = TILE_RAM + 0x2000u;
+		*p_source_table = layer_a_map_data;
+	}
+	*p_colour_a = (*p_colour_a & ~0xFFFFu) | SPRITE_PAIR_SLOT(layer_state)->x;
+	if ((uint16_t)*p_colour_a >= 0x200u)
+	{
+		SPRITE_PAIR_SLOT(layer_state)->command_pointer = text_command_pointer + 2u;
+		second_probe_x_0_15 = *p_colour_a & 0xFF00u;
+		return;
+	}
+	*p_colour_b = (*p_colour_b & ~0xFFFFu) | SPRITE_PAIR_SLOT(layer_state)->y;
+	*p_colour_b = (*p_colour_b & ~0xFFFFu) | (uint16_t)(*p_colour_b - 0x20u);
+	probe_tile_number_8_15 = *p_colour_b;
+	if ((uint16_t)*p_colour_b >= 0xE0u)
+	{
+		SPRITE_PAIR_SLOT(layer_state)->command_pointer = text_command_pointer + 2u;
+		second_probe_x_0_15 = *p_colour_a & 0xFF00u;
+		return;
+	}
+	if (SPRITE_PAIR_SLOT(layer_state)->tile_position == 0u)
+	{
+		saved_layer_state = layer_state;
+		x = SPRITE_PAIR_SLOT(layer_state)->x;
+		y = SPRITE_PAIR_SLOT(layer_state)->y;
+		*p_row_offset = SPRITE_PAIR_SLOT(layer_state)->layer;
+		*p_row_offset = (uint8_t)(*p_row_offset - 1u) * 0x14u;
+		tile_ram_position = scroll_layer_entries_ADDRESS + *p_row_offset;
+		destination = SCROLL_LAYER_ENTRY(tile_ram_position)->x_position_place;
+		tile_ram_position += 4u;
+		script_arguments = SCROLL_LAYER_ENTRY(tile_ram_position - 0x4u)->base_y_place;
+		layer_page_tile_address = SCROLL_LAYER_ENTRY(tile_ram_position - 0x4u)->page_start;
+		table = script_arguments;
+		calculate_tile_offset(x, y, table, &tile_ram_base_address, &destination, &layer_page_tile_address);
+		layer_state = saved_layer_state;
+		SPRITE_PAIR_SLOT(layer_state)->tile_position = layer_page_tile_address - 0x600000u;
+	}
+	slot_tile_ram_address = SPRITE_PAIR_SLOT(layer_state)->tile_position + 0x600000u;
+	saved_layer_state = layer_state;
+	*p_colour_b = 2u;
+	probe_tile_number_8_15 = 2u;
+	second_probe_x_0_15 = 0u;
+	*p_colour_a = 0u;
+	nearby_player = layer_state;
+	tile_ram_cursor = slot_tile_ram_address;
+	probe_y_0_15 = 0u;
+	copy_metatile_block(tile_ram_base_address, *p_colour_a, *p_colour_b, slot_tile_ram_address, *p_source_table, p_row_offset, &ignored, &ignored_2, &text_command_pointer);
+	mem_write32(saved_layer_state + 8u, text_command_pointer);
 }
 
 /* Adds the vertical scroll of the slot's layer to the slot's Y and subtracts its horizontal scroll from
    the slot's X (layer A when the slot's first byte is 1, otherwise layer B). */
 void update_camera_position(uint32_t camera_record)
 {
-	if (mem_read8(camera_record) != 1u)
+	if (SPRITE_PAIR_SLOT(camera_record)->layer != 1u)
 	{
-		mem_write16(camera_record + 4u, mem_read16(camera_record + 4u) + layer_b_moved_y);
-		mem_write16(camera_record + 2u, mem_read16(camera_record + 2u) + (0u - layer_b_moved_x));
+		SPRITE_PAIR_SLOT(camera_record)->y += layer_b_moved_y;
+		SPRITE_PAIR_SLOT(camera_record)->x += 0u - layer_b_moved_x;
 		return;
 	}
-	mem_write16(camera_record + 4u, mem_read16(camera_record + 4u) + layer_a_moved_y);
-	mem_write16(camera_record + 2u, mem_read16(camera_record + 2u) + (0u - layer_a_moved_x));
+	SPRITE_PAIR_SLOT(camera_record)->y += layer_a_moved_y;
+	SPRITE_PAIR_SLOT(camera_record)->x += 0u - layer_a_moved_x;
 }
 
 /* Unused: Dispatches to the current bonus stage sub-state handler: scene init, map cursor update, or
    delay frame countdown. */
 void bonus_stage_subsubstep_dispatch_init_cursors_or_delay(void)
 {
-	switch ((uint32_t)(int8_t)scene_subsubstep)
+	switch (scene_subsubstep)
 	{
 	case 0:
 		init_character_select_scene();

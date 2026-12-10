@@ -1060,13 +1060,51 @@
 #define input_log_p4_ADDRESS 0x107C00u
 #define input_log_p4 RAM32(input_log_p4_ADDRESS)
 
+/* work RAM as one family of functions uses it */
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define shared_object_ADDRESS 0x10615Cu
+#define shared_object RAM32(shared_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define shared_object_ADDRESS 0x10615Cu
+#define shared_object RAM32(shared_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define shared_object_ADDRESS 0x10615Cu
+#define shared_object RAM32(shared_object_ADDRESS)
+#define shared_object_ADDRESS 0x10615Cu
+#define shared_object RAM32(shared_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define shared_object_ADDRESS 0x10615Cu
+#define shared_object RAM32(shared_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+#define shared_object_ADDRESS 0x10615Cu
+#define shared_object RAM32(shared_object_ADDRESS)
+#define featured_object_ADDRESS 0x106158u
+#define featured_object RAM32(featured_object_ADDRESS)
+
 /* the program's data the code reads by name, which the game loads from its assets */
 #define code_table_00158e_ADDRESS 0x00158Eu
 extern const void *code_table_00158e_data;
 #define code_table_00158e ((const uint32_t *)code_table_00158e_data)
-#define test_values_001dc6_ADDRESS 0x001DC6u
-extern const void *test_values_001dc6_data;
-#define test_values_001dc6 (*(const uint8_t *)test_values_001dc6_data)
+#define eeprom_signature_entries_ADDRESS 0x001DC6u
+extern const void *eeprom_signature_entries_data;
+#define eeprom_signature_entries (*(const uint8_t *)eeprom_signature_entries_data)
 #define eeprom_signature_bytes_ADDRESS 0x001DC7u
 extern const void *eeprom_signature_bytes_data;
 #define eeprom_signature_bytes ((const uint8_t *)eeprom_signature_bytes_data)
@@ -1142,9 +1180,18 @@ extern const void *bonus_hits_4up_text_data;
 #define bonus_hits_p4_text_priority_ADDRESS 0x006E0Au
 extern const void *bonus_hits_p4_text_priority_data;
 #define bonus_hits_p4_text_priority ((const uint8_t *)bonus_hits_p4_text_priority_data)
+#define appear_position_tables_ADDRESS 0x0076F4u
+extern const void *appear_position_tables_data;
+#define appear_position_tables ((const uint32_t *)appear_position_tables_data)
 #define data_0077ce_ADDRESS 0x0077CEu
 extern const void *data_0077ce_data;
 #define data_0077ce ((const uint8_t *)data_0077ce_data)
+#define bonus_hit_counters_ADDRESS 0x0078C6u
+extern const void *bonus_hit_counters_data;
+#define bonus_hit_counters ((const uint32_t *)bonus_hit_counters_data)
+#define object_by_status_ADDRESS 0x0078D6u
+extern const void *object_by_status_data;
+#define object_by_status ((const uint32_t *)object_by_status_data)
 #define data_0078e6_ADDRESS 0x0078E6u
 extern const void *data_0078e6_data;
 #define data_0078e6 ((const uint8_t *)data_0078e6_data)
@@ -1154,6 +1201,9 @@ extern const void *data_0078ec_data;
 #define transition_object_y_by_angle_ADDRESS 0x0078EEu
 extern const void *transition_object_y_by_angle_data;
 #define transition_object_y_by_angle ((const uint16_t *)transition_object_y_by_angle_data)
+#define transition_position_tables_ADDRESS 0x0079A8u
+extern const void *transition_position_tables_data;
+#define transition_position_tables ((const uint32_t *)transition_position_tables_data)
 #define data_007b42_ADDRESS 0x007B42u
 extern const void *data_007b42_data;
 #define data_007b42 ((const uint8_t *)data_007b42_data)
@@ -1181,6 +1231,9 @@ extern const void *horse_rider_start_y_by_angle_data;
 #define data_007bd4_ADDRESS 0x007BD4u
 extern const void *data_007bd4_data;
 #define data_007bd4 ((const uint8_t *)data_007bd4_data)
+#define boss_score_places_ADDRESS 0x007CEAu
+extern const void *boss_score_places_data;
+#define boss_score_places ((const uint32_t *)boss_score_places_data)
 #define code_table_0087a6_ADDRESS 0x0087A6u
 extern const void *code_table_0087a6_data;
 #define code_table_0087a6 ((const uint32_t *)code_table_0087a6_data)
@@ -1202,9 +1255,9 @@ extern const void *char_group_background_fill_bytes_data;
 #define continue_panel_tile_addresses_ADDRESS 0x009940u
 extern const void *continue_panel_tile_addresses_data;
 #define continue_panel_tile_addresses ((const uint32_t *)continue_panel_tile_addresses_data)
-#define data_00995a_ADDRESS 0x00995Au
-extern const void *data_00995a_data;
-#define data_00995a ((const uint8_t *)data_00995a_data)
+#define big_digit_tile_codes_ADDRESS 0x00995Au
+extern const void *big_digit_tile_codes_data;
+#define big_digit_tile_codes ((const uint8_t *)big_digit_tile_codes_data)
 #define game_texts_ADDRESS 0x00999Au
 extern const void *game_texts_data;
 #define game_texts ((const uint32_t *)game_texts_data)
@@ -1376,18 +1429,27 @@ extern const void *scale_table_data;
 #define code_table_013956_ADDRESS 0x013956u
 extern const void *code_table_013956_data;
 #define code_table_013956 ((const uint32_t *)code_table_013956_data)
-#define object_slots_ADDRESS 0x013FB4u
-extern const void *object_slots_data;
-#define object_slots ((const uint32_t *)object_slots_data)
+#define object_slot_run_starts_ADDRESS 0x013FB4u
+extern const void *object_slot_run_starts_data;
+#define object_slot_run_starts ((const uint32_t *)object_slot_run_starts_data)
 #define object_slot_run_ends_ADDRESS 0x013FB8u
 extern const void *object_slot_run_ends_data;
 #define object_slot_run_ends ((const uint32_t *)object_slot_run_ends_data)
 #define damage_player_by_hit_mask_ADDRESS 0x014132u
 extern const void *damage_player_by_hit_mask_data;
 #define damage_player_by_hit_mask ((const uint8_t *)damage_player_by_hit_mask_data)
+#define player_object_addresses_ADDRESS 0x0146ACu
+extern const void *player_object_addresses_data;
+#define player_object_addresses ((const uint32_t *)player_object_addresses_data)
 #define angle_table_ADDRESS 0x0147FAu
 extern const void *angle_table_data;
 #define angle_table ((const uint8_t *)angle_table_data)
+#define object_part_counts_ADDRESS 0x015128u
+extern const void *object_part_counts_data;
+#define object_part_counts ((const uint8_t *)object_part_counts_data)
+#define wave_scripts_ADDRESS 0x015FECu
+extern const void *wave_scripts_data;
+#define wave_scripts ((const uint32_t *)wave_scripts_data)
 #define code_table_0179ca_ADDRESS 0x0179CAu
 extern const void *code_table_0179ca_data;
 #define code_table_0179ca ((const uint32_t *)code_table_0179ca_data)
@@ -1472,9 +1534,9 @@ extern const void *data_019ad2_data;
 #define bit_masks_01e57a_ADDRESS 0x01E57Au
 extern const void *bit_masks_01e57a_data;
 #define bit_masks_01e57a ((const uint16_t *)bit_masks_01e57a_data)
-#define ram_addresses_01e910_ADDRESS 0x01E910u
-extern const void *ram_addresses_01e910_data;
-#define ram_addresses_01e910 ((const uint32_t *)ram_addresses_01e910_data)
+#define player_slot_addresses_ADDRESS 0x01E910u
+extern const void *player_slot_addresses_data;
+#define player_slot_addresses ((const uint32_t *)player_slot_addresses_data)
 #define data_0203a2_ADDRESS 0x0203A2u
 extern const void *data_0203a2_data;
 #define data_0203a2 ((const uint16_t *)data_0203a2_data)
@@ -1631,9 +1693,9 @@ extern const void *data_047e52_data;
 #define enemy_spawn_y_offset_ADDRESS 0x047E54u
 extern const void *enemy_spawn_y_offset_data;
 #define enemy_spawn_y_offset ((const uint16_t *)enemy_spawn_y_offset_data)
-#define data_0483b4_ADDRESS 0x0483B4u
-extern const void *data_0483b4_data;
-#define data_0483b4 ((const uint8_t *)data_0483b4_data)
+#define rider_mount_point_offsets_ADDRESS 0x0483B4u
+extern const void *rider_mount_point_offsets_data;
+#define rider_mount_point_offsets ((const uint8_t *)rider_mount_point_offsets_data)
 #define rider_mount_y_by_facing_ADDRESS 0x0483B5u
 extern const void *rider_mount_y_by_facing_data;
 #define rider_mount_y_by_facing ((const uint8_t *)rider_mount_y_by_facing_data)
@@ -1733,9 +1795,9 @@ extern const void *data_057e4e_data;
 #define code_table_05846a_ADDRESS 0x05846Au
 extern const void *code_table_05846a_data;
 #define code_table_05846a ((const uint32_t *)code_table_05846a_data)
-#define data_05866c_ADDRESS 0x05866Cu
-extern const void *data_05866c_data;
-#define data_05866c ((const uint32_t *)data_05866c_data)
+#define horse_x_tables_ADDRESS 0x05866Cu
+extern const void *horse_x_tables_data;
+#define horse_x_tables ((const uint32_t *)horse_x_tables_data)
 #define data_0586b4_ADDRESS 0x0586B4u
 extern const void *data_0586b4_data;
 #define data_0586b4 ((const uint16_t *)data_0586b4_data)
@@ -1748,9 +1810,9 @@ extern const void *code_table_05d124_data;
 #define data_05d1ec_ADDRESS 0x05D1ECu
 extern const void *data_05d1ec_data;
 #define data_05d1ec ((const uint16_t *)data_05d1ec_data)
-#define data_05d4fe_ADDRESS 0x05D4FEu
-extern const void *data_05d4fe_data;
-#define data_05d4fe (*(const uint32_t *)data_05d4fe_data)
+#define full_screen_tile_map_destination_ADDRESS 0x05D4FEu
+extern const void *full_screen_tile_map_destination_data;
+#define full_screen_tile_map_destination (*(const uint32_t *)full_screen_tile_map_destination_data)
 #define metatile_attributes_05e1da_ADDRESS 0x05E1DAu
 extern const void *metatile_attributes_05e1da_data;
 #define metatile_attributes_05e1da ((const uint8_t *)metatile_attributes_05e1da_data)
@@ -1769,6 +1831,12 @@ extern const void *data_067a06_data;
 #define mounted_boss_y_by_kind_ADDRESS 0x067A08u
 extern const void *mounted_boss_y_by_kind_data;
 #define mounted_boss_y_by_kind ((const uint16_t *)mounted_boss_y_by_kind_data)
+#define horse_goal_tables_ADDRESS 0x067A16u
+extern const void *horse_goal_tables_data;
+#define horse_goal_tables ((const uint32_t *)horse_goal_tables_data)
+#define horse_y_tables_ADDRESS 0x067A76u
+extern const void *horse_y_tables_data;
+#define horse_y_tables ((const uint32_t *)horse_y_tables_data)
 #define data_0682d6_ADDRESS 0x0682D6u
 extern const void *data_0682d6_data;
 #define data_0682d6 ((const uint16_t *)data_0682d6_data)
@@ -2281,16 +2349,11 @@ extern const void *palette_table_06d6c0_data;
 #define data_0071ca_ADDRESS 0x0071CAu
 #define code_table_0073b8_ADDRESS 0x0073B8u
 #define code_table_0075e4_ADDRESS 0x0075E4u
-#define data_0076f4_ADDRESS 0x0076F4u
 #define data_0077de_ADDRESS 0x0077DEu
 #define animation_bases_0078b6_ADDRESS 0x0078B6u
-#define data_0078c6_ADDRESS 0x0078C6u
-#define data_0078d6_ADDRESS 0x0078D6u
 #define data_00790c_ADDRESS 0x00790Cu
-#define data_0079a8_ADDRESS 0x0079A8u
 #define horse_rider_states_ADDRESS 0x007A74u
 #define code_table_007c8c_ADDRESS 0x007C8Cu
-#define data_007cea_ADDRESS 0x007CEAu
 #define animation_bases_007d22_ADDRESS 0x007D22u
 #define code_table_007db4_ADDRESS 0x007DB4u
 #define base_records_007dea_ADDRESS 0x007DEAu
@@ -2461,7 +2524,7 @@ extern const void *palette_table_06d6c0_data;
 #define word_map_008aa0_ADDRESS 0x008AA0u
 #define word_map_008adc_ADDRESS 0x008ADCu
 #define word_map_008b18_ADDRESS 0x008B18u
-#define data_008bbe_ADDRESS 0x008BBEu
+#define bcd_powers_of_two_ADDRESS 0x008BBEu
 #define font_0090ec_ADDRESS 0x0090ECu
 #define font_0091b0_ADDRESS 0x0091B0u
 #define text_area_tile_addresses_ADDRESS 0x009892u
@@ -2524,7 +2587,7 @@ extern const void *palette_table_06d6c0_data;
 #define el_greco_animations_5_stream_9_call_frame_1_ADDRESS 0x00A022u
 #define paco_loco_animations_0_stream_3_call_frame_1_ADDRESS 0x00A032u
 #define paco_loco_animations_5_stream_7_call_frame_1_ADDRESS 0x00A048u
-#define data_00a058_ADDRESS 0x00A058u
+#define big_digit_patterns_ADDRESS 0x00A058u
 #define code_table_00a390_ADDRESS 0x00A390u
 #define code_table_00a3ae_ADDRESS 0x00A3AEu
 #define code_table_00a5b8_ADDRESS 0x00A5B8u
@@ -2608,11 +2671,11 @@ extern const void *palette_table_06d6c0_data;
 #define sprite_editor_effect_key_handlers_ADDRESS 0x00BD52u
 #define sprite_editor_code_step_key_handlers_ADDRESS 0x00BDBAu
 #define text_00c1c8_ADDRESS 0x00C1C8u
-#define data_00c3aa_ADDRESS 0x00C3AAu
+#define scroll_layer_entries_ADDRESS 0x00C3AAu
 #define code_table_00c532_ADDRESS 0x00C532u
 #define code_table_00c88a_ADDRESS 0x00C88Au
 #define unused_graphics_check_sum_pointer_list_ADDRESS 0x00C9EEu
-#define data_00cc98_ADDRESS 0x00CC98u
+#define expected_graphics_sums_ADDRESS 0x00CC98u
 #define palette_record_00d1aa_ADDRESS 0x00D1AAu
 #define palette_record_00d1bc_ADDRESS 0x00D1BCu
 #define palette_list_00d1c2_ADDRESS 0x00D1C2u
@@ -2735,8 +2798,8 @@ extern const void *palette_table_06d6c0_data;
 #define palette_list_00e17a_ADDRESS 0x00E17Au
 #define palette_record_00e19a_ADDRESS 0x00E19Au
 #define palette_list_00e1a0_ADDRESS 0x00E1A0u
-#define palettes_00e1c0_ADDRESS 0x00E1C0u
-#define palettes_00e1e0_ADDRESS 0x00E1E0u
+#define test_text_white_palette_ADDRESS 0x00E1C0u
+#define test_text_red_palette_ADDRESS 0x00E1E0u
 #define palettes_00e200_ADDRESS 0x00E200u
 #define palettes_00e220_ADDRESS 0x00E220u
 #define palettes_00e240_ADDRESS 0x00E240u
@@ -3365,7 +3428,6 @@ extern const void *palette_table_06d6c0_data;
 #define box_0144be_ADDRESS 0x0144BEu
 #define box_0144c6_ADDRESS 0x0144C6u
 #define box_0144ce_ADDRESS 0x0144CEu
-#define ram_addresses_0146ac_ADDRESS 0x0146ACu
 #define direction_vectors_ADDRESS 0x014942u
 #define object_handlers_below_ADDRESS 0x014DD0u
 #define data_014f98_ADDRESS 0x014F98u
@@ -3716,7 +3778,7 @@ extern const void *palette_table_06d6c0_data;
 #define spawn_lists_12_ADDRESS 0x017678u
 #define spawn_lists_14_ADDRESS 0x01777Cu
 #define data_017ef0_ADDRESS 0x017EF0u
-#define data_01905c_ADDRESS 0x01905Cu
+#define coin_options_line_addresses_ADDRESS 0x01905Cu
 #define test_settings_line_addresses_ADDRESS 0x019070u
 #define test_settings_screen_lines_ADDRESS 0x019094u
 #define credit_lives_text_ADDRESS 0x019120u
@@ -3746,7 +3808,7 @@ extern const void *palette_table_06d6c0_data;
 #define data_0193c4_ADDRESS 0x0193C4u
 #define data_0193f4_ADDRESS 0x0193F4u
 #define test_menu_cursor_commands_ADDRESS 0x019414u
-#define data_019a52_ADDRESS 0x019A52u
+#define default_eeprom_image_ADDRESS 0x019A52u
 #define step_lists_35_ADDRESS 0x01AE5Au
 #define step_lists_34_ADDRESS 0x01AE6Eu
 #define step_lists_33_ADDRESS 0x01AE78u
@@ -4520,7 +4582,7 @@ extern const void *palette_table_06d6c0_data;
 #define rose_secret_text_ADDRESS 0x02691Eu
 #define code_table_0269ca_ADDRESS 0x0269CAu
 #define type_minus_66_parts_ADDRESS 0x026A3Au
-#define data_026b16_ADDRESS 0x026B16u
+#define boss_dialogue_lines_ADDRESS 0x026B16u
 #define code_table_026b52_ADDRESS 0x026B52u
 #define type_minus_72_parts_ADDRESS 0x026B9Cu
 #define data_026c48_ADDRESS 0x026C48u
@@ -10673,19 +10735,19 @@ extern const void *palette_table_06d6c0_data;
 #define data_04f8ee_ADDRESS 0x04F8EEu
 #define code_table_04fd84_ADDRESS 0x04FD84u
 #define code_table_04ff40_ADDRESS 0x04FF40u
-#define offset_pairs_0505ca_ADDRESS 0x0505CAu
+#define mounted_sprite_offset_pairs_ADDRESS 0x0505CAu
 #define mounted_sprite_shared_offset_pairs_ADDRESS 0x0505E2u
 #define mounted_sprite_tail_offset_pairs_ADDRESS 0x0505EEu
 #define code_table_05073c_ADDRESS 0x05073Cu
 #define code_table_05077c_ADDRESS 0x05077Cu
-#define data_050c40_ADDRESS 0x050C40u
-#define data_050c4c_ADDRESS 0x050C4Cu
+#define boss_group_offset_pairs_ADDRESS 0x050C40u
+#define boss_group_tail_offset_pairs_ADDRESS 0x050C4Cu
 #define code_table_051f60_ADDRESS 0x051F60u
 #define data_053e22_ADDRESS 0x053E22u
 #define code_table_053e76_ADDRESS 0x053E76u
-#define code_table_053f5a_ADDRESS 0x053F5Au
-#define code_table_053f7a_ADDRESS 0x053F7Au
-#define code_table_053f9a_ADDRESS 0x053F9Au
+#define horse_rider_spawn_action_handlers_ADDRESS 0x053F5Au
+#define horse_rider_move_action_handlers_ADDRESS 0x053F7Au
+#define horse_rider_attack_action_handlers_ADDRESS 0x053F9Au
 #define data_0546f8_ADDRESS 0x0546F8u
 #define horse_rider_facing_records_base_ADDRESS 0x054916u
 #define unused_four_byte_records_before_horse_rider_init_ADDRESS 0x05491Au
@@ -10693,26 +10755,26 @@ extern const void *palette_table_06d6c0_data;
 #define code_table_054b66_ADDRESS 0x054B66u
 #define code_table_054ba6_ADDRESS 0x054BA6u
 #define code_table_054be6_ADDRESS 0x054BE6u
-#define data_05504a_ADDRESS 0x05504Au
-#define data_05505a_ADDRESS 0x05505Au
-#define data_05506a_ADDRESS 0x05506Au
-#define data_05507a_ADDRESS 0x05507Au
-#define data_05508a_ADDRESS 0x05508Au
-#define data_05509a_ADDRESS 0x05509Au
+#define boss_rider_script_starts_third_ADDRESS 0x05504Au
+#define boss_rider_script_starts_second_ADDRESS 0x05505Au
+#define boss_rider_script_starts_first_ADDRESS 0x05506Au
+#define boss_rider_script_starts_third_facing_ADDRESS 0x05507Au
+#define boss_rider_script_starts_second_facing_ADDRESS 0x05508Au
+#define boss_rider_script_starts_first_facing_ADDRESS 0x05509Au
 #define boss_member_update_handlers_ADDRESS 0x0553CAu
 #define boss_member_update_handlers_0553ce_ADDRESS 0x0553CEu
 #define animation_pairs_055b50_ADDRESS 0x055B50u
-#define offset_pairs_055f14_ADDRESS 0x055F14u
+#define horse_rider_frame_velocities_ADDRESS 0x055F14u
 #define child_script_057cc8_ADDRESS 0x057CC8u
 #define boss_type_minus_114_child_script_ADDRESS 0x058418u
 #define child_script_05892e_ADDRESS 0x05892Eu
 #define code_table_058bce_ADDRESS 0x058BCEu
-#define sprite_stream_table_058eda_ADDRESS 0x058EDAu
-#define sprite_stream_table_058f3a_ADDRESS 0x058F3Au
+#define boss_angle_sprite_streams_ADDRESS 0x058EDAu
+#define boss_angle_sprite_streams_alternate_ADDRESS 0x058F3Au
 #define data_058f9a_ADDRESS 0x058F9Au
 #define data_058fea_ADDRESS 0x058FEAu
 #define data_05900a_ADDRESS 0x05900Au
-#define offset_pairs_059fb2_ADDRESS 0x059FB2u
+#define boss_projectile_offset_pairs_ADDRESS 0x059FB2u
 #define boss_projectile_alternate_offset_pairs_ADDRESS 0x059FC2u
 #define protection_maps_ADDRESS 0x05A4D0u
 #define protection_records_ADDRESS 0x05A950u
@@ -12263,16 +12325,16 @@ extern const void *palette_table_06d6c0_data;
 #define sprite_stream_0675d2_ADDRESS 0x0675D2u
 #define sprite_stream_0675dc_ADDRESS 0x0675DCu
 #define sprite_stream_0675e6_ADDRESS 0x0675E6u
-#define sprite_stream_0675f0_ADDRESS 0x0675F0u
-#define sprite_stream_067606_ADDRESS 0x067606u
-#define sprite_stream_06761c_ADDRESS 0x06761Cu
-#define sprite_stream_067632_ADDRESS 0x067632u
-#define sprite_stream_067648_ADDRESS 0x067648u
-#define sprite_stream_06765e_ADDRESS 0x06765Eu
-#define sprite_stream_067674_ADDRESS 0x067674u
-#define sprite_stream_06768a_ADDRESS 0x06768Au
-#define sprite_stream_0676a0_ADDRESS 0x0676A0u
-#define sprite_stream_0676b6_ADDRESS 0x0676B6u
+#define boss_angle_sprite_streams_0_ref_2_ADDRESS 0x0675F0u
+#define boss_angle_sprite_streams_1_ref_2_ADDRESS 0x067606u
+#define boss_angle_sprite_streams_2_ref_2_ADDRESS 0x06761Cu
+#define boss_angle_sprite_streams_3_ref_2_ADDRESS 0x067632u
+#define boss_angle_sprite_streams_4_ref_2_ADDRESS 0x067648u
+#define boss_angle_sprite_streams_alternate_0_ref_2_ADDRESS 0x06765Eu
+#define boss_angle_sprite_streams_alternate_1_ref_2_ADDRESS 0x067674u
+#define boss_angle_sprite_streams_alternate_2_ref_2_ADDRESS 0x06768Au
+#define boss_angle_sprite_streams_alternate_3_ref_2_ADDRESS 0x0676A0u
+#define boss_angle_sprite_streams_alternate_4_ref_2_ADDRESS 0x0676B6u
 #define sprite_stream_0676cc_ADDRESS 0x0676CCu
 #define scroll_sprite_terrain_stream_ADDRESS 0x067752u
 #define scroll_sprite_default_stream_ADDRESS 0x067774u
@@ -12306,8 +12368,6 @@ extern const void *palette_table_06d6c0_data;
 #define billy_ADDRESS 0x0679ACu
 #define bob_ADDRESS 0x0679CAu
 #define cormano_ADDRESS 0x0679E8u
-#define data_067a16_ADDRESS 0x067A16u
-#define data_067a76_ADDRESS 0x067A76u
 #define player_offset_table_067aa6_ADDRESS 0x067AA6u
 #define player_offsets_067ab6_ADDRESS 0x067AB6u
 #define player_offsets_067b04_ADDRESS 0x067B04u
@@ -12345,10 +12405,10 @@ extern const void *palette_table_06d6c0_data;
 #define player_offsets_06827e_ADDRESS 0x06827Eu
 #define unused_offset_pairs_0682ae_ADDRESS 0x0682AEu
 #define child_script_0682ce_ADDRESS 0x0682CEu
-#define data_0682de_ADDRESS 0x0682DEu
-#define data_0682fe_ADDRESS 0x0682FEu
-#define data_06837e_ADDRESS 0x06837Eu
-#define data_06838a_ADDRESS 0x06838Au
+#define boss_entrance_positions_ADDRESS 0x0682DEu
+#define boss_entrance_positions_last_stage_ADDRESS 0x0682FEu
+#define horse_rider_run_sprite_codes_ADDRESS 0x06837Eu
+#define horse_rider_run_sprite_codes_other_character_ADDRESS 0x06838Au
 #define area_records_0_objects_0_ADDRESS 0x068396u
 #define area_records_0_objects_1_ADDRESS 0x068398u
 #define area_records_1_objects_0_ADDRESS 0x06839Au
@@ -13894,7 +13954,9 @@ extern const void *palette_table_06d6c0_data;
 #define fill_0a8cf6_ADDRESS 0x0A8CF6u
 
 /* numbers the code uses, by name (symbols.txt constant lines) */
-
+#define RAMP_FIRST_LONG 0x10203u
+#define PUSH_SPEED_X_CEILING 0x18000u
+#define SPRITE_CHECK_TOP_WORD 0x7FFFFu
 
 /* the game's structures in work RAM */
 #pragma pack(push, 1)
@@ -14155,11 +14217,868 @@ struct object
 	};
 };
 
+struct wave_slot
+{
+	uint8_t pad_00[0x8];
+	uint16_t wave_number;
+	union
+	{
+		uint32_t distance;
+		struct
+		{
+			uint8_t pad_0A[0x2];
+			uint16_t blocked;
+		};
+	};
+	uint8_t pad_0E[0x1];
+	uint8_t trigger_flags;
+	uint32_t data_pointer;
+	union
+	{
+		uint32_t y_fixed;
+		struct
+		{
+			uint8_t pad_14[0x2];
+			uint16_t y;
+		};
+	};
+	union
+	{
+		uint32_t x_fixed;
+		struct
+		{
+			uint8_t pad_18[0x2];
+			uint16_t x;
+		};
+	};
+	uint8_t countdown;
+	uint8_t spawns_left;
+	uint8_t spawn_flags;
+	uint8_t flags;
+};
+
+struct colour_cycle
+{
+	uint32_t colour_pointer;
+	uint32_t step_pointer;
+	uint8_t delay;
+	uint8_t flags;
+};
+
+struct high_score
+{
+	uint32_t score;
+	uint32_t initials;
+};
+
+struct initials_entry
+{
+	uint8_t repeat_frames;
+	uint8_t third_letter;
+	uint8_t second_letter;
+	uint8_t first_letter;
+	uint8_t cursor;
+};
+
+struct sprite_pair_slot
+{
+	uint32_t command_pointer;
+	uint16_t tile_position;
+	uint16_t y;
+	uint16_t x;
+	uint8_t delay;
+	uint8_t layer;
+};
+
+struct tile_slot
+{
+	uint8_t pad_00[0x6];
+	uint32_t tile_pointer;
+	uint32_t step_pointer;
+	uint8_t countdown;
+	uint8_t flags;
+};
+
+struct stage_record
+{
+	uint32_t b_palette_base;
+	uint32_t a_palette_base;
+	uint32_t b_tile_base;
+	uint32_t a_tile_base;
+	uint32_t b_object_list;
+	uint32_t a_object_list;
+	uint8_t b_wrap_four;
+	uint8_t b_wrap_three;
+	uint8_t b_wrap_two;
+	uint8_t b_wrap_one;
+	uint8_t a_wrap_four;
+	uint8_t a_wrap_three;
+	uint8_t a_wrap_two;
+	uint8_t a_wrap_one;
+	uint8_t tile_bank_b;
+	uint8_t tile_bank_a;
+	uint8_t priority_b;
+	uint8_t priority_a;
+	uint16_t b_progress;
+	uint16_t a_progress;
+	uint32_t b_rate_y;
+	uint32_t b_rate_x;
+	uint32_t a_rate_y;
+	uint32_t a_rate_x;
+	uint16_t b_y;
+	uint16_t b_x;
+	uint16_t a_y;
+	uint16_t a_x;
+	uint32_t b_block_table;
+	uint32_t a_block_table;
+	uint32_t spare_pointer_four;
+	uint32_t spare_pointer_three;
+	uint32_t spare_pointer_two;
+	uint32_t spare_pointer_one;
+	uint32_t b_map;
+	uint32_t a_map;
+	uint32_t b_camera_keys;
+	uint32_t a_camera_keys;
+	uint16_t camera_end;
+	uint8_t scroll_directions;
+	uint8_t b_map_rows;
+	uint16_t b_tile_setting;
+	uint16_t a_tile_setting;
+	uint8_t a_map_rows;
+	uint8_t control_flags;
+};
+
+struct wave_record
+{
+	int8_t y_offset;
+	int8_t x_offset;
+	union
+	{
+		uint32_t jump;
+		uint16_t status;
+		struct
+		{
+			uint8_t pad_02[0x2];
+			uint8_t kind;
+			uint8_t slot;
+		};
+	};
+	uint8_t delay;
+	uint8_t flags;
+};
+
+struct spawn_trigger
+{
+	union
+	{
+		uint16_t wave;
+		uint8_t conditions;
+	};
+	uint16_t position;
+};
+
+struct tile_layer_record
+{
+	uint32_t command_stream;
+	uint16_t stride;
+	uint8_t columns;
+	uint8_t rows;
+	uint32_t source;
+	uint32_t tile_ram_limit;
+	uint32_t tile_ram_start;
+	uint32_t threshold;
+};
+
+struct tile_layer_list
+{
+	uint32_t next_record;
+};
+
+struct layer_speed
+{
+	union
+	{
+		int32_t speed;
+		struct
+		{
+			uint8_t pad_00[0x2];
+			int16_t direction;
+		};
+	};
+};
+
+struct part_data_record
+{
+	uint8_t extra_flags;
+	uint8_t attack;
+	uint16_t health;
+	uint16_t rest_y;
+	uint16_t flags_and_contact;
+};
+
+struct wave_sprite_spawner
+{
+	uint32_t sprite_table;
+	uint32_t offsets_by_direction;
+	uint32_t speed_by_difficulty;
+	uint32_t y_by_difficulty;
+	uint8_t pad_10[0x8];
+};
+
+struct sprite_cell_record
+{
+	int8_t offset_y;
+	int8_t offset_x;
+	uint16_t sprite_attributes;
+	uint16_t sprite_code;
+	uint8_t scale;
+	uint8_t sprite_flags;
+};
+
+struct scroll_layer_entry
+{
+	uint32_t map_data_place;
+	uint32_t page_end;
+	uint32_t page_start;
+	uint32_t base_y_place;
+	uint32_t x_position_place;
+};
+
+struct settings_screen_line
+{
+	uint32_t draw_routine;
+	uint16_t setting_index;
+	uint32_t value_place;
+};
+
+struct protection_record
+{
+	uint32_t scene_setup;
+	uint32_t second_map;
+	uint32_t first_map;
+	uint8_t tile_bank_second;
+	uint8_t tile_bank_first;
+	uint8_t layer_b_priority;
+	uint8_t layer_a_priority;
+	uint16_t layer_b_y_start;
+	uint16_t layer_a_y_start;
+	uint16_t layer_b_x_start;
+	uint16_t layer_a_x_start;
+};
+
+struct protection_scene_routine
+{
+	uint32_t routine;
+};
+
+struct protection_map_set
+{
+	uint32_t layer_b_map;
+	uint32_t layer_a_map;
+	uint32_t text_layer_map;
+};
+
+struct protection_bank_map
+{
+	uint32_t map;
+	uint8_t tile_bank_second;
+	uint8_t tile_bank_first;
+};
+
+struct protection_bank_map_pointer
+{
+	uint32_t map;
+};
+
+struct sprite_pair_batch
+{
+	uint16_t entries_less_one;
+};
+
+struct direction_step
+{
+	uint8_t angle_shift;
+	uint8_t half_step;
+};
+
+struct unit_vector
+{
+	int16_t y_unit;
+	int16_t x_unit;
+};
+
+struct spawn_delay_pair
+{
+	uint8_t repeat_delay;
+	uint8_t first_delay;
+};
+
+struct aim_spawn_offset
+{
+	int8_t y_offset;
+	int8_t x_offset;
+};
+
+struct spawn_part_record
+{
+	uint32_t spawn_parts;
+	uint32_t spawn_points;
+	uint32_t spawn_min_offsets;
+	uint32_t spawn_speeds;
+	uint32_t spawn_counts;
+	uint32_t spawn_delays;
+};
+
+struct boss_dialog_line
+{
+	uint8_t pad_00[0x9];
+	uint16_t sound;
+	uint8_t time;
+};
+
+struct position_offset_pair
+{
+	int16_t y_offset;
+	int16_t x_offset;
+};
+
+struct mount_point_offset
+{
+	int8_t y_offset;
+	int8_t x_offset;
+};
+
+struct boss_angle_pose
+{
+	uint16_t sprite;
+	uint16_t flags;
+};
+
+struct horse_rider_facing_record
+{
+	uint8_t direction;
+	uint8_t health_bits;
+	uint8_t animation_angle;
+	uint8_t angle;
+};
+
+struct boss_script_step
+{
+	uint16_t control;
+	uint16_t action;
+};
+
+struct frame_velocity
+{
+	int16_t y_step;
+	int16_t x_speed;
+};
+
+struct boss_entrance_position
+{
+	uint16_t aim_y;
+	uint16_t aim_x;
+	int16_t start_y;
+	uint16_t start_x;
+};
+
+struct angle_sprite_stream
+{
+	uint32_t stream;
+	uint16_t sprite_flags;
+};
+
+struct boss_part_pose
+{
+	int16_t second_y_offset;
+	int16_t second_x_offset;
+	int16_t y_offset;
+	int16_t x_offset;
+	uint8_t second_sprite_flags;
+	uint8_t sprite_flags;
+};
+
+struct boss_part_nudge
+{
+	int16_t y_offset;
+	int16_t x_offset;
+};
+
+struct boss_part_spread
+{
+	int16_t y;
+	int16_t x;
+};
+
+struct player_record
+{
+	uint8_t pad_00[0x2D];
+	uint8_t exit_step;
+	uint8_t exit_state;
+	uint8_t pad_2F[0x5];
+	uint8_t continue_timer;
+	uint8_t extends;
+	uint32_t score;
+	uint32_t next_extend;
+	uint8_t pad_3E[0x1];
+	uint8_t lives;
+};
+
+struct player_character
+{
+	uint8_t character;
+};
+
+struct controls_byte
+{
+	uint8_t buttons;
+};
+
+struct player_damage
+{
+	uint16_t damage;
+};
+
+struct player_share
+{
+	union
+	{
+		uint16_t scaled;
+		uint8_t fraction;
+		struct
+		{
+			uint8_t pad_00[0x1];
+			uint8_t percent;
+		};
+	};
+};
+
+struct coin_slot
+{
+	uint8_t later_credits;
+	uint8_t later_coins;
+	uint8_t first_credits;
+	uint8_t first_coins;
+	uint8_t count;
+};
+
+struct coin_counter
+{
+	uint8_t timer;
+	uint8_t pulses;
+	uint8_t on;
+};
+
+struct coin_credit
+{
+	uint8_t pad_00[0x1];
+	uint8_t credits;
+};
+
+struct window_box
+{
+	int16_t y_max;
+	int16_t y_min;
+	uint16_t x_max;
+	uint16_t x_min;
+};
+
+struct scroll_layer_record
+{
+	uint32_t tile_base_place;
+	uint32_t strip_buffer;
+	uint32_t row_list_place;
+	uint32_t row_count_place;
+	uint32_t data_place;
+	uint8_t pad_14[0x4];
+	uint32_t fill_routine;
+	uint32_t draw_routine;
+	uint32_t locate_routine;
+	uint32_t update_routine;
+	uint32_t step_place;
+	uint32_t previous_position_place;
+	uint32_t position_place;
+	uint32_t speed_place;
+};
+
+struct layer_position
+{
+	union
+	{
+		uint32_t position;
+		struct
+		{
+			uint8_t pad_00[0x2];
+			uint16_t pixels;
+		};
+	};
+};
+
+struct layer_step
+{
+	uint8_t step;
+};
+
+struct colour_cycle_step
+{
+	union
+	{
+		uint32_t next_steps;
+		struct
+		{
+			uint8_t pad_00[0x2];
+			uint16_t colour;
+		};
+	};
+	uint8_t delay;
+	uint8_t flags;
+};
+
+struct script_flag_byte
+{
+	uint8_t flags;
+};
+
+struct initials_letter
+{
+	uint8_t letter;
+};
+
+struct group_count
+{
+	uint8_t count;
+};
+
+struct boss_spawn_counter
+{
+	uint8_t count;
+};
+
+struct job_queue_entry
+{
+	uint16_t job;
+};
+
+struct boss_spawn_record
+{
+	uint8_t script_end;
+	uint16_t status;
+	uint8_t facing;
+	uint8_t flags;
+	uint8_t pad_05[0xF];
+	uint8_t counter;
+};
+
+struct text_record
+{
+	uint8_t pad_00[0x2];
+	uint32_t text_data;
+};
+
+struct object_position
+{
+	uint16_t y;
+	uint16_t x;
+};
+
+struct text_command_record
+{
+	uint16_t display_time;
+	uint32_t text_data;
+};
+
+struct boss_score_place
+{
+	uint16_t digit_style;
+	uint32_t vram_base;
+	uint16_t y;
+	uint16_t x;
+};
+
+struct bonus_hit_counter
+{
+	uint8_t hits;
+};
+
+struct rider_probe_offsets
+{
+	uint16_t tile_data;
+	uint16_t second_x;
+	uint16_t y;
+	uint16_t x;
+};
+
+struct test_poke
+{
+	uint32_t address;
+	uint16_t value;
+};
+
+struct colour_cycle_list
+{
+	uint16_t count;
+};
+
 #pragma pack(pop)
 
 _Static_assert(sizeof(struct object) == 0x80, "struct object has the size of the board's memory");
+_Static_assert(sizeof(struct wave_slot) == 0x20, "struct wave_slot has the size of the game's blocks");
+_Static_assert(sizeof(struct colour_cycle) == 0xA, "struct colour_cycle has the size of the game's blocks");
+_Static_assert(sizeof(struct high_score) == 0x8, "struct high_score has the size of the game's blocks");
+_Static_assert(sizeof(struct initials_entry) == 0x5, "struct initials_entry has the size of the game's blocks");
+_Static_assert(sizeof(struct sprite_pair_slot) == 0xC, "struct sprite_pair_slot has the size of the game's blocks");
+_Static_assert(sizeof(struct tile_slot) == 0x10, "struct tile_slot has the size of the game's blocks");
+_Static_assert(sizeof(struct stage_record) == 0x72, "struct stage_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct wave_record) == 0x8, "struct wave_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct spawn_trigger) == 0x4, "struct spawn_trigger has the size of the program ROM's records");
+_Static_assert(sizeof(struct tile_layer_record) == 0x18, "struct tile_layer_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct tile_layer_list) == 0x4, "struct tile_layer_list has the size of the game's blocks");
+_Static_assert(sizeof(struct layer_speed) == 0x4, "struct layer_speed has the size of the game's blocks");
+_Static_assert(sizeof(struct part_data_record) == 0x8, "struct part_data_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct wave_sprite_spawner) == 0x18, "struct wave_sprite_spawner has the size of the program ROM's records");
+_Static_assert(sizeof(struct sprite_cell_record) == 0x8, "struct sprite_cell_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct scroll_layer_entry) == 0x14, "struct scroll_layer_entry has the size of the program ROM's records");
+_Static_assert(sizeof(struct settings_screen_line) == 0xA, "struct settings_screen_line has the size of the program ROM's records");
+_Static_assert(sizeof(struct protection_record) == 0x18, "struct protection_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct protection_scene_routine) == 0x4, "struct protection_scene_routine has the size of the program ROM's records");
+_Static_assert(sizeof(struct protection_map_set) == 0xC, "struct protection_map_set has the size of the program ROM's records");
+_Static_assert(sizeof(struct protection_bank_map) == 0x6, "struct protection_bank_map has the size of the program ROM's records");
+_Static_assert(sizeof(struct protection_bank_map_pointer) == 0x4, "struct protection_bank_map_pointer has the size of the program ROM's records");
+_Static_assert(sizeof(struct sprite_pair_batch) == 0x2, "struct sprite_pair_batch has the size of the program ROM's records");
+_Static_assert(sizeof(struct direction_step) == 0x2, "struct direction_step has the size of the program ROM's records");
+_Static_assert(sizeof(struct unit_vector) == 0x4, "struct unit_vector has the size of the program ROM's records");
+_Static_assert(sizeof(struct spawn_delay_pair) == 0x2, "struct spawn_delay_pair has the size of the program ROM's records");
+_Static_assert(sizeof(struct aim_spawn_offset) == 0x2, "struct aim_spawn_offset has the size of the program ROM's records");
+_Static_assert(sizeof(struct spawn_part_record) == 0x18, "struct spawn_part_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct boss_dialog_line) == 0xC, "struct boss_dialog_line has the size of the program ROM's records");
+_Static_assert(sizeof(struct position_offset_pair) == 0x4, "struct position_offset_pair has the size of the program ROM's records");
+_Static_assert(sizeof(struct mount_point_offset) == 0x2, "struct mount_point_offset has the size of the program ROM's records");
+_Static_assert(sizeof(struct boss_angle_pose) == 0x4, "struct boss_angle_pose has the size of the program ROM's records");
+_Static_assert(sizeof(struct horse_rider_facing_record) == 0x4, "struct horse_rider_facing_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct boss_script_step) == 0x4, "struct boss_script_step has the size of the program ROM's records");
+_Static_assert(sizeof(struct frame_velocity) == 0x4, "struct frame_velocity has the size of the program ROM's records");
+_Static_assert(sizeof(struct boss_entrance_position) == 0x8, "struct boss_entrance_position has the size of the program ROM's records");
+_Static_assert(sizeof(struct angle_sprite_stream) == 0x6, "struct angle_sprite_stream has the size of the program ROM's records");
+_Static_assert(sizeof(struct boss_part_pose) == 0xA, "struct boss_part_pose has the size of the program ROM's records");
+_Static_assert(sizeof(struct boss_part_nudge) == 0x4, "struct boss_part_nudge has the size of the program ROM's records");
+_Static_assert(sizeof(struct boss_part_spread) == 0x4, "struct boss_part_spread has the size of the program ROM's records");
+_Static_assert(sizeof(struct player_record) == 0x40, "struct player_record has the size of the game's blocks");
+_Static_assert(sizeof(struct player_character) == 0x1, "struct player_character has the size of the game's blocks");
+_Static_assert(sizeof(struct controls_byte) == 0x1, "struct controls_byte has the size of the game's blocks");
+_Static_assert(sizeof(struct player_damage) == 0x2, "struct player_damage has the size of the game's blocks");
+_Static_assert(sizeof(struct player_share) == 0x2, "struct player_share has the size of the game's blocks");
+_Static_assert(sizeof(struct coin_slot) == 0x5, "struct coin_slot has the size of the game's blocks");
+_Static_assert(sizeof(struct coin_counter) == 0x3, "struct coin_counter has the size of the game's blocks");
+_Static_assert(sizeof(struct coin_credit) == 0x2, "struct coin_credit has the size of the game's blocks");
+_Static_assert(sizeof(struct window_box) == 0x8, "struct window_box has the size of the program ROM's records");
+_Static_assert(sizeof(struct scroll_layer_record) == 0x38, "struct scroll_layer_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct layer_position) == 0x4, "struct layer_position has the size of the game's blocks");
+_Static_assert(sizeof(struct layer_step) == 0x1, "struct layer_step has the size of the game's blocks");
+_Static_assert(sizeof(struct colour_cycle_step) == 0x6, "struct colour_cycle_step has the size of the program ROM's records");
+_Static_assert(sizeof(struct script_flag_byte) == 0x1, "struct script_flag_byte has the size of the game's blocks");
+_Static_assert(sizeof(struct initials_letter) == 0x1, "struct initials_letter has the size of the game's blocks");
+_Static_assert(sizeof(struct group_count) == 0x1, "struct group_count has the size of the game's blocks");
+_Static_assert(sizeof(struct boss_spawn_counter) == 0x1, "struct boss_spawn_counter has the size of the board's memory");
+_Static_assert(sizeof(struct job_queue_entry) == 0x2, "struct job_queue_entry has the size of the game's blocks");
+_Static_assert(sizeof(struct boss_spawn_record) == 0x15, "struct boss_spawn_record has the size of the game's blocks");
+_Static_assert(sizeof(struct text_record) == 0x6, "struct text_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct object_position) == 0x4, "struct object_position has the size of the program ROM's records");
+_Static_assert(sizeof(struct text_command_record) == 0x6, "struct text_command_record has the size of the program ROM's records");
+_Static_assert(sizeof(struct boss_score_place) == 0xA, "struct boss_score_place has the size of the program ROM's records");
+_Static_assert(sizeof(struct bonus_hit_counter) == 0x1, "struct bonus_hit_counter has the size of the game's blocks");
+_Static_assert(sizeof(struct rider_probe_offsets) == 0x8, "struct rider_probe_offsets has the size of the program ROM's records");
+_Static_assert(sizeof(struct test_poke) == 0x6, "struct test_poke has the size of the program ROM's records");
+_Static_assert(sizeof(struct colour_cycle_list) == 0x2, "struct colour_cycle_list has the size of the program ROM's records");
 
 #define OBJECT(address) ((struct object *)board((address), sizeof(struct object)))
+#define WAVE_SLOT(address) ((struct wave_slot *)ram((address), sizeof(struct wave_slot)))
+#define COLOUR_CYCLE(address) ((struct colour_cycle *)ram((address), sizeof(struct colour_cycle)))
+#define HIGH_SCORE(address) ((struct high_score *)ram((address), sizeof(struct high_score)))
+#define INITIALS_ENTRY(address) ((struct initials_entry *)ram((address), sizeof(struct initials_entry)))
+#define SPRITE_PAIR_SLOT(address) ((struct sprite_pair_slot *)ram((address), sizeof(struct sprite_pair_slot)))
+#define TILE_SLOT(address) ((struct tile_slot *)ram((address), sizeof(struct tile_slot)))
+#define STAGE_RECORD(address) ((const struct stage_record *)data_record((address), sizeof(struct stage_record)))
+#define WAVE_RECORD(address) ((const struct wave_record *)data_record((address), sizeof(struct wave_record)))
+#define SPAWN_TRIGGER(address) ((const struct spawn_trigger *)data_record((address), sizeof(struct spawn_trigger)))
+#define LEVEL_SCRIPT_BYTE(address) (*(const uint8_t *)data_record((address), 1))
+#define LEVEL_SCRIPT_BYTE_16(address) (*(const uint16_t *)data_record((address), 2))
+#define LEVEL_SCRIPT_BYTE_32(address) (*(const uint32_t *)data_record((address), 4))
+#define PART_COUNT(address) (*(const uint8_t *)data_record((address), 1))
+#define PART_COUNT_16(address) (*(const uint16_t *)data_record((address), 2))
+#define PART_COUNT_32(address) (*(const uint32_t *)data_record((address), 4))
+#define TILE_LAYER_RECORD(address) ((const struct tile_layer_record *)data_record((address), sizeof(struct tile_layer_record)))
+#define TILE_LAYER_LIST(address) ((struct tile_layer_list *)ram((address), sizeof(struct tile_layer_list)))
+#define LAYER_SPEED(address) ((struct layer_speed *)ram((address), sizeof(struct layer_speed)))
+#define PART_DATA_RECORD(address) ((const struct part_data_record *)data_record((address), sizeof(struct part_data_record)))
+#define WAVE_DIFFICULTY_WORDS(address) (*(const uint16_t *)data_record((address), 2))
+#define WAVE_DIFFICULTY_WORDS_8(address) (*(const uint8_t *)data_record((address), 1))
+#define WAVE_DIFFICULTY_WORDS_32(address) (*(const uint32_t *)data_record((address), 4))
+#define WAVE_SPAWN_OFFSETS(address) (*(const int8_t *)data_record((address), 1))
+#define WAVE_SPAWN_OFFSETS_16(address) (*(const uint16_t *)data_record((address), 2))
+#define WAVE_SPAWN_OFFSETS_32(address) (*(const uint32_t *)data_record((address), 4))
+#define WAVE_SPRITE_SPAWNER(address) ((const struct wave_sprite_spawner *)data_record((address), sizeof(struct wave_sprite_spawner)))
+#define BOSS_HEALTH_BY_PLAYERS(address) (*(const uint16_t *)data_record((address), 2))
+#define BOSS_HEALTH_BY_PLAYERS_8(address) (*(const uint8_t *)data_record((address), 1))
+#define BOSS_HEALTH_BY_PLAYERS_32(address) (*(const uint32_t *)data_record((address), 4))
+#define STAGE_OBJECT_WORDS(address) (*(const uint16_t *)data_record((address), 2))
+#define STAGE_OBJECT_WORDS_8(address) (*(const uint8_t *)data_record((address), 1))
+#define STAGE_OBJECT_WORDS_32(address) (*(const uint32_t *)data_record((address), 4))
+#define SPRITE_CELL_RECORD(address) ((const struct sprite_cell_record *)data_record((address), sizeof(struct sprite_cell_record)))
+#define PALETTE_COLOUR_WORD(address) (*(const uint16_t *)data_record((address), 2))
+#define PALETTE_COLOUR_WORD_8(address) (*(const uint8_t *)data_record((address), 1))
+#define PALETTE_COLOUR_WORD_32(address) (*(const uint32_t *)data_record((address), 4))
+#define BCD_POWER_DIGIT(address) (*(const uint8_t *)data_record((address), 1))
+#define BCD_POWER_DIGIT_16(address) (*(const uint16_t *)data_record((address), 2))
+#define BCD_POWER_DIGIT_32(address) (*(const uint32_t *)data_record((address), 4))
+#define BIG_DIGIT_PATTERN_BYTE(address) (*(const uint8_t *)data_record((address), 1))
+#define BIG_DIGIT_PATTERN_BYTE_16(address) (*(const uint16_t *)data_record((address), 2))
+#define BIG_DIGIT_PATTERN_BYTE_32(address) (*(const uint32_t *)data_record((address), 4))
+#define SCROLL_LAYER_ENTRY(address) ((const struct scroll_layer_entry *)data_record((address), sizeof(struct scroll_layer_entry)))
+#define EXPECTED_GRAPHICS_SUM(address) (*(const uint16_t *)data_record((address), 2))
+#define EXPECTED_GRAPHICS_SUM_8(address) (*(const uint8_t *)data_record((address), 1))
+#define EXPECTED_GRAPHICS_SUM_32(address) (*(const uint32_t *)data_record((address), 4))
+#define DEFAULT_EEPROM_BYTE(address) (*(const uint8_t *)data_record((address), 1))
+#define DEFAULT_EEPROM_BYTE_16(address) (*(const uint16_t *)data_record((address), 2))
+#define DEFAULT_EEPROM_BYTE_32(address) (*(const uint32_t *)data_record((address), 4))
+#define SETTINGS_SCREEN_LINE(address) ((const struct settings_screen_line *)data_record((address), sizeof(struct settings_screen_line)))
+#define SETTINGS_SCREEN_LINE_POINTER(address) (*(const uint32_t *)data_record((address), 4))
+#define SETTINGS_SCREEN_LINE_POINTER_8(address) (*(const uint8_t *)data_record((address), 1))
+#define SETTINGS_SCREEN_LINE_POINTER_16(address) (*(const uint16_t *)data_record((address), 2))
+#define PROTECTION_RECORD(address) ((const struct protection_record *)data_record((address), sizeof(struct protection_record)))
+#define PROTECTION_SCENE_ROUTINE(address) ((const struct protection_scene_routine *)data_record((address), sizeof(struct protection_scene_routine)))
+#define PROTECTION_MAP_SET(address) ((const struct protection_map_set *)data_record((address), sizeof(struct protection_map_set)))
+#define PROTECTION_BANK_MAP(address) ((const struct protection_bank_map *)data_record((address), sizeof(struct protection_bank_map)))
+#define PROTECTION_BANK_MAP_POINTER(address) ((const struct protection_bank_map_pointer *)data_record((address), sizeof(struct protection_bank_map_pointer)))
+#define SPRITE_PAIR_BATCH(address) ((const struct sprite_pair_batch *)data_record((address), sizeof(struct sprite_pair_batch)))
+#define TILE_MAP_WORD_BYTE(address) (*(const uint8_t *)data_record((address), 1))
+#define TILE_MAP_WORD_BYTE_16(address) (*(const uint16_t *)data_record((address), 2))
+#define TILE_MAP_WORD_BYTE_32(address) (*(const uint32_t *)data_record((address), 4))
+#define ANIMATION_POINTERS(address) (*(const uint32_t *)data_record((address), 4))
+#define ANIMATION_POINTERS_8(address) (*(const uint8_t *)data_record((address), 1))
+#define ANIMATION_POINTERS_16(address) (*(const uint16_t *)data_record((address), 2))
+#define DIRECTION_STEP(address) ((const struct direction_step *)data_record((address), sizeof(struct direction_step)))
+#define UNIT_VECTOR(address) ((const struct unit_vector *)data_record((address), sizeof(struct unit_vector)))
+#define SPAWN_DELAY_PAIR(address) ((const struct spawn_delay_pair *)data_record((address), sizeof(struct spawn_delay_pair)))
+#define SPAWN_COUNTS_BY_RANK(address) (*(const uint8_t *)data_record((address), 1))
+#define SPAWN_COUNTS_BY_RANK_16(address) (*(const uint16_t *)data_record((address), 2))
+#define SPAWN_COUNTS_BY_RANK_32(address) (*(const uint32_t *)data_record((address), 4))
+#define SPAWN_SPEEDS_BY_RANK(address) (*(const uint16_t *)data_record((address), 2))
+#define SPAWN_SPEEDS_BY_RANK_8(address) (*(const uint8_t *)data_record((address), 1))
+#define SPAWN_SPEEDS_BY_RANK_32(address) (*(const uint32_t *)data_record((address), 4))
+#define SPAWN_MIN_OFFSETS_BY_RANK(address) (*(const uint16_t *)data_record((address), 2))
+#define SPAWN_MIN_OFFSETS_BY_RANK_8(address) (*(const uint8_t *)data_record((address), 1))
+#define SPAWN_MIN_OFFSETS_BY_RANK_32(address) (*(const uint32_t *)data_record((address), 4))
+#define AIM_SPAWN_OFFSET(address) ((const struct aim_spawn_offset *)data_record((address), sizeof(struct aim_spawn_offset)))
+#define SPAWN_PART_RECORD(address) ((const struct spawn_part_record *)data_record((address), sizeof(struct spawn_part_record)))
+#define BOSS_DIALOG_LINE(address) ((const struct boss_dialog_line *)data_record((address), sizeof(struct boss_dialog_line)))
+#define POSITION_OFFSET_PAIR(address) ((const struct position_offset_pair *)data_record((address), sizeof(struct position_offset_pair)))
+#define MOUNT_POINT_OFFSET(address) ((const struct mount_point_offset *)data_record((address), sizeof(struct mount_point_offset)))
+#define BOSS_ANGLE_POSE(address) ((const struct boss_angle_pose *)data_record((address), sizeof(struct boss_angle_pose)))
+#define HORSE_RIDER_ACTION_HANDLERS(address) (*(const uint32_t *)data_record((address), 4))
+#define HORSE_RIDER_ACTION_HANDLERS_8(address) (*(const uint8_t *)data_record((address), 1))
+#define HORSE_RIDER_ACTION_HANDLERS_16(address) (*(const uint16_t *)data_record((address), 2))
+#define HORSE_RIDER_FACING_RECORD(address) ((const struct horse_rider_facing_record *)data_record((address), sizeof(struct horse_rider_facing_record)))
+#define BOSS_SCRIPT_STEP(address) ((const struct boss_script_step *)data_record((address), sizeof(struct boss_script_step)))
+#define BOSS_SCRIPT_STEP_WORDS(address) (*(const uint16_t *)data_record((address), 2))
+#define BOSS_SCRIPT_STEP_WORDS_8(address) (*(const uint8_t *)data_record((address), 1))
+#define BOSS_SCRIPT_STEP_WORDS_32(address) (*(const uint32_t *)data_record((address), 4))
+#define BOSS_CHARACTER_SCRIPT_STARTS(address) (*(const uint32_t *)data_record((address), 4))
+#define BOSS_CHARACTER_SCRIPT_STARTS_8(address) (*(const uint8_t *)data_record((address), 1))
+#define BOSS_CHARACTER_SCRIPT_STARTS_16(address) (*(const uint16_t *)data_record((address), 2))
+#define FRAME_VELOCITY(address) ((const struct frame_velocity *)data_record((address), sizeof(struct frame_velocity)))
+#define BOSS_ENTRANCE_POSITION(address) ((const struct boss_entrance_position *)data_record((address), sizeof(struct boss_entrance_position)))
+#define RUN_SPRITE_CODES(address) (*(const uint16_t *)data_record((address), 2))
+#define RUN_SPRITE_CODES_8(address) (*(const uint8_t *)data_record((address), 1))
+#define RUN_SPRITE_CODES_32(address) (*(const uint32_t *)data_record((address), 4))
+#define ANGLE_SPRITE_STREAM(address) ((const struct angle_sprite_stream *)data_record((address), sizeof(struct angle_sprite_stream)))
+#define BOSS_PART_POSE(address) ((const struct boss_part_pose *)data_record((address), sizeof(struct boss_part_pose)))
+#define BOSS_PART_NUDGE(address) ((const struct boss_part_nudge *)data_record((address), sizeof(struct boss_part_nudge)))
+#define BOSS_PART_SPREAD(address) ((const struct boss_part_spread *)data_record((address), sizeof(struct boss_part_spread)))
+#define PLAYER_RECORD(address) ((struct player_record *)ram((address), sizeof(struct player_record)))
+#define PLAYER_CHARACTER(address) ((struct player_character *)ram((address), sizeof(struct player_character)))
+#define CONTROLS_BYTE(address) ((struct controls_byte *)ram((address), sizeof(struct controls_byte)))
+#define PLAYER_DAMAGE(address) ((struct player_damage *)ram((address), sizeof(struct player_damage)))
+#define PLAYER_SHARE(address) ((struct player_share *)ram((address), sizeof(struct player_share)))
+#define COIN_SLOT(address) ((struct coin_slot *)ram((address), sizeof(struct coin_slot)))
+#define COIN_COUNTER(address) ((struct coin_counter *)ram((address), sizeof(struct coin_counter)))
+#define COIN_CREDIT(address) ((struct coin_credit *)ram((address), sizeof(struct coin_credit)))
+#define WINDOW_BOX(address) ((const struct window_box *)data_record((address), sizeof(struct window_box)))
+#define SCROLL_LAYER_RECORD(address) ((const struct scroll_layer_record *)data_record((address), sizeof(struct scroll_layer_record)))
+#define LAYER_POSITION(address) ((struct layer_position *)ram((address), sizeof(struct layer_position)))
+#define LAYER_STEP(address) ((struct layer_step *)ram((address), sizeof(struct layer_step)))
+#define COLOUR_CYCLE_STEP(address) ((const struct colour_cycle_step *)data_record((address), sizeof(struct colour_cycle_step)))
+#define SCRIPT_FLAG_BYTE(address) ((struct script_flag_byte *)ram((address), sizeof(struct script_flag_byte)))
+#define INITIALS_LETTER(address) ((struct initials_letter *)ram((address), sizeof(struct initials_letter)))
+#define GROUP_COUNT(address) ((struct group_count *)ram((address), sizeof(struct group_count)))
+#define BOSS_SPAWN_COUNTER(address) ((struct boss_spawn_counter *)board((address), sizeof(struct boss_spawn_counter)))
+#define JOB_QUEUE_ENTRY(address) ((struct job_queue_entry *)ram((address), sizeof(struct job_queue_entry)))
+#define BOSS_SPAWN_RECORD(address) ((struct boss_spawn_record *)ram((address), sizeof(struct boss_spawn_record)))
+#define TEXT_RECORD(address) ((const struct text_record *)data_record((address), sizeof(struct text_record)))
+#define HORSE_X_BY_KIND(address) (*(const uint16_t *)data_record((address), 2))
+#define HORSE_X_BY_KIND_8(address) (*(const uint8_t *)data_record((address), 1))
+#define HORSE_X_BY_KIND_32(address) (*(const uint32_t *)data_record((address), 4))
+#define HORSE_Y_BY_KIND(address) (*(const uint16_t *)data_record((address), 2))
+#define HORSE_Y_BY_KIND_8(address) (*(const uint8_t *)data_record((address), 1))
+#define HORSE_Y_BY_KIND_32(address) (*(const uint32_t *)data_record((address), 4))
+#define HORSE_GOAL_BY_KIND(address) (*(const uint16_t *)data_record((address), 2))
+#define HORSE_GOAL_BY_KIND_8(address) (*(const uint8_t *)data_record((address), 1))
+#define HORSE_GOAL_BY_KIND_32(address) (*(const uint32_t *)data_record((address), 4))
+#define OBJECT_POSITION(address) ((const struct object_position *)data_record((address), sizeof(struct object_position)))
+#define RANK_STEP_BY_STAGE(address) (*(const uint8_t *)data_record((address), 1))
+#define RANK_STEP_BY_STAGE_16(address) (*(const uint16_t *)data_record((address), 2))
+#define RANK_STEP_BY_STAGE_32(address) (*(const uint32_t *)data_record((address), 4))
+#define TEXT_COMMAND_RECORD(address) ((const struct text_command_record *)data_record((address), sizeof(struct text_command_record)))
+#define BOSS_OBJECT_POINTER(address) (*(uint32_t *)ram((address), 4))
+#define BOSS_OBJECT_POINTER_8(address) (*(uint8_t *)ram((address), 1))
+#define BOSS_OBJECT_POINTER_16(address) (*(uint16_t *)ram((address), 2))
+#define BOSS_SCORE_PLACE(address) ((const struct boss_score_place *)data_record((address), sizeof(struct boss_score_place)))
+#define BONUS_HIT_COUNTER(address) ((struct bonus_hit_counter *)ram((address), sizeof(struct bonus_hit_counter)))
+#define RIDER_PROBE_OFFSETS(address) ((const struct rider_probe_offsets *)data_record((address), sizeof(struct rider_probe_offsets)))
+#define TEST_POKE(address) ((const struct test_poke *)data_record((address), sizeof(struct test_poke)))
+#define COLOUR_CYCLE_LIST(address) ((const struct colour_cycle_list *)data_record((address), sizeof(struct colour_cycle_list)))
+#define COLOUR_CYCLE_ENTRY(address) (*(const uint32_t *)data_record((address), 4))
+#define COLOUR_CYCLE_ENTRY_8(address) (*(const uint8_t *)data_record((address), 1))
+#define COLOUR_CYCLE_ENTRY_16(address) (*(const uint16_t *)data_record((address), 2))
+#define SCROLL_CLEAR_LONG(address) (*(uint32_t *)ram((address), 4))
+#define SCROLL_CLEAR_LONG_8(address) (*(uint8_t *)ram((address), 1))
+#define SCROLL_CLEAR_LONG_16(address) (*(uint16_t *)ram((address), 2))
+#define SCRIPT_ARGUMENT_WORD(address) (*(const uint16_t *)data_record((address), 2))
+#define SCRIPT_ARGUMENT_WORD_8(address) (*(const uint8_t *)data_record((address), 1))
+#define SCRIPT_ARGUMENT_WORD_32(address) (*(const uint32_t *)data_record((address), 4))
+#define METATILE_BYTE(address) (*(const uint8_t *)data_record((address), 1))
+#define METATILE_BYTE_16(address) (*(const uint16_t *)data_record((address), 2))
+#define METATILE_BYTE_32(address) (*(const uint32_t *)data_record((address), 4))
+#define GLYPH_BYTE(address) (*(const uint8_t *)data_record((address), 1))
+#define GLYPH_BYTE_16(address) (*(const uint16_t *)data_record((address), 2))
+#define GLYPH_BYTE_32(address) (*(const uint32_t *)data_record((address), 4))
+
+/* the program ROM's tables of records, by name: name[i].field */
+#define boss_phase_angle_poses_ADDRESS 0x053E22u
+extern const void *boss_phase_angle_poses_data;
+#define boss_phase_angle_poses ((const struct boss_angle_pose *)(boss_phase_angle_poses_data))
+#define boss_first_group_angle_poses_ADDRESS 0x0546F8u
+extern const void *boss_first_group_angle_poses_data;
+#define boss_first_group_angle_poses ((const struct boss_angle_pose *)(boss_first_group_angle_poses_data))
+#define boss_part_poses_ADDRESS 0x058F9Au
+extern const void *boss_part_poses_data;
+#define boss_part_poses ((const struct boss_part_pose *)(boss_part_poses_data))
+#define boss_part_nudges_ADDRESS 0x058FEAu
+extern const void *boss_part_nudges_data;
+#define boss_part_nudges ((const struct boss_part_nudge *)(boss_part_nudges_data))
+#define boss_part_spreads_ADDRESS 0x05900Au
+extern const void *boss_part_spreads_data;
+#define boss_part_spreads ((const struct boss_part_spread *)(boss_part_spreads_data))
 #define OBJECT_ADDRESS(n) (0x180000u + (n) * 0x80u)    /* the 128 of them, from 0 */
+#define SPRITE_PAIR_SLOT_ADDRESS(n) (0x1061D8u + (n) * 0xCu)    /* the 46 of them, from 0 */
+#define TILE_SLOT_ADDRESS(n) (0x105300u + (n) * 0x10u)    /* the 80 of them, from 0 */
+#define PLAYER_RECORD_ADDRESS(n) (0x104200u + (n) * 0x40u)    /* the 4 of them, from 0 */
+#define PLAYER_CHARACTER_ADDRESS(n) (0x1041A4u + (n) * 0x1u)    /* the 4 of them, from 0 */
+#define CONTROLS_BYTE_ADDRESS(n) (0x104058u + (n) * 0x1u)    /* the 8 of them, from 0 */
+#define PLAYER_DAMAGE_ADDRESS(n) (0x10585Au + (n) * 0x2u)    /* the 4 of them, from 0 */
+#define PLAYER_SHARE_ADDRESS(n) (0x105862u + (n) * 0x2u)    /* the 5 of them, from 0 */
+#define COIN_SLOT_ADDRESS(n) (0x104020u + (n) * 0x5u)    /* the 4 of them, from 0 */
+#define COIN_COUNTER_ADDRESS(n) (0x104034u + (n) * 0x3u)    /* the 2 of them, from 0 */
+#define COIN_CREDIT_ADDRESS(n) (0x104044u + (n) * 0x2u)    /* the 4 of them, from 0 */
+#define JOB_QUEUE_ENTRY_ADDRESS(n) (0x104540u + (n) * 0x2u)    /* the 224 of them, from 0 */
 
 #endif

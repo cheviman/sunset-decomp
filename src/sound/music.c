@@ -257,14 +257,13 @@ uint16_t run_fm_channel(uint16_t fm_address_port, uint16_t channel, uint16_t cha
 		z80_block(82);
 		c = (track_byte + 0x30u) << 1;
 		count = 0u;
-		hl = track_commands_2_ADDRESS + c;
-		hl = SOUND_ROM16(hl);
+		hl = track_commands_2[c / 2u];
 		a = z80_read8(track_pointer);
 		switch (hl)
 		{
 		case 0x00167Eu:
 			z80_block(62);
-			c = SOUND_ROM8(volume_steps_ADDRESS + (((uint32_t)count << 8) | (a & 0xFu)));
+			c = TABLE8(volume_steps, (uint16_t)(((uint32_t)count << 8) | (a & 0xFu)));
 			count = CHANNEL(channel_2)->dynamic_scale;
 			dynamic = 0u;
 			for (;;)
@@ -506,8 +505,8 @@ uint16_t run_fm_channel(uint16_t fm_address_port, uint16_t channel, uint16_t cha
 				continue;
 			}
 			z80_block(133);
-			hl = fm_shapes_ADDRESS + (((uint32_t)count << 8) | (uint8_t)(((uint32_t)a << 1) | (a >> 7)));
-			CHANNEL(channel_2)->shape = SOUND_ROM16(hl);
+			c = ((uint32_t)a << 1) | (a >> 7);
+			CHANNEL(channel_2)->shape = TABLE16(fm_shapes, (uint16_t)(((uint32_t)count << 8) | c));
 			track_pointer++;
 			shape_delay_bits = z80_read8(track_pointer) & ~0xFu;
 			a = (shape_delay_bits >> 1) | ((uint32_t)shape_delay_bits << 7);
@@ -639,7 +638,7 @@ uint16_t run_fm_channel(uint16_t fm_address_port, uint16_t channel, uint16_t cha
 			a = (a >> 1) | ((uint32_t)a << 7);
 			a = (a >> 1) | ((uint32_t)a << 7);
 			a = (a >> 1) | ((uint32_t)a << 7);
-			c = SOUND_ROM8(octave_steps_ADDRESS + (((uint32_t)count << 8) | (uint8_t)((a >> 1) | ((uint32_t)a << 7))));
+			c = TABLE8(octave_steps, (uint16_t)(((uint32_t)count << 8) | (uint8_t)((a >> 1) | ((uint32_t)a << 7))));
 			a = z80_read8(track_pointer);
 			b = a;
 			a = (a & 0xFu) + c;
@@ -784,7 +783,7 @@ uint16_t run_fm_channel(uint16_t fm_address_port, uint16_t channel, uint16_t cha
 			continue;
 		case 0x00194Fu:
 			z80_block(68);
-			CHANNEL(channel_2)->octave = SOUND_ROM8(octave_steps_ADDRESS + (((uint32_t)count << 8) | (a & 0xFu)));
+			CHANNEL(channel_2)->octave = TABLE8(octave_steps, (uint16_t)(((uint32_t)count << 8) | (a & 0xFu)));
 			z80_block(6);
 			track_pointer++;
 			continue;
@@ -1322,10 +1321,8 @@ void copy_fm_voice_release_rates(uint8_t fm_channel_number, uint16_t fm_address_
    bytes, and keeps the value times the shape's depth as the channel's shape offset. */
 void music_shape_step(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_working_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t working_pitch = (uint16_t)*p_working_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-	uint8_t b = 0, c = 0, count = 0, shape_byte = 0, shape_position = 0, step_high = 0;
-	uint16_t shape_offset = 0, shape_pointer = 0, shape_result = 0, shape_step = 0;
+	uint8_t b = 0, count = 0, current_shape_index = 0, shape_byte = 0, shape_offset_high = 0, shape_position = 0, step_high = 0;
+	uint16_t shape_offset = 0, shape_pointer = 0, shape_step = 0;
 	uint8_t shape_delay_timer = 0, shape_timer = 0;
 	uint16_t parked_shape_pair = 0, parked_shape_step = 0, parked_shape_offset = 0;
 
@@ -1337,178 +1334,162 @@ void music_shape_step(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_w
 	if (shape_delay_timer != 1u)
 	{
 		z80_cycles(6);
-		shape_result = ((uint32_t)step_high << 8) | shape_position;
+		*p_shape_stepped = ((uint32_t)step_high << 8) | shape_position;
+		return;
 	}
-	else
+	z80_block(51);
+	CHANNEL(channel)->shape_delay_timer++;
+	shape_timer = CHANNEL(channel)->shape_timer;
+	CHANNEL(channel)->shape_timer = shape_timer - 1u;
+	if (shape_timer != 1u)
 	{
-		z80_block(51);
-		CHANNEL(channel)->shape_delay_timer++;
-		shape_timer = CHANNEL(channel)->shape_timer;
-		CHANNEL(channel)->shape_timer = shape_timer - 1u;
-		if (shape_timer == 1u)
+		z80_cycles(6);
+		*p_shape_stepped = ((uint32_t)step_high << 8) | shape_position;
+		return;
+	}
+	z80_block(61);
+	CHANNEL(channel)->shape_timer = CHANNEL(channel)->shape_period;
+	bc_alt = ((uint32_t)step_high << 8) | shape_position;
+	de_alt = *p_working_pitch;
+	hl_alt = *p_field_pointer;
+	current_shape_index = CHANNEL(channel)->shape_index;
+	for (;;)
+	{
+		z80_block(4);
+		current_shape_index++;
+		z80_block(56);
+		shape_offset_high = 0u;
+		shape_pointer = CHANNEL(channel)->shape + current_shape_index;
+		for (;;)
 		{
-			z80_block(61);
-			CHANNEL(channel)->shape_timer = CHANNEL(channel)->shape_period;
-			bc_alt = ((uint32_t)step_high << 8) | shape_position;
-			de_alt = working_pitch;
-			hl_alt = field_pointer;
-			c = CHANNEL(channel)->shape_index;
-			for (;;)
+			z80_block(24);
+			shape_byte = z80_read8(shape_pointer);
+			if (shape_byte == 0x80u)
+				break;
+			z80_block(10);
+			if (shape_byte < 0x80u)
 			{
-				z80_block(4);
-				c++;
 				z80_block(56);
-				b = 0u;
-				shape_pointer = CHANNEL(channel)->shape + c;
+				CHANNEL(channel)->shape_index = current_shape_index;
+				shape_step = ((uint32_t)shape_offset_high << 8) | shape_byte;
+				shape_offset = 0u;
+				count = CHANNEL(channel)->shape_depth;
 				for (;;)
 				{
-					z80_block(24);
-					shape_byte = z80_read8(shape_pointer);
-					if (shape_byte == 0x80u)
-						break;
-					z80_block(10);
-					if (shape_byte < 0x80u)
-					{
-						z80_block(56);
-						CHANNEL(channel)->shape_index = c;
-						shape_step = ((uint32_t)b << 8) | shape_byte;
-						shape_offset = 0u;
-						count = CHANNEL(channel)->shape_depth;
-						for (;;)
-						{
-							z80_block(19);
-							shape_offset += shape_step;
-							count--;
-							if (count == 0u)
-								break;
-							z80_cycles(5);
-						}
-						z80_block(59);
-						CHANNEL(channel)->shape_offset = shape_offset;
-						parked_shape_pair = ((uint32_t)count << 8) | c;
-						b = (uint8_t)(bc_alt >> 8);
-						bc_alt = parked_shape_pair;
-						parked_shape_step = shape_step;
-						working_pitch = de_alt;
-						de_alt = parked_shape_step;
-						parked_shape_offset = shape_offset;
-						field_pointer = hl_alt;
-						hl_alt = parked_shape_offset;
-						shape_result = ((uint32_t)b << 8) | 1u;
-						*p_shape_stepped = shape_result;
-						*p_working_pitch = working_pitch;
-						*p_field_pointer = field_pointer;
-						return;
-					}
-					z80_block(17);
-					if (shape_byte == 0xF0u)
-					{
-						z80_block(33);
-						if (CHANNEL(channel)->shape_loop_start != 0u)
-						{
-							z80_block(53);
-							CHANNEL(channel)->shape_loop_count++;
-							shape_pointer++;
-							if (0xFFu != z80_read8(shape_pointer))
-							{
-								z80_block(36);
-								if (CHANNEL(channel)->shape_loop_count == z80_read8(shape_pointer))
-								{
-									z80_block(62);
-									shape_pointer++;
-									c += 2u;
-									CHANNEL(channel)->shape_loop_start = 0u;
-									CHANNEL(channel)->shape_loop_count = 0u;
-									continue;
-								}
-							}
-							z80_block(29);
-							c = CHANNEL(channel)->shape_loop_start;
-							z80_block(56);
-							b = 0u;
-							shape_pointer = CHANNEL(channel)->shape + c;
-							continue;
-						}
-						z80_block(39);
-						c++;
-						CHANNEL(channel)->shape_loop_start = c;
-						shape_pointer++;
-						continue;
-					}
-					z80_block(10);
-					if (shape_byte >= 0xF0u)
-					{
-						z80_block(17);
-						if (shape_byte == 0xFFu)
-						{
-							z80_block(20);
-							c--;
-							shape_pointer--;
-							continue;
-						}
-						z80_block(65);
-						shape_byte &= 0xFu;
-						CHANNEL(channel)->shape_period = shape_byte;
-						CHANNEL(channel)->shape_timer = shape_byte;
-						c++;
-						shape_pointer++;
-						continue;
-					}
 					z80_block(19);
-					shape_byte = 0u - (shape_byte & 0x7Fu);
-					b--;
-					z80_block(56);
-					CHANNEL(channel)->shape_index = c;
-					shape_step = ((uint32_t)b << 8) | shape_byte;
-					shape_offset = 0u;
-					count = CHANNEL(channel)->shape_depth;
-					for (;;)
-					{
-						z80_block(19);
-						shape_offset += shape_step;
-						count--;
-						if (count == 0u)
-							break;
-						z80_cycles(5);
-					}
-					z80_block(59);
-					CHANNEL(channel)->shape_offset = shape_offset;
-					parked_shape_pair = ((uint32_t)count << 8) | c;
-					b = (uint8_t)(bc_alt >> 8);
-					bc_alt = parked_shape_pair;
-					parked_shape_step = shape_step;
-					working_pitch = de_alt;
-					de_alt = parked_shape_step;
-					parked_shape_offset = shape_offset;
-					field_pointer = hl_alt;
-					hl_alt = parked_shape_offset;
-					shape_result = ((uint32_t)b << 8) | 1u;
-					*p_shape_stepped = shape_result;
-					*p_working_pitch = working_pitch;
-					*p_field_pointer = field_pointer;
-					return;
+					shape_offset += shape_step;
+					count--;
+					if (count == 0u)
+						break;
+					z80_cycles(5);
 				}
+				z80_block(59);
+				CHANNEL(channel)->shape_offset = shape_offset;
+				parked_shape_pair = ((uint32_t)count << 8) | current_shape_index;
+				b = (uint8_t)(bc_alt >> 8);
+				bc_alt = parked_shape_pair;
+				parked_shape_step = shape_step;
+				*p_working_pitch = de_alt;
+				de_alt = parked_shape_step;
+				parked_shape_offset = shape_offset;
+				*p_field_pointer = hl_alt;
+				hl_alt = parked_shape_offset;
+				*p_shape_stepped = ((uint32_t)b << 8) | 1u;
+				return;
 			}
+			z80_block(17);
+			if (shape_byte == 0xF0u)
+			{
+				z80_block(33);
+				if (CHANNEL(channel)->shape_loop_start != 0u)
+				{
+					z80_block(53);
+					CHANNEL(channel)->shape_loop_count++;
+					shape_pointer++;
+					if (0xFFu != z80_read8(shape_pointer))
+					{
+						z80_block(36);
+						if (CHANNEL(channel)->shape_loop_count == z80_read8(shape_pointer))
+						{
+							z80_block(62);
+							shape_pointer++;
+							current_shape_index += 2u;
+							CHANNEL(channel)->shape_loop_start = 0u;
+							CHANNEL(channel)->shape_loop_count = 0u;
+							continue;
+						}
+					}
+					z80_block(29);
+					current_shape_index = CHANNEL(channel)->shape_loop_start;
+					z80_block(56);
+					shape_offset_high = 0u;
+					shape_pointer = CHANNEL(channel)->shape + current_shape_index;
+					continue;
+				}
+				z80_block(39);
+				current_shape_index++;
+				CHANNEL(channel)->shape_loop_start = current_shape_index;
+				shape_pointer++;
+				continue;
+			}
+			z80_block(10);
+			if (shape_byte < 0xF0u)
+			{
+				z80_block(19);
+				shape_byte = 0u - (shape_byte & 0x7Fu);
+				shape_offset_high--;
+				z80_block(56);
+				CHANNEL(channel)->shape_index = current_shape_index;
+				shape_step = ((uint32_t)shape_offset_high << 8) | shape_byte;
+				shape_offset = 0u;
+				count = CHANNEL(channel)->shape_depth;
+				for (;;)
+				{
+					z80_block(19);
+					shape_offset += shape_step;
+					count--;
+					if (count == 0u)
+						break;
+					z80_cycles(5);
+				}
+				z80_block(59);
+				CHANNEL(channel)->shape_offset = shape_offset;
+				parked_shape_pair = ((uint32_t)count << 8) | current_shape_index;
+				b = (uint8_t)(bc_alt >> 8);
+				bc_alt = parked_shape_pair;
+				parked_shape_step = shape_step;
+				*p_working_pitch = de_alt;
+				de_alt = parked_shape_step;
+				parked_shape_offset = shape_offset;
+				*p_field_pointer = hl_alt;
+				hl_alt = parked_shape_offset;
+				*p_shape_stepped = ((uint32_t)b << 8) | 1u;
+				return;
+			}
+			z80_block(17);
+			if (shape_byte == 0xFFu)
+			{
+				z80_block(20);
+				current_shape_index--;
+				shape_pointer--;
+				continue;
+			}
+			z80_block(65);
+			shape_byte &= 0xFu;
+			CHANNEL(channel)->shape_period = shape_byte;
+			CHANNEL(channel)->shape_timer = shape_byte;
+			current_shape_index++;
+			shape_pointer++;
 		}
-		z80_cycles(6);
-		shape_result = ((uint32_t)step_high << 8) | shape_position;
 	}
-	*p_shape_stepped = shape_result;
-	*p_working_pitch = working_pitch;
-	*p_field_pointer = field_pointer;
 }
 
 /* Starts an FM channel's glide (run_fm_channel 13C5, on a note while the glide is set): marks it active
    and takes its first step toward the target pitch. */
 void music_glide_start(uint16_t shape_stepped, uint16_t channel, uint8_t glide_fraction, uint16_t *p_working_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t working_pitch = (uint16_t)*p_working_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-
 	z80_block(19);
 	CHANNEL(channel)->glide_active = 1u;
-	*p_working_pitch = working_pitch;
-	*p_field_pointer = field_pointer;
 	music_glide(channel, &shape_stepped, p_working_pitch, p_field_pointer, &glide_fraction);
 }
 
@@ -1517,14 +1498,10 @@ void music_glide_start(uint16_t shape_stepped, uint16_t channel, uint8_t glide_f
    equal. */
 void music_glide(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_working_pitch, uint16_t *p_field_pointer, uint8_t *p_glide_fraction)
 {
-	uint16_t shape_stepped = (uint16_t)*p_shape_stepped;
-	uint16_t working_pitch = (uint16_t)*p_working_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-	uint8_t glide_fraction = (uint8_t)*p_glide_fraction;
 	uint32_t carry = 0, carry_alt = 0;
-	uint8_t a = 0, caller_shape_stepped = 0, fraction_bits = 0;
-	uint16_t bc = 0, count = 0, glide_position = 0, glide_step = 0, hl = 0, scaled_distance = 0;
-	uint16_t stack = 0, saved_hl = 0;
+	uint8_t a = 0, caller_shape_stepped = 0, restored_fraction_byte = 0;
+	uint16_t count = 0, glide_position = 0, glide_step = 0, hl = 0, saved_hl_value = 0, scaled_distance = 0, scaled_distance_sum = 0;
+	uint16_t stack = 0, saved_scaled_distance_sum = 0;
 	uint8_t glide_position_high = 0, compared_pitch_byte = 0, fraction_byte = 0, distance_nonzero_bits = 0, restored_shape_stepped = 0, parked_distance_check = 0;
 	uint16_t parked_shape_stepped_pair = 0, alternate_bank_pair = 0, parked_glide_position = 0, parked_target_pitch = 0, higher_pitch = 0, spent_counter_pair = 0, parked_glide_step = 0, caller_field_pointer = 0;
 
@@ -1535,45 +1512,41 @@ void music_glide(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_workin
 		return;
 	}
 	z80_block(96);
-	stack = working_pitch;
-	parked_shape_stepped_pair = shape_stepped;
+	stack = *p_working_pitch;
+	parked_shape_stepped_pair = *p_shape_stepped;
 	glide_step = bc_alt;
 	bc_alt = parked_shape_stepped_pair;
-	de_alt = working_pitch;
-	hl_alt = field_pointer;
+	de_alt = *p_working_pitch;
+	hl_alt = *p_field_pointer;
 	scaled_distance = stack;
 	glide_position = CHANNEL(channel)->glide_pitch;
 	stack = glide_position;
-	a_alt = glide_fraction;
-	fraction_bits = (uint8_t)(scaled_distance >> 8);
+	a_alt = *p_glide_fraction;
+	*p_glide_fraction = (uint8_t)(scaled_distance >> 8);
 	glide_position_high = glide_position >> 8;
-	carry = fraction_bits < glide_position_high;
-	if (fraction_bits == glide_position_high)
+	carry = *p_glide_fraction < glide_position_high;
+	if (*p_glide_fraction == glide_position_high)
 	{
 		z80_block(18);
-		fraction_bits = (uint8_t)scaled_distance;
-		carry = fraction_bits < (uint8_t)glide_position;
-		if (fraction_bits == (uint8_t)glide_position)
+		*p_glide_fraction = (uint8_t)scaled_distance;
+		carry = *p_glide_fraction < (uint8_t)glide_position;
+		if (*p_glide_fraction == (uint8_t)glide_position)
 		{
 			z80_block(47);
 			CHANNEL(channel)->glide_active &= ~1u;
 			alternate_bank_pair = glide_step;
-			shape_stepped = bc_alt;
+			*p_shape_stepped = bc_alt;
 			bc_alt = alternate_bank_pair;
 			parked_glide_position = stack;
-			working_pitch = de_alt;
+			*p_working_pitch = de_alt;
 			de_alt = parked_glide_position;
 			parked_target_pitch = scaled_distance;
-			field_pointer = hl_alt;
+			*p_field_pointer = hl_alt;
 			hl_alt = parked_target_pitch;
-			*p_shape_stepped = shape_stepped;
-			*p_working_pitch = working_pitch;
-			*p_field_pointer = field_pointer;
-			*p_glide_fraction = fraction_bits;
 			return;
 		}
 		z80_block(10);
-		if (fraction_bits < (uint8_t)glide_position)
+		if (*p_glide_fraction < (uint8_t)glide_position)
 		{
 			z80_block(4);
 			higher_pitch = glide_position;
@@ -1584,7 +1557,7 @@ void music_glide(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_workin
 	else
 	{
 		z80_block(10);
-		if (fraction_bits < glide_position >> 8)
+		if (*p_glide_fraction < glide_position >> 8)
 		{
 			z80_block(4);
 			higher_pitch = glide_position;
@@ -1595,12 +1568,12 @@ void music_glide(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_workin
 			z80_block(10);
 	}
 	z80_block(44);
-	compared_pitch_byte = fraction_bits;
-	a = a_alt;
+	compared_pitch_byte = *p_glide_fraction;
+	restored_fraction_byte = a_alt;
 	a_alt = compared_pitch_byte;
 	carry_alt = carry;
 	glide_position = scaled_distance - glide_position;
-	hl = 0u;
+	scaled_distance_sum = 0u;
 	count = (glide_step & 0xFFu) | 0x800u;
 	for (;;)
 	{
@@ -1608,12 +1581,12 @@ void music_glide(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_workin
 		carry = (glide_position >> 8) & 1u;
 		glide_position = (glide_position & 0xFFu) | ((uint32_t)((glide_position >> 8) >> 1) << 8);
 		glide_position = (glide_position & ~0xFFu) | (uint8_t)(((uint8_t)glide_position >> 1) | (carry << 7));
-		fraction_byte = a;
-		a = ((uint32_t)fraction_byte << 1) | (fraction_byte >> 7);
+		fraction_byte = restored_fraction_byte;
+		restored_fraction_byte = ((uint32_t)fraction_byte << 1) | (fraction_byte >> 7);
 		if (fraction_byte >> 7)
 		{
 			z80_block(11);
-			hl += glide_position;
+			scaled_distance_sum += glide_position;
 		}
 		z80_block(8);
 		count = (count & 0xFFu) | ((uint32_t)(uint8_t)((count >> 8) - 1u) << 8);
@@ -1622,12 +1595,12 @@ void music_glide(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_workin
 		z80_cycles(5);
 	}
 	z80_block(18);
-	distance_nonzero_bits = hl | (hl >> 8);
+	distance_nonzero_bits = scaled_distance_sum | (scaled_distance_sum >> 8);
 	a = distance_nonzero_bits;
 	if (distance_nonzero_bits == 0u)
 	{
 		z80_block(4);
-		hl = (hl & ~0xFFu) | (uint8_t)(hl + 1u);
+		scaled_distance_sum = (scaled_distance_sum & ~0xFFu) | (uint8_t)(scaled_distance_sum + 1u);
 	}
 	z80_block(14);
 	a_alt = a;
@@ -1635,56 +1608,49 @@ void music_glide(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_workin
 	if (carry)
 	{
 		z80_block(33);
-		glide_position = hl;
-		hl = 0u - glide_position;
+		glide_position = scaled_distance_sum;
+		scaled_distance_sum = 0u - glide_position;
 	}
 	z80_block(84);
-	saved_hl = hl;
+	saved_scaled_distance_sum = scaled_distance_sum;
 	spent_counter_pair = count;
 	caller_shape_stepped = (uint8_t)bc_alt;
 	bc_alt = spent_counter_pair;
 	de_alt = glide_position;
-	parked_glide_step = hl;
+	parked_glide_step = scaled_distance_sum;
 	hl = hl_alt;
 	hl_alt = parked_glide_step;
 	restored_shape_stepped = caller_shape_stepped;
-	bc = saved_hl;
+	saved_hl_value = saved_scaled_distance_sum;
 	caller_field_pointer = hl;
-	working_pitch = stack + bc;
-	field_pointer = caller_field_pointer;
+	*p_working_pitch = stack + saved_hl_value;
+	*p_field_pointer = caller_field_pointer;
 	parked_distance_check = a_alt;
-	glide_fraction = restored_shape_stepped;
+	*p_glide_fraction = restored_shape_stepped;
 	a_alt = parked_distance_check;
-	shape_stepped = (bc & ~0xFFu) | glide_fraction;
-	glide_fraction++;
-	*p_shape_stepped = shape_stepped;
-	*p_working_pitch = working_pitch;
-	*p_field_pointer = field_pointer;
-	*p_glide_fraction = glide_fraction;
+	*p_shape_stepped = (saved_hl_value & ~0xFFu) | *p_glide_fraction;
+	(*p_glide_fraction)++;
 }
 
 /* Writes the channel's volume to the YM2151 operators the voice's algorithm's carrier mask selects,
    taking the value from the track's three bytes and the channel's state. */
 void set_channel_operator_volume(uint16_t channel, uint8_t volume_update_flags, uint16_t *p_channel_flags_pair, uint16_t *p_fm_address_port, uint16_t *p_fm_data_port)
 {
-	uint16_t channel_flags_pair = (uint16_t)*p_channel_flags_pair;
-	uint16_t fm_address_port = (uint16_t)*p_fm_address_port;
-	uint16_t fm_data_port = (uint16_t)*p_fm_data_port;
 	uint32_t carry = 0;
-	uint8_t a = 0, attenuation = 0, b = 0, c = 0, carrier_mask = 0, level_step = 0, level_to_write = 0, operator_register = 0, register_number = 0;
-	uint16_t bc = 0, connection_pointer = 0, de = 0, field_pointer = 0, hl = 0, mask_level_pair = 0;
+	uint8_t a = 0, attenuation = 0, b = 0, c = 0, carrier_mask = 0, level_step = 0, level_to_write = 0, operator_register = 0, register_number = 0, restored_flags_low = 0;
+	uint16_t bc = 0, connection_pointer = 0, field_pointer = 0, field_pointer_plus_one = 0, fm_chip_data_port = 0;
 	uint8_t algorithm = 0, first_stepped_level = 0, second_stepped_level = 0, third_stepped_level = 0, first_written_level = 0, second_written_level = 0, third_written_level = 0;
 	uint16_t parked_flags_pair = 0, parked_address_port = 0, parked_data_port = 0, silenced_pair = 0, silenced_alternate_de = 0, silenced_record_pointer = 0, stepped_pair = 0, stepped_alternate_de = 0, stepped_data_port = 0, written_pair = 0, written_alternate_de = 0, written_data_port = 0;
 
 	z80_block(107);
 	a_alt = volume_update_flags;
-	parked_flags_pair = channel_flags_pair;
+	parked_flags_pair = *p_channel_flags_pair;
 	carrier_mask = (uint8_t)(bc_alt >> 8);
 	bc_alt = parked_flags_pair;
-	parked_address_port = fm_address_port;
+	parked_address_port = *p_fm_address_port;
 	connection_pointer = de_alt;
 	de_alt = parked_address_port;
-	parked_data_port = fm_data_port;
+	parked_data_port = *p_fm_data_port;
 	field_pointer = hl_alt;
 	hl_alt = parked_data_port;
 	field_pointer++;
@@ -1697,7 +1663,7 @@ void set_channel_operator_volume(uint16_t channel, uint8_t volume_update_flags, 
 	if (a >> 7 != 0u)
 	{
 		z80_block(17);
-		bc = (channel_flags_pair & 0xFFu) | ((uint32_t)carrier_mask << 8);
+		bc = (*p_channel_flags_pair & 0xFFu) | ((uint32_t)carrier_mask << 8);
 		bc = fm_write_register_and_clear(bc, field_pointer, a);
 		z80_block(24);
 		a -= 8u;
@@ -1715,157 +1681,150 @@ void set_channel_operator_volume(uint16_t channel, uint8_t volume_update_flags, 
 		c = (uint8_t)bc_alt;
 		bc_alt = silenced_pair;
 		silenced_alternate_de = connection_pointer;
-		fm_address_port = de_alt;
+		*p_fm_address_port = de_alt;
 		de_alt = silenced_alternate_de;
 		silenced_record_pointer = field_pointer;
-		fm_data_port = hl_alt;
+		*p_fm_data_port = hl_alt;
 		hl_alt = silenced_record_pointer;
-		mask_level_pair = ((uint32_t)b << 8) | c;
+		*p_channel_flags_pair = ((uint32_t)b << 8) | c;
+		return;
 	}
-	else
+	z80_block(135);
+	a_alt = a;
+	field_pointer_plus_one = field_pointer + 1u;
+	a = z80_read8(field_pointer_plus_one) & 7u;
+	b = carrier_masks[a];
+	fm_chip_data_port = 0xF801u;
+	algorithm = a;
+	a = a_alt;
+	a_alt = algorithm;
+	restored_flags_low = a;
+	a = current_channel_index + 0x78u;
+	if (((CHANNEL(channel)->flags >> 2) & 1u) != 0u)
 	{
-		z80_block(135);
-		a_alt = a;
-		de = field_pointer + 1u;
-		a = z80_read8(de) & 7u;
-		b = carrier_masks[a];
-		hl = 0xF801u;
-		algorithm = a;
+		z80_block(17);
+		bc = ((uint32_t)b << 8) | restored_flags_low;
+		fm_operator_level_step(fm_chip_data_port, &bc, &field_pointer_plus_one, &a);
+		b = (uint8_t)(bc >> 8);
+		z80_block(28);
+		first_stepped_level = a;
 		a = a_alt;
-		a_alt = algorithm;
-		c = a;
-		a = current_channel_index + 0x78u;
-		if (((CHANNEL(channel)->flags >> 2) & 1u) != 0u)
+		a_alt = first_stepped_level;
+		a -= 8u;
+		bc = ((uint32_t)b << 8) | restored_flags_low;
+		fm_operator_level_step(fm_chip_data_port, &bc, &field_pointer_plus_one, &a);
+		b = (uint8_t)(bc >> 8);
+		z80_block(28);
+		second_stepped_level = a;
+		a = a_alt;
+		a_alt = second_stepped_level;
+		a -= 8u;
+		bc = ((uint32_t)b << 8) | restored_flags_low;
+		fm_operator_level_step(fm_chip_data_port, &bc, &field_pointer_plus_one, &a);
+		b = (uint8_t)(bc >> 8);
+		z80_block(28);
+		third_stepped_level = a;
+		register_number = a_alt;
+		a_alt = third_stepped_level;
+		register_number -= 8u;
+		bc = ((uint32_t)b << 8) | restored_flags_low;
+		fm_operator_level_step(fm_chip_data_port, &bc, &field_pointer_plus_one, &register_number);
+		b = (uint8_t)(bc >> 8);
+		z80_block(14);
+		stepped_pair = ((uint32_t)b << 8) | restored_flags_low;
+		b = (uint8_t)(bc_alt >> 8);
+		c = (uint8_t)bc_alt;
+		bc_alt = stepped_pair;
+		stepped_alternate_de = field_pointer_plus_one;
+		*p_fm_address_port = de_alt;
+		de_alt = stepped_alternate_de;
+		stepped_data_port = fm_chip_data_port;
+		*p_fm_data_port = hl_alt;
+		hl_alt = stepped_data_port;
+		*p_channel_flags_pair = ((uint32_t)b << 8) | c;
+		return;
+	}
+	z80_block(17);
+	level_to_write = restored_flags_low;
+	wait_ready_and_write_value(level_to_write, fm_chip_data_port, &field_pointer_plus_one, &a);
+	z80_block(26);
+	b = b >> 1;
+	carry = b & 1u;
+	b = b >> 1;
+	if (carry)
+	{
+		z80_block(28);
+		first_written_level = a;
+		a = a_alt;
+		a_alt = first_written_level;
+		a -= 8u;
+		level_step = restored_flags_low;
+		wait_ready_and_write_value(level_step, fm_chip_data_port, &field_pointer_plus_one, &a);
+		z80_block(18);
+		carry = b & 1u;
+		b = b >> 1;
+		if (carry)
 		{
-			z80_block(17);
-			bc = ((uint32_t)b << 8) | c;
-			fm_operator_level_step(hl, &bc, &de, &a);
-			b = (uint8_t)(bc >> 8);
 			z80_block(28);
-			first_stepped_level = a;
+			second_written_level = a;
 			a = a_alt;
-			a_alt = first_stepped_level;
+			a_alt = second_written_level;
 			a -= 8u;
-			bc = ((uint32_t)b << 8) | c;
-			fm_operator_level_step(hl, &bc, &de, &a);
-			b = (uint8_t)(bc >> 8);
-			z80_block(28);
-			second_stepped_level = a;
-			a = a_alt;
-			a_alt = second_stepped_level;
-			a -= 8u;
-			bc = ((uint32_t)b << 8) | c;
-			fm_operator_level_step(hl, &bc, &de, &a);
-			b = (uint8_t)(bc >> 8);
-			z80_block(28);
-			third_stepped_level = a;
-			register_number = a_alt;
-			a_alt = third_stepped_level;
-			register_number -= 8u;
-			bc = ((uint32_t)b << 8) | c;
-			fm_operator_level_step(hl, &bc, &de, &register_number);
-			b = (uint8_t)(bc >> 8);
-			z80_block(14);
-			stepped_pair = ((uint32_t)b << 8) | c;
-			b = (uint8_t)(bc_alt >> 8);
-			c = (uint8_t)bc_alt;
-			bc_alt = stepped_pair;
-			stepped_alternate_de = de;
-			fm_address_port = de_alt;
-			de_alt = stepped_alternate_de;
-			stepped_data_port = hl;
-			fm_data_port = hl_alt;
-			hl_alt = stepped_data_port;
-			mask_level_pair = ((uint32_t)b << 8) | c;
-		}
-		else
-		{
-			z80_block(17);
-			level_to_write = c;
-			wait_ready_and_write_value(level_to_write, hl, &de, &a);
-			z80_block(26);
-			b = b >> 1;
+			level_step = restored_flags_low;
+			wait_ready_and_write_value(level_step, fm_chip_data_port, &field_pointer_plus_one, &a);
+			z80_block(18);
 			carry = b & 1u;
 			b = b >> 1;
 			if (carry)
 			{
 				z80_block(28);
-				first_written_level = a;
-				a = a_alt;
-				a_alt = first_written_level;
-				a -= 8u;
-				level_step = c;
-				wait_ready_and_write_value(level_step, hl, &de, &a);
-				z80_block(18);
-				carry = b & 1u;
-				b = b >> 1;
-				if (carry)
-				{
-					z80_block(28);
-					second_written_level = a;
-					a = a_alt;
-					a_alt = second_written_level;
-					a -= 8u;
-					level_step = c;
-					wait_ready_and_write_value(level_step, hl, &de, &a);
-					z80_block(18);
-					carry = b & 1u;
-					b = b >> 1;
-					if (carry)
-					{
-						z80_block(28);
-						third_written_level = a;
-						register_number = a_alt;
-						a_alt = third_written_level;
-						register_number -= 8u;
-						level_step = c;
-						wait_ready_and_write_value(level_step, hl, &de, &register_number);
-					}
-				}
+				third_written_level = a;
+				register_number = a_alt;
+				a_alt = third_written_level;
+				register_number -= 8u;
+				level_step = restored_flags_low;
+				wait_ready_and_write_value(level_step, fm_chip_data_port, &field_pointer_plus_one, &register_number);
 			}
-			z80_block(14);
-			written_pair = ((uint32_t)b << 8) | c;
-			b = (uint8_t)(bc_alt >> 8);
-			c = (uint8_t)bc_alt;
-			bc_alt = written_pair;
-			written_alternate_de = de;
-			fm_address_port = de_alt;
-			de_alt = written_alternate_de;
-			written_data_port = hl;
-			fm_data_port = hl_alt;
-			hl_alt = written_data_port;
-			mask_level_pair = ((uint32_t)b << 8) | c;
 		}
 	}
-	*p_channel_flags_pair = mask_level_pair;
-	*p_fm_address_port = fm_address_port;
-	*p_fm_data_port = fm_data_port;
+	z80_block(14);
+	written_pair = ((uint32_t)b << 8) | restored_flags_low;
+	b = (uint8_t)(bc_alt >> 8);
+	c = (uint8_t)bc_alt;
+	bc_alt = written_pair;
+	written_alternate_de = field_pointer_plus_one;
+	*p_fm_address_port = de_alt;
+	de_alt = written_alternate_de;
+	written_data_port = fm_chip_data_port;
+	*p_fm_data_port = hl_alt;
+	hl_alt = written_data_port;
+	*p_channel_flags_pair = ((uint32_t)b << 8) | c;
 }
 
 /* Reads the voice number that follows the track's command byte and writes that FM voice's operator
    settings (connection, detune/multiple, attack, decay, release and total levels) into the record of the
    YM2151 channel the track plays on, so its notes sound with that voice. */
-uint16_t load_fm_voice(uint16_t bc, uint16_t track_pointer, uint16_t hl, uint16_t channel)
+uint16_t load_fm_voice(uint16_t parked_register_pair, uint16_t track_pointer, uint16_t parked_data_port, uint16_t channel)
 {
 	uint8_t c1_release = 0, c1_total_level = 0, c2_total_level = 0, connection = 0, fm_register = 0, m1_release = 0, m1_total_level = 0, m2_release = 0, m2_total_level = 0, register_number = 0;
-	uint16_t bc_2 = 0, fm_address_port = 0, fm_data_port = 0, hl_2 = 0, voice_data_pointer = 0;
+	uint16_t bc = 0, fm_address_port = 0, fm_chip_data_port = 0, fm_data_port = 0, voice_data_pointer = 0;
 	uint8_t connection_register = 0, parked_connection = 0, parked_m1_total_level = 0, parked_m1_release = 0, parked_c1_total_level = 0, parked_c1_release = 0, parked_m2_total_level = 0, parked_m2_release = 0, parked_c2_total_level = 0;
 	uint16_t parked_address_port = 0;
 
 	z80_block(189);
 	CHANNEL(channel)->flags |= 4u;
 	track_pointer++;
-	bc_alt = bc;
+	bc_alt = parked_register_pair;
 	de_alt = track_pointer;
-	hl_alt = hl;
+	hl_alt = parked_data_port;
 	voice_data_pointer = z80_read8(track_pointer);
 	fm_data_port = voice_data_pointer * 2u;
-	fm_data_port += 0x25BBu;
-	bc_2 = SOUND_ROM16(fm_data_port);
+	bc = fm_data_port;
+	bc = fm_voice_pointers[bc / 2u];
 	fm_address_port = FM_F800;
-	hl_2 = 0xF801u;
+	fm_chip_data_port = 0xF801u;
 	fm_register = current_channel_index + 0x20u;
-	fm_register = fm_chip_byte_write(bc_2, fm_address_port, hl_2, fm_register);
+	fm_register = fm_chip_byte_write(bc, fm_address_port, fm_chip_data_port, fm_register);
 	z80_block(58);
 	connection_register = fm_register;
 	connection = a_alt & 0x3Fu;
@@ -1873,87 +1832,87 @@ uint16_t load_fm_voice(uint16_t bc, uint16_t track_pointer, uint16_t hl, uint16_
 	parked_connection = connection;
 	a_alt = parked_connection;
 	m1_total_level = connection_register + 0x20u;
-	fm_voice_write_byte(fm_address_port, hl_2, &bc_2, &m1_total_level);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &bc, &m1_total_level);
 	z80_block(47);
 	CHANNEL(channel)->m1_total_level = m1_total_level;
 	parked_m1_total_level = m1_total_level;
 	m1_release = a_alt;
 	a_alt = parked_m1_total_level;
 	m1_release += 0x40u;
-	apply_next_voice_byte(fm_address_port, hl_2, &bc_2, &m1_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &bc, &m1_release);
 	z80_block(24);
 	m1_release += 0x20u;
-	apply_next_voice_byte(fm_address_port, hl_2, &bc_2, &m1_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &bc, &m1_release);
 	z80_block(24);
 	m1_release += 0x20u;
-	fm_voice_write_byte(fm_address_port, hl_2, &bc_2, &m1_release);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &bc, &m1_release);
 	z80_block(47);
 	CHANNEL(channel)->m1_release = m1_release;
 	parked_m1_release = m1_release;
 	c1_total_level = a_alt;
 	a_alt = parked_m1_release;
 	c1_total_level -= 0x70u;
-	fm_voice_write_byte(fm_address_port, hl_2, &bc_2, &c1_total_level);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &bc, &c1_total_level);
 	z80_block(47);
 	CHANNEL(channel)->c1_total_level = c1_total_level;
 	parked_c1_total_level = c1_total_level;
 	c1_release = a_alt;
 	a_alt = parked_c1_total_level;
 	c1_release += 0x40u;
-	apply_next_voice_byte(fm_address_port, hl_2, &bc_2, &c1_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &bc, &c1_release);
 	z80_block(24);
 	c1_release += 0x20u;
-	apply_next_voice_byte(fm_address_port, hl_2, &bc_2, &c1_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &bc, &c1_release);
 	z80_block(24);
 	c1_release += 0x20u;
-	fm_voice_write_byte(fm_address_port, hl_2, &bc_2, &c1_release);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &bc, &c1_release);
 	z80_block(47);
 	CHANNEL(channel)->c1_release = c1_release;
 	parked_c1_release = c1_release;
 	m2_total_level = a_alt;
 	a_alt = parked_c1_release;
 	m2_total_level += 0x78u;
-	fm_voice_write_byte(fm_address_port, hl_2, &bc_2, &m2_total_level);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &bc, &m2_total_level);
 	z80_block(47);
 	CHANNEL(channel)->m2_total_level = m2_total_level;
 	parked_m2_total_level = m2_total_level;
 	m2_release = a_alt;
 	a_alt = parked_m2_total_level;
 	m2_release += 0x40u;
-	apply_next_voice_byte(fm_address_port, hl_2, &bc_2, &m2_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &bc, &m2_release);
 	z80_block(24);
 	m2_release += 0x20u;
-	apply_next_voice_byte(fm_address_port, hl_2, &bc_2, &m2_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &bc, &m2_release);
 	z80_block(24);
 	m2_release += 0x20u;
-	fm_voice_write_byte(fm_address_port, hl_2, &bc_2, &m2_release);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &bc, &m2_release);
 	z80_block(47);
 	CHANNEL(channel)->m2_release = m2_release;
 	parked_m2_release = m2_release;
 	c2_total_level = a_alt;
 	a_alt = parked_m2_release;
 	c2_total_level -= 0x70u;
-	fm_voice_write_byte(fm_address_port, hl_2, &bc_2, &c2_total_level);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &bc, &c2_total_level);
 	z80_block(47);
 	CHANNEL(channel)->c2_total_level = c2_total_level;
 	parked_c2_total_level = c2_total_level;
 	register_number = a_alt;
 	a_alt = parked_c2_total_level;
 	register_number += 0x40u;
-	apply_next_voice_byte(fm_address_port, hl_2, &bc_2, &register_number);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &bc, &register_number);
 	z80_block(24);
 	register_number += 0x20u;
-	apply_next_voice_byte(fm_address_port, hl_2, &bc_2, &register_number);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &bc, &register_number);
 	z80_block(24);
 	register_number += 0x20u;
-	fm_voice_write_byte(fm_address_port, hl_2, &bc_2, &register_number);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &bc, &register_number);
 	z80_block(33);
 	CHANNEL(channel)->c2_release = register_number;
-	bc_alt = bc_2;
+	bc_alt = bc;
 	parked_address_port = fm_address_port;
 	track_pointer = de_alt;
 	de_alt = parked_address_port;
-	hl_alt = hl_2;
+	hl_alt = fm_chip_data_port;
 	return track_pointer;
 }
 
@@ -2243,13 +2202,12 @@ uint16_t fm_effect_run(uint16_t fm_address_port, uint16_t channel, uint16_t chan
 		register_number += 0x30u;
 		c = ((uint32_t)register_number << 1) | (register_number >> 7);
 		b = 0u;
-		hl = track_commands_ADDRESS + c;
-		hl = SOUND_ROM16(hl);
+		hl = TABLE16(track_commands, c);
 		switch (hl)
 		{
 		case 0x001FC9u:
 			z80_block(73);
-			c = SOUND_ROM8(volume_steps_ADDRESS + (((uint32_t)b << 8) | (z80_read8(track_pointer) & 0xFu)));
+			c = TABLE8(volume_steps, (uint16_t)(((uint32_t)b << 8) | (z80_read8(track_pointer) & 0xFu)));
 			count = CHANNEL(channel_2)->fm_effect.dynamic_scale + 1u;
 			dynamic = 0u;
 			for (;;)
@@ -2421,10 +2379,11 @@ uint16_t fm_effect_run(uint16_t fm_address_port, uint16_t channel, uint16_t chan
 				continue;
 			}
 			z80_block(185);
-			hl = fm_shapes_ADDRESS + (((uint32_t)b << 8) | (uint8_t)(((uint32_t)shape_number << 1) | (shape_number >> 7)));
+			c = ((uint32_t)shape_number << 1) | (shape_number >> 7);
+			hl = fm_shapes_ADDRESS + (((uint32_t)b << 8) | c);
+			c = TABLE8(fm_shapes, (uint16_t)(((uint32_t)b << 8) | c));
 			b = SOUND_ROM8(hl + 1u);
-			AS8(CHANNEL(channel_2)->fm_effect.shape) = SOUND_ROM8(hl);
-			AT8(CHANNEL(channel_2)->fm_effect.shape, 1) = b;
+			CHANNEL(channel_2)->fm_effect.shape = ((uint32_t)b << 8) | c;
 			track_pointer++;
 			a = z80_read8(track_pointer) & ~0xFu;
 			a = (a >> 1) | ((uint32_t)a << 7);
@@ -3239,9 +3198,7 @@ uint16_t fm_effect_run(uint16_t fm_address_port, uint16_t channel, uint16_t chan
    step to the effect's slide offset, so the effect's pitch bends at a steady rate. */
 void fm_effect_slide_step(uint16_t channel, uint16_t *p_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t pitch = (uint16_t)*p_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-	uint16_t restored_field_pointer = 0, restored_pitch = 0, slide_offset = 0, slide_step = 0;
+	uint16_t slide_offset = 0, slide_step = 0;
 	uint8_t slide_timer = 0;
 	uint16_t parked_slide_step = 0, parked_slide_offset = 0;
 
@@ -3255,19 +3212,17 @@ void fm_effect_slide_step(uint16_t channel, uint16_t *p_pitch, uint16_t *p_field
 	}
 	z80_block(181);
 	CHANNEL(channel)->fm_effect.slide_timer = CHANNEL(channel)->fm_effect.slide_period;
-	de_alt = pitch;
-	hl_alt = field_pointer;
+	de_alt = *p_pitch;
+	hl_alt = *p_field_pointer;
 	slide_step = CHANNEL(channel)->fm_effect.slide_step;
 	slide_offset = CHANNEL(channel)->fm_effect.slide_offset + slide_step;
 	CHANNEL(channel)->fm_effect.slide_offset = slide_offset;
 	parked_slide_step = slide_step;
-	restored_pitch = de_alt;
+	*p_pitch = de_alt;
 	de_alt = parked_slide_step;
 	parked_slide_offset = slide_offset;
-	restored_field_pointer = hl_alt;
+	*p_field_pointer = hl_alt;
 	hl_alt = parked_slide_offset;
-	*p_pitch = restored_pitch;
-	*p_field_pointer = restored_field_pointer;
 }
 
 /* Each time an FM effect's random timer runs out, reloads it from the random period and sets the
@@ -3275,9 +3230,7 @@ void fm_effect_slide_step(uint16_t channel, uint16_t *p_pitch, uint16_t *p_field
    combined with the random base, so the effect's pitch jitters. */
 void fm_effect_random_step(uint16_t channel, uint8_t random_timer, uint16_t *p_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t pitch = (uint16_t)*p_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-	uint16_t random_base = 0, random_mask = 0, random_pointer = 0, restored_pitch = 0;
+	uint16_t random_base = 0, random_mask = 0, random_pointer = 0;
 	uint8_t random_timer_2 = 0;
 	uint16_t parked_random_base = 0, parked_random_pointer = 0;
 
@@ -3291,8 +3244,8 @@ void fm_effect_random_step(uint16_t channel, uint8_t random_timer, uint16_t *p_p
 	}
 	z80_block(203);
 	CHANNEL(channel)->fm_effect.random_timer = random_timer;
-	de_alt = pitch;
-	hl_alt = field_pointer;
+	de_alt = *p_pitch;
+	hl_alt = *p_field_pointer;
 	random_pointer = random_bytes_pointer;
 	random_mask = CHANNEL(channel)->fm_effect.random_mask;
 	random_base = CHANNEL(channel)->fm_effect.random_base;
@@ -3301,13 +3254,11 @@ void fm_effect_random_step(uint16_t channel, uint8_t random_timer, uint16_t *p_p
 	AT8(CHANNEL(channel)->fm_effect.random_offset, 1) = (z80_read8(random_pointer) & (random_mask >> 8)) | (random_base >> 8);
 	bc_alt = random_mask;
 	parked_random_base = random_base;
-	restored_pitch = de_alt;
+	*p_pitch = de_alt;
 	de_alt = parked_random_base;
 	parked_random_pointer = random_pointer;
-	field_pointer = hl_alt;
+	*p_field_pointer = hl_alt;
 	hl_alt = parked_random_pointer;
-	*p_pitch = restored_pitch;
-	*p_field_pointer = field_pointer;
 }
 
 /* Steps an FM effect's shape (a list of signed pitch offsets) once its delay and its period have run
@@ -3315,9 +3266,7 @@ void fm_effect_random_step(uint16_t channel, uint8_t random_timer, uint16_t *p_p
    bytes, and keeps the value times the shape's depth as the effect's shape offset. */
 void fm_effect_shape_step(uint16_t pitch_slide_offset, uint16_t channel, uint16_t *p_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t pitch = (uint16_t)*p_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-	uint8_t b = 0, c = 0, count = 0, delta_sign_extension = 0, shape_byte = 0, shape_position = 0;
+	uint8_t count = 0, delta_sign_extension = 0, next_shape_index = 0, shape_byte = 0, shape_index_high = 0, shape_position = 0;
 	uint16_t delta = 0, shape_offset = 0, shape_pointer = 0;
 	uint8_t shape_delay_timer = 0, shape_timer = 0;
 	uint16_t parked_delta = 0, parked_shape_offset = 0;
@@ -3328,152 +3277,140 @@ void fm_effect_shape_step(uint16_t pitch_slide_offset, uint16_t channel, uint16_
 	shape_delay_timer = CHANNEL(channel)->shape_delay_timer;
 	CHANNEL(channel)->shape_delay_timer = shape_delay_timer - 1u;
 	if (shape_delay_timer != 1u)
-	{
 		z80_cycles(6);
-		return;
-	}
-	z80_block(51);
-	CHANNEL(channel)->shape_delay_timer++;
-	shape_timer = CHANNEL(channel)->fm_effect.shape_timer;
-	CHANNEL(channel)->fm_effect.shape_timer = shape_timer - 1u;
-	if (shape_timer != 1u)
+	else
 	{
-		z80_cycles(6);
-		return;
-	}
-	z80_block(72);
-	CHANNEL(channel)->fm_effect.shape_timer = CHANNEL(channel)->fm_effect.shape_period;
-	bc_alt = ((uint32_t)delta_sign_extension << 8) | shape_position;
-	de_alt = pitch;
-	hl_alt = field_pointer;
-	b = 0u;
-	c = CHANNEL(channel)->shape_index + 1u;
-	z80_block(49);
-	shape_pointer = CHANNEL(channel)->fm_effect.shape + (((uint32_t)b << 8) | c);
-	for (;;)
-	{
-		z80_block(24);
-		shape_byte = z80_read8(shape_pointer);
-		if (shape_byte == 0x80u)
+		z80_block(51);
+		CHANNEL(channel)->shape_delay_timer++;
+		shape_timer = CHANNEL(channel)->fm_effect.shape_timer;
+		CHANNEL(channel)->fm_effect.shape_timer = shape_timer - 1u;
+		if (shape_timer != 1u)
+			z80_cycles(6);
+		else
 		{
-			z80_block(21);
-			c++;
-			shape_byte = z80_read8(shape_pointer);
-			z80_block(19);
-			shape_byte = 0u - (shape_byte & 0x7Fu);
-			b--;
-			break;
-		}
-		z80_block(10);
-		if (shape_byte < 0x80u)
-			break;
-		z80_block(17);
-		if (shape_byte == 0xF0u)
-		{
-			z80_block(33);
-			if (CHANNEL(channel)->fm_effect.shape_loop_start != 0u)
+			z80_block(72);
+			CHANNEL(channel)->fm_effect.shape_timer = CHANNEL(channel)->fm_effect.shape_period;
+			bc_alt = ((uint32_t)delta_sign_extension << 8) | shape_position;
+			de_alt = *p_pitch;
+			hl_alt = *p_field_pointer;
+			shape_index_high = 0u;
+			next_shape_index = CHANNEL(channel)->shape_index + 1u;
+			z80_block(49);
+			shape_pointer = CHANNEL(channel)->fm_effect.shape + (((uint32_t)shape_index_high << 8) | next_shape_index);
+			for (;;)
 			{
-				z80_block(65);
-				CHANNEL(channel)->fm_effect.shape_loop_count++;
-				shape_pointer++;
-				if (CHANNEL(channel)->fm_effect.shape_loop_count == z80_read8(shape_pointer))
+				z80_block(24);
+				shape_byte = z80_read8(shape_pointer);
+				if (shape_byte == 0x80u)
 				{
-					z80_block(62);
+					z80_block(21);
+					next_shape_index++;
+					shape_byte = z80_read8(shape_pointer);
+					z80_block(19);
+					shape_byte = 0u - (shape_byte & 0x7Fu);
+					shape_index_high--;
+					break;
+				}
+				z80_block(10);
+				if (shape_byte < 0x80u)
+					break;
+				z80_block(17);
+				if (shape_byte == 0xF0u)
+				{
+					z80_block(33);
+					if (CHANNEL(channel)->fm_effect.shape_loop_start != 0u)
+					{
+						z80_block(65);
+						CHANNEL(channel)->fm_effect.shape_loop_count++;
+						shape_pointer++;
+						if (CHANNEL(channel)->fm_effect.shape_loop_count == z80_read8(shape_pointer))
+						{
+							z80_block(62);
+							shape_pointer++;
+							next_shape_index += 2u;
+							CHANNEL(channel)->fm_effect.shape_loop_start = shape_index_high;
+							CHANNEL(channel)->fm_effect.shape_loop_count = shape_index_high;
+							continue;
+						}
+						z80_block(29);
+						next_shape_index = CHANNEL(channel)->fm_effect.shape_loop_start;
+						z80_block(49);
+						shape_pointer = CHANNEL(channel)->fm_effect.shape + (((uint32_t)shape_index_high << 8) | next_shape_index);
+						continue;
+					}
+					z80_block(39);
+					next_shape_index++;
+					CHANNEL(channel)->fm_effect.shape_loop_start = next_shape_index;
 					shape_pointer++;
-					c += 2u;
-					CHANNEL(channel)->fm_effect.shape_loop_start = b;
-					CHANNEL(channel)->fm_effect.shape_loop_count = b;
 					continue;
 				}
-				z80_block(29);
-				c = CHANNEL(channel)->fm_effect.shape_loop_start;
-				z80_block(49);
-				shape_pointer = CHANNEL(channel)->fm_effect.shape + (((uint32_t)b << 8) | c);
-				continue;
+				z80_block(10);
+				if (shape_byte >= 0xF0u)
+				{
+					z80_block(17);
+					if (shape_byte == 0xFFu)
+					{
+						z80_block(20);
+						next_shape_index--;
+						shape_pointer--;
+						continue;
+					}
+					z80_block(65);
+					shape_byte &= 0xFu;
+					CHANNEL(channel)->fm_effect.shape_period = shape_byte;
+					CHANNEL(channel)->fm_effect.shape_timer = shape_byte;
+					next_shape_index++;
+					shape_pointer++;
+					continue;
+				}
+				z80_block(19);
+				shape_byte = 0u - (shape_byte & 0x7Fu);
+				shape_index_high--;
+				break;
 			}
-			z80_block(39);
-			c++;
-			CHANNEL(channel)->fm_effect.shape_loop_start = c;
-			shape_pointer++;
-			continue;
-		}
-		z80_block(10);
-		if (shape_byte >= 0xF0u)
-		{
-			z80_block(17);
-			if (shape_byte == 0xFFu)
+			z80_block(56);
+			CHANNEL(channel)->shape_index = next_shape_index;
+			delta = ((uint32_t)shape_index_high << 8) | shape_byte;
+			shape_offset = 0u;
+			count = CHANNEL(channel)->fm_effect.shape_depth;
+			for (;;)
 			{
-				z80_block(20);
-				c--;
-				shape_pointer--;
-				continue;
+				z80_block(19);
+				shape_offset += delta;
+				count--;
+				if (count == 0u)
+					break;
+				z80_cycles(5);
 			}
-			z80_block(65);
-			shape_byte &= 0xFu;
-			CHANNEL(channel)->fm_effect.shape_period = shape_byte;
-			CHANNEL(channel)->fm_effect.shape_timer = shape_byte;
-			c++;
-			shape_pointer++;
-			continue;
+			z80_block(52);
+			CHANNEL(channel)->fm_effect.shape_offset = shape_offset;
+			bc_alt = ((uint32_t)count << 8) | next_shape_index;
+			parked_delta = delta;
+			*p_pitch = de_alt;
+			de_alt = parked_delta;
+			parked_shape_offset = shape_offset;
+			*p_field_pointer = hl_alt;
+			hl_alt = parked_shape_offset;
 		}
-		z80_block(19);
-		shape_byte = 0u - (shape_byte & 0x7Fu);
-		b--;
-		break;
 	}
-	z80_block(56);
-	CHANNEL(channel)->shape_index = c;
-	delta = ((uint32_t)b << 8) | shape_byte;
-	shape_offset = 0u;
-	count = CHANNEL(channel)->fm_effect.shape_depth;
-	for (;;)
-	{
-		z80_block(19);
-		shape_offset += delta;
-		count--;
-		if (count == 0u)
-			break;
-		z80_cycles(5);
-	}
-	z80_block(52);
-	CHANNEL(channel)->fm_effect.shape_offset = shape_offset;
-	bc_alt = ((uint32_t)count << 8) | c;
-	parked_delta = delta;
-	pitch = de_alt;
-	de_alt = parked_delta;
-	parked_shape_offset = shape_offset;
-	field_pointer = hl_alt;
-	hl_alt = parked_shape_offset;
-	*p_pitch = pitch;
-	*p_field_pointer = field_pointer;
 }
 
 /* Starts an FM effect's glide: marks it active and takes its first step toward the target pitch. */
 void fm_effect_glide_start(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch_random_offset, uint16_t *p_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t pitch_random_offset = (uint16_t)*p_pitch_random_offset;
-	uint16_t pitch = (uint16_t)*p_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-
 	z80_block(19);
 	CHANNEL(channel)->fm_effect.glide_active = 1u;
-	*p_pitch_random_offset = pitch_random_offset;
-	*p_field_pointer = field_pointer;
-	fm_effect_glide(channel, glide_fraction, p_pitch_random_offset, &pitch, p_field_pointer);
-	*p_pitch = pitch;
+	fm_effect_glide(channel, glide_fraction, p_pitch_random_offset, p_pitch, p_field_pointer);
 }
 
 /* Takes one step of an FM effect's glide: moves its pitch toward the target pitch by the fraction the
    glide rate gives of the distance between them (at least 1), and ends the glide when the two are equal. */
 void fm_effect_glide(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch_random_offset, uint16_t *p_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t pitch_random_offset = (uint16_t)*p_pitch_random_offset;
-	uint16_t pitch = (uint16_t)*p_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
 	uint32_t carry = 0, carry_alt = 0;
-	uint8_t a = 0, caller_low_byte = 0, fraction_bits = 0;
-	uint16_t bc = 0, count = 0, hl = 0, pitch_difference = 0, pitch_step = 0, target_pitch = 0;
-	uint16_t stack = 0, saved_hl = 0;
+	uint8_t a = 0, caller_low_byte = 0, fraction_bits = 0, restored_fraction_byte = 0;
+	uint16_t count = 0, hl = 0, pitch_difference = 0, pitch_step = 0, saved_hl_value = 0, scaled_difference_sum = 0, target_pitch = 0;
+	uint16_t stack = 0, saved_scaled_difference_sum = 0;
 	uint8_t previous_pitch_high = 0, parked_compare_byte = 0, fraction_byte = 0, step_bits_or = 0, restored_low_byte = 0, parked_step_bits = 0;
 	uint16_t parked_pitch_random_offset = 0, parked_alternate_pair = 0, parked_previous_pitch = 0, parked_target_pitch = 0, swapped_previous_pitch = 0, parked_loop_count = 0, parked_step_size = 0, restored_field_pointer = 0;
 
@@ -3484,12 +3421,12 @@ void fm_effect_glide(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch
 		return;
 	}
 	z80_block(96);
-	stack = pitch;
-	parked_pitch_random_offset = pitch_random_offset;
+	stack = *p_pitch;
+	parked_pitch_random_offset = *p_pitch_random_offset;
 	pitch_step = bc_alt;
 	bc_alt = parked_pitch_random_offset;
-	de_alt = pitch;
-	hl_alt = field_pointer;
+	de_alt = *p_pitch;
+	hl_alt = *p_field_pointer;
 	target_pitch = stack;
 	pitch_difference = CHANNEL(channel)->fm_effect.pitch;
 	stack = pitch_difference;
@@ -3507,17 +3444,14 @@ void fm_effect_glide(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch
 			z80_block(47);
 			CHANNEL(channel)->fm_effect.glide_active &= ~1u;
 			parked_alternate_pair = pitch_step;
-			pitch_random_offset = bc_alt;
+			*p_pitch_random_offset = bc_alt;
 			bc_alt = parked_alternate_pair;
 			parked_previous_pitch = stack;
-			pitch = de_alt;
+			*p_pitch = de_alt;
 			de_alt = parked_previous_pitch;
 			parked_target_pitch = target_pitch;
-			field_pointer = hl_alt;
+			*p_field_pointer = hl_alt;
 			hl_alt = parked_target_pitch;
-			*p_pitch_random_offset = pitch_random_offset;
-			*p_pitch = pitch;
-			*p_field_pointer = field_pointer;
 			return;
 		}
 		z80_block(10);
@@ -3544,11 +3478,11 @@ void fm_effect_glide(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch
 	}
 	z80_block(44);
 	parked_compare_byte = fraction_bits;
-	a = a_alt;
+	restored_fraction_byte = a_alt;
 	a_alt = parked_compare_byte;
 	carry_alt = carry;
 	pitch_difference = target_pitch - pitch_difference;
-	hl = 0u;
+	scaled_difference_sum = 0u;
 	count = (pitch_step & 0xFFu) | 0x800u;
 	for (;;)
 	{
@@ -3556,12 +3490,12 @@ void fm_effect_glide(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch
 		carry = (pitch_difference >> 8) & 1u;
 		pitch_difference = (pitch_difference & 0xFFu) | ((uint32_t)(uint8_t)((int8_t)(pitch_difference >> 8) >> 1) << 8);
 		pitch_difference = (pitch_difference & ~0xFFu) | (uint8_t)(((uint8_t)pitch_difference >> 1) | (carry << 7));
-		fraction_byte = a;
-		a = ((uint32_t)fraction_byte << 1) | (fraction_byte >> 7);
+		fraction_byte = restored_fraction_byte;
+		restored_fraction_byte = ((uint32_t)fraction_byte << 1) | (fraction_byte >> 7);
 		if (fraction_byte >> 7)
 		{
 			z80_block(11);
-			hl += pitch_difference;
+			scaled_difference_sum += pitch_difference;
 		}
 		z80_block(8);
 		count = (count & 0xFFu) | ((uint32_t)(uint8_t)((count >> 8) - 1u) << 8);
@@ -3570,12 +3504,12 @@ void fm_effect_glide(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch
 		z80_cycles(5);
 	}
 	z80_block(18);
-	step_bits_or = hl | (hl >> 8);
+	step_bits_or = scaled_difference_sum | (scaled_difference_sum >> 8);
 	a = step_bits_or;
 	if (step_bits_or == 0u)
 	{
 		z80_block(4);
-		hl = (hl & ~0xFFu) | (uint8_t)(hl + 1u);
+		scaled_difference_sum = (scaled_difference_sum & ~0xFFu) | (uint8_t)(scaled_difference_sum + 1u);
 	}
 	z80_block(14);
 	a_alt = a;
@@ -3583,29 +3517,26 @@ void fm_effect_glide(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch
 	if (carry)
 	{
 		z80_block(33);
-		pitch_difference = hl;
-		hl = 0u - pitch_difference;
+		pitch_difference = scaled_difference_sum;
+		scaled_difference_sum = 0u - pitch_difference;
 	}
 	z80_block(84);
-	saved_hl = hl;
+	saved_scaled_difference_sum = scaled_difference_sum;
 	parked_loop_count = count;
 	caller_low_byte = (uint8_t)bc_alt;
 	bc_alt = parked_loop_count;
 	de_alt = pitch_difference;
-	parked_step_size = hl;
+	parked_step_size = scaled_difference_sum;
 	hl = hl_alt;
 	hl_alt = parked_step_size;
 	restored_low_byte = caller_low_byte;
-	bc = saved_hl;
+	saved_hl_value = saved_scaled_difference_sum;
 	restored_field_pointer = hl;
-	pitch = stack + bc;
-	field_pointer = restored_field_pointer;
+	*p_pitch = stack + saved_hl_value;
+	*p_field_pointer = restored_field_pointer;
 	parked_step_bits = a_alt;
 	a_alt = parked_step_bits;
-	pitch_random_offset = (bc & ~0xFFu) | restored_low_byte;
-	*p_pitch_random_offset = pitch_random_offset;
-	*p_pitch = pitch;
-	*p_field_pointer = field_pointer;
+	*p_pitch_random_offset = (saved_hl_value & ~0xFFu) | restored_low_byte;
 }
 
 /* It sets an effect's voice volume by writing the level to the FM operators the voice's algorithm routes
@@ -3613,25 +3544,22 @@ void fm_effect_glide(uint16_t channel, uint8_t glide_fraction, uint16_t *p_pitch
    mask. */
 void fm_effect_set_volume(uint16_t channel, uint8_t volume_flags, uint16_t *p_caller_pair, uint16_t *p_fm_address_port, uint16_t *p_fm_data_port)
 {
-	uint16_t caller_pair = (uint16_t)*p_caller_pair;
-	uint16_t fm_address_port = (uint16_t)*p_fm_address_port;
-	uint16_t fm_data_port = (uint16_t)*p_fm_data_port;
 	uint32_t carry = 0;
-	uint8_t a = 0, b = 0, c = 0, carrier_mask = 0, fade_timer = 0, level_step = 0, level_to_add = 0, operator_level = 0, register_number = 0, volume_level = 0;
-	uint16_t bc = 0, de = 0, field_pointer = 0, hl = 0, mask_and_level = 0, voice_pointer = 0;
+	uint8_t a = 0, b = 0, c = 0, carrier_mask = 0, fade_timer = 0, level_step = 0, level_to_add = 0, operator_level = 0, register_number = 0, restored_flags_high = 0, restored_flags_low = 0, volume_level = 0;
+	uint16_t bc = 0, field_pointer = 0, field_pointer_plus_one = 0, fm_chip_data_port = 0, voice_pointer = 0;
 	uint8_t fade_timer_2 = 0, positive_adjust_byte = 0, negative_adjust_byte = 0, negative_adjust = 0, volume_sum_before_adjust = 0, parked_connection = 0, loaded_register_after_first = 0, loaded_register_after_second = 0, loaded_register_after_third = 0, carrier_register_after_first = 0, carrier_register_after_second = 0, carrier_register_after_third = 0;
 	uint16_t parked_caller_pair = 0, parked_fm_address_port = 0, parked_fm_data_port = 0, parked_pair_silenced = 0, parked_voice_pointer_silenced = 0, parked_field_pointer_silenced = 0, parked_pair_loaded = 0, parked_voice_pointer_loaded = 0, parked_field_pointer_loaded = 0, parked_pair_carriers = 0, parked_voice_pointer_carriers = 0, parked_field_pointer_carriers = 0;
 
 	z80_block(41);
 	a_alt = volume_flags;
-	parked_caller_pair = caller_pair;
+	parked_caller_pair = *p_caller_pair;
 	fade_timer = (uint8_t)(bc_alt >> 8);
 	operator_level = (uint8_t)bc_alt;
 	bc_alt = parked_caller_pair;
-	parked_fm_address_port = fm_address_port;
+	parked_fm_address_port = *p_fm_address_port;
 	voice_pointer = de_alt;
 	de_alt = parked_fm_address_port;
-	parked_fm_data_port = fm_data_port;
+	parked_fm_data_port = *p_fm_data_port;
 	field_pointer = hl_alt;
 	hl_alt = parked_fm_data_port;
 	field_pointer++;
@@ -3691,7 +3619,7 @@ void fm_effect_set_volume(uint16_t channel, uint8_t volume_flags, uint16_t *p_ca
 	if (a >> 7 != 0u)
 	{
 		z80_block(17);
-		bc = (caller_pair & 0xFFu) | ((uint32_t)fade_timer << 8);
+		bc = (*p_caller_pair & 0xFFu) | ((uint32_t)fade_timer << 8);
 		bc = fm_write_register_and_clear(bc, field_pointer, a);
 		z80_block(24);
 		a -= 8u;
@@ -3709,131 +3637,124 @@ void fm_effect_set_volume(uint16_t channel, uint8_t volume_flags, uint16_t *p_ca
 		c = (uint8_t)bc_alt;
 		bc_alt = parked_pair_silenced;
 		parked_voice_pointer_silenced = voice_pointer;
-		fm_address_port = de_alt;
+		*p_fm_address_port = de_alt;
 		de_alt = parked_voice_pointer_silenced;
 		parked_field_pointer_silenced = field_pointer;
-		fm_data_port = hl_alt;
+		*p_fm_data_port = hl_alt;
 		hl_alt = parked_field_pointer_silenced;
-		mask_and_level = ((uint32_t)b << 8) | c;
+		*p_caller_pair = ((uint32_t)b << 8) | c;
+		return;
 	}
-	else
+	z80_block(135);
+	a_alt = a;
+	field_pointer_plus_one = field_pointer + 1u;
+	a = z80_read8(field_pointer_plus_one) & 7u;
+	carrier_mask = effect_carrier_masks[a];
+	parked_connection = a;
+	a = a_alt;
+	a_alt = parked_connection;
+	restored_flags_low = a;
+	fm_chip_data_port = 0xF801u;
+	a = current_channel_index + 0x78u;
+	if (((CHANNEL(channel)->flags >> 2) & 1u) != 0u)
 	{
-		z80_block(135);
-		a_alt = a;
-		de = field_pointer + 1u;
-		a = z80_read8(de) & 7u;
-		carrier_mask = effect_carrier_masks[a];
-		parked_connection = a;
+		z80_block(17);
+		bc = ((uint32_t)carrier_mask << 8) | restored_flags_low;
+		fm_operator_level_step(fm_chip_data_port, &bc, &field_pointer_plus_one, &a);
+		b = (uint8_t)(bc >> 8);
+		z80_block(28);
+		loaded_register_after_first = a;
 		a = a_alt;
-		a_alt = parked_connection;
-		c = a;
-		hl = 0xF801u;
-		a = current_channel_index + 0x78u;
-		if (((CHANNEL(channel)->flags >> 2) & 1u) != 0u)
+		a_alt = loaded_register_after_first;
+		a -= 8u;
+		bc = ((uint32_t)b << 8) | restored_flags_low;
+		fm_operator_level_step(fm_chip_data_port, &bc, &field_pointer_plus_one, &a);
+		b = (uint8_t)(bc >> 8);
+		z80_block(28);
+		loaded_register_after_second = a;
+		a = a_alt;
+		a_alt = loaded_register_after_second;
+		a -= 8u;
+		bc = ((uint32_t)b << 8) | restored_flags_low;
+		fm_operator_level_step(fm_chip_data_port, &bc, &field_pointer_plus_one, &a);
+		b = (uint8_t)(bc >> 8);
+		z80_block(28);
+		loaded_register_after_third = a;
+		register_number = a_alt;
+		a_alt = loaded_register_after_third;
+		register_number -= 8u;
+		bc = ((uint32_t)b << 8) | restored_flags_low;
+		fm_operator_level_step(fm_chip_data_port, &bc, &field_pointer_plus_one, &register_number);
+		b = (uint8_t)(bc >> 8);
+		z80_block(14);
+		parked_pair_loaded = ((uint32_t)b << 8) | restored_flags_low;
+		b = (uint8_t)(bc_alt >> 8);
+		c = (uint8_t)bc_alt;
+		bc_alt = parked_pair_loaded;
+		parked_voice_pointer_loaded = field_pointer_plus_one;
+		*p_fm_address_port = de_alt;
+		de_alt = parked_voice_pointer_loaded;
+		parked_field_pointer_loaded = fm_chip_data_port;
+		*p_fm_data_port = hl_alt;
+		hl_alt = parked_field_pointer_loaded;
+		*p_caller_pair = ((uint32_t)b << 8) | c;
+		return;
+	}
+	z80_block(17);
+	level_to_add = restored_flags_low;
+	wait_ready_and_write_value(level_to_add, fm_chip_data_port, &field_pointer_plus_one, &a);
+	z80_block(26);
+	carrier_mask = carrier_mask >> 1;
+	carry = carrier_mask & 1u;
+	carrier_mask = carrier_mask >> 1;
+	if (carry)
+	{
+		z80_block(28);
+		carrier_register_after_first = a;
+		a = a_alt;
+		a_alt = carrier_register_after_first;
+		a -= 8u;
+		level_step = restored_flags_low;
+		wait_ready_and_write_value(level_step, fm_chip_data_port, &field_pointer_plus_one, &a);
+		z80_block(18);
+		carry = carrier_mask & 1u;
+		carrier_mask = carrier_mask >> 1;
+		if (carry)
 		{
-			z80_block(17);
-			bc = ((uint32_t)carrier_mask << 8) | c;
-			fm_operator_level_step(hl, &bc, &de, &a);
-			b = (uint8_t)(bc >> 8);
 			z80_block(28);
-			loaded_register_after_first = a;
+			carrier_register_after_second = a;
 			a = a_alt;
-			a_alt = loaded_register_after_first;
+			a_alt = carrier_register_after_second;
 			a -= 8u;
-			bc = ((uint32_t)b << 8) | c;
-			fm_operator_level_step(hl, &bc, &de, &a);
-			b = (uint8_t)(bc >> 8);
-			z80_block(28);
-			loaded_register_after_second = a;
-			a = a_alt;
-			a_alt = loaded_register_after_second;
-			a -= 8u;
-			bc = ((uint32_t)b << 8) | c;
-			fm_operator_level_step(hl, &bc, &de, &a);
-			b = (uint8_t)(bc >> 8);
-			z80_block(28);
-			loaded_register_after_third = a;
-			register_number = a_alt;
-			a_alt = loaded_register_after_third;
-			register_number -= 8u;
-			bc = ((uint32_t)b << 8) | c;
-			fm_operator_level_step(hl, &bc, &de, &register_number);
-			b = (uint8_t)(bc >> 8);
-			z80_block(14);
-			parked_pair_loaded = ((uint32_t)b << 8) | c;
-			b = (uint8_t)(bc_alt >> 8);
-			c = (uint8_t)bc_alt;
-			bc_alt = parked_pair_loaded;
-			parked_voice_pointer_loaded = de;
-			fm_address_port = de_alt;
-			de_alt = parked_voice_pointer_loaded;
-			parked_field_pointer_loaded = hl;
-			fm_data_port = hl_alt;
-			hl_alt = parked_field_pointer_loaded;
-			mask_and_level = ((uint32_t)b << 8) | c;
-		}
-		else
-		{
-			z80_block(17);
-			level_to_add = c;
-			wait_ready_and_write_value(level_to_add, hl, &de, &a);
-			z80_block(26);
-			carrier_mask = carrier_mask >> 1;
+			level_step = restored_flags_low;
+			wait_ready_and_write_value(level_step, fm_chip_data_port, &field_pointer_plus_one, &a);
+			z80_block(18);
 			carry = carrier_mask & 1u;
 			carrier_mask = carrier_mask >> 1;
 			if (carry)
 			{
 				z80_block(28);
-				carrier_register_after_first = a;
-				a = a_alt;
-				a_alt = carrier_register_after_first;
-				a -= 8u;
-				level_step = c;
-				wait_ready_and_write_value(level_step, hl, &de, &a);
-				z80_block(18);
-				carry = carrier_mask & 1u;
-				carrier_mask = carrier_mask >> 1;
-				if (carry)
-				{
-					z80_block(28);
-					carrier_register_after_second = a;
-					a = a_alt;
-					a_alt = carrier_register_after_second;
-					a -= 8u;
-					level_step = c;
-					wait_ready_and_write_value(level_step, hl, &de, &a);
-					z80_block(18);
-					carry = carrier_mask & 1u;
-					carrier_mask = carrier_mask >> 1;
-					if (carry)
-					{
-						z80_block(28);
-						carrier_register_after_third = a;
-						register_number = a_alt;
-						a_alt = carrier_register_after_third;
-						register_number -= 8u;
-						level_step = c;
-						wait_ready_and_write_value(level_step, hl, &de, &register_number);
-					}
-				}
+				carrier_register_after_third = a;
+				register_number = a_alt;
+				a_alt = carrier_register_after_third;
+				register_number -= 8u;
+				level_step = restored_flags_low;
+				wait_ready_and_write_value(level_step, fm_chip_data_port, &field_pointer_plus_one, &register_number);
 			}
-			z80_block(14);
-			parked_pair_carriers = ((uint32_t)carrier_mask << 8) | c;
-			b = (uint8_t)(bc_alt >> 8);
-			c = (uint8_t)bc_alt;
-			bc_alt = parked_pair_carriers;
-			parked_voice_pointer_carriers = de;
-			fm_address_port = de_alt;
-			de_alt = parked_voice_pointer_carriers;
-			parked_field_pointer_carriers = hl;
-			fm_data_port = hl_alt;
-			hl_alt = parked_field_pointer_carriers;
-			mask_and_level = ((uint32_t)b << 8) | c;
 		}
 	}
-	*p_caller_pair = mask_and_level;
-	*p_fm_address_port = fm_address_port;
-	*p_fm_data_port = fm_data_port;
+	z80_block(14);
+	parked_pair_carriers = ((uint32_t)carrier_mask << 8) | restored_flags_low;
+	restored_flags_high = (uint8_t)(bc_alt >> 8);
+	c = (uint8_t)bc_alt;
+	bc_alt = parked_pair_carriers;
+	parked_voice_pointer_carriers = field_pointer_plus_one;
+	*p_fm_address_port = de_alt;
+	de_alt = parked_voice_pointer_carriers;
+	parked_field_pointer_carriers = fm_chip_data_port;
+	*p_fm_data_port = hl_alt;
+	hl_alt = parked_field_pointer_carriers;
+	*p_caller_pair = ((uint32_t)restored_flags_high << 8) | c;
 }
 
 /* Reads the voice number a track's pointer names, looks it up in the effects' FM voice table and applies
@@ -3841,120 +3762,114 @@ void fm_effect_set_volume(uint16_t channel, uint8_t volume_flags, uint16_t *p_ca
    record. */
 void fm_effect_load_voice(uint16_t channel, uint16_t *p_command_table_offset, uint16_t *p_track_pointer, uint16_t *p_command_address)
 {
-	uint16_t command_table_offset = (uint16_t)*p_command_table_offset;
-	uint16_t track_pointer = (uint16_t)*p_track_pointer;
-	uint16_t command_address = (uint16_t)*p_command_address;
-	uint8_t a = 0, c1_release = 0, c1_total_level = 0, c2_total_level = 0, connection = 0, m1_release = 0, m1_total_level = 0, m2_release = 0, m2_total_level = 0, register_number = 0;
-	uint16_t fm_address_port = 0, fm_data_port = 0, hl = 0, voice_pointer = 0;
+	uint8_t c1_release = 0, c1_total_level = 0, c2_total_level = 0, connection = 0, m1_release = 0, m1_total_level = 0, m2_release = 0, m2_total_level = 0, register_number = 0, voice_register_number = 0;
+	uint16_t fm_address_port = 0, fm_chip_data_port = 0, voice_pointer = 0, voice_table_offset = 0;
 	uint8_t parked_register_number = 0, parked_connection = 0, parked_m1_total_level_register = 0, parked_m1_release_register = 0, parked_c1_total_level_register = 0, parked_c1_release_register = 0, parked_m2_total_level_register = 0, parked_m2_release_register = 0, parked_c2_total_level_register = 0;
 	uint16_t parked_voice_pointer = 0, parked_fm_address_port = 0, parked_fm_data_port = 0;
 
 	z80_block(153);
 	CHANNEL(channel)->flags |= 4u;
-	track_pointer++;
-	register_number = z80_read8(track_pointer);
-	bc_alt = command_table_offset;
-	de_alt = track_pointer;
-	hl_alt = command_address;
-	fm_data_port = effect_fm_voice_pointers_ADDRESS + (uint8_t)(((uint32_t)register_number << 1) | (register_number >> 7));
-	voice_pointer = SOUND_ROM16(fm_data_port);
+	(*p_track_pointer)++;
+	register_number = z80_read8(*p_track_pointer);
+	bc_alt = *p_command_table_offset;
+	de_alt = *p_track_pointer;
+	hl_alt = *p_command_address;
+	voice_table_offset = (uint8_t)(((uint32_t)register_number << 1) | (register_number >> 7));
+	voice_pointer = TABLE16(effect_fm_voice_pointers, voice_table_offset);
 	fm_address_port = FM_F800;
-	hl = 0xF801u;
-	a = current_channel_index + 0x20u;
-	a = fm_voice_write_register(voice_pointer, fm_address_port, hl, a);
+	fm_chip_data_port = 0xF801u;
+	voice_register_number = current_channel_index + 0x20u;
+	voice_register_number = fm_voice_write_register(voice_pointer, fm_address_port, fm_chip_data_port, voice_register_number);
 	z80_block(58);
-	parked_register_number = a;
+	parked_register_number = voice_register_number;
 	connection = a_alt & 0x3Fu;
 	CHANNEL(channel)->fm_effect.connection = connection;
 	parked_connection = connection;
 	a_alt = parked_connection;
 	m1_total_level = parked_register_number + 0x20u;
-	fm_voice_write_byte(fm_address_port, hl, &voice_pointer, &m1_total_level);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &m1_total_level);
 	z80_block(47);
 	CHANNEL(channel)->fm_effect.m1_total_level = m1_total_level;
 	parked_m1_total_level_register = m1_total_level;
 	m1_release = a_alt;
 	a_alt = parked_m1_total_level_register;
 	m1_release += 0x40u;
-	apply_next_voice_byte(fm_address_port, hl, &voice_pointer, &m1_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &m1_release);
 	z80_block(24);
 	m1_release += 0x20u;
-	apply_next_voice_byte(fm_address_port, hl, &voice_pointer, &m1_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &m1_release);
 	z80_block(24);
 	m1_release += 0x20u;
-	fm_voice_write_byte(fm_address_port, hl, &voice_pointer, &m1_release);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &m1_release);
 	z80_block(47);
 	CHANNEL(channel)->fm_effect.m1_release = m1_release;
 	parked_m1_release_register = m1_release;
 	c1_total_level = a_alt;
 	a_alt = parked_m1_release_register;
 	c1_total_level -= 0x70u;
-	fm_voice_write_byte(fm_address_port, hl, &voice_pointer, &c1_total_level);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &c1_total_level);
 	z80_block(47);
 	CHANNEL(channel)->fm_effect.c1_total_level = c1_total_level;
 	parked_c1_total_level_register = c1_total_level;
 	c1_release = a_alt;
 	a_alt = parked_c1_total_level_register;
 	c1_release += 0x40u;
-	apply_next_voice_byte(fm_address_port, hl, &voice_pointer, &c1_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &c1_release);
 	z80_block(24);
 	c1_release += 0x20u;
-	apply_next_voice_byte(fm_address_port, hl, &voice_pointer, &c1_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &c1_release);
 	z80_block(24);
 	c1_release += 0x20u;
-	fm_voice_write_byte(fm_address_port, hl, &voice_pointer, &c1_release);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &c1_release);
 	z80_block(47);
 	CHANNEL(channel)->fm_effect.c1_release = c1_release;
 	parked_c1_release_register = c1_release;
 	m2_total_level = a_alt;
 	a_alt = parked_c1_release_register;
 	m2_total_level += 0x78u;
-	fm_voice_write_byte(fm_address_port, hl, &voice_pointer, &m2_total_level);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &m2_total_level);
 	z80_block(47);
 	CHANNEL(channel)->fm_effect.m2_total_level = m2_total_level;
 	parked_m2_total_level_register = m2_total_level;
 	m2_release = a_alt;
 	a_alt = parked_m2_total_level_register;
 	m2_release += 0x40u;
-	apply_next_voice_byte(fm_address_port, hl, &voice_pointer, &m2_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &m2_release);
 	z80_block(24);
 	m2_release += 0x20u;
-	apply_next_voice_byte(fm_address_port, hl, &voice_pointer, &m2_release);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &m2_release);
 	z80_block(24);
 	m2_release += 0x20u;
-	fm_voice_write_byte(fm_address_port, hl, &voice_pointer, &m2_release);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &m2_release);
 	z80_block(47);
 	CHANNEL(channel)->fm_effect.m2_release = m2_release;
 	parked_m2_release_register = m2_release;
 	c2_total_level = a_alt;
 	a_alt = parked_m2_release_register;
 	c2_total_level -= 0x70u;
-	fm_voice_write_byte(fm_address_port, hl, &voice_pointer, &c2_total_level);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &c2_total_level);
 	z80_block(47);
 	CHANNEL(channel)->fm_effect.c2_total_level = c2_total_level;
 	parked_c2_total_level_register = c2_total_level;
 	register_number = a_alt;
 	a_alt = parked_c2_total_level_register;
 	register_number += 0x40u;
-	apply_next_voice_byte(fm_address_port, hl, &voice_pointer, &register_number);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &register_number);
 	z80_block(24);
 	register_number += 0x20u;
-	apply_next_voice_byte(fm_address_port, hl, &voice_pointer, &register_number);
+	apply_next_voice_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &register_number);
 	z80_block(24);
 	register_number += 0x20u;
-	fm_voice_write_byte(fm_address_port, hl, &voice_pointer, &register_number);
+	fm_voice_write_byte(fm_address_port, fm_chip_data_port, &voice_pointer, &register_number);
 	z80_block(33);
 	CHANNEL(channel)->fm_effect.c2_release = register_number;
 	parked_voice_pointer = voice_pointer;
-	command_table_offset = bc_alt;
+	*p_command_table_offset = bc_alt;
 	bc_alt = parked_voice_pointer;
 	parked_fm_address_port = fm_address_port;
-	track_pointer = de_alt;
+	*p_track_pointer = de_alt;
 	de_alt = parked_fm_address_port;
-	parked_fm_data_port = hl;
-	command_address = hl_alt;
+	parked_fm_data_port = fm_chip_data_port;
+	*p_command_address = hl_alt;
 	hl_alt = parked_fm_data_port;
-	*p_command_table_offset = command_table_offset;
-	*p_track_pointer = track_pointer;
-	*p_command_address = command_address;
 }

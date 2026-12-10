@@ -56,7 +56,7 @@ void game_entry(void)
 }
 
 const void *code_table_00158e_data;
-const void *test_values_001dc6_data;
+const void *eeprom_signature_entries_data;
 const void *eeprom_signature_bytes_data;
 const void *star_scale_x_steps_data;
 const void *star_scale_y_steps_data;
@@ -82,10 +82,14 @@ const void *bonus_hits_3up_text_data;
 const void *bonus_hits_p3_text_priority_data;
 const void *bonus_hits_4up_text_data;
 const void *bonus_hits_p4_text_priority_data;
+const void *appear_position_tables_data;
 const void *data_0077ce_data;
+const void *bonus_hit_counters_data;
+const void *object_by_status_data;
 const void *data_0078e6_data;
 const void *data_0078ec_data;
 const void *transition_object_y_by_angle_data;
+const void *transition_position_tables_data;
 const void *data_007b42_data;
 const void *data_007b46_data;
 const void *data_007b4e_data;
@@ -95,6 +99,7 @@ const void *data_007b64_data;
 const void *data_007b74_data;
 const void *horse_rider_start_y_by_angle_data;
 const void *data_007bd4_data;
+const void *boss_score_places_data;
 const void *code_table_0087a6_data;
 const void *rom_test_texts_7_data;
 const void *first_extend_line_tile_position_data;
@@ -102,7 +107,7 @@ const void *font_table_0090e4_data;
 const void *text_colour_pairs_data;
 const void *char_group_background_fill_bytes_data;
 const void *continue_panel_tile_addresses_data;
-const void *data_00995a_data;
+const void *big_digit_tile_codes_data;
 const void *game_texts_data;
 const void *data_009b8e_data;
 const void *rom_test_texts_data;
@@ -160,10 +165,13 @@ const void *rank_steps_data;
 const void *area_bytes_012fbc_data;
 const void *scale_table_data;
 const void *code_table_013956_data;
-const void *object_slots_data;
+const void *object_slot_run_starts_data;
 const void *object_slot_run_ends_data;
 const void *damage_player_by_hit_mask_data;
+const void *player_object_addresses_data;
 const void *angle_table_data;
+const void *object_part_counts_data;
+const void *wave_scripts_data;
 const void *code_table_0179ca_data;
 const void *code_table_0179e8_data;
 const void *code_table_017aea_data;
@@ -192,7 +200,7 @@ const void *data_019ad0_data;
 const void *eeprom_image_checksum_last_byte_data;
 const void *data_019ad2_data;
 const void *bit_masks_01e57a_data;
-const void *ram_addresses_01e910_data;
+const void *player_slot_addresses_data;
 const void *data_0203a2_data;
 const void *code_table_020f52_data;
 const void *data_0210a0_data;
@@ -245,7 +253,7 @@ const void *rider_physics_probe_offsets_data;
 const void *code_table_0459de_data;
 const void *data_047e52_data;
 const void *enemy_spawn_y_offset_data;
-const void *data_0483b4_data;
+const void *rider_mount_point_offsets_data;
 const void *rider_mount_y_by_facing_data;
 const void *data_0483d4_data;
 const void *bit_masks_0489b2_data;
@@ -269,7 +277,9 @@ const void *code_table_04e5ce_data;
 const void *data_04ff14_data;
 const void *code_table_04ff78_data;
 const void *code_table_0515e4_data;
+const void *boss_phase_angle_poses_data;
 const void *horse_rider_substate_handlers_data;
+const void *boss_first_group_angle_poses_data;
 const void *code_table_055418_data;
 const void *code_table_0558f2_data;
 const void *animation_pairs_055b30_data;
@@ -279,18 +289,23 @@ const void *code_table_0569fa_data;
 const void *data_057d6a_data;
 const void *data_057e4e_data;
 const void *code_table_05846a_data;
-const void *data_05866c_data;
+const void *horse_x_tables_data;
 const void *data_0586b4_data;
+const void *boss_part_poses_data;
+const void *boss_part_nudges_data;
+const void *boss_part_spreads_data;
 const void *palette_banks_05c358_data;
 const void *code_table_05d124_data;
 const void *data_05d1ec_data;
-const void *data_05d4fe_data;
+const void *full_screen_tile_map_destination_data;
 const void *metatile_attributes_05e1da_data;
 const void *attribute_words_05e9da_data;
 const void *sprite_stream_table_0673a4_data;
 const void *player_records_data;
 const void *data_067a06_data;
 const void *mounted_boss_y_by_kind_data;
+const void *horse_goal_tables_data;
+const void *horse_y_tables_data;
 const void *data_0682d6_data;
 const void *data_06831e_data;
 const void *palette_table_06d6c0_data;
@@ -300,7 +315,7 @@ const void *palette_table_06d6c0_data;
 const game_table game_tables[] =
 {
 	{ "code_table_00158e", 0x00158Eu, &code_table_00158e_data, 4 },
-	{ "test_values_001dc6", 0x001DC6u, &test_values_001dc6_data, 1 },
+	{ "eeprom_signature_entries", 0x001DC6u, &eeprom_signature_entries_data, 1 },
 	{ "eeprom_signature_bytes", 0x001DC7u, &eeprom_signature_bytes_data, 1 },
 	{ "star_scale_x_steps", 0x003012u, &star_scale_x_steps_data, 2 },
 	{ "star_scale_y_steps", 0x003042u, &star_scale_y_steps_data, 2 },
@@ -326,10 +341,14 @@ const game_table game_tables[] =
 	{ "bonus_hits_p3_text_priority", 0x006DFCu, &bonus_hits_p3_text_priority_data, 1 },
 	{ "bonus_hits_4up_text", 0x006E06u, &bonus_hits_4up_text_data, 4 },
 	{ "bonus_hits_p4_text_priority", 0x006E0Au, &bonus_hits_p4_text_priority_data, 1 },
+	{ "appear_position_tables", 0x0076F4u, &appear_position_tables_data, 4 },
 	{ "data_0077ce", 0x0077CEu, &data_0077ce_data, 1 },
+	{ "bonus_hit_counters", 0x0078C6u, &bonus_hit_counters_data, 4 },
+	{ "object_by_status", 0x0078D6u, &object_by_status_data, 4 },
 	{ "data_0078e6", 0x0078E6u, &data_0078e6_data, 1 },
 	{ "data_0078ec", 0x0078ECu, &data_0078ec_data, 2 },
 	{ "transition_object_y_by_angle", 0x0078EEu, &transition_object_y_by_angle_data, 2 },
+	{ "transition_position_tables", 0x0079A8u, &transition_position_tables_data, 4 },
 	{ "data_007b42", 0x007B42u, &data_007b42_data, 1 },
 	{ "data_007b46", 0x007B46u, &data_007b46_data, 1 },
 	{ "data_007b4e", 0x007B4Eu, &data_007b4e_data, 1 },
@@ -339,6 +358,7 @@ const game_table game_tables[] =
 	{ "data_007b74", 0x007B74u, &data_007b74_data, 2 },
 	{ "horse_rider_start_y_by_angle", 0x007B76u, &horse_rider_start_y_by_angle_data, 2 },
 	{ "data_007bd4", 0x007BD4u, &data_007bd4_data, 1 },
+	{ "boss_score_places", 0x007CEAu, &boss_score_places_data, 4 },
 	{ "code_table_0087a6", 0x0087A6u, &code_table_0087a6_data, 4 },
 	{ "rom_test_texts_7", 0x008FB4u, &rom_test_texts_7_data, 4 },
 	{ "first_extend_line_tile_position", 0x008FD4u, &first_extend_line_tile_position_data, 4 },
@@ -346,7 +366,7 @@ const game_table game_tables[] =
 	{ "text_colour_pairs", 0x009858u, &text_colour_pairs_data, 1 },
 	{ "char_group_background_fill_bytes", 0x009859u, &char_group_background_fill_bytes_data, 1 },
 	{ "continue_panel_tile_addresses", 0x009940u, &continue_panel_tile_addresses_data, 4 },
-	{ "data_00995a", 0x00995Au, &data_00995a_data, 1 },
+	{ "big_digit_tile_codes", 0x00995Au, &big_digit_tile_codes_data, 1 },
 	{ "game_texts", 0x00999Au, &game_texts_data, 4 },
 	{ "data_009b8e", 0x009B8Eu, &data_009b8e_data, 4 },
 	{ "rom_test_texts", 0x009C0Au, &rom_test_texts_data, 4 },
@@ -404,10 +424,13 @@ const game_table game_tables[] =
 	{ "area_bytes_012fbc", 0x012FBCu, &area_bytes_012fbc_data, 1 },
 	{ "scale_table", 0x0134C0u, &scale_table_data, 2 },
 	{ "code_table_013956", 0x013956u, &code_table_013956_data, 4 },
-	{ "object_slots", 0x013FB4u, &object_slots_data, 4 },
+	{ "object_slot_run_starts", 0x013FB4u, &object_slot_run_starts_data, 4 },
 	{ "object_slot_run_ends", 0x013FB8u, &object_slot_run_ends_data, 4 },
 	{ "damage_player_by_hit_mask", 0x014132u, &damage_player_by_hit_mask_data, 1 },
+	{ "player_object_addresses", 0x0146ACu, &player_object_addresses_data, 4 },
 	{ "angle_table", 0x0147FAu, &angle_table_data, 1 },
+	{ "object_part_counts", 0x015128u, &object_part_counts_data, 1 },
+	{ "wave_scripts", 0x015FECu, &wave_scripts_data, 4 },
 	{ "code_table_0179ca", 0x0179CAu, &code_table_0179ca_data, 4 },
 	{ "code_table_0179e8", 0x0179E8u, &code_table_0179e8_data, 4 },
 	{ "code_table_017aea", 0x017AEAu, &code_table_017aea_data, 4 },
@@ -436,7 +459,7 @@ const game_table game_tables[] =
 	{ "eeprom_image_checksum_last_byte", 0x019AD1u, &eeprom_image_checksum_last_byte_data, 1 },
 	{ "data_019ad2", 0x019AD2u, &data_019ad2_data, 4 },
 	{ "bit_masks_01e57a", 0x01E57Au, &bit_masks_01e57a_data, 2 },
-	{ "ram_addresses_01e910", 0x01E910u, &ram_addresses_01e910_data, 4 },
+	{ "player_slot_addresses", 0x01E910u, &player_slot_addresses_data, 4 },
 	{ "data_0203a2", 0x0203A2u, &data_0203a2_data, 2 },
 	{ "code_table_020f52", 0x020F52u, &code_table_020f52_data, 4 },
 	{ "data_0210a0", 0x0210A0u, &data_0210a0_data, 1 },
@@ -489,7 +512,7 @@ const game_table game_tables[] =
 	{ "code_table_0459de", 0x0459DEu, &code_table_0459de_data, 4 },
 	{ "data_047e52", 0x047E52u, &data_047e52_data, 2 },
 	{ "enemy_spawn_y_offset", 0x047E54u, &enemy_spawn_y_offset_data, 2 },
-	{ "data_0483b4", 0x0483B4u, &data_0483b4_data, 1 },
+	{ "rider_mount_point_offsets", 0x0483B4u, &rider_mount_point_offsets_data, 1 },
 	{ "rider_mount_y_by_facing", 0x0483B5u, &rider_mount_y_by_facing_data, 1 },
 	{ "data_0483d4", 0x0483D4u, &data_0483d4_data, 1 },
 	{ "bit_masks_0489b2", 0x0489B2u, &bit_masks_0489b2_data, 2 },
@@ -513,7 +536,9 @@ const game_table game_tables[] =
 	{ "data_04ff14", 0x04FF14u, &data_04ff14_data, 4 },
 	{ "code_table_04ff78", 0x04FF78u, &code_table_04ff78_data, 4 },
 	{ "code_table_0515e4", 0x0515E4u, &code_table_0515e4_data, 4 },
+	{ "boss_phase_angle_poses", 0x053E22u, &boss_phase_angle_poses_data, 4 },
 	{ "horse_rider_substate_handlers", 0x053EC4u, &horse_rider_substate_handlers_data, 4 },
+	{ "boss_first_group_angle_poses", 0x0546F8u, &boss_first_group_angle_poses_data, 4 },
 	{ "code_table_055418", 0x055418u, &code_table_055418_data, 4 },
 	{ "code_table_0558f2", 0x0558F2u, &code_table_0558f2_data, 4 },
 	{ "animation_pairs_055b30", 0x055B30u, &animation_pairs_055b30_data, 4 },
@@ -523,21 +548,26 @@ const game_table game_tables[] =
 	{ "data_057d6a", 0x057D6Au, &data_057d6a_data, 2 },
 	{ "data_057e4e", 0x057E4Eu, &data_057e4e_data, 2 },
 	{ "code_table_05846a", 0x05846Au, &code_table_05846a_data, 4 },
-	{ "data_05866c", 0x05866Cu, &data_05866c_data, 4 },
+	{ "horse_x_tables", 0x05866Cu, &horse_x_tables_data, 4 },
 	{ "data_0586b4", 0x0586B4u, &data_0586b4_data, 2 },
+	{ "boss_part_poses", 0x058F9Au, &boss_part_poses_data, 10 },
+	{ "boss_part_nudges", 0x058FEAu, &boss_part_nudges_data, 4 },
+	{ "boss_part_spreads", 0x05900Au, &boss_part_spreads_data, 4 },
 	{ "palette_banks_05c358", 0x05C358u, &palette_banks_05c358_data, 4 },
 	{ "code_table_05d124", 0x05D124u, &code_table_05d124_data, 4 },
 	{ "data_05d1ec", 0x05D1ECu, &data_05d1ec_data, 2 },
-	{ "data_05d4fe", 0x05D4FEu, &data_05d4fe_data, 4 },
+	{ "full_screen_tile_map_destination", 0x05D4FEu, &full_screen_tile_map_destination_data, 4 },
 	{ "metatile_attributes_05e1da", 0x05E1DAu, &metatile_attributes_05e1da_data, 1 },
 	{ "attribute_words_05e9da", 0x05E9DAu, &attribute_words_05e9da_data, 2 },
 	{ "sprite_stream_table_0673a4", 0x0673A4u, &sprite_stream_table_0673a4_data, 4 },
 	{ "player_records", 0x06797Eu, &player_records_data, 4 },
 	{ "data_067a06", 0x067A06u, &data_067a06_data, 2 },
 	{ "mounted_boss_y_by_kind", 0x067A08u, &mounted_boss_y_by_kind_data, 2 },
+	{ "horse_goal_tables", 0x067A16u, &horse_goal_tables_data, 4 },
+	{ "horse_y_tables", 0x067A76u, &horse_y_tables_data, 4 },
 	{ "data_0682d6", 0x0682D6u, &data_0682d6_data, 2 },
 	{ "data_06831e", 0x06831Eu, &data_06831e_data, 4 },
 	{ "palette_table_06d6c0", 0x06D6C0u, &palette_table_06d6c0_data, 4 },
 };
 
-const size_t game_table_count = 239;
+const size_t game_table_count = 254;

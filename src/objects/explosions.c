@@ -54,7 +54,7 @@ void empty_explosion_state(void)
    depending on the phase. */
 uint32_t step_object_phase(uint32_t return_value, uint16_t phase_index, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)phase_index)
+	switch (phase_index)
 	{
 	case 0:
 		return load_object_data_from_parts_table(object);
@@ -330,37 +330,32 @@ uint32_t spawn_debris_burst(uint32_t object)
    object's state if none is found. */
 void find_nearest_spawn_target(uint32_t object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_spawn_type, uint32_t *p_target_slot)
 {
-	uint32_t y_distance = *p_y_distance;
-	uint32_t zero = 0, negative = 0, overflow = 0, carry = 0, extend = 0;
+	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, sprite_found = 0, ignored_4 = 0;
 	uint16_t y_offset = 0;
-	uint32_t link = 0, spawn_type = 0;
+	uint32_t linked_object = 0;
 
-	spawn_type = 0u;
+	*p_spawn_type = 0u;
 	y_offset = 0xFFEFu;
-	find_object_box_at_point((uint16_t)spawn_type, y_offset, object, p_tile_number, &y_distance, p_target_slot, &zero, &negative, &overflow, &carry, &extend);
-	if (carry)
+	find_object_box_at_point(*p_spawn_type, y_offset, object, p_tile_number, p_y_distance, p_target_slot, &ignored, &ignored_2, &ignored_3, &sprite_found, &ignored_4);
+	if (sprite_found)
 	{
 		OBJECT(object)->link = *p_target_slot;
-		fetch_x_offset_0_7 = spawn_type;
-		fetch_x_offset_16_31 = spawn_type;
+		fetch_x_offset_0_7 = *p_spawn_type;
+		fetch_x_offset_16_31 = *p_spawn_type;
 		empty_effect_state();
+		return;
 	}
-	else
+	OBJECT(object)->state = 0xFFu;
+	if (OBJECT(object)->link != 0u)
 	{
-		OBJECT(object)->state = 0xFFu;
-		if (OBJECT(object)->link != 0u)
-		{
-			link = OBJECT(object)->link;
-			nearby_player = link;
-			spawn_type = OBJECT(object)->combat_detail;
-			spawn_type = spawn_type & ~0xFu;
-			OBJECT(object)->combat_detail = (mem_read8(link + 0x61u) & 0xFu) | spawn_type;
-		}
-		fetch_x_offset_0_7 = spawn_type;
-		fetch_x_offset_16_31 = spawn_type;
+		linked_object = OBJECT(object)->link;
+		nearby_player = linked_object;
+		*p_spawn_type = OBJECT(object)->combat_detail;
+		*p_spawn_type = *p_spawn_type & ~0xFu;
+		OBJECT(object)->combat_detail = (OBJECT(linked_object)->combat_detail & 0xFu) | *p_spawn_type;
 	}
-	*p_y_distance = (*p_y_distance & 0xFFFF0000u) | (y_distance & 0xFFFFu);
-	*p_spawn_type = spawn_type;
+	fetch_x_offset_0_7 = *p_spawn_type;
+	fetch_x_offset_16_31 = *p_spawn_type;
 }
 
 /* This function is called by the game but has an empty body, so it performs no operations on the object. */
@@ -386,9 +381,7 @@ void make_effect_object_hittable(uint32_t object)
    the hit counter, plays a pain sound and sets the knockdown state. */
 void check_enemy_projectile_hit(uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t collision_tile = *p_collision_tile;
-	uint32_t y_distance = *p_y_distance;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint32_t object = 0, y_position = 0;
 
 	limit_object_fall_speed(enemy);
@@ -396,27 +389,26 @@ void check_enemy_projectile_hit(uint32_t tile_number, uint32_t enemy, uint32_t *
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	y_position = palettes_00fff0_ADDRESS;
-	check_sprite_collision(tile_number, enemy, 0u, &collision_tile, &y_distance, p_y_position, &y_position, p_target_slot, &carry, &extend);
-	probe_tile_kind_0_15 = collision_tile;
-	if (carry)
+	check_sprite_collision(tile_number, enemy, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position, p_target_slot, &ground_found, &ignored);
+	probe_tile_kind_0_15 = *p_collision_tile;
+	if (ground_found)
 	{
-		OBJECT(enemy)->y += (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(enemy)->y += *p_y_distance;
 		clear_object_velocities(enemy);
 		OBJECT(enemy)->animation_flags &= ~4u;
 		OBJECT(enemy)->state--;
 		enemy_pain_sound(enemy);
 		OBJECT(enemy)->attack = 4u;
-		collision_tile = (collision_tile & ~0xFFu) | 0x10u;
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | 0x10u;
 		if ((int8_t)OBJECT(enemy)->angle < 0)
-			collision_tile = (collision_tile & ~0xFFFFu) | (uint16_t)(0u - ((collision_tile & ~0xFF00u) | (probe_tile_kind_0_15 & 0xFF00u)));
+			*p_collision_tile = (*p_collision_tile & ~0xFFFFu) | (uint16_t)(0u - *p_collision_tile);
 		OBJECT(enemy)->y_acceleration = -0x40;
-		y_distance = (y_distance & ~0xFFFFu) | 0x280u;
-		ground_distance_0_7 = y_distance;
+		*p_y_distance = (*p_y_distance & ~0xFFFFu) | 0x280u;
+		ground_distance_0_7 = *p_y_distance;
 		object = enemy;
-		*p_y_position = set_sprite_direction_vector((uint8_t)collision_tile, (uint16_t)y_distance, object);
+		*p_y_position = set_sprite_direction_vector(*p_collision_tile, *p_y_distance, object);
 	}
-	*p_collision_tile = collision_tile;
-	*p_y_distance = y_distance;
 }
 
 /* Clamps the object's vertical position to the floor value. */
@@ -429,44 +421,38 @@ void enforce_object_floor(uint32_t object)
    writing back the updated y position. */
 void dispatch_hit_effect_state(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
-
 	switch (OBJECT(object)->action)
 	{
 	case 0:
-		update_hit_effect_object(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
-		break;
+		update_hit_effect_object(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		return;
 	case 1:
-		step_object_state(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
-		break;
+		step_object_state(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		return;
 	}
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Updates the hit effect by dispatching on its state to start stun, reset, tick timer, or update
    direction, then updates the child spawner and sets the hit-effect frame. */
 void update_hit_effect_object(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
-
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		start_hit_stun(object);
 		break;
 	case 1:
-		reset_object_and_spawn_child(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		reset_object_and_spawn_child(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 2:
-		tick_object_timer_spawn_child(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		tick_object_timer_spawn_child(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 3:
-		update_stun_direction_spawn_child(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		update_stun_direction_spawn_child(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	}
-	update_child_spawner_object(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+	update_child_spawner_object(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 	set_hit_effect_frame(object);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Starts the object's routine: sets its x_speed to 0x380, loads the countdown in the next object's
@@ -483,16 +469,13 @@ void start_hit_stun(uint32_t object)
    wait of 0x10, then spawns the next child wave from the script index. */
 void reset_object_and_spawn_child(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
-
 	if (OBJECT(object)->x <= 0x160u)
 	{
 		OBJECT(object)->step++;
 		OBJECT(object)->x_speed = 0x400;
 		OBJECT(object)->wait = 0x10u;
 	}
-	spawn_child_wave_from_index(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
+	spawn_child_wave_from_index(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 }
 
 /* Picks a flash value from a table by the object's timer and the low bits of vblank_count and stores it
@@ -513,26 +496,21 @@ void set_hit_effect_frame(uint32_t object)
    from the script index. */
 void tick_object_timer_spawn_child(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
 	uint8_t wait = 0;
 
 	wait = OBJECT(object)->wait;
 	OBJECT(object)->wait = wait - 1u;
 	if (wait == 1u)
 		OBJECT(object)->step++;
-	spawn_child_wave_from_index(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
+	spawn_child_wave_from_index(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 }
 
 /* Updates the object's hit-stun timer, spawns a child wave batch, and toggles its facing direction. */
 void update_stun_direction_spawn_child(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
-
 	update_hit_stun_timer(object);
-	spawn_child_wave_from_index(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+	spawn_child_wave_from_index(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 	toggle_object_direction(object);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Counts down the timer in the next object's scroll_offset and sets x_speed to 0x480 when it expires;
@@ -564,36 +542,34 @@ void update_hit_stun_timer(uint32_t object)
    minus 8 when it is above 0x38, and leaves it alone in between. */
 void nudge_object_y_speed_into_band(uint32_t object)
 {
-	if (mem_read16(object + 0x54u) < 0x30u)
+	if (OBJECT(object)->y < 0x30u)
 	{
-		mem_write16(object + 0x7Cu, 8u);
+		OBJECT(object)->y_speed = 8;
 		return;
 	}
-	if (mem_read16(object + 0x54u) <= 0x38u)
+	if (OBJECT(object)->y <= 0x38u)
 		return;
-	mem_write16(object + 0x7Cu, 0xFFF8u);
+	OBJECT(object)->y_speed = -8;
 }
 
 /* Reads a child script index from the object, initialises a wave batch from the corresponding table, and
    advances the index. */
 void spawn_child_wave_from_index(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
 	uint16_t script_index = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
 	if (OBJECT(object + 0x80u)->scroll_offset == 0u || group1_enemy_count != 0u)
 		return;
 	script_index = (uint16_t)(int8_t)OBJECT(object)->countdown_byte;
-	script_index = (uint16_t)((script_index & ~0xFFu) | TABLE8(child_wave_script_indexes, (uint32_t)(int16_t)script_index));
+	script_index = (script_index & ~0xFFu) | TABLE8(child_wave_script_indexes, (uint32_t)(int16_t)script_index);
 	if ((uint8_t)script_index == 0xFFu)
 		return;
-	table_address = TABLE32(child_script_table_04182a, (uint32_t)(int16_t)((uint32_t)script_index << 2));
-	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
+	table_address = TABLE32(child_script_table_04182a, (uint32_t)(int16_t)(script_index << 2));
+	initialise_wave_batch(object, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 	*p_return_value = probe_x_0_7 & 0xFFu;
 	OBJECT(script_arguments)->link = object;
 	OBJECT(object)->countdown_byte++;
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Resets the enemy's state, plays an explosion sound, and spawns a linked explosion object at the
@@ -656,7 +632,7 @@ void reset_enemy_if_timer_low(uint32_t enemy)
    each phase of the arrival sequence. */
 void dispatch_cart_arrival_state(uint32_t cart)
 {
-	switch ((uint32_t)(int8_t)OBJECT(cart)->step)
+	switch (OBJECT(cart)->step)
 	{
 	case 0:
 		start_cart_arrival(cart);
@@ -747,12 +723,12 @@ void object_mirror_from_map_table_and_clear_on_timeout(uint16_t linked_index, ui
 	uint32_t ignored = 0, sprite_flags_2 = 0;
 	uint16_t countdown_timer = 0;
 
-	sprite_flags = LINKED(sprite_flags, (uint16_t)linked_index);
+	sprite_flags = LINKED(sprite_flags, linked_index);
 	fetch_x_offset_0_7 = sprite_flags;
 	sprite_flags_2 = palettes_00fff0_ADDRESS;
 	update_map_collision_animations(tile_number, object, &collision_tile, &y_distance, &sprite_flags, &sprite_flags_2, &ignored);
 	sprite_flags = LINKED(sprite_flags, OBJECT(object)->action_time);
-	flip_bit_index = (uint8_t)(uint16_t)sprite_flags;
+	flip_bit_index = (uint16_t)sprite_flags;
 	sprite_flags = LINKED(sprite_flags, (uint16_t)sprite_flags >> 4);
 	sprite_flags = LINKED(sprite_flags, (uint16_t)(sprite_flags << 1));
 	sprite_flags = LINKED(sprite_flags, data_04b612[(uint16_t)sprite_flags / 2u]);
@@ -796,52 +772,39 @@ void init_explosion_object(uint32_t object)
    frame timer and recomputes sprite speeds, advancing the frame counter. */
 void tick_entity_delayed_sprite(uint32_t sprite_slot, uint32_t entity, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y)
 {
-	uint32_t speed_x = *p_speed_x;
-	uint32_t speed_y = *p_speed_y;
 	uint32_t object = 0;
 	uint8_t wait = 0;
 
-	if (OBJECT(entity)->wait == 0u)
-	{
-		if ((OBJECT(entity)->animation_flags & 4u) != 0u)
-		{
-			OBJECT(entity)->action_time_byte--;
-			update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &sprite_slot, &object);
-			if (OBJECT(object)->mode != 0u)
-				OBJECT(entity)->sub_step++;
-		}
-	}
-	else
+	if (OBJECT(entity)->wait != 0u)
 	{
 		wait = OBJECT(entity)->wait;
 		OBJECT(entity)->wait = wait - 1u;
-		if (wait == 1u)
-		{
-			if ((OBJECT(entity)->animation_flags & 4u) != 0u)
-			{
-				OBJECT(entity)->action_time_byte--;
-				update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &sprite_slot, &object);
-				if (OBJECT(object)->mode != 0u)
-					OBJECT(entity)->sub_step++;
-			}
-		}
+		if (wait != 1u)
+			return;
 	}
-	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
-	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
+	if ((OBJECT(entity)->animation_flags & 4u) == 0u)
+		return;
+	OBJECT(entity)->action_time_byte--;
+	update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, p_speed_x, p_speed_y, &sprite_slot, &object);
+	if (OBJECT(object)->mode == 0u)
+	{
+		return;
+	}
+	OBJECT(entity)->sub_step++;
 }
 
 /* Updates the window group's facing, decrements its timers, checks if it is still in the window, and
    returns the computed angle and direction components. */
 void update_window_group(uint32_t group_object, uint32_t *p_combined_angle, uint32_t *p_x_component)
 {
-	uint32_t zero = 0, inside_window = 0;
+	uint32_t ignored_2 = 0, inside_window = 0;
 	uint8_t aim_angle = 0;
-	uint32_t combined_angle = 0, facing_table_pointer = 0, facing_x_component = 0, ignored = 0, window_object = 0;
+	uint32_t facing_table_pointer = 0, ignored = 0, window_object = 0;
 	uint8_t action_time_byte = 0;
 
 	window_object = group_object;
-	get_nearest_player_object(window_object, &ignored, &facing_table_pointer, &zero);
-	compute_sprite_facing_from_offset(group_object, window_object, facing_table_pointer, &combined_angle, &facing_x_component, &ignored);
+	get_nearest_player_object(window_object, &ignored, &facing_table_pointer, &ignored_2);
+	compute_sprite_facing_from_offset(group_object, window_object, facing_table_pointer, p_combined_angle, p_x_component, &ignored);
 	aim_angle = OBJECT(group_object)->aim_angle;
 	if (aim_angle != OBJECT(group_object)->angle)
 	{
@@ -859,14 +822,12 @@ void update_window_group(uint32_t group_object, uint32_t *p_combined_angle, uint
 		OBJECT(group_object)->sub_step--;
 	else
 	{
-		check_group_in_window(group_object, &facing_x_component, &ignored, &inside_window);
+		check_group_in_window(group_object, p_x_component, &ignored, &inside_window);
 		if (inside_window == 0u)
 			start_explosion_cleanup(group_object);
 		else
 			OBJECT(group_object)->sub_step++;
 	}
-	*p_combined_angle = (*p_combined_angle & 0xFFFF0000u) | (combined_angle & 0xFFFFu);
-	*p_x_component = (*p_x_component & 0xFFFF0000u) | (facing_x_component & 0xFFFFu);
 }
 
 /* When the object's animation has finished, advances substep and sets bit 0x10 of its script_flags. */
@@ -929,8 +890,6 @@ void start_explosion_cleanup(uint32_t object)
    direction restoration based on its sub-state. */
 void update_explosion_entity(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_direction, uint32_t *p_target_slot)
 {
-	uint32_t x_position = *p_x_position;
-	uint32_t direction = *p_direction;
 	uint16_t y_position = 0;
 	uint32_t ignored = 0, left_caller = 0;
 
@@ -938,24 +897,22 @@ void update_explosion_entity(uint32_t object, uint32_t *p_x_position, uint32_t *
 	left_caller = enter_state_20(object, left_caller);
 	if (left_caller == 0u)
 	{
-		x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
-		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		update_rider_map_animations((uint16_t)x_position, y_position, *p_tile_number, object, p_collision_tile, p_y_distance, &direction, &ignored, p_target_slot);
-		switch ((uint32_t)(int8_t)OBJECT(object)->step)
+		*p_x_position = (*p_x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		y_position = probe_y_0_15 & 0xFFFFu;
+		update_rider_map_animations(*p_x_position, y_position, *p_tile_number, object, p_collision_tile, p_y_distance, p_direction, &ignored, p_target_slot);
+		switch (OBJECT(object)->step)
 		{
 		case 0:
 			finish_explosion_cleanup(object);
 			break;
 		case 1:
-			dispatch_entity_state_handler(object, &x_position, p_tile_number, p_collision_tile, p_y_distance, &direction);
+			dispatch_entity_state_handler(object, p_x_position, p_tile_number, p_collision_tile, p_y_distance, p_direction);
 			break;
 		case 2:
 			restore_explosion_direction(object);
 			break;
 		}
 	}
-	*p_x_position = x_position;
-	*p_direction = (*p_direction & 0xFFFF0000u) | (direction & 0xFFFFu);
 }
 
 /* Advances the step, resets substep, saves the angle in target_angle, sets angle 0x70 on the object's
@@ -981,15 +938,13 @@ void finish_explosion_cleanup(uint32_t object)
    enemy direction updates. */
 void dispatch_entity_state_handler(uint32_t object, uint32_t *p_direction, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_speed, uint32_t *p_y_direction)
 {
-	uint32_t y_speed = *p_y_speed;
-	uint32_t y_direction = *p_y_direction;
 	uint16_t state_shifted = 0;
 
 	state_shifted = (uint16_t)((uint32_t)(int8_t)OBJECT(object)->sub_step << 2);
-	switch ((uint32_t)(int16_t)state_shifted)
+	switch (state_shifted)
 	{
 	case 4:
-		tick_entity_delayed_sprite(state_shifted, object, p_direction, p_tile_number, p_collision_tile, &y_speed, &y_direction);
+		tick_entity_delayed_sprite(state_shifted, object, p_direction, p_tile_number, p_collision_tile, p_y_speed, p_y_direction);
 		break;
 	case 12:
 		advance_explosion_frame(object);
@@ -1004,14 +959,12 @@ void dispatch_entity_state_handler(uint32_t object, uint32_t *p_direction, uint3
 		init_boss_wanted_object(object);
 		break;
 	case 8:
-		update_enemy_sprite_direction(object, &y_speed, &y_direction);
+		update_enemy_sprite_direction(object, p_y_speed, p_y_direction);
 		break;
 	case 16:
 		start_explosion_variant(object);
 		break;
 	}
-	*p_y_speed = (*p_y_speed & 0xFFFF0000u) | (y_speed & 0xFFFFu);
-	*p_y_direction = (*p_y_direction & 0xFFFF0000u) | (y_direction & 0xFFFFu);
 }
 
 /* Sets action 0xC (0xD when a saved target_angle exists), resets the step to 0 and restores the saved
@@ -1051,14 +1004,14 @@ void init_boss_wanted_object(uint32_t object)
    angle and direction components. */
 void update_enemy_sprite_direction(uint32_t object, uint32_t *p_combined_angle, uint32_t *p_x_component)
 {
-	uint32_t zero = 0, inside_window = 0;
+	uint32_t ignored_2 = 0, inside_window = 0;
 	uint8_t aim_angle = 0;
-	uint32_t combined_angle = 0, ignored = 0, object_slot = 0, sprite_offset = 0, x_component = 0;
+	uint32_t ignored = 0, object_slot = 0, sprite_offset = 0;
 	uint8_t action_time_byte = 0;
 
 	object_slot = object;
-	get_nearest_player_object(object_slot, &ignored, &sprite_offset, &zero);
-	compute_sprite_facing_from_offset(object, object_slot, sprite_offset, &combined_angle, &x_component, &ignored);
+	get_nearest_player_object(object_slot, &ignored, &sprite_offset, &ignored_2);
+	compute_sprite_facing_from_offset(object, object_slot, sprite_offset, p_combined_angle, p_x_component, &ignored);
 	aim_angle = OBJECT(object)->aim_angle;
 	if (aim_angle != OBJECT(object)->angle)
 	{
@@ -1076,14 +1029,12 @@ void update_enemy_sprite_direction(uint32_t object, uint32_t *p_combined_angle, 
 		OBJECT(object)->sub_step--;
 	else
 	{
-		check_group_in_window(object, &x_component, &ignored, &inside_window);
+		check_group_in_window(object, p_x_component, &ignored, &inside_window);
 		if (inside_window == 0u)
 			start_explosion_cleanup(object);
 		else
 			OBJECT(object)->sub_step++;
 	}
-	*p_combined_angle = (*p_combined_angle & 0xFFFF0000u) | (combined_angle & 0xFFFFu);
-	*p_x_component = (*p_x_component & 0xFFFF0000u) | (x_component & 0xFFFFu);
 }
 
 /* Same as start_explosion_state but starts animation 0x1D: flag 2 sends it to cleanup; flag 1 starts the

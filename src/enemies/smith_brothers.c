@@ -15,18 +15,16 @@
    countdown, and state flag transitions, and writing back the speed values. */
 void step_brother_state(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y)
 {
-	uint32_t speed_x = *p_speed_x;
-	uint32_t speed_y = *p_speed_y;
 	uint16_t state_shift = 0;
 
 	state_shift = (uint16_t)((uint32_t)(int8_t)OBJECT(brother)->step << 2);
-	switch ((uint32_t)(int16_t)state_shift)
+	switch (state_shift)
 	{
 	case 0:
-		update_brother_pre_spawning(state_shift, brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x, &speed_y);
+		update_brother_pre_spawning(state_shift, brother, p_screen_x, p_screen_y, p_speed_flag, p_speed_x, p_speed_y);
 		break;
 	case 4:
-		aim_rider_with_proximity_check(brother, &speed_x, &speed_y);
+		aim_rider_with_proximity_check(brother, p_speed_x, p_speed_y);
 		break;
 	case 8:
 		check_boss_state_flags(brother);
@@ -38,21 +36,18 @@ void step_brother_state(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_scre
 		check_rider_proximity_reanimate(brother);
 		break;
 	case 20:
-		update_brother_delay_countdown(state_shift, brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x, &speed_y);
+		update_brother_delay_countdown(state_shift, brother, p_screen_x, p_screen_y, p_speed_flag, p_speed_x, p_speed_y);
 		break;
 	case 24:
-		aim_rider_and_face_forward(brother, &speed_x, &speed_y);
+		aim_rider_and_face_forward(brother, p_speed_x, p_speed_y);
 		break;
 	}
-	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
-	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
 }
 
 /* Updates the Smith brothers' pre-spawning phase, resetting the timer and spacing or checking screen
    proximity and advancing the sprite speed counters. */
 void update_brother_pre_spawning(uint32_t speed_x, uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x_low, uint32_t *p_speed_y)
 {
-	uint32_t speed_x_low = *p_speed_x_low;
 	uint32_t speed_y = *p_speed_y;
 	uint32_t sprite_nearby = 0;
 	uint32_t delay = 0, object = 0;
@@ -62,7 +57,7 @@ void update_brother_pre_spawning(uint32_t speed_x, uint32_t brother, uint32_t *p
 		fetch_x_offset_0_7 = 0x78u;
 		delay = 0x12Cu;
 		speed_y = 0x78u;
-		randomise_group_spacing((uint16_t)speed_y, &speed_x_low, &delay);
+		randomise_group_spacing(speed_y, p_speed_x_low, &delay);
 		OBJECT(brother)->delay = delay;
 		OBJECT(brother)->action = 2u;
 		OBJECT(brother)->step = 0u;
@@ -77,12 +72,11 @@ void update_brother_pre_spawning(uint32_t speed_x, uint32_t brother, uint32_t *p
 		}
 		else
 		{
-			update_nearest_player(brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x_low, &speed_y, &speed_x, &object);
+			update_nearest_player(brother, p_screen_x, p_screen_y, p_speed_flag, p_speed_x_low, &speed_y, &speed_x, &object);
 			if (OBJECT(object)->mode != 0u)
 				OBJECT(brother)->step++;
 		}
 	}
-	*p_speed_x_low = (*p_speed_x_low & 0xFFFF0000u) | (speed_x_low & 0xFFFFu);
 	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
 }
 
@@ -91,10 +85,9 @@ void update_brother_pre_spawning(uint32_t speed_x, uint32_t brother, uint32_t *p
 void aim_rider_with_proximity_check(uint32_t rider, uint32_t *p_angle, uint32_t *p_direction_vector)
 {
 	uint32_t sprite_nearby = 0;
-	uint32_t aim_angle = 0, direction_vector = 0;
 	uint8_t wait = 0;
 
-	aim_rider_at_screen_position_wide(rider, &aim_angle, &direction_vector);
+	aim_rider_at_screen_position_wide(rider, p_angle, p_direction_vector);
 	if (OBJECT(rider + 0x80u)->step != 0u)
 	{
 		OBJECT(rider)->animation_flags |= 1u;
@@ -103,40 +96,32 @@ void aim_rider_with_proximity_check(uint32_t rider, uint32_t *p_angle, uint32_t 
 		OBJECT(rider + 0x180u)->animation_flags |= 1u;
 		OBJECT(rider)->step++;
 		OBJECT(rider)->script_flags |= 0x10u;
+		return;
 	}
-	else
+	sprite_nearby = check_rider_screen_proximity(rider);
+	if (sprite_nearby)
 	{
-		sprite_nearby = check_rider_screen_proximity(rider);
-		if (sprite_nearby)
-		{
-			OBJECT(rider)->action = 2u;
-			OBJECT(rider)->step = 0u;
-		}
-		else
-		{
-			wait = OBJECT(rider)->wait;
-			OBJECT(rider)->wait = wait - 1u;
-			if (wait == 1u)
-			{
-				OBJECT(rider)->animation_flags |= 1u;
-				OBJECT(rider + 0x80u)->animation_flags |= 1u;
-				OBJECT(rider + 0x100u)->animation_flags |= 1u;
-				OBJECT(rider + 0x180u)->animation_flags |= 1u;
-				OBJECT(rider)->step++;
-				OBJECT(rider)->script_flags |= 0x10u;
-			}
-			else
-			{
-				OBJECT(rider)->step--;
-				OBJECT(rider)->animation_flags |= 1u;
-				OBJECT(rider + 0x80u)->animation_flags |= 1u;
-				OBJECT(rider + 0x100u)->animation_flags |= 1u;
-				OBJECT(rider + 0x180u)->animation_flags |= 1u;
-			}
-		}
+		OBJECT(rider)->action = 2u;
+		OBJECT(rider)->step = 0u;
+		return;
 	}
-	*p_angle = (*p_angle & 0xFFFF0000u) | (aim_angle & 0xFFFFu);
-	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (direction_vector & 0xFFFFu);
+	wait = OBJECT(rider)->wait;
+	OBJECT(rider)->wait = wait - 1u;
+	if (wait == 1u)
+	{
+		OBJECT(rider)->animation_flags |= 1u;
+		OBJECT(rider + 0x80u)->animation_flags |= 1u;
+		OBJECT(rider + 0x100u)->animation_flags |= 1u;
+		OBJECT(rider + 0x180u)->animation_flags |= 1u;
+		OBJECT(rider)->step++;
+		OBJECT(rider)->script_flags |= 0x10u;
+		return;
+	}
+	OBJECT(rider)->step--;
+	OBJECT(rider)->animation_flags |= 1u;
+	OBJECT(rider + 0x80u)->animation_flags |= 1u;
+	OBJECT(rider + 0x100u)->animation_flags |= 1u;
+	OBJECT(rider + 0x180u)->animation_flags |= 1u;
 }
 
 /* Consumes the object's script_flags: flag 2 sends it to step 4; otherwise flag 1 clears the
@@ -203,51 +188,42 @@ void check_rider_proximity_reanimate(uint32_t rider)
    advancing the sub-state when the delay expires. */
 void update_brother_delay_countdown(uint32_t speed_x, uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x_low, uint32_t *p_speed_y)
 {
-	uint32_t speed_x_low = *p_speed_x_low;
-	uint32_t speed_y = *p_speed_y;
 	uint32_t sprite_nearby = 0;
 	uint32_t object = 0;
 	uint8_t wait = 0;
 
-	if ((OBJECT(brother)->animation_flags & 4u) != 0u)
+	if ((OBJECT(brother)->animation_flags & 4u) == 0u)
+		return;
+	sprite_nearby = check_rider_screen_proximity(brother);
+	if (sprite_nearby)
 	{
-		sprite_nearby = check_rider_screen_proximity(brother);
-		if (sprite_nearby)
-		{
-			OBJECT(brother)->action = 2u;
-			OBJECT(brother)->step = 0u;
-		}
-		else
-		{
-			wait = OBJECT(brother)->wait;
-			OBJECT(brother)->wait = wait - 1u;
-			if (wait == 1u)
-			{
-				OBJECT(brother)->step++;
-				update_nearest_player(brother, p_screen_x, p_screen_y, p_speed_flag, &speed_x_low, &speed_y, &speed_x, &object);
-				if (OBJECT(object)->mode == 0u)
-					OBJECT(brother)->step = 4u;
-			}
-		}
+		OBJECT(brother)->action = 2u;
+		OBJECT(brother)->step = 0u;
+		return;
 	}
-	*p_speed_x_low = (*p_speed_x_low & 0xFFFF0000u) | (speed_x_low & 0xFFFFu);
-	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
+	wait = OBJECT(brother)->wait;
+	OBJECT(brother)->wait = wait - 1u;
+	if (wait != 1u)
+		return;
+	OBJECT(brother)->step++;
+	update_nearest_player(brother, p_screen_x, p_screen_y, p_speed_flag, p_speed_x_low, p_speed_y, &speed_x, &object);
+	if (OBJECT(object)->mode == 0u)
+	{
+		OBJECT(brother)->step = 4u;
+		return;
+	}
 }
 
 /* Aims the rider at the screen position, forces its facing flags, and sets its movement state to 2. */
 void aim_rider_and_face_forward(uint32_t rider, uint32_t *p_angle, uint32_t *p_direction_vector)
 {
-	uint32_t aim_angle = 0, direction_vector = 0;
-
-	aim_rider_at_screen_position_wide(rider, &aim_angle, &direction_vector);
+	aim_rider_at_screen_position_wide(rider, p_angle, p_direction_vector);
 	OBJECT(rider)->animation_flags |= 1u;
 	OBJECT(rider + 0x80u)->animation_flags |= 1u;
 	OBJECT(rider + 0x100u)->animation_flags |= 1u;
 	OBJECT(rider + 0x180u)->animation_flags |= 1u;
 	OBJECT(rider)->step = 2u;
 	OBJECT(rider)->script_flags |= 0x10u;
-	*p_angle = (*p_angle & 0xFFFF0000u) | (aim_angle & 0xFFFFu);
-	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (direction_vector & 0xFFFFu);
 }
 
 /* Computes the rider's aim angle toward its target sprite, clamps it to the range from -0x40 to 0x40,
@@ -255,13 +231,13 @@ void aim_rider_and_face_forward(uint32_t rider, uint32_t *p_angle, uint32_t *p_d
    angle and direction. */
 void aim_rider_at_screen_position_wide(uint32_t rider, uint32_t *p_combined_angle, uint32_t *p_direction_vector)
 {
-	uint32_t zero = 0;
+	uint32_t ignored_2 = 0;
 	uint8_t aim_angle_byte = 0;
-	uint32_t combined_angle = 0, direction_x = 0, ignored = 0, rider_slot = 0, sprite_entry = 0;
+	uint32_t ignored = 0, rider_slot = 0, sprite_entry = 0;
 
 	rider_slot = rider;
-	get_nearest_player_object(rider_slot, &ignored, &sprite_entry, &zero);
-	compute_sprite_facing_from_offset(rider, rider_slot, sprite_entry, &combined_angle, &direction_x, &ignored);
+	get_nearest_player_object(rider_slot, &ignored, &sprite_entry, &ignored_2);
+	compute_sprite_facing_from_offset(rider, rider_slot, sprite_entry, p_combined_angle, p_direction_vector, &ignored);
 	aim_angle_byte = OBJECT(rider)->aim_angle;
 	if (aim_angle_byte >= 0x80u)
 	{
@@ -275,15 +251,13 @@ void aim_rider_at_screen_position_wide(uint32_t rider, uint32_t *p_combined_angl
 	OBJECT(rider + 0x80u)->angle = aim_angle_byte;
 	OBJECT(rider + 0x100u)->angle = aim_angle_byte;
 	OBJECT(rider + 0x180u)->angle = aim_angle_byte;
-	*p_combined_angle = (*p_combined_angle & 0xFFFF0000u) | (combined_angle & 0xFFFFu);
-	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (direction_x & 0xFFFFu);
 }
 
 /* Runs the rider object's current state, dispatching to the matching handler for dismount, walking,
    jumping or stopping. */
 uint32_t run_rider_state(uint32_t return_value, uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		set_boss_screen_speed(object);
@@ -498,31 +472,28 @@ void empty_brother_state_b(void)
    and 3 runs its main state machine. */
 void dispatch_object_state_machine(uint32_t object, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_scroll_tile, uint32_t *p_wave_data)
 {
-	uint32_t screen_y = *p_screen_y;
-
 	switch (OBJECT(object)->action)
 	{
 	case 0:
 		run_brother_entry_a(object);
-		break;
+		return;
 	case 1:
 		run_brother_entry_b(object);
-		break;
+		return;
 	case 2:
-		step_brother_scroll_state(object, p_screen_x, &screen_y, p_speed_flag, p_speed_x, p_scroll_tile, p_wave_data);
-		break;
+		step_brother_scroll_state(object, p_screen_x, p_screen_y, p_speed_flag, p_speed_x, p_scroll_tile, p_wave_data);
+		return;
 	case 3:
-		step_brother_state_machine(object, p_screen_x, &screen_y, p_speed_flag, p_speed_x, p_scroll_tile, p_wave_data);
-		break;
+		step_brother_state_machine(object, p_screen_x, p_screen_y, p_speed_flag, p_speed_x, p_scroll_tile, p_wave_data);
+		return;
 	}
-	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
 /* Runs the first Smith brother entry sequence by step: wait for boss_helper_count, start animation 7
    with a wait of 16, count that wait down, then move to action 2 once boss_active is clear. */
 void run_brother_entry_a(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		brother_entry_a_wait_for_helper(object);
@@ -599,7 +570,7 @@ void brother_entry_a_finish(uint32_t player)
    once boss_helper_count is clear. */
 void run_brother_entry_b(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		brother_entry_b_turn_parts(object);
@@ -666,22 +637,19 @@ void brother_entry_b_finish(uint32_t enemy)
    wave batches, or clearing the frame counter on action. */
 void step_brother_scroll_state(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_scroll_tile, uint32_t *p_wave_data)
 {
-	uint32_t screen_y = *p_screen_y;
-
-	switch ((uint32_t)(int8_t)OBJECT(brother)->step)
+	switch (OBJECT(brother)->step)
 	{
 	case 0:
 		set_brother_spawn_delay(brother, p_speed_x, p_scroll_tile);
-		break;
+		return;
 	case 1:
 		check_sprite_slots_and_advance(brother);
-		break;
+		return;
 	case 2:
-		spawn_brother_wave_on_flag(brother, p_screen_x, &screen_y, p_speed_flag, p_speed_x, p_scroll_tile, p_wave_data);
-		break;
+		spawn_brother_wave_on_flag(brother, p_screen_x, p_screen_y, p_speed_flag, p_speed_x, p_scroll_tile, p_wave_data);
+		return;
 	case 3:
 		clear_frame_counter_on_action(brother);
-		break;
+		return;
 	}
-	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }

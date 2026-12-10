@@ -14,7 +14,7 @@
 /* Spawns enemy type 46 when the value is 0, or updates its phase when the value is 4. */
 uint32_t spawn_or_update_type_46(uint32_t result, uint16_t switch_value, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)switch_value)
+	switch (switch_value)
 	{
 	case 0:
 		return spawn_enemy_type_46(object);
@@ -64,7 +64,7 @@ void update_enemy_type_46_phase(uint32_t object)
 /* Spawns enemy type 47 when the value is 0, or updates the shared phase counter when the value is 4. */
 uint32_t spawn_or_update_type_47(uint32_t result, uint16_t switch_value, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)switch_value)
+	switch (switch_value)
 	{
 	case 4:
 		update_enemy_type_46_phase(object);
@@ -98,7 +98,7 @@ uint32_t spawn_enemy_type_47(uint32_t object)
 /* Spawns enemy type 48 when the value is 0, or updates the shared phase counter when the value is 4. */
 uint32_t spawn_or_update_type_48(uint32_t result, uint16_t switch_value, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)switch_value)
+	switch (switch_value)
 	{
 	case 4:
 		update_enemy_type_46_phase(object);
@@ -133,7 +133,7 @@ uint32_t spawn_enemy_type_48(uint32_t object)
    is 4. */
 uint32_t spawn_or_update_type_minus_89(uint32_t result, uint16_t switch_value, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)switch_value)
+	switch (switch_value)
 	{
 	case 4:
 		update_enemy_type_46_phase(object);
@@ -168,7 +168,7 @@ uint32_t spawn_type_minus_89(uint32_t object)
    is 4. */
 uint32_t spawn_or_update_type_minus_90(uint32_t result, uint16_t switch_value, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)switch_value)
+	switch (switch_value)
 	{
 	case 4:
 		update_enemy_type_46_phase(object);
@@ -304,7 +304,7 @@ void update_rider_facing_and_land(uint32_t tile_number, uint32_t rider, uint32_t
    animation, resets the rider's fall state, and plays a landing sound. */
 void land_rider_on_surface(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint8_t sound_byte = 0;
 	uint32_t delay_byte = 0, linked_player = 0, linked_player_object = 0, y_position = 0;
 	uint16_t tile_bit = 0;
@@ -315,9 +315,9 @@ void land_rider_on_surface(uint32_t tile_number, uint32_t object, uint32_t *p_co
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	y_position = 0xFFF7u;
-	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_y_position, &y_position, p_target_slot, &ground_found, &ignored);
 	probe_tile_kind_0_15 = *p_collision_tile;
-	if (carry == 0u)
+	if (ground_found == 0u)
 	{
 		return;
 	}
@@ -373,7 +373,8 @@ void land_rider_on_surface(uint32_t tile_number, uint32_t object, uint32_t *p_co
 			}
 		}
 	}
-	OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+	*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+	OBJECT(object)->y += *p_y_distance;
 	OBJECT(object)->y += 0x18u;
 	if ((OBJECT(object)->flags & 4u) != 0u)
 		update_scenery_collision_state(tile_number, object, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
@@ -396,7 +397,7 @@ void land_rider_on_surface(uint32_t tile_number, uint32_t object, uint32_t *p_co
 	fetch_x_offset_0_7 = *p_y_position;
 	delay_byte = 0x50u;
 	*p_y_position = (*p_y_position & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-	randomise_group_spacing((uint16_t)*p_y_position, p_y_distance, &delay_byte);
+	randomise_group_spacing(*p_y_position, p_y_distance, &delay_byte);
 	OBJECT(object)->delay_byte = delay_byte;
 	OBJECT(object)->state++;
 	apply_object_scroll_offset(object);
@@ -535,10 +536,9 @@ void frame_command_disable_being_hit(uint32_t object)
    preserves the high word of the y position. */
 void dispatch_scenery_left_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_result, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_extend)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)step_code)
+	switch (step_code)
 	{
 	case 0:
 		*p_result = spawn_scenery_part_left(object);
@@ -565,7 +565,7 @@ void dispatch_scenery_left_step(uint16_t step_code, uint32_t object, uint32_t *p
 		tick_loop_timer_b(object);
 		break;
 	case 32:
-		initialise_child_wave_batch(object, &y_position, p_result, p_speed_x, p_speed_y, p_extend);
+		initialise_child_wave_batch(object, p_y_position, p_result, p_speed_x, p_speed_y, p_extend);
 		break;
 	case 36:
 		skip_spawn_type_step();
@@ -573,7 +573,6 @@ void dispatch_scenery_left_step(uint16_t step_code, uint32_t object, uint32_t *p
 	}
 	bounds = moving_scenery_bounds_box_ADDRESS;
 	check_group_bounds(object, bounds);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Moves the object two pixels left, sets animation 0xA and spawns it as a random part object. */
@@ -715,7 +714,6 @@ void tick_loop_timer_b(uint32_t object)
    object, otherwise does nothing; preserves the high word of the y position. */
 void initialise_child_wave_batch(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
 	if ((OBJECT(object)->animation_flags & 4u) == 0u)
@@ -723,11 +721,10 @@ void initialise_child_wave_batch(uint32_t object, uint32_t *p_y_position, uint32
 	else
 	{
 		table_address = type_minus_14_child_script_ADDRESS;
-		initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend);
+		initialise_wave_batch(object, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend);
 		OBJECT(object)->state++;
 		skip_spawn_type_step();
 	}
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* An empty handler that performs no action. */
@@ -739,10 +736,9 @@ void skip_spawn_type_step(void)
    preserves the high word of the y position. */
 void dispatch_scenery_up_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_result, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_extend)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)step_code)
+	switch (step_code)
 	{
 	case 0:
 		*p_result = spawn_scenery_part_up(object);
@@ -763,7 +759,7 @@ void dispatch_scenery_up_step(uint16_t step_code, uint32_t object, uint32_t *p_y
 		stop_loops_and_mark_dead(object);
 		break;
 	case 24:
-		initialise_child_wave_no_step(object, &y_position, p_result, p_speed_x, p_speed_y, p_extend);
+		initialise_child_wave_no_step(object, p_y_position, p_result, p_speed_x, p_speed_y, p_extend);
 		break;
 	case 28:
 		skip_spawn_type_step();
@@ -771,7 +767,6 @@ void dispatch_scenery_up_step(uint16_t step_code, uint32_t object, uint32_t *p_y
 	}
 	bounds = moving_scenery_bounds_box_ADDRESS;
 	check_group_bounds(object, bounds);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* If the object's hit flag is set, clears it, stops both the loop animation and the flag at offset 0x96,
@@ -825,15 +820,13 @@ void stop_loops_and_mark_dead(uint32_t object)
    object, and updates the y position; otherwise returns without action. */
 void initialise_child_wave_no_step(uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_extend)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
 	if ((OBJECT(object)->animation_flags & 4u) == 0u)
 		return;
 	table_address = child_script_02631a_ADDRESS;
-	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend);
+	initialise_wave_batch(object, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_extend);
 	OBJECT(object)->state++;
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Dispatches an entity event: spawns a type-minus-30 object, clears the hit flag with a death sound, or
@@ -842,7 +835,7 @@ uint32_t dispatch_entity_event(uint32_t result, uint16_t event, uint32_t object)
 {
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)event)
+	switch (event)
 	{
 	case 0:
 		result = spawn_type_minus_30_object(object);
@@ -862,7 +855,7 @@ uint32_t dispatch_entity_event(uint32_t result, uint16_t event, uint32_t object)
 /* Dispatches the object's state handler by index, calling the appropriate action for the current state. */
 uint32_t dispatch_wave_entity_action(uint32_t return_value, uint16_t state_index, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)state_index)
+	switch (state_index)
 	{
 	case 0:
 		return init_platform_object(object);
@@ -974,7 +967,7 @@ void repeat_animation_or_advance(uint32_t object)
 /* Spawns a type 38 object or updates a moving scenery object depending on the spawn type. */
 void spawn_or_update_object(uint16_t spawn_type, uint32_t object, uint32_t *p_spawned_result, uint32_t *p_scenery_state)
 {
-	switch ((uint32_t)(int16_t)spawn_type)
+	switch (spawn_type)
 	{
 	case 0:
 		*p_spawned_result = spawn_type_38_object(object);
@@ -1051,7 +1044,7 @@ uint32_t update_moving_scenery(uint32_t return_value, uint32_t scenery)
 /* On command 0 spawns the type 38 object as active; on command 4 it updates the moving scenery. */
 void spawn_or_update_type_38(uint16_t command, uint32_t object, uint32_t *p_return_value, uint32_t *p_scenery_state)
 {
-	switch ((uint32_t)(int16_t)command)
+	switch (command)
 	{
 	case 4:
 		*p_scenery_state = update_moving_scenery(*p_scenery_state, object);
@@ -1072,7 +1065,7 @@ uint32_t spawn_type_38_active(uint32_t object)
 /* On command 0 sets up the type 38 object; on command 4 it updates the moving scenery. */
 void setup_or_update_type_38(uint16_t command, uint32_t object, uint32_t *p_return_value, uint32_t *p_scenery_state)
 {
-	switch ((uint32_t)(int16_t)command)
+	switch (command)
 	{
 	case 4:
 		*p_scenery_state = update_moving_scenery(*p_scenery_state, object);
@@ -1094,13 +1087,10 @@ uint32_t setup_type_38_object(uint32_t object)
    resulting direction and speed into the outputs. */
 void dispatch_type_43_action(uint16_t action_code, uint32_t object, uint32_t *p_direction, uint32_t *p_count, uint32_t *p_speed, uint32_t *p_aim_result)
 {
-	uint32_t direction = *p_direction;
-	uint32_t speed = *p_speed;
-
-	switch ((uint32_t)(int16_t)action_code)
+	switch (action_code)
 	{
 	case 0:
-		init_type_43_object(object, p_count, &speed, p_aim_result);
+		init_type_43_object(object, p_count, p_speed, p_aim_result);
 		break;
 	case 4:
 		advance_scenery_direction(object);
@@ -1109,21 +1099,19 @@ void dispatch_type_43_action(uint16_t action_code, uint32_t object, uint32_t *p_
 		advance_scenery_phase(object);
 		break;
 	case 12:
-		aim_turret_at_target(object, &direction, &speed, p_aim_result);
+		aim_turret_at_target(object, p_direction, p_speed, p_aim_result);
 		break;
 	case 16:
-		aim_type_43_at_self(object, &direction, &speed, p_aim_result);
+		aim_type_43_at_self(object, p_direction, p_speed, p_aim_result);
 		break;
 	}
-	*p_direction = (*p_direction & 0xFFFFFF00u) | (direction & 0xFFu);
-	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
 }
 
 /* Loads object data from the type 43 parts table and initialises the object's speed, direction, and
    animation fields. */
 void init_type_43_object(uint32_t object, uint32_t *p_count, uint32_t *p_direction, uint32_t *p_speed)
 {
-	uint32_t data_pointer = 0, direction_word = 0, ignored = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
 	OBJECT(object)->state++;
 	OBJECT(object)->animations = type_43_first_animation_ADDRESS;
@@ -1136,8 +1124,7 @@ void init_type_43_object(uint32_t object, uint32_t *p_count, uint32_t *p_directi
 	OBJECT(object)->turn_speed = 4u;
 	OBJECT(object)->speed = 0x340u;
 	OBJECT(object)->angle = 0x60u;
-	set_sprite_direction_from_speed(object, &direction_word, p_speed);
-	*p_direction = (*p_direction & 0xFFFF0000u) | (direction_word & 0xFFFFu);
+	set_sprite_direction_from_speed(object, p_direction, p_speed);
 }
 
 /* Counts down the object's timer and advances its state when it expires. */
@@ -1177,22 +1164,18 @@ void advance_scenery_phase(uint32_t scenery)
    the state back, otherwise aims the turret at it and sets the direction and speed vector. */
 void aim_turret_at_target(uint32_t turret, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_return_value)
 {
-	uint8_t direction = (uint8_t)*p_direction;
-	uint16_t speed = (uint16_t)*p_speed;
-	uint32_t zero = 0;
-	uint32_t aim_direction = 0, aim_speed = 0, ignored = 0, lookup_result = 0, turret_object = 0;
+	uint32_t ignored_2 = 0;
+	uint32_t ignored = 0, object = 0, turret_object = 0;
 
 	turret_object = turret;
-	get_nearest_player_object(turret_object, &ignored, &lookup_result, &zero);
-	if (vblank_cleared_hold != 0u || (mem_read8(lookup_result + 2u) & 1u) == 0u)
-	{
+	get_nearest_player_object(turret_object, &ignored, &object, &ignored_2);
+	if (vblank_cleared_hold != 0u || (OBJECT(object)->flags & 1u) == 0u)
 		OBJECT(turret)->state--;
-		return;
+	else
+	{
+		aim_turret_at_object(turret, turret_object, object);
+		aim_type_43_at_player(turret, turret_object, p_direction, p_speed, p_return_value);
 	}
-	aim_turret_at_object(turret, turret_object, lookup_result);
-	aim_type_43_at_player(turret, turret_object, &aim_direction, &aim_speed, p_return_value);
-	*p_direction = (*p_direction & 0xFFFFFF00u) | (aim_direction & 0xFFu);
-	*p_speed = (*p_speed & 0xFFFF0000u) | (aim_speed & 0xFFFFu);
 }
 
 /* Reads the target's facing and speed, clamps the angle, sets the direction vector, and stores the
@@ -1201,19 +1184,18 @@ void aim_type_43_at_player(uint32_t object, uint32_t target, uint32_t *p_directi
 {
 	uint8_t angle_2 = 0, target_angle = 0;
 	uint16_t speed_low = 0;
-	uint32_t angle = 0, facing_direction = 0;
+	uint32_t angle = 0;
 
 	angle = OBJECT(target)->angle;
 	target_angle = OBJECT(target)->target_angle;
 	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFFu) | OBJECT(target)->turn_speed;
-	turn_angle_toward_target(target_angle, &angle, &facing_direction);
+	turn_angle_toward_target(target_angle, &angle, p_direction);
 	OBJECT(target)->angle = angle;
 	OBJECT(object)->animation_flags |= 1u;
 	angle_2 = OBJECT(target)->angle;
 	speed_low = OBJECT(target)->speed;
 	ground_distance_0_7 = speed_low;
 	*p_return_value = set_sprite_direction_vector(angle_2, speed_low, target);
-	*p_direction = (*p_direction & 0xFFFFFF00u) | (facing_direction & 0xFFu);
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed_low;
 }
 
@@ -1221,12 +1203,10 @@ void aim_type_43_at_player(uint32_t object, uint32_t target, uint32_t *p_directi
    direction and speed bytes into the outputs. */
 void aim_type_43_at_self(uint32_t object, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_aim_result)
 {
-	uint32_t aim_direction = 0, aim_speed = 0, bounds = 0, target = 0;
+	uint32_t bounds = 0, target = 0;
 
 	target = object;
-	aim_type_43_at_player(object, target, &aim_direction, &aim_speed, p_aim_result);
+	aim_type_43_at_player(object, target, p_direction, p_speed, p_aim_result);
 	bounds = entity_group_bounds_box_ADDRESS;
 	check_group_bounds(object, bounds);
-	*p_direction = (*p_direction & 0xFFFFFF00u) | (aim_direction & 0xFFu);
-	*p_speed = (*p_speed & 0xFFFF0000u) | (aim_speed & 0xFFFFu);
 }

@@ -80,9 +80,7 @@ void set_enemy_facing_direction(uint32_t enemy)
    a launch direction vector. */
 void boss_explosion_hit_check(uint32_t tile_number, uint32_t boss, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_y_distance, uint32_t *p_target_slot)
 {
-	uint32_t collision_tile = *p_collision_tile;
-	uint32_t collision_distance = *p_collision_distance;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored_2 = 0;
 	uint8_t sound_byte = 0;
 	uint32_t ignored = 0, object = 0, y_position = 0;
 
@@ -95,11 +93,12 @@ void boss_explosion_hit_check(uint32_t tile_number, uint32_t boss, uint32_t *p_c
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	y_position = palettes_00fff0_ADDRESS;
-	check_sprite_collision(tile_number, boss, 0u, &collision_tile, &collision_distance, p_y_distance, &y_position, p_target_slot, &carry, &extend);
-	probe_tile_kind_0_15 = collision_tile;
-	if (carry)
+	check_sprite_collision(tile_number, boss, 0u, p_collision_tile, p_collision_distance, p_y_distance, &y_position, p_target_slot, &ground_found, &ignored_2);
+	probe_tile_kind_0_15 = *p_collision_tile;
+	if (ground_found)
 	{
-		OBJECT(boss)->y += (collision_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_collision_distance = (*p_collision_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(boss)->y += *p_collision_distance;
 		OBJECT(boss)->x_acceleration = 0;
 		OBJECT(boss)->x_speed = 0;
 		OBJECT(boss)->y_acceleration = 0;
@@ -111,17 +110,15 @@ void boss_explosion_hit_check(uint32_t tile_number, uint32_t boss, uint32_t *p_c
 		queue_or_play_sound(sound_byte, 0u);
 		sound_byte = 0x24u;
 		queue_or_play_sound(sound_byte, ignored);
-		collision_tile = (collision_tile & ~0xFFu) | 0x10u;
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | 0x10u;
 		if ((int8_t)OBJECT(boss)->angle < 0)
-			collision_tile = (collision_tile & ~0xFFFFu) | (uint16_t)(0u - ((collision_tile & ~0xFF00u) | (probe_tile_kind_0_15 & 0xFF00u)));
+			*p_collision_tile = (*p_collision_tile & ~0xFFFFu) | (uint16_t)(0u - *p_collision_tile);
 		OBJECT(boss)->y_acceleration = -0x40;
-		collision_distance = (collision_distance & ~0xFFFFu) | 0x280u;
-		ground_distance_0_7 = collision_distance;
+		*p_collision_distance = (*p_collision_distance & ~0xFFFFu) | 0x280u;
+		ground_distance_0_7 = *p_collision_distance;
 		object = boss;
-		*p_y_distance = set_sprite_direction_vector((uint8_t)collision_tile, (uint16_t)collision_distance, object);
+		*p_y_distance = set_sprite_direction_vector(*p_collision_tile, *p_collision_distance, object);
 	}
-	*p_collision_tile = collision_tile;
-	*p_collision_distance = collision_distance;
 }
 
 /* Clamps the enemy's y speed to a minimum of -0x700 and zeroes its y acceleration when it falls below
@@ -139,7 +136,7 @@ void clamp_enemy_y_speed(uint32_t enemy)
    check, or a no-op as indexed. */
 void dark_horse_step_dispatch(uint32_t tile_number, uint16_t sub_index, uint32_t boss, uint32_t *p_result_value, uint32_t *p_collision_distance, uint32_t *p_y_distance, uint32_t *p_target_slot)
 {
-	switch ((uint32_t)(int16_t)sub_index)
+	switch (sub_index)
 	{
 	case 0:
 		*p_result_value = load_type_13_object(boss);
@@ -174,7 +171,7 @@ uint32_t load_type_13_object(uint32_t object)
    otherwise stops it completely, sets draw order 4 and advances its state. */
 void check_dark_horse_ground_bounce(uint32_t tile_number, uint32_t boss, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint8_t sound_byte = 0;
 	uint32_t y_position = 0;
 
@@ -187,11 +184,12 @@ void check_dark_horse_ground_bounce(uint32_t tile_number, uint32_t boss, uint32_
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	y_position = 0xFFF4u;
-	check_sprite_collision(tile_number, boss, 0u, p_collision_tile, p_y_distance, p_x_position, &y_position, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, boss, 0u, p_collision_tile, p_y_distance, p_x_position, &y_position, p_target_slot, &ground_found, &ignored);
 	probe_tile_kind_0_15 = *p_collision_tile;
-	if (carry)
+	if (ground_found)
 	{
-		OBJECT(boss)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(boss)->y += *p_y_distance;
 		if ((uint16_t)OBJECT(boss)->x_speed != 0u)
 		{
 			OBJECT(boss)->x_speed = 0;
@@ -284,33 +282,30 @@ void dispatch_object_script_step(uint32_t *p_frame_flags, uint32_t *p_frame_valu
    counter updates, wave spawning, or timer ticks. */
 void execute_object_script_command(uint32_t object, uint32_t *p_spawned_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
-
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		enemy_increment_frame_counter(object);
-		break;
+		return;
 	case 1:
 		enemy_decrement_frame_counter(object);
-		break;
+		return;
 	case 2:
 		enemy_check_x_position_threshold(object);
-		break;
+		return;
 	case 3:
-		spawn_wave_batch(object, p_spawned_count, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
-		break;
+		spawn_wave_batch(object, p_spawned_count, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		return;
 	case 4:
 		*p_speed_y = decrement_object_frame_timer(*p_speed_y, object);
-		break;
+		return;
 	case 5:
 		enemy_step_down_from_timer(object);
-		break;
+		return;
 	case 6:
 		tick_object_timer(object);
-		break;
+		return;
 	}
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Sets the object's wait to 0x80 and advances its step. */
@@ -352,7 +347,6 @@ void enemy_check_x_position_threshold(uint32_t enemy)
    linking the spawned object back to it when the count is 0xF. */
 void spawn_wave_batch(uint32_t object, uint32_t *p_spawned_count, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
 	if (OBJECT(object)->x_speed >= 0)
@@ -366,12 +360,11 @@ void spawn_wave_batch(uint32_t object, uint32_t *p_spawned_count, uint32_t *p_y_
 		OBJECT(object)->animation_flags = 0u;
 		OBJECT(object)->wait = 0xBEu;
 		table_address = child_script_021b48_ADDRESS;
-		initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
+		initialise_wave_batch(object, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 		*p_spawned_count = probe_x_0_7 & 0xFFu;
 		if (*p_spawned_count == 0xFu)
 			OBJECT(script_arguments)->link = object;
 	}
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Counts the object's wait down; when it expires advances its step, starts animation 5 with a wait of
@@ -431,7 +424,7 @@ void tick_object_timer(uint32_t object)
 /* Action 1 handler: runs die_face_check_or_switch on the object (the step switch has no other case). */
 void check_boss_death_or_switch(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		break;
@@ -467,7 +460,7 @@ void die_face_check_or_switch(uint32_t object)
    settle, or the Dark Horse death sequence. */
 void enemy_death_dispatch(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_object, uint32_t *p_frame_extra_six)
 {
-	switch ((uint32_t)(int8_t)OBJECT(*p_object)->step)
+	switch (OBJECT(*p_object)->step)
 	{
 	case 0:
 		die_face_check_or_increment(*p_object);
@@ -580,26 +573,24 @@ void enemy_death_launch(uint32_t enemy)
    and sets a wait of 0x10. */
 void dark_horse_death_sequence(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_boss, uint32_t *p_frame_extra_six)
 {
-	uint32_t boss = *p_boss;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
-	trigger_object_explosion(boss);
-	if (OBJECT(boss)->x >= 8u && OBJECT(boss)->x < 0x1F8u)
+	trigger_object_explosion(*p_boss);
+	if (OBJECT(*p_boss)->x >= 8u && OBJECT(*p_boss)->x < 0x1F8u)
 		return;
-	OBJECT(boss)->x_acceleration = 0;
-	OBJECT(boss)->x_speed = 0;
-	OBJECT(boss)->mirrored ^= 1u;
-	OBJECT(boss)->animation = 1u;
-	OBJECT(boss)->animation_flags = 0u;
-	if ((int8_t)OBJECT(boss)->state < 0)
+	OBJECT(*p_boss)->x_acceleration = 0;
+	OBJECT(*p_boss)->x_speed = 0;
+	OBJECT(*p_boss)->mirrored ^= 1u;
+	OBJECT(*p_boss)->animation = 1u;
+	OBJECT(*p_boss)->animation_flags = 0u;
+	if ((int8_t)OBJECT(*p_boss)->state < 0)
 	{
-		apply_object_frame(p_frame_flags, p_frame_value, p_frame_extra, p_frame_extra_two, p_frame_extra_three, p_frame_extra_four, p_frame_extra_five, &boss, &ignored, &ignored_2, p_frame_extra_six, &ignored_3);
-		OBJECT(boss)->animation = 0xCu;
-		OBJECT(boss)->animation_flags = 0u;
+		apply_object_frame(p_frame_flags, p_frame_value, p_frame_extra, p_frame_extra_two, p_frame_extra_three, p_frame_extra_four, p_frame_extra_five, p_boss, &ignored, &ignored_2, p_frame_extra_six, &ignored_3);
+		OBJECT(*p_boss)->animation = 0xCu;
+		OBJECT(*p_boss)->animation_flags = 0u;
 	}
-	OBJECT(boss)->step++;
-	OBJECT(boss)->wait = 0x10u;
-	*p_boss = boss;
+	OBJECT(*p_boss)->step++;
+	OBJECT(*p_boss)->wait = 0x10u;
 }
 
 /* Triggers the enemy's explosion and on the last frame assigns a horizontal velocity from its stored
@@ -626,34 +617,32 @@ void enemy_death_launch_no_face_check(uint32_t enemy)
    wave batch from the child script. */
 void dark_horse_defeat_transition(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_boss, uint32_t *p_frame_extra_six)
 {
-	uint32_t boss = *p_boss;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
-	trigger_object_explosion(boss);
-	if (OBJECT(boss)->x >= 0xC0u && OBJECT(boss)->x < 0x140u)
+	trigger_object_explosion(*p_boss);
+	if (OBJECT(*p_boss)->x < 0xC0u || OBJECT(*p_boss)->x >= 0x140u)
+		return;
+	OBJECT(*p_boss)->x_acceleration = 0;
+	OBJECT(*p_boss)->x_speed = 0;
+	OBJECT(*p_boss)->step++;
+	OBJECT(*p_boss)->wait = 1u;
+	OBJECT(*p_boss)->animation = 3u;
+	OBJECT(*p_boss)->animation_flags = 0u;
+	if ((int8_t)OBJECT(*p_boss)->state < 0)
 	{
-		OBJECT(boss)->x_acceleration = 0;
-		OBJECT(boss)->x_speed = 0;
-		OBJECT(boss)->step++;
-		OBJECT(boss)->wait = 1u;
-		OBJECT(boss)->animation = 3u;
-		OBJECT(boss)->animation_flags = 0u;
-		if ((int8_t)OBJECT(boss)->state < 0)
-		{
-			apply_object_frame(p_frame_flags, p_frame_value, p_frame_extra, p_frame_extra_two, p_frame_extra_three, p_frame_extra_four, p_frame_extra_five, &boss, &ignored_2, &ignored_3, p_frame_extra_six, &ignored_4);
-			OBJECT(boss)->animation = 0xCu;
-			OBJECT(boss)->animation_flags = 0u;
-		}
-		else
-		{
-			table_address = child_script_021b48_ADDRESS;
-			initialise_wave_batch(boss, table_address, &ignored, p_frame_extra_two, p_frame_extra_three, p_frame_extra_four, p_frame_extra_five, &ignored_2, &ignored_3, p_frame_extra_six);
-			*p_frame_flags = probe_x_0_7 & 0xFFu;
-			if (*p_frame_flags == 0xFu)
-				OBJECT(script_arguments)->link = boss;
-		}
+		apply_object_frame(p_frame_flags, p_frame_value, p_frame_extra, p_frame_extra_two, p_frame_extra_three, p_frame_extra_four, p_frame_extra_five, p_boss, &ignored_2, &ignored_3, p_frame_extra_six, &ignored_4);
+		OBJECT(*p_boss)->animation = 0xCu;
+		OBJECT(*p_boss)->animation_flags = 0u;
+		return;
 	}
-	*p_boss = boss;
+	table_address = child_script_021b48_ADDRESS;
+	initialise_wave_batch(*p_boss, table_address, &ignored, p_frame_extra_two, p_frame_extra_three, p_frame_extra_four, p_frame_extra_five, &ignored_2, &ignored_3, p_frame_extra_six);
+	*p_frame_flags = probe_x_0_7 & 0xFFu;
+	if (*p_frame_flags != 0xFu)
+	{
+		return;
+	}
+	OBJECT(script_arguments)->link = *p_boss;
 }
 
 /* Triggers the enemy's explosion and, unless that switched it to action 5, counts its wait down and when
@@ -682,8 +671,6 @@ void enemy_death_settle(uint32_t enemy)
    reset on flag, wave spawner countdown or aim and set state. */
 void dark_horse_phase_handler(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_flag, uint32_t *p_speed_z)
 {
-	uint32_t speed_flag = *p_speed_flag;
-	uint32_t speed_z = *p_speed_z;
 	uint16_t phase_step = 0;
 	uint32_t left_caller = 0;
 
@@ -693,16 +680,16 @@ void dark_horse_phase_handler(uint32_t boss, uint32_t *p_sprite_index, uint32_t 
 	if (left_caller == 0u)
 	{
 		phase_step = (uint16_t)((uint32_t)(int8_t)OBJECT(boss)->step << 2);
-		switch ((uint32_t)(int16_t)phase_step)
+		switch (phase_step)
 		{
 		case 0:
 			start_object_timer(boss);
 			break;
 		case 4:
-			advance_script_state_from_sprites(phase_step, boss, p_sprite_index, p_speed_x, p_speed_y, &speed_flag, &speed_z);
+			advance_script_state_from_sprites(phase_step, boss, p_sprite_index, p_speed_x, p_speed_y, p_speed_flag, p_speed_z);
 			break;
 		case 8:
-			enemy_aim_and_step(boss, &speed_flag, &speed_z);
+			enemy_aim_and_step(boss, p_speed_flag, p_speed_z);
 			break;
 		case 12:
 			enemy_step_down_transition(boss);
@@ -714,15 +701,13 @@ void dark_horse_phase_handler(uint32_t boss, uint32_t *p_sprite_index, uint32_t 
 			reset_object_on_flag(boss);
 			break;
 		case 24:
-			tick_wave_spawner_countdown(phase_step, boss, p_sprite_index, p_speed_x, p_speed_y, &speed_flag, &speed_z);
+			tick_wave_spawner_countdown(phase_step, boss, p_sprite_index, p_speed_x, p_speed_y, p_speed_flag, p_speed_z);
 			break;
 		case 28:
-			enemy_aim_and_set_state(boss, &speed_flag, &speed_z);
+			enemy_aim_and_set_state(boss, p_speed_flag, p_speed_z);
 			break;
 		}
 	}
-	*p_speed_flag = (*p_speed_flag & 0xFFFF0000u) | (speed_flag & 0xFFFFu);
-	*p_speed_z = (*p_speed_z & 0xFFFF0000u) | (speed_z & 0xFFFFu);
 }
 
 /* Points the object's table at a fixed record, advances its step and loads its wait from a byte table
@@ -738,21 +723,17 @@ void start_object_timer(uint32_t object)
    to one when the sprite slot is empty, or advances the script state byte. */
 void advance_script_state_from_sprites(uint32_t speed_z, uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_y, uint32_t *p_speed_z_output)
 {
-	uint32_t speed_y = *p_speed_y;
-	uint32_t speed_z_output = *p_speed_z_output;
 	uint32_t object_2 = 0;
 
-	update_nearest_player(object, p_x_position, p_y_position, p_speed_flag, &speed_y, &speed_z_output, &speed_z, &object_2);
+	update_nearest_player(object, p_x_position, p_y_position, p_speed_flag, p_speed_y, p_speed_z_output, &speed_z, &object_2);
 	if (OBJECT(object_2)->mode == 0u)
 	{
 		OBJECT(object)->action = 1u;
 		OBJECT(object)->wait = 0u;
 		OBJECT(object)->step = 0u;
+		return;
 	}
-	else
-		OBJECT(object)->step++;
-	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
-	*p_speed_z_output = (*p_speed_z_output & 0xFFFF0000u) | (speed_z_output & 0xFFFFu);
+	OBJECT(object)->step++;
 }
 
 /* Computes the aim toward its target, limits the aim angle to a range and copies it to the angle of the
@@ -760,14 +741,14 @@ void advance_script_state_from_sprites(uint32_t speed_z, uint32_t object, uint32
    flag 0x10, otherwise steps back and restarts animation 7. */
 void enemy_aim_and_step(uint32_t enemy, uint32_t *p_facing_angle, uint32_t *p_direction_vector)
 {
-	uint32_t zero = 0;
+	uint32_t ignored_2 = 0;
 	uint8_t clamped_angle = 0;
-	uint32_t direction_vector = 0, enemy_object = 0, facing_angle = 0, ignored = 0, sprite_offset = 0;
+	uint32_t enemy_object = 0, ignored = 0, sprite_offset = 0;
 	uint8_t wait = 0;
 
 	enemy_object = enemy;
-	get_nearest_player_object(enemy_object, &ignored, &sprite_offset, &zero);
-	compute_sprite_facing_from_offset(enemy, enemy_object, sprite_offset, &facing_angle, &direction_vector, &ignored);
+	get_nearest_player_object(enemy_object, &ignored, &sprite_offset, &ignored_2);
+	compute_sprite_facing_from_offset(enemy, enemy_object, sprite_offset, p_facing_angle, p_direction_vector, &ignored);
 	clamped_angle = (uint8_t)(OBJECT(enemy)->aim_angle - 0x80u);
 	if (clamped_angle < 0x20u)
 		clamped_angle = 0x20u;
@@ -785,15 +766,11 @@ void enemy_aim_and_step(uint32_t enemy, uint32_t *p_facing_angle, uint32_t *p_di
 	{
 		OBJECT(enemy)->step++;
 		OBJECT(enemy)->script_flags |= 0x10u;
+		return;
 	}
-	else
-	{
-		OBJECT(enemy)->step--;
-		OBJECT(enemy)->animation = 7u;
-		OBJECT(enemy)->animation_flags = 0u;
-	}
-	*p_facing_angle = (*p_facing_angle & 0xFFFF0000u) | (facing_angle & 0xFFFFu);
-	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (direction_vector & 0xFFFFu);
+	OBJECT(enemy)->step--;
+	OBJECT(enemy)->animation = 7u;
+	OBJECT(enemy)->animation_flags = 0u;
 }
 
 /* Clears movement flags and plays a step-down sound, then transitions the enemy to the next animation
@@ -853,8 +830,6 @@ void reset_object_on_flag(uint32_t object)
    recomputes sprite speeds, resetting the counter to five if the sprite is unused. */
 void tick_wave_spawner_countdown(uint32_t speed_z, uint32_t spawner, uint32_t *p_sprite_index, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z_low)
 {
-	uint32_t speed_y = *p_speed_y;
-	uint32_t speed_z_low = *p_speed_z_low;
 	uint32_t object = 0;
 	uint8_t wait = 0;
 
@@ -863,25 +838,23 @@ void tick_wave_spawner_countdown(uint32_t speed_z, uint32_t spawner, uint32_t *p
 	if (wait == 1u)
 	{
 		OBJECT(spawner)->step++;
-		update_nearest_player(spawner, p_sprite_index, p_speed_flag, p_speed_x, &speed_y, &speed_z_low, &speed_z, &object);
+		update_nearest_player(spawner, p_sprite_index, p_speed_flag, p_speed_x, p_speed_y, p_speed_z_low, &speed_z, &object);
 		if (OBJECT(object)->mode == 0u)
 			OBJECT(spawner)->step = 5u;
 	}
-	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
-	*p_speed_z_low = (*p_speed_z_low & 0xFFFF0000u) | (speed_z_low & 0xFFFFu);
 }
 
 /* Computes the aim toward its target, limits the aim angle to a range, copies it to the angle of the
    object and its slots, starts animation 7, sets its step to 3 and sets script flag 0x10. */
 void enemy_aim_and_set_state(uint32_t enemy, uint32_t *p_facing_angle, uint32_t *p_direction_vector)
 {
-	uint32_t zero = 0;
+	uint32_t ignored_2 = 0;
 	uint8_t clamped_angle = 0;
-	uint32_t direction_x = 0, direction_y = 0, enemy_object = 0, ignored = 0, sprite_entry = 0;
+	uint32_t enemy_object = 0, ignored = 0, sprite_entry = 0;
 
 	enemy_object = enemy;
-	get_nearest_player_object(enemy_object, &ignored, &sprite_entry, &zero);
-	compute_sprite_facing_from_offset(enemy, enemy_object, sprite_entry, &direction_x, &direction_y, &ignored);
+	get_nearest_player_object(enemy_object, &ignored, &sprite_entry, &ignored_2);
+	compute_sprite_facing_from_offset(enemy, enemy_object, sprite_entry, p_facing_angle, p_direction_vector, &ignored);
 	clamped_angle = (uint8_t)(OBJECT(enemy)->aim_angle - 0x80u);
 	if (clamped_angle < 0x20u)
 		clamped_angle = 0x20u;
@@ -897,15 +870,13 @@ void enemy_aim_and_set_state(uint32_t enemy, uint32_t *p_facing_angle, uint32_t 
 	OBJECT(enemy)->animation_flags = 0u;
 	OBJECT(enemy)->step = 3u;
 	OBJECT(enemy)->script_flags |= 0x10u;
-	*p_facing_angle = (*p_facing_angle & 0xFFFF0000u) | (direction_x & 0xFFFFu);
-	*p_direction_vector = (*p_direction_vector & 0xFFFF0000u) | (direction_y & 0xFFFFu);
 }
 
 /* Dispatches an enemy's action step through its state byte, running action set, jump start, death end
    flag, or explosion state reset. */
 void enemy_action_dispatch(uint32_t *p_frame_flags, uint32_t *p_frame_value, uint32_t *p_frame_extra, uint32_t *p_frame_extra_two, uint32_t *p_frame_extra_three, uint32_t *p_frame_extra_four, uint32_t *p_frame_extra_five, uint32_t *p_object, uint32_t *p_frame_extra_six)
 {
-	switch ((uint32_t)(int8_t)OBJECT(*p_object)->step)
+	switch (OBJECT(*p_object)->step)
 	{
 	case 0:
 		start_animation_three_and_advance(*p_object);
@@ -974,58 +945,55 @@ void enemy_death_end_flag(uint32_t enemy)
    and action 3 inside it. */
 void reset_explosion_object_state(uint32_t *p_frame_param_one, uint32_t *p_frame_param_two, uint32_t *p_frame_param_three, uint32_t *p_frame_param_four, uint32_t *p_frame_param_five, uint32_t *p_frame_param_six, uint32_t *p_frame_param_seven, uint32_t *p_object, uint32_t *p_frame_data)
 {
-	uint32_t object = *p_object;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, left_caller = 0;
 
-	trigger_object_explosion(object);
-	if (OBJECT(object)->y_speed <= -0x800)
-		OBJECT(object)->y_acceleration = 0;
-	if (OBJECT(object)->y <= 0x40u)
+	trigger_object_explosion(*p_object);
+	if (OBJECT(*p_object)->y_speed <= -0x800)
+		OBJECT(*p_object)->y_acceleration = 0;
+	if (OBJECT(*p_object)->y > 0x40u)
+		return;
+	OBJECT(*p_object)->x_acceleration = 0;
+	OBJECT(*p_object)->x_speed = 0;
+	OBJECT(*p_object)->y_acceleration = 0;
+	OBJECT(*p_object)->y_speed = 0;
+	OBJECT(*p_object)->y = 0x40u;
+	OBJECT(*p_object)->animation = 3u;
+	OBJECT(*p_object)->animation_flags = 0u;
+	if ((int8_t)OBJECT(*p_object)->state < 0)
 	{
-		OBJECT(object)->x_acceleration = 0;
-		OBJECT(object)->x_speed = 0;
-		OBJECT(object)->y_acceleration = 0;
-		OBJECT(object)->y_speed = 0;
-		OBJECT(object)->y = 0x40u;
-		OBJECT(object)->animation = 3u;
-		OBJECT(object)->animation_flags = 0u;
-		if ((int8_t)OBJECT(object)->state < 0)
-		{
-			apply_object_frame(p_frame_param_one, p_frame_param_two, p_frame_param_three, p_frame_param_four, p_frame_param_five, p_frame_param_six, p_frame_param_seven, &object, &ignored, &ignored_2, p_frame_data, &ignored_3);
-			OBJECT(object)->animation = 0xCu;
-			OBJECT(object)->animation_flags = 0u;
-		}
-		if (OBJECT(object)->x < 0xB0u || OBJECT(object)->x >= 0x150u)
-		{
-			left_caller = 0u;
-			left_caller = start_explosion_action_if_flagged(object, left_caller);
-			if (left_caller == 0u)
-			{
-				OBJECT(object)->action = 2u;
-				OBJECT(object)->wait = 0u;
-				OBJECT(object)->step = 0u;
-			}
-		}
-		else
-		{
-			left_caller = 0u;
-			left_caller = start_explosion_action_if_flagged(object, left_caller);
-			if (left_caller == 0u)
-			{
-				OBJECT(object)->action = 3u;
-				OBJECT(object)->wait = 0u;
-				OBJECT(object)->step = 0u;
-			}
-		}
+		apply_object_frame(p_frame_param_one, p_frame_param_two, p_frame_param_three, p_frame_param_four, p_frame_param_five, p_frame_param_six, p_frame_param_seven, p_object, &ignored, &ignored_2, p_frame_data, &ignored_3);
+		OBJECT(*p_object)->animation = 0xCu;
+		OBJECT(*p_object)->animation_flags = 0u;
 	}
-	*p_object = object;
+	if (OBJECT(*p_object)->x < 0xB0u || OBJECT(*p_object)->x >= 0x150u)
+	{
+		left_caller = 0u;
+		left_caller = start_explosion_action_if_flagged(*p_object, left_caller);
+		if (left_caller != 0u)
+		{
+			return;
+		}
+		OBJECT(*p_object)->action = 2u;
+		OBJECT(*p_object)->wait = 0u;
+		OBJECT(*p_object)->step = 0u;
+		return;
+	}
+	left_caller = 0u;
+	left_caller = start_explosion_action_if_flagged(*p_object, left_caller);
+	if (left_caller != 0u)
+	{
+		return;
+	}
+	OBJECT(*p_object)->action = 3u;
+	OBJECT(*p_object)->wait = 0u;
+	OBJECT(*p_object)->step = 0u;
 }
 
 /* Steps the explosion object through its state machine, dispatching to the handler for each explosion
    phase. */
 uint32_t step_explosion_state(uint32_t return_value, uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		start_animation_eight_with_long_wait(object);
@@ -1112,33 +1080,30 @@ void dispatch_enemy_step_state(uint32_t enemy, uint32_t *p_spawn_flag, uint32_t 
    handler based on its current state byte. */
 void run_spawner_state_machine(uint32_t spawner, uint32_t *p_spawn_result, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t speed_flag = *p_speed_flag;
-
-	switch ((uint32_t)(int8_t)OBJECT(spawner)->step)
+	switch (OBJECT(spawner)->step)
 	{
 	case 0:
 		start_frame_countdown(spawner);
-		break;
+		return;
 	case 1:
 		tick_frame_countdown(spawner);
-		break;
+		return;
 	case 2:
 		*p_speed_y = update_object_phase_and_set_state(*p_speed_y, spawner);
-		break;
+		return;
 	case 3:
-		advance_boss_wave_spawner(spawner, p_spawn_result, &speed_flag, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
-		break;
+		advance_boss_wave_spawner(spawner, p_spawn_result, p_speed_flag, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		return;
 	case 4:
 		tick_frame_countdown_type2(spawner);
-		break;
+		return;
 	case 5:
 		start_single_frame_countdown(spawner);
-		break;
+		return;
 	case 6:
 		tick_single_frame_countdown(spawner);
-		break;
+		return;
 	}
-	*p_speed_flag = (*p_speed_flag & 0xFFFF0000u) | (speed_flag & 0xFFFFu);
 }
 
 /* Sets the object's wait to 0x80 and advances its step. */
@@ -1187,7 +1152,6 @@ uint32_t update_object_phase_and_set_state(uint32_t return_value, uint32_t objec
    result. */
 void advance_boss_wave_spawner(uint32_t boss, uint32_t *p_result_flag, uint32_t *p_sub_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t sub_state = *p_sub_state;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
 	if ((OBJECT(boss + 0x300u)->animation_flags & 4u) == 0u)
@@ -1196,9 +1160,8 @@ void advance_boss_wave_spawner(uint32_t boss, uint32_t *p_result_flag, uint32_t 
 	boss_active = 0u;
 	OBJECT(boss)->wait = 0x20u;
 	table_address = child_script_02237e_ADDRESS;
-	initialise_wave_batch(boss, table_address, &ignored, &sub_state, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
+	initialise_wave_batch(boss, table_address, &ignored, p_sub_state, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 	*p_result_flag = probe_x_0_7 & 0xFFu;
-	*p_sub_state = (*p_sub_state & 0xFFFF0000u) | (sub_state & 0xFFFFu);
 }
 
 /* Counts the object's wait down; when it expires advances its step and starts animation 2. */
@@ -1242,7 +1205,7 @@ void tick_single_frame_countdown(uint32_t object)
 /* Checks the enemy's state byte and then sets its pursuit state toward the nearest target. */
 void enemy_pursuit_handler(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_x_offset, uint32_t *p_y_position, uint32_t *p_y_offset, uint32_t *p_facing_direction, uint32_t *p_sprite_end)
 {
-	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
+	switch (OBJECT(enemy)->step)
 	{
 	case 0:
 		break;
@@ -1256,38 +1219,35 @@ void enemy_pursuit_handler(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_x
    screen limits. */
 void set_enemy_pursuit_state(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_x_offset, uint32_t *p_y_position, uint32_t *p_y_offset, uint32_t *p_facing_direction, uint32_t *p_sprite_end)
 {
-	uint32_t facing_direction = *p_facing_direction;
-	uint32_t zero = 0, at_screen_edge = 0, extend = 0;
-	uint32_t ignored = 0, lookup_result = 0, object = 0, target_is_left = 0, vertical_distance = 0, x_offset = 0, y_position = 0;
+	uint32_t ignored_2 = 0, at_screen_edge = 0, extend = 0;
+	uint32_t ignored = 0, object = 0, object_2 = 0, target_is_left = 0, vertical_distance = 0, x_offset = 0, y_position = 0;
 	uint8_t countdown_byte = 0;
 
-	find_nearest_sprite_target(enemy, &y_position, &x_offset, p_x_offset, p_y_offset, &facing_direction, &vertical_distance, p_sprite_end);
+	find_nearest_sprite_target(enemy, &y_position, &x_offset, p_x_offset, p_y_offset, p_facing_direction, &vertical_distance, p_sprite_end);
 	probe_y_0_15 = y_position;
 	second_probe_x_0_15 = x_offset;
 	if ((int16_t)(uint16_t)(OBJECT(enemy)->link >> 16u) >= 0)
 	{
-		facing_direction = (facing_direction & ~0xFFu) | (uint8_t)(OBJECT(enemy)->link >> 8u);
-		facing_direction = (facing_direction & ~0xFFu) | ((uint8_t)facing_direction >> 7);
-		facing_direction = facing_direction ^ 1u;
-		fetch_x_offset_0_7 = facing_direction;
+		*p_facing_direction = (*p_facing_direction & ~0xFFu) | (uint8_t)(OBJECT(enemy)->link >> 8u);
+		*p_facing_direction = (*p_facing_direction & ~0xFFu) | ((uint8_t)*p_facing_direction >> 7);
+		*p_facing_direction = *p_facing_direction ^ 1u;
+		fetch_x_offset_0_7 = *p_facing_direction;
 		vertical_distance = (uint16_t)(OBJECT(enemy)->y + 0xBu - (uint16_t)(OBJECT(enemy + 0x80u)->link >> 16u));
 		if (vertical_distance > 0x10u)
 		{
-			if (OBJECT(enemy)->timer == 0u || (uint8_t)facing_direction != OBJECT(enemy)->mirrored)
+			if (OBJECT(enemy)->timer == 0u || (uint8_t)*p_facing_direction != OBJECT(enemy)->mirrored)
 			{
-				OBJECT(enemy)->mirrored = facing_direction;
+				OBJECT(enemy)->mirrored = *p_facing_direction;
 				OBJECT(enemy)->action = 5u;
 				OBJECT(enemy)->step = 0u;
-				*p_facing_direction = facing_direction;
 				return;
 			}
 		}
-		else if (OBJECT(enemy)->timer != 0u || (uint8_t)facing_direction != OBJECT(enemy)->mirrored)
+		else if (OBJECT(enemy)->timer != 0u || (uint8_t)*p_facing_direction != OBJECT(enemy)->mirrored)
 		{
-			OBJECT(enemy)->mirrored = facing_direction;
+			OBJECT(enemy)->mirrored = *p_facing_direction;
 			OBJECT(enemy)->action = 4u;
 			OBJECT(enemy)->step = 0u;
-			*p_facing_direction = facing_direction;
 			return;
 		}
 	}
@@ -1297,164 +1257,152 @@ void set_enemy_pursuit_state(uint32_t enemy, uint32_t *p_x_position, uint32_t *p
 		OBJECT(enemy)->countdown_byte = countdown_byte - 1u;
 		if (countdown_byte != 1u)
 		{
-			*p_facing_direction = facing_direction;
 			return;
 		}
 	}
-	update_nearest_player(enemy, p_x_position, p_x_offset, p_y_position, p_y_offset, &facing_direction, &vertical_distance, &object);
+	update_nearest_player(enemy, p_x_position, p_x_offset, p_y_position, p_y_offset, p_facing_direction, &vertical_distance, &object);
 	if (OBJECT(object)->mode == 0u)
 	{
-		*p_facing_direction = facing_direction;
 		return;
 	}
-	get_nearest_player_object(object, &ignored, &lookup_result, &zero);
+	get_nearest_player_object(object, &ignored, &object_2, &ignored_2);
 	if ((uint16_t)probe_y_0_15 < 0x60u)
 	{
 		fetch_x_offset_16_31 = 0u;
-		extend = mem_read16(lookup_result + 0x50u) < OBJECT(enemy)->x;
-		facing_direction = m68k_shift(M68K_ROXL, 0u, 1u, extend, 8);
-		fetch_x_offset_0_7 = facing_direction;
-		extend = mem_read16(lookup_result + 0x54u) < OBJECT(enemy)->y;
+		extend = OBJECT(object_2)->x < OBJECT(enemy)->x;
+		*p_facing_direction = m68k_shift(M68K_ROXL, 0u, 1u, extend, 8);
+		fetch_x_offset_0_7 = *p_facing_direction;
+		extend = OBJECT(object_2)->y < OBJECT(enemy)->y;
 		*p_y_offset = m68k_shift(M68K_ROXL, 0u, 1u, extend, 8);
 		ground_distance_0_7 = *p_y_offset;
 		if (OBJECT(enemy)->timer != 0u)
 		{
 			if (*p_y_offset == 0u)
 			{
-				if ((uint16_t)second_probe_x_0_15 >= 0x22u)
+				if ((uint16_t)second_probe_x_0_15 < 0x22u)
 				{
-					facing_direction = fetch_x_offset_0_7;
-					at_screen_edge = check_object_screen_limit((uint8_t)facing_direction, enemy);
-					if (at_screen_edge == 0u)
-					{
-						OBJECT(enemy)->mirrored = facing_direction;
-						OBJECT(enemy)->action = 6u;
-						OBJECT(enemy)->step = 0u;
-						OBJECT(enemy)->countdown_byte = 4u;
-						*p_facing_direction = facing_direction;
-						return;
-					}
-				}
-				OBJECT(enemy)->mirrored = facing_direction;
-				OBJECT(enemy)->action = 2u;
-				OBJECT(enemy)->step = 0u;
-				*p_facing_direction = facing_direction;
-				return;
-			}
-			if ((uint16_t)second_probe_x_0_15 >= 0x32u || ((uint16_t)probe_y_0_15 >= 0x20u && (uint16_t)probe_y_0_15 < 0x30u))
-			{
-				facing_direction = fetch_x_offset_0_7;
-				at_screen_edge = check_object_screen_limit((uint8_t)facing_direction, enemy);
-				if (at_screen_edge == 0u)
-				{
-					OBJECT(enemy)->mirrored = facing_direction;
-					OBJECT(enemy)->action = 7u;
+					OBJECT(enemy)->mirrored = *p_facing_direction;
+					OBJECT(enemy)->action = 2u;
 					OBJECT(enemy)->step = 0u;
-					OBJECT(enemy)->countdown_byte = 4u;
-					*p_facing_direction = facing_direction;
 					return;
 				}
+				*p_facing_direction = fetch_x_offset_0_7;
+				at_screen_edge = check_object_screen_limit(*p_facing_direction, enemy);
+				if (at_screen_edge)
+				{
+					OBJECT(enemy)->mirrored = *p_facing_direction;
+					OBJECT(enemy)->action = 2u;
+					OBJECT(enemy)->step = 0u;
+					return;
+				}
+				OBJECT(enemy)->mirrored = *p_facing_direction;
+				OBJECT(enemy)->action = 6u;
+				OBJECT(enemy)->step = 0u;
+				OBJECT(enemy)->countdown_byte = 4u;
+				return;
 			}
-			OBJECT(enemy)->mirrored = facing_direction;
-			OBJECT(enemy)->action = 3u;
+			if ((uint16_t)second_probe_x_0_15 < 0x32u && ((uint16_t)probe_y_0_15 < 0x20u || (uint16_t)probe_y_0_15 >= 0x30u))
+			{
+				OBJECT(enemy)->mirrored = *p_facing_direction;
+				OBJECT(enemy)->action = 3u;
+				OBJECT(enemy)->step = 0u;
+				return;
+			}
+			*p_facing_direction = fetch_x_offset_0_7;
+			at_screen_edge = check_object_screen_limit(*p_facing_direction, enemy);
+			if (at_screen_edge)
+			{
+				OBJECT(enemy)->mirrored = *p_facing_direction;
+				OBJECT(enemy)->action = 3u;
+				OBJECT(enemy)->step = 0u;
+				return;
+			}
+			OBJECT(enemy)->mirrored = *p_facing_direction;
+			OBJECT(enemy)->action = 7u;
 			OBJECT(enemy)->step = 0u;
-			*p_facing_direction = facing_direction;
+			OBJECT(enemy)->countdown_byte = 4u;
 			return;
 		}
 		if ((uint16_t)second_probe_x_0_15 < 0x22u)
 		{
-			OBJECT(enemy)->mirrored = facing_direction;
+			OBJECT(enemy)->mirrored = *p_facing_direction;
 			OBJECT(enemy)->action = 2u;
 			OBJECT(enemy)->step = 0u;
-			*p_facing_direction = facing_direction;
 			return;
 		}
 		if (*p_y_offset == 0u)
 		{
-			facing_direction = fetch_x_offset_0_7;
-			at_screen_edge = check_object_screen_limit((uint8_t)facing_direction, enemy);
+			*p_facing_direction = fetch_x_offset_0_7;
+			at_screen_edge = check_object_screen_limit(*p_facing_direction, enemy);
 			if (at_screen_edge)
 			{
-				OBJECT(enemy)->mirrored = facing_direction;
+				OBJECT(enemy)->mirrored = *p_facing_direction;
 				OBJECT(enemy)->action = 2u;
 				OBJECT(enemy)->step = 0u;
+				return;
 			}
-			else
-			{
-				OBJECT(enemy)->mirrored = facing_direction;
-				OBJECT(enemy)->action = 6u;
-				OBJECT(enemy)->step = 0u;
-				OBJECT(enemy)->countdown_byte = 4u;
-			}
-			*p_facing_direction = facing_direction;
+			OBJECT(enemy)->mirrored = *p_facing_direction;
+			OBJECT(enemy)->action = 6u;
+			OBJECT(enemy)->step = 0u;
+			OBJECT(enemy)->countdown_byte = 4u;
 			return;
 		}
-		if ((uint16_t)second_probe_x_0_15 >= 0x32u)
+		if ((uint16_t)second_probe_x_0_15 < 0x32u)
 		{
-			facing_direction = fetch_x_offset_0_7;
-			at_screen_edge = check_object_screen_limit((uint8_t)facing_direction, enemy);
-			if (at_screen_edge)
-			{
-				OBJECT(enemy)->mirrored = facing_direction;
-				OBJECT(enemy)->action = 3u;
-				OBJECT(enemy)->step = 0u;
-			}
-			else
-			{
-				OBJECT(enemy)->mirrored = facing_direction;
-				OBJECT(enemy)->action = 7u;
-				OBJECT(enemy)->step = 0u;
-				OBJECT(enemy)->countdown_byte = 4u;
-			}
-			*p_facing_direction = facing_direction;
+			OBJECT(enemy)->mirrored = *p_facing_direction;
+			OBJECT(enemy)->action = 3u;
+			OBJECT(enemy)->step = 0u;
 			return;
 		}
-		OBJECT(enemy)->mirrored = facing_direction;
-		OBJECT(enemy)->action = 3u;
+		*p_facing_direction = fetch_x_offset_0_7;
+		at_screen_edge = check_object_screen_limit(*p_facing_direction, enemy);
+		if (at_screen_edge)
+		{
+			OBJECT(enemy)->mirrored = *p_facing_direction;
+			OBJECT(enemy)->action = 3u;
+			OBJECT(enemy)->step = 0u;
+			return;
+		}
+		OBJECT(enemy)->mirrored = *p_facing_direction;
+		OBJECT(enemy)->action = 7u;
 		OBJECT(enemy)->step = 0u;
-		*p_facing_direction = facing_direction;
+		OBJECT(enemy)->countdown_byte = 4u;
 		return;
 	}
 	fetch_x_offset_16_31 = 0u;
-	extend = mem_read16(lookup_result + 0x50u) < OBJECT(enemy)->x;
+	extend = OBJECT(object_2)->x < OBJECT(enemy)->x;
 	target_is_left = m68k_shift(M68K_ROXL, 0u, 1u, extend, 8);
 	fetch_x_offset_0_7 = target_is_left;
-	if (mem_read16(lookup_result + 0x54u) < OBJECT(enemy)->y)
+	if (OBJECT(object_2)->y < OBJECT(enemy)->y)
 	{
-		facing_direction = fetch_x_offset_0_7;
-		at_screen_edge = check_object_screen_limit((uint8_t)facing_direction, enemy);
+		*p_facing_direction = fetch_x_offset_0_7;
+		at_screen_edge = check_object_screen_limit(*p_facing_direction, enemy);
 		if (at_screen_edge)
 		{
-			OBJECT(enemy)->mirrored = facing_direction;
+			OBJECT(enemy)->mirrored = *p_facing_direction;
 			OBJECT(enemy)->action = 3u;
 			OBJECT(enemy)->step = 0u;
+			return;
 		}
-		else
-		{
-			OBJECT(enemy)->mirrored = facing_direction;
-			OBJECT(enemy)->action = 7u;
-			OBJECT(enemy)->step = 0u;
-			OBJECT(enemy)->countdown_byte = 4u;
-		}
-		*p_facing_direction = facing_direction;
-		return;
-	}
-	facing_direction = fetch_x_offset_0_7;
-	at_screen_edge = check_object_screen_limit((uint8_t)facing_direction, enemy);
-	if (at_screen_edge)
-	{
-		OBJECT(enemy)->mirrored = facing_direction;
-		OBJECT(enemy)->action = 2u;
-		OBJECT(enemy)->step = 0u;
-	}
-	else
-	{
-		OBJECT(enemy)->mirrored = facing_direction;
-		OBJECT(enemy)->action = 6u;
+		OBJECT(enemy)->mirrored = *p_facing_direction;
+		OBJECT(enemy)->action = 7u;
 		OBJECT(enemy)->step = 0u;
 		OBJECT(enemy)->countdown_byte = 4u;
+		return;
 	}
-	*p_facing_direction = facing_direction;
+	*p_facing_direction = fetch_x_offset_0_7;
+	at_screen_edge = check_object_screen_limit(*p_facing_direction, enemy);
+	if (at_screen_edge)
+	{
+		OBJECT(enemy)->mirrored = *p_facing_direction;
+		OBJECT(enemy)->action = 2u;
+		OBJECT(enemy)->step = 0u;
+		return;
+	}
+	OBJECT(enemy)->mirrored = *p_facing_direction;
+	OBJECT(enemy)->action = 6u;
+	OBJECT(enemy)->step = 0u;
+	OBJECT(enemy)->countdown_byte = 4u;
 }
 
 /* Scans the 32 objects after the players' area for the nearest one with combat bit 0x80 set inside a box
@@ -1465,24 +1413,23 @@ void find_nearest_sprite_target(uint32_t object, uint32_t *p_y_position, uint32_
 	uint16_t vertical_range = (uint16_t)*p_vertical_range;
 	uint16_t horizontal_range = (uint16_t)*p_horizontal_range;
 	uint16_t link = 0, x = 0, x_offset = 0, y_offset = 0, y_position = 0;
-	uint32_t object_2 = 0, vertical_distance = 0;
 	uint16_t x_2 = 0, y = 0;
 
 	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFu) | 0xFFFF0000u;
-	vertical_distance = OBJECT(object)->timer;
-	vertical_distance = (uint16_t)(vertical_distance << 3);
-	x = (uint16_t)(OBJECT(object)->x + data_0225a0[vertical_distance / 2u]);
-	y_position = (uint16_t)(OBJECT(object)->y + target_search_window_offsets[vertical_distance / 2u]);
-	x_offset = TABLE16(target_search_window_offsets, 0x2u + vertical_distance);
-	y_offset = TABLE16(target_search_window_offsets, 0x4u + vertical_distance);
-	object_2 = SPRITE_RAM + 0x2880u;
+	*p_vertical_distance = OBJECT(object)->timer;
+	*p_vertical_distance = (uint16_t)(*p_vertical_distance << 3);
+	x = (uint16_t)(OBJECT(object)->x + data_0225a0[*p_vertical_distance / 2u]);
+	y_position = (uint16_t)(OBJECT(object)->y + target_search_window_offsets[*p_vertical_distance / 2u]);
+	x_offset = TABLE16(target_search_window_offsets, 0x2u + *p_vertical_distance);
+	y_offset = TABLE16(target_search_window_offsets, 0x4u + *p_vertical_distance);
+	*p_sprite_end = SPRITE_RAM + 0x2880u;
 	do
 	{
-		if ((OBJECT(object_2)->combat & 0x80u) != 0u)
+		if ((OBJECT(*p_sprite_end)->combat & 0x80u) != 0u)
 		{
-			horizontal_range = (uint16_t)(OBJECT(object_2)->box_width + x_offset);
+			horizontal_range = (uint16_t)(OBJECT(*p_sprite_end)->box_width + x_offset);
 			fetch_x_offset_0_7 = horizontal_range;
-			x_2 = OBJECT(object_2)->x;
+			x_2 = OBJECT(*p_sprite_end)->x;
 			link = (uint16_t)(x_2 - x);
 			probe_tile_kind_0_15 = link;
 			if (x_2 < x)
@@ -1492,9 +1439,9 @@ void find_nearest_sprite_target(uint32_t object, uint32_t *p_y_position, uint32_
 			}
 			if (link <= horizontal_range)
 			{
-				vertical_distance = OBJECT(object_2)->box_height;
-				vertical_distance = (uint16_t)(vertical_distance + y_offset);
-				y = OBJECT(object_2)->y;
+				*p_vertical_distance = OBJECT(*p_sprite_end)->box_height;
+				*p_vertical_distance = (uint16_t)(*p_vertical_distance + y_offset);
+				y = OBJECT(*p_sprite_end)->y;
 				vertical_range = (uint16_t)(y - y_position);
 				ground_distance_0_7 = vertical_range;
 				if (y < y_position)
@@ -1502,16 +1449,16 @@ void find_nearest_sprite_target(uint32_t object, uint32_t *p_y_position, uint32_
 					vertical_range = (uint16_t)(0u - vertical_range);
 					ground_distance_0_7 = vertical_range;
 				}
-				if (vertical_range <= vertical_distance && link <= (uint16_t)(OBJECT(object)->link >> 16u))
+				if (vertical_range <= *p_vertical_distance && link <= (uint16_t)(OBJECT(object)->link >> 16u))
 				{
 					OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFu) | ((link & 0xFFFFu) << 16u);
-					OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF00FFu) | ((OBJECT(object_2)->angle & 0xFFu) << 8u);
-					OBJECT(object + 0x80u)->link = (OBJECT(object + 0x80u)->link & 0xFFFFu) | ((OBJECT(object_2)->y & 0xFFFFu) << 16u);
+					OBJECT(object)->link = (OBJECT(object)->link & 0xFFFF00FFu) | ((OBJECT(*p_sprite_end)->angle & 0xFFu) << 8u);
+					OBJECT(object + 0x80u)->link = (OBJECT(object + 0x80u)->link & 0xFFFFu) | ((OBJECT(*p_sprite_end)->y & 0xFFFFu) << 16u);
 				}
 			}
 		}
-		object_2 += 0x80u;
-	} while (object_2 != SPRITE_RAM + 0x3880u);
+		*p_sprite_end += 0x80u;
+	} while (*p_sprite_end != SPRITE_RAM + 0x3880u);
 	probe_x_8_15 = x;
 	probe_tile_number_8_15 = y_offset;
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | y_position;
@@ -1519,38 +1466,26 @@ void find_nearest_sprite_target(uint32_t object, uint32_t *p_y_position, uint32_
 	*p_y_offset = (*p_y_offset & 0xFFFF0000u) | y_offset;
 	*p_vertical_range = (*p_vertical_range & 0xFFFF0000u) | vertical_range;
 	*p_horizontal_range = (*p_horizontal_range & 0xFFFF0000u) | horizontal_range;
-	*p_vertical_distance = vertical_distance;
-	*p_sprite_end = object_2;
 }
 
 /* Returns whether the object's horizontal position has reached the screen boundary for its direction. */
 uint32_t check_object_screen_limit(uint8_t direction, uint32_t object)
 {
-	uint32_t at_screen_edge = 0;
-
 	if (direction != 0u)
 	{
 		if (OBJECT(object)->x >= 0x90u)
-		{
-			at_screen_edge = 0u;
-			return at_screen_edge;
-		}
-		at_screen_edge = 1u;
-		return at_screen_edge;
+			return 0u;
+		return 1u;
 	}
 	if (OBJECT(object)->x >= 0x170u)
-	{
-		at_screen_edge = 1u;
-		return at_screen_edge;
-	}
-	at_screen_edge = 0u;
-	return at_screen_edge;
+		return 1u;
+	return 0u;
 }
 
 /* Steps the object's walk state machine through its phases, starting or advancing the walk animation. */
 void step_walk_state(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		set_walk_state_from_dispatch(object);
@@ -1639,7 +1574,7 @@ void update_object_walk_frame(uint32_t object)
 /* Steps the object's run state machine through its phases, starting or advancing the run animation. */
 void step_run_state(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 1:
 		update_object_phase_and_clear_walk(object);
@@ -1671,7 +1606,7 @@ void start_object_run_state(uint32_t object)
    and sends the enemy back to action 1. */
 void step_object_animation_direction_2(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		set_directional_animation(object);
@@ -1711,7 +1646,7 @@ void step_directional_animation(uint32_t object)
    and sends the enemy back to action 1. */
 void step_object_animation_direction_3(uint32_t object)
 {
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 1:
 		step_directional_animation(object);
@@ -1739,7 +1674,6 @@ void set_directional_animation_3(uint32_t object)
 void run_enemy_leap_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t y_result = *p_y_result;
 	uint16_t facing_probe_offset = 0, forward_probe_x = 0, forward_y = 0;
 
 	forward_probe_x = data_02279a;
@@ -1750,7 +1684,7 @@ void run_enemy_leap_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32
 	probe_tile_number_8_15 = y_position;
 	if (OBJECT(enemy)->mirrored != 0u)
 		facing_probe_offset = (uint16_t)(0u - facing_probe_offset);
-	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
+	switch (OBJECT(enemy)->step)
 	{
 	case 0:
 		second_probe_x_0_15 = facing_probe_offset;
@@ -1759,19 +1693,19 @@ void run_enemy_leap_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32
 	case 1:
 		y_position = (y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 		second_probe_x_0_15 = facing_probe_offset;
-		launch_enemy_leap(facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, &y_result, p_target_slot);
+		launch_enemy_leap(facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, p_y_result, p_target_slot);
 		break;
 	case 2:
 		y_position = (y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 		second_probe_x_0_15 = facing_probe_offset;
-		enemy_vertical_speed_handler(facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, &y_result, p_target_slot);
+		enemy_vertical_speed_handler(facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, p_y_result, p_target_slot);
 		break;
 	case 3:
-		forward_probe_x = (uint16_t)((forward_probe_x & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		forward_y = (uint16_t)probe_y_0_15;
+		forward_probe_x = (forward_probe_x & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		forward_y = probe_y_0_15;
 		y_position = (y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 		second_probe_x_0_15 = facing_probe_offset;
-		check_object_ahead_collisions(forward_probe_x, forward_y, facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, &y_result, p_target_slot);
+		check_object_ahead_collisions(forward_probe_x, forward_y, facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, p_y_result, p_target_slot);
 		break;
 	case 4:
 		second_probe_x_0_15 = facing_probe_offset;
@@ -1779,7 +1713,6 @@ void run_enemy_leap_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32
 		break;
 	}
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
-	*p_y_result = (*p_y_result & 0xFFFF0000u) | (y_result & 0xFFFFu);
 }
 
 /* Starts animation 4 with cleared animation flags and advances the step. */
@@ -1796,7 +1729,7 @@ void set_directional_animation_4(uint32_t object)
 void launch_enemy_leap(uint16_t x_position, uint32_t y_position, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
 	uint32_t x_position_out = *p_x_position_out;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint16_t x_speed = 0;
 	uint32_t y_position_2 = 0;
 
@@ -1814,9 +1747,9 @@ void launch_enemy_leap(uint16_t x_position, uint32_t y_position, uint32_t enemy,
 		fetch_x_offset_0_7 = x_position_out;
 		y_position_2 = (uint16_t)(y_position + 0x48u);
 		probe_tile_number_8_15 = y_position;
-		check_sprite_collision(y_position, enemy, 0u, p_tile_line, p_y_distance, &x_position_out, &y_position_2, p_target_slot, &carry, &extend);
+		check_sprite_collision(y_position, enemy, 0u, p_tile_line, p_y_distance, &x_position_out, &y_position_2, p_target_slot, &ground_found, &ignored);
 		probe_tile_kind_0_15 = *p_tile_line;
-		if (carry)
+		if (ground_found)
 		{
 			OBJECT(enemy)->y_speed = 0x880;
 			stop_object_at_screen_edge(enemy);
@@ -1835,7 +1768,7 @@ void launch_enemy_leap(uint16_t x_position, uint32_t y_position, uint32_t enemy,
    screen edge. */
 void enemy_vertical_speed_handler(uint16_t x_position, uint32_t y_position, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint16_t x_speed = 0;
 	uint32_t x_position_out = 0, y_position_2 = 0;
 
@@ -1843,9 +1776,9 @@ void enemy_vertical_speed_handler(uint16_t x_position, uint32_t y_position, uint
 	fetch_x_offset_0_7 = x_position_out;
 	y_position_2 = (uint16_t)y_position;
 	probe_tile_number_8_15 = y_position;
-	check_sprite_collision(y_position, enemy, 0u, p_tile_line, p_y_distance, &x_position_out, &y_position_2, p_target_slot, &carry, &extend);
+	check_sprite_collision(y_position, enemy, 0u, p_tile_line, p_y_distance, &x_position_out, &y_position_2, p_target_slot, &ground_found, &ignored);
 	probe_tile_kind_0_15 = *p_tile_line;
-	if (carry == 0u)
+	if (ground_found == 0u)
 	{
 		x_speed = 0x200u;
 		if (OBJECT(enemy)->mirrored != 0u)
@@ -1888,8 +1821,7 @@ void stop_object_at_screen_edge(uint32_t object)
    clears the walk flags. */
 void check_object_ahead_collisions(uint16_t forward_x, uint16_t forward_y, uint16_t upper_y, uint32_t base_y, uint32_t object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t y_distance = *p_y_distance;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored_2 = 0;
 	uint32_t ignored = 0, wall_probe_x_offset = 0, y_position = 0, y_position_2 = 0;
 	uint16_t stack = 0;
 
@@ -1901,20 +1833,21 @@ void check_object_ahead_collisions(uint16_t forward_x, uint16_t forward_y, uint1
 	wall_probe_x_offset = upper_y;
 	fetch_x_offset_0_7 = wall_probe_x_offset;
 	y_position_2 = (uint16_t)base_y;
-	check_sprite_collision(base_y, object, 0u, p_tile_number, &y_distance, &wall_probe_x_offset, &y_position_2, &ignored, &carry, &extend);
-	if (carry)
+	check_sprite_collision(base_y, object, 0u, p_tile_number, p_y_distance, &wall_probe_x_offset, &y_position_2, &ignored, &ground_found, &ignored_2);
+	if (ground_found)
 		OBJECT(object)->x_speed = 0;
 	y_position = forward_x;
 	fetch_x_offset_0_7 = y_position;
 	y_position_2 = forward_y;
 	probe_tile_number_8_15 = base_y;
-	check_sprite_collision(base_y, object, 0u, p_tile_number, &y_distance, &y_position, &y_position_2, p_target_slot, &carry, &extend);
+	check_sprite_collision(base_y, object, 0u, p_tile_number, p_y_distance, &y_position, &y_position_2, p_target_slot, &ground_found, &ignored_2);
 	probe_tile_kind_0_15 = *p_tile_number;
-	if (carry == 0u)
+	if (ground_found == 0u)
 		stop_object_at_screen_edge(object);
 	else if ((uint8_t)probe_tile_kind_0_15 != 3u)
 	{
-		OBJECT(object)->y += (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(object)->y += *p_y_distance;
 		OBJECT(object)->x_acceleration = 0;
 		OBJECT(object)->x_speed = 0;
 		OBJECT(object)->y_acceleration = 0;
@@ -1925,18 +1858,20 @@ void check_object_ahead_collisions(uint16_t forward_x, uint16_t forward_y, uint1
 	}
 	else
 	{
-		stack = (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		stack = *p_y_distance;
 		y_position = forward_x;
 		fetch_x_offset_0_7 = y_position;
 		y_position_2 = (uint16_t)(forward_y - 8u);
 		probe_tile_number_8_15 = base_y;
-		check_sprite_collision(base_y, object, 0u, p_tile_number, &y_distance, &y_position, &y_position_2, p_target_slot, &carry, &extend);
+		check_sprite_collision(base_y, object, 0u, p_tile_number, p_y_distance, &y_position, &y_position_2, p_target_slot, &ground_found, &ignored_2);
 		probe_tile_kind_0_15 = *p_tile_number;
-		if (carry == 0u || (uint8_t)probe_tile_kind_0_15 != 3u)
+		if (ground_found == 0u || (uint8_t)probe_tile_kind_0_15 != 3u)
 		{
-			y_distance = (y_distance & ~0xFFFFu) | stack;
-			ground_distance_0_7 = y_distance;
-			OBJECT(object)->y += (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			*p_y_distance = (*p_y_distance & ~0xFFFFu) | stack;
+			ground_distance_0_7 = *p_y_distance;
+			*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			OBJECT(object)->y += *p_y_distance;
 			OBJECT(object)->x_acceleration = 0;
 			OBJECT(object)->x_speed = 0;
 			OBJECT(object)->y_acceleration = 0;
@@ -1947,11 +1882,10 @@ void check_object_ahead_collisions(uint16_t forward_x, uint16_t forward_y, uint1
 		}
 		else
 		{
-			y_distance = (y_distance & ~0xFFFFu) | stack;
-			ground_distance_0_7 = y_distance;
+			*p_y_distance = (*p_y_distance & ~0xFFFFu) | stack;
+			ground_distance_0_7 = *p_y_distance;
 		}
 	}
-	*p_y_distance = y_distance;
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
@@ -1973,7 +1907,6 @@ void end_enemy_jump(uint32_t object)
 void run_enemy_hop_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot)
 {
 	uint32_t y_position = *p_y_position;
-	uint32_t y_result = *p_y_result;
 	uint16_t facing_probe_offset = 0, forward_probe_x = 0, forward_y = 0;
 
 	forward_probe_x = data_02279a;
@@ -1984,7 +1917,7 @@ void run_enemy_hop_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32_
 	probe_tile_number_8_15 = y_position;
 	if (OBJECT(enemy)->mirrored != 0u)
 		facing_probe_offset = (uint16_t)(0u - facing_probe_offset);
-	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
+	switch (OBJECT(enemy)->step)
 	{
 	case 0:
 		second_probe_x_0_15 = facing_probe_offset;
@@ -1993,14 +1926,14 @@ void run_enemy_hop_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32_
 	case 2:
 		y_position = (y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 		second_probe_x_0_15 = facing_probe_offset;
-		enemy_vertical_speed_handler(facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, &y_result, p_target_slot);
+		enemy_vertical_speed_handler(facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, p_y_result, p_target_slot);
 		break;
 	case 3:
-		forward_probe_x = (uint16_t)((forward_probe_x & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		forward_y = (uint16_t)probe_y_0_15;
+		forward_probe_x = (forward_probe_x & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		forward_y = probe_y_0_15;
 		y_position = (y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 		second_probe_x_0_15 = facing_probe_offset;
-		check_object_ahead_collisions(forward_probe_x, forward_y, facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, &y_result, p_target_slot);
+		check_object_ahead_collisions(forward_probe_x, forward_y, facing_probe_offset, y_position, enemy, p_tile_result, p_vertical_speed, p_y_result, p_target_slot);
 		break;
 	case 4:
 		second_probe_x_0_15 = facing_probe_offset;
@@ -2012,7 +1945,6 @@ void run_enemy_hop_state_handler(uint32_t enemy, uint32_t *p_y_position, uint32_
 		break;
 	}
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
-	*p_y_result = (*p_y_result & 0xFFFF0000u) | (y_result & 0xFFFFu);
 }
 
 /* Once the sixth part's animation flag (bit 2) is set, launches the hop: advances the step, sets x_speed
@@ -2039,23 +1971,22 @@ void launch_enemy_hop(uint32_t object)
    sprite layer, walk speed, fall, and position clamping based on the state byte. */
 void run_boss_wave_state_handler(uint32_t boss, uint32_t *p_spawn_flag, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t spawn_flag = *p_spawn_flag;
 	uint32_t y_position = *p_y_position;
 	uint16_t sprite_x_offset = 0, y_position_2 = 0;
 
-	spawn_flag = (spawn_flag & ~0xFFFFu) | data_022a62;
-	probe_x_8_15 = spawn_flag;
+	*p_spawn_flag = (*p_spawn_flag & ~0xFFFFu) | data_022a62;
+	probe_x_8_15 = *p_spawn_flag;
 	probe_y_0_15 = boss_wave_probe_offsets[0];
 	sprite_x_offset = boss_wave_probe_offsets[1];
 	y_position = (y_position & ~0xFFFFu) | boss_wave_probe_offsets[2];
 	probe_tile_number_8_15 = y_position;
 	if (OBJECT(boss)->mirrored != 0u)
 		sprite_x_offset = (uint16_t)(0u - sprite_x_offset);
-	switch ((uint32_t)(int8_t)OBJECT(boss)->step)
+	switch (OBJECT(boss)->step)
 	{
 	case 0:
 		second_probe_x_0_15 = sprite_x_offset;
-		spawn_boss_wave_set(boss, &spawn_flag, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		spawn_boss_wave_set(boss, p_spawn_flag, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 1:
 		y_position = (y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
@@ -2063,11 +1994,11 @@ void run_boss_wave_state_handler(uint32_t boss, uint32_t *p_spawn_flag, uint32_t
 		check_object_below_collision(sprite_x_offset, y_position, boss, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 2:
-		spawn_flag = (spawn_flag & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
-		y_position_2 = (uint16_t)probe_y_0_15;
+		*p_spawn_flag = (*p_spawn_flag & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		y_position_2 = probe_y_0_15;
 		y_position = (y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 		second_probe_x_0_15 = sprite_x_offset;
-		check_object_ground_landing((uint16_t)spawn_flag, y_position_2, sprite_x_offset, y_position, boss, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		check_object_ground_landing(*p_spawn_flag, y_position_2, sprite_x_offset, y_position, boss, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 3:
 		second_probe_x_0_15 = sprite_x_offset;
@@ -2075,7 +2006,7 @@ void run_boss_wave_state_handler(uint32_t boss, uint32_t *p_spawn_flag, uint32_t
 		break;
 	case 4:
 		second_probe_x_0_15 = sprite_x_offset;
-		continue_boss_wave_spawning(boss, &spawn_flag, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		continue_boss_wave_spawning(boss, p_spawn_flag, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 5:
 		second_probe_x_0_15 = sprite_x_offset;
@@ -2094,7 +2025,6 @@ void run_boss_wave_state_handler(uint32_t boss, uint32_t *p_spawn_flag, uint32_t
 		retire_object_at_left_edge(boss);
 		break;
 	}
-	*p_spawn_flag = spawn_flag;
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
@@ -2103,34 +2033,30 @@ void run_boss_wave_state_handler(uint32_t boss, uint32_t *p_spawn_flag, uint32_t
    plays two sounds and stops it at the screen edge. */
 void spawn_boss_wave_set(uint32_t boss, uint32_t *p_result_flag, uint32_t *p_sub_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t sub_state = *p_sub_state;
-	uint32_t speed_z = *p_speed_z;
 	uint8_t sound_byte = 0;
 	uint32_t batch_script_address = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0;
 
 	OBJECT(boss)->step++;
 	OBJECT(boss)->animation = 5u;
 	OBJECT(boss)->animation_flags = 0u;
-	speed_z = (speed_z & ~0xFFu) | OBJECT(boss)->hit;
-	speed_z = (speed_z & ~0xFFu) | m68k_shift(M68K_ROL, (uint8_t)speed_z, 1u, 0u, 8);
-	speed_z = speed_z & ~0xFEu;
-	speed_z = speed_z ^ 1u;
-	fetch_x_offset_0_7 = speed_z;
-	OBJECT(boss)->mirrored = speed_z;
+	*p_speed_z = (*p_speed_z & ~0xFFu) | OBJECT(boss)->hit;
+	*p_speed_z = (*p_speed_z & ~0xFFu) | m68k_shift(M68K_ROL, (uint8_t)*p_speed_z, 1u, 0u, 8);
+	*p_speed_z = *p_speed_z & ~0xFEu;
+	*p_speed_z = *p_speed_z ^ 1u;
+	fetch_x_offset_0_7 = *p_speed_z;
+	OBJECT(boss)->mirrored = *p_speed_z;
 	OBJECT(boss)->x_speed = 0;
 	OBJECT(boss)->x_acceleration = 0;
 	OBJECT(boss)->y_acceleration = -0x40;
 	OBJECT(boss)->y_speed = 0x300;
 	batch_script_address = child_script_022acc_ADDRESS;
-	initialise_wave_batch(boss, batch_script_address, &ignored, &sub_state, p_speed_x, p_speed_y, &speed_z, &ignored_2, &ignored_3, p_wave_data);
+	initialise_wave_batch(boss, batch_script_address, &ignored, p_sub_state, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 	*p_result_flag = probe_x_0_7 & 0xFFu;
 	sound_byte = 9u;
 	queue_or_play_sound(sound_byte, batch_script_address);
 	sound_byte = 0xFEu;
 	queue_or_play_sound(sound_byte, batch_script_address);
 	stop_object_at_screen_edge(boss);
-	*p_sub_state = (*p_sub_state & 0xFFFF0000u) | (sub_state & 0xFFFFu);
-	*p_speed_z = speed_z;
 }
 
 /* Checks the sprite collision at the object's horizontal probe offset: zeroes x_speed when it hits,
@@ -2138,7 +2064,7 @@ void spawn_boss_wave_set(uint32_t boss, uint32_t *p_result_flag, uint32_t *p_sub
    stops it at the screen edge. */
 void check_object_below_collision(uint16_t below_y, uint32_t base_y, uint32_t object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint16_t x_speed = 0;
 	uint32_t negated_probe_x = 0, y_position = 0;
 
@@ -2146,9 +2072,9 @@ void check_object_below_collision(uint16_t below_y, uint32_t base_y, uint32_t ob
 	fetch_x_offset_0_7 = negated_probe_x;
 	y_position = (uint16_t)base_y;
 	probe_tile_number_8_15 = base_y;
-	check_sprite_collision(base_y, object, 0u, p_tile_number, p_y_distance, &negated_probe_x, &y_position, p_target_slot, &carry, &extend);
+	check_sprite_collision(base_y, object, 0u, p_tile_number, p_y_distance, &negated_probe_x, &y_position, p_target_slot, &ground_found, &ignored);
 	probe_tile_kind_0_15 = *p_tile_number;
-	if (carry)
+	if (ground_found)
 	{
 		OBJECT(object)->x_speed = 0;
 		if (OBJECT(object)->y_speed < 0)
@@ -2172,8 +2098,7 @@ void check_object_below_collision(uint16_t below_y, uint32_t base_y, uint32_t ob
    wait to 0x85. */
 void check_object_ground_landing(uint16_t x_position, uint16_t y_position, uint16_t scan_offset, uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot)
 {
-	uint32_t vertical_speed = *p_vertical_speed;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored_2 = 0;
 	uint32_t ignored = 0, wall_probe_x_offset = 0, y_position_2 = 0, y_result = 0;
 	uint16_t stack = 0;
 
@@ -2185,20 +2110,21 @@ void check_object_ground_landing(uint16_t x_position, uint16_t y_position, uint1
 	wall_probe_x_offset = scan_offset;
 	fetch_x_offset_0_7 = wall_probe_x_offset;
 	y_position_2 = (uint16_t)tile_number;
-	check_sprite_collision(tile_number, object, 0u, p_tile_result, &vertical_speed, &wall_probe_x_offset, &y_position_2, &ignored, &carry, &extend);
-	if (carry)
+	check_sprite_collision(tile_number, object, 0u, p_tile_result, p_vertical_speed, &wall_probe_x_offset, &y_position_2, &ignored, &ground_found, &ignored_2);
+	if (ground_found)
 		OBJECT(object)->x_speed = 0;
-	y_result = (uint16_t)x_position;
+	y_result = x_position;
 	fetch_x_offset_0_7 = y_result;
 	y_position_2 = y_position;
 	probe_tile_number_8_15 = tile_number;
-	check_sprite_collision(tile_number, object, 0u, p_tile_result, &vertical_speed, &y_result, &y_position_2, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, object, 0u, p_tile_result, p_vertical_speed, &y_result, &y_position_2, p_target_slot, &ground_found, &ignored_2);
 	probe_tile_kind_0_15 = *p_tile_result;
-	if (carry == 0u)
+	if (ground_found == 0u)
 		stop_object_at_screen_edge(object);
 	else if ((uint8_t)probe_tile_kind_0_15 != 3u)
 	{
-		OBJECT(object)->y += (vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_vertical_speed = (*p_vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(object)->y += *p_vertical_speed;
 		OBJECT(object)->x_acceleration = 0;
 		OBJECT(object)->x_speed = 0;
 		OBJECT(object)->y_acceleration = 0;
@@ -2210,18 +2136,20 @@ void check_object_ground_landing(uint16_t x_position, uint16_t y_position, uint1
 	}
 	else
 	{
-		stack = (vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-		y_result = (uint16_t)x_position;
+		*p_vertical_speed = (*p_vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		stack = *p_vertical_speed;
+		y_result = x_position;
 		fetch_x_offset_0_7 = y_result;
 		y_position_2 = (uint16_t)(y_position - 8u);
 		probe_tile_number_8_15 = tile_number;
-		check_sprite_collision(tile_number, object, 0u, p_tile_result, &vertical_speed, &y_result, &y_position_2, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, object, 0u, p_tile_result, p_vertical_speed, &y_result, &y_position_2, p_target_slot, &ground_found, &ignored_2);
 		probe_tile_kind_0_15 = *p_tile_result;
-		if (carry == 0u || (uint8_t)probe_tile_kind_0_15 != 3u)
+		if (ground_found == 0u || (uint8_t)probe_tile_kind_0_15 != 3u)
 		{
-			vertical_speed = (vertical_speed & ~0xFFFFu) | stack;
-			ground_distance_0_7 = vertical_speed;
-			OBJECT(object)->y += (vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			*p_vertical_speed = (*p_vertical_speed & ~0xFFFFu) | stack;
+			ground_distance_0_7 = *p_vertical_speed;
+			*p_vertical_speed = (*p_vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			OBJECT(object)->y += *p_vertical_speed;
 			OBJECT(object)->x_acceleration = 0;
 			OBJECT(object)->x_speed = 0;
 			OBJECT(object)->y_acceleration = 0;
@@ -2233,11 +2161,10 @@ void check_object_ground_landing(uint16_t x_position, uint16_t y_position, uint1
 		}
 		else
 		{
-			vertical_speed = (vertical_speed & ~0xFFFFu) | stack;
-			ground_distance_0_7 = vertical_speed;
+			*p_vertical_speed = (*p_vertical_speed & ~0xFFFFu) | stack;
+			ground_distance_0_7 = *p_vertical_speed;
 		}
 	}
-	*p_vertical_speed = vertical_speed;
 	*p_y_result = (*p_y_result & 0xFFFF0000u) | (y_result & 0xFFFFu);
 }
 
@@ -2246,9 +2173,9 @@ void check_object_ground_landing(uint16_t x_position, uint16_t y_position, uint1
    in mode and turns the object toward that player. */
 uint32_t pick_target_player_and_turn(uint32_t sprite_write_position, uint32_t object)
 {
-	uint32_t zero = 0;
+	uint32_t no_player = 0;
 	uint8_t selected_player_index = 0;
-	uint32_t ignored = 0, lookup_result = 0, object_2 = 0;
+	uint32_t ignored = 0, object_2 = 0, object_3 = 0;
 	uint8_t wait = 0;
 
 	wait = OBJECT(object)->wait;
@@ -2260,27 +2187,27 @@ uint32_t pick_target_player_and_turn(uint32_t sprite_write_position, uint32_t ob
 	OBJECT(object)->step++;
 	sprite_write_position = return_minus_one_in_ground_distance();
 	selected_player_index = 4u;
-	if (p4_character != 3u || (OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x80u) == 0u)
+	if (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(3))->character != 3u || (OBJECT(SPRITE_RAM + 0x2580u)->combat & 0x80u) == 0u)
 	{
 		selected_player_index = 3u;
-		if (p3_character != 3u || (OBJECT(SPRITE_RAM + 0x2280u)->combat & 0x80u) == 0u)
+		if (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(2))->character != 3u || (OBJECT(SPRITE_RAM + 0x2280u)->combat & 0x80u) == 0u)
 		{
 			selected_player_index = 2u;
-			if (p2_character != 3u || (OBJECT(SPRITE_RAM + 0x1F80u)->combat & 0x80u) == 0u)
+			if (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character != 3u || (OBJECT(SPRITE_RAM + 0x1F80u)->combat & 0x80u) == 0u)
 			{
 				selected_player_index = 1u;
-				if (p1_character != 3u || (OBJECT(SPRITE_RAM + 0x1C80u)->combat & 0x80u) == 0u)
+				if (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character != 3u || (OBJECT(SPRITE_RAM + 0x1C80u)->combat & 0x80u) == 0u)
 					selected_player_index = 0u;
 			}
 		}
 	}
 	OBJECT(object)->mode = selected_player_index;
 	object_2 = object;
-	get_nearest_player_object(object_2, &ignored, &lookup_result, &zero);
-	if (zero == 0u)
+	get_nearest_player_object(object_2, &ignored, &object_3, &no_player);
+	if (no_player == 0u)
 	{
 		OBJECT(object)->mirrored = 0u;
-		if (mem_read16(lookup_result + 0x50u) < OBJECT(object)->x)
+		if (OBJECT(object_3)->x < OBJECT(object)->x)
 			OBJECT(object)->mirrored = 1u;
 	}
 	return sprite_write_position;
@@ -2290,23 +2217,21 @@ uint32_t pick_target_player_and_turn(uint32_t sprite_write_position, uint32_t ob
    batch, and copying the boss's facing to the spawn target. */
 void continue_boss_wave_spawning(uint32_t boss, uint32_t *p_result_flag, uint32_t *p_sub_state, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t sub_state = *p_sub_state;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
-	if ((OBJECT(boss + 0x300u)->animation_flags & 4u) != 0u)
+	if ((OBJECT(boss + 0x300u)->animation_flags & 4u) == 0u)
+		return;
+	clear_object_walk_flags(boss);
+	OBJECT(boss)->step++;
+	table_address = child_script_022c4c_ADDRESS;
+	initialise_wave_batch(boss, table_address, &ignored, p_sub_state, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
+	*p_result_flag = probe_x_0_7 & 0xFFu;
+	if (*p_result_flag == 0u)
 	{
-		clear_object_walk_flags(boss);
-		OBJECT(boss)->step++;
-		table_address = child_script_022c4c_ADDRESS;
-		initialise_wave_batch(boss, table_address, &ignored, &sub_state, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
-		*p_result_flag = probe_x_0_7 & 0xFFu;
-		if (*p_result_flag != 0u)
-		{
-			OBJECT(script_arguments)->mode = OBJECT(boss)->mode;
-			OBJECT(script_arguments)->angle = m68k_shift(M68K_ROR, OBJECT(boss)->mirrored, 1u, 0u, 8) + 0x40u;
-		}
+		return;
 	}
-	*p_sub_state = (*p_sub_state & 0xFFFF0000u) | (sub_state & 0xFFFFu);
+	OBJECT(script_arguments)->mode = OBJECT(boss)->mode;
+	OBJECT(script_arguments)->angle = m68k_shift(M68K_ROR, OBJECT(boss)->mirrored, 1u, 0u, 8) + 0x40u;
 }
 
 /* Once the sixth part's animation flag (bit 2) is set, clears the walk flags, sets y_acceleration to
@@ -2567,9 +2492,7 @@ void launch_group_part(uint32_t object)
    and a bounce vector, and plays sound 0x4E. */
 void bounce_group_part_off_ground(uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot)
 {
-	uint32_t tile_result = *p_tile_result;
-	uint32_t vertical_speed = *p_vertical_speed;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint8_t sound_byte = 0;
 	uint32_t object_2 = 0, y_position = 0;
 
@@ -2582,11 +2505,12 @@ void bounce_group_part_off_ground(uint32_t tile_number, uint32_t object, uint32_
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	y_position = 0xFFDCu;
-	check_sprite_collision(tile_number, object, 0u, &tile_result, &vertical_speed, p_y_result, &y_position, p_target_slot, &carry, &extend);
-	probe_tile_kind_0_15 = tile_result;
-	if (carry && (uint8_t)probe_tile_kind_0_15 != 3u)
+	check_sprite_collision(tile_number, object, 0u, p_tile_result, p_vertical_speed, p_y_result, &y_position, p_target_slot, &ground_found, &ignored);
+	probe_tile_kind_0_15 = *p_tile_result;
+	if (ground_found && (uint8_t)probe_tile_kind_0_15 != 3u)
 	{
-		OBJECT(object)->y += (vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_vertical_speed = (*p_vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(object)->y += *p_vertical_speed;
 		OBJECT(object)->x_acceleration = 0;
 		OBJECT(object)->x_speed = 0;
 		OBJECT(object)->y_acceleration = 0;
@@ -2594,23 +2518,21 @@ void bounce_group_part_off_ground(uint32_t tile_number, uint32_t object, uint32_
 		clear_group_bullet_active(object);
 		OBJECT(object)->step++;
 		OBJECT(object)->y_acceleration = -0x40;
-		tile_result &= ~0xFFu;
-		vertical_speed = (vertical_speed & ~0xFFFFu) | 0x480u;
-		ground_distance_0_7 = vertical_speed;
+		*p_tile_result &= ~0xFFu;
+		*p_vertical_speed = (*p_vertical_speed & ~0xFFFFu) | 0x480u;
+		ground_distance_0_7 = *p_vertical_speed;
 		object_2 = object;
-		*p_y_result = set_sprite_direction_vector((uint8_t)tile_result, (uint16_t)vertical_speed, object_2);
+		*p_y_result = set_sprite_direction_vector(*p_tile_result, *p_vertical_speed, object_2);
 		sound_byte = 0x4Eu;
 		queue_or_play_sound(sound_byte, 0u);
 	}
-	*p_tile_result = tile_result;
-	*p_vertical_speed = vertical_speed;
 }
 
 /* Checks for a floor collision only when the object is falling, and on a hit adjusts position, clears
    bullet flags, and increments state. */
 void check_projectile_floor_hit(uint32_t tile_number, uint32_t object, uint32_t *p_tile_result, uint32_t *p_vertical_speed, uint32_t *p_y_result, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint32_t y_position = 0;
 
 	if (OBJECT(object)->y_speed < -0x700)
@@ -2624,13 +2546,14 @@ void check_projectile_floor_hit(uint32_t tile_number, uint32_t object, uint32_t 
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	y_position = 0xFFDCu;
-	check_sprite_collision(tile_number, object, 0u, p_tile_result, p_vertical_speed, p_y_result, &y_position, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, object, 0u, p_tile_result, p_vertical_speed, p_y_result, &y_position, p_target_slot, &ground_found, &ignored);
 	probe_tile_kind_0_15 = *p_tile_result;
-	if (carry == 0u)
+	if (ground_found == 0u)
 	{
 		return;
 	}
-	OBJECT(object)->y += (*p_vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+	*p_vertical_speed = (*p_vertical_speed & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+	OBJECT(object)->y += *p_vertical_speed;
 	OBJECT(object)->x_acceleration = 0;
 	OBJECT(object)->x_speed = 0;
 	OBJECT(object)->y_acceleration = 0;
@@ -2787,7 +2710,7 @@ void check_flags_advance_frame(uint32_t object)
 	uint16_t script_argument_offset = 0;
 	uint32_t flag_address = 0;
 
-	script_argument_offset = mem_read16(script_arguments);
+	script_argument_offset = SCRIPT_ARGUMENT_WORD(script_arguments);
 	script_arguments += 2u;
 	if ((mem_read8(object + 0x39u + (int16_t)script_argument_offset) & 2u) != 0u)
 	{
@@ -2818,12 +2741,12 @@ uint32_t set_offsets_to_value(uint32_t object)
 
 	offset_pointer = script_arguments + 1u;
 	byte_to_write = mem_read8(script_arguments);
-	count = mem_read8(offset_pointer);
+	count = SCRIPT_ARGUMENT_WORD_8(offset_pointer);
 	count = (uint8_t)(count - 1u);
 	offset_pointer++;
 	do
 	{
-		offset = mem_read16(offset_pointer);
+		offset = SCRIPT_ARGUMENT_WORD(offset_pointer);
 		mem_write8(object + 0x27u + (int16_t)offset, byte_to_write);
 		mem_write8(object + 0x28u + (int16_t)offset, byte_to_write);
 		mem_write8(object + 0x26u + (int16_t)offset, byte_to_write);
@@ -2841,7 +2764,6 @@ uint32_t set_offsets_to_value(uint32_t object)
    handler. */
 void dispatch_scroll_enemy_states(uint16_t state, uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out)
 {
-	uint32_t word_state = *p_word_state;
 	uint32_t jump_target = 0;
 
 	apply_scroll_speed_normal(object);
@@ -2858,17 +2780,15 @@ void dispatch_scroll_enemy_states(uint16_t state, uint32_t object, uint32_t *p_w
 		enemy_fall_state(object);
 		break;
 	case common_hit_handler_ADDRESS:
-		common_hit_handler(object, &word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
+		common_hit_handler(object, p_word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
 		break;
 	}
-	*p_word_state = (*p_word_state & 0xFFFF0000u) | (word_state & 0xFFFFu);
 }
 
 /* Applies the object's scroll speed, then dispatches its state to spawn type-minus-27 parts, enter hit
    state, or the common handler. */
 void dispatch_hit_enemy_states(uint16_t state, uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out)
 {
-	uint32_t word_state = *p_word_state;
 	uint32_t jump_target = 0;
 
 	apply_scroll_speed_normal(object);
@@ -2885,10 +2805,9 @@ void dispatch_hit_enemy_states(uint16_t state, uint32_t object, uint32_t *p_word
 		enemy_hit_state(object);
 		break;
 	case common_hit_handler_ADDRESS:
-		common_hit_handler(object, &word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
+		common_hit_handler(object, p_word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
 		break;
 	}
-	*p_word_state = (*p_word_state & 0xFFFF0000u) | (word_state & 0xFFFFu);
 }
 
 /* Writes the object's tile and palette addresses, loads part records from a table, sets their frame
@@ -2965,17 +2884,13 @@ void enemy_hit_state(uint32_t enemy)
    states the tables do not handle themselves. */
 void common_hit_handler(uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out)
 {
-	uint32_t word_state = *p_word_state;
-
-	run_rider_collision_handler(object, &word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
-	*p_word_state = (*p_word_state & 0xFFFF0000u) | (word_state & 0xFFFFu);
+	run_rider_collision_handler(object, p_word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
 }
 
 /* Dispatches an object's state to spawn type-minus-8 parts, enter stumble state, or fall through to the
    common handler. */
 void dispatch_stumble_enemy_states(uint16_t state, uint32_t object, uint32_t *p_word_state, uint32_t *p_result, uint32_t *p_extra_result, uint32_t *p_count_out, uint32_t *p_count_2_out)
 {
-	uint32_t word_state = *p_word_state;
 	uint32_t jump_target = 0;
 
 	jump_target = TABLE32(type_minus_8_stumble_states, 0x8u + (uint32_t)(int16_t)state);
@@ -2991,10 +2906,9 @@ void dispatch_stumble_enemy_states(uint16_t state, uint32_t object, uint32_t *p_
 		enemy_stumble_state(object);
 		break;
 	case run_rider_state_wrapper_ADDRESS:
-		run_rider_state_wrapper(object, &word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
+		run_rider_state_wrapper(object, p_word_state, p_result, p_extra_result, p_count_out, p_count_2_out);
 		break;
 	}
-	*p_word_state = (*p_word_state & 0xFFFF0000u) | (word_state & 0xFFFFu);
 }
 
 /* Selects a tile address based on two global flags, loads type-minus-8 part records, and increments the
@@ -3038,17 +2952,13 @@ void enemy_stumble_state(uint32_t enemy)
 /* Delegates to the common rider state handler and merges the updated tile number back into the result. */
 void run_rider_state_wrapper(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t tile_number = *p_tile_number;
-
-	run_rider_collision_handler(object, &tile_number, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
-	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
+	run_rider_collision_handler(object, p_tile_number, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
 /* Dispatches the rider's state through a jump table to spawn parts, a no-op, die, or the common rider
    state handler. */
 void dispatch_rider_state_table(uint16_t state, uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t tile_number = *p_tile_number;
 	uint32_t jump_target = 0;
 
 	jump_target = TABLE32(type_minus_70_die_states, 0x8u + (uint32_t)(int16_t)state);
@@ -3064,10 +2974,9 @@ void dispatch_rider_state_table(uint16_t state, uint32_t object, uint32_t *p_til
 		enemy_die_state(object);
 		break;
 	case run_rider_state_common_ADDRESS:
-		run_rider_state_common(object, &tile_number, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
+		run_rider_state_common(object, p_tile_number, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 		break;
 	}
-	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
 }
 
 /* Sets the object's tile and palette addresses, loads type-minus-70 part records, and increments the
@@ -3106,10 +3015,7 @@ void enemy_die_state(uint32_t enemy)
 /* Delegates to the common rider state handler and merges the updated tile number back into the result. */
 void run_rider_state_common(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot)
 {
-	uint32_t tile_number = *p_tile_number;
-
-	run_rider_collision_handler(object, &tile_number, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
-	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
+	run_rider_collision_handler(object, p_tile_number, p_collision_tile, p_y_distance, p_y_position, p_target_slot);
 }
 
 /* Stores the object as the current scroll target and applies its scroll speed to the scroll position. */
@@ -3137,14 +3043,14 @@ void apply_scroll_speed_upper(uint32_t object)
    object's flags is set and layer A's otherwise. */
 void apply_scroll_speed(uint32_t object, uint32_t scroll_position)
 {
-	uint16_t d1 = 0, negated_x_move = 0;
+	uint16_t layer_b_negated_x_move = 0, negated_x_move = 0;
 
 	if ((OBJECT(object)->flags & 0x20u) != 0u)
 	{
 		OBJECT(scroll_position)->sprite_y += layer_b_moved_y;
-		d1 = (uint16_t)(0u - layer_b_moved_x);
-		OBJECT(scroll_position)->sprite_x += d1;
-		probe_y_0_15 = d1;
+		layer_b_negated_x_move = (uint16_t)(0u - layer_b_moved_x);
+		OBJECT(scroll_position)->sprite_x += layer_b_negated_x_move;
+		probe_y_0_15 = layer_b_negated_x_move;
 		return;
 	}
 	OBJECT(scroll_position)->sprite_y += layer_a_moved_y;
@@ -3160,7 +3066,7 @@ void advance_script_on_animation_end(uint32_t object)
 {
 	uint16_t object_offset = 0;
 
-	object_offset = mem_read16(script_arguments);
+	object_offset = SCRIPT_ARGUMENT_WORD(script_arguments);
 	script_arguments += 2u;
 	if ((mem_read8(object + 0x16u + (int16_t)object_offset) & 4u) != 0u)
 	{
@@ -3215,25 +3121,23 @@ uint32_t pick_random_x_range(uint32_t base_data, uint32_t seed, uint32_t object)
    the timer expires. */
 void tick_wave_facing(uint32_t wave, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_angle_x, uint32_t *p_angle_y)
 {
-	uint32_t angle_x = *p_angle_x;
-	uint32_t angle_y = *p_angle_y;
 	uint16_t facing_direction = 0, facing_timer = 0;
 	uint32_t script_ptr = 0;
 	uint8_t wait = 0;
 
 	script_ptr = script_arguments + 2u;
 	facing_timer = mem_read16(script_arguments);
-	facing_direction = mem_read16(script_ptr);
+	facing_direction = SCRIPT_ARGUMENT_WORD(script_ptr);
 	probe_x_8_15 = facing_direction;
 	script_ptr += 2u;
 	if (OBJECT(wave)->step == 0u)
 	{
-		facing_timer = (uint16_t)((uint32_t)difficulty_rank << 1);
-		OBJECT(wave)->wait = mem_read8(mem_read32(script_ptr) + facing_timer);
+		facing_timer = difficulty_rank << 1;
+		OBJECT(wave)->wait = mem_read8(SCRIPT_ARGUMENT_WORD_32(script_ptr) + facing_timer);
 		OBJECT(wave)->step++;
 		script_ptr += 4u;
 	}
-	aim_facing_sprite((uint8_t)facing_direction, facing_timer, wave, p_speed_y, p_speed_z, &angle_x, &angle_y);
+	aim_facing_sprite(facing_direction, facing_timer, wave, p_speed_y, p_speed_z, p_angle_x, p_angle_y);
 	wait = OBJECT(wave)->wait;
 	OBJECT(wave)->wait = wait - 1u;
 	if (wait == 1u)
@@ -3243,17 +3147,13 @@ void tick_wave_facing(uint32_t wave, uint32_t *p_speed_y, uint32_t *p_speed_z, u
 		OBJECT(wave)->step = 0u;
 	}
 	script_arguments = script_ptr;
-	*p_angle_x = (*p_angle_x & 0xFFFF0000u) | (angle_x & 0xFFFFu);
-	*p_angle_y = (*p_angle_y & 0xFFFF0000u) | (angle_y & 0xFFFFu);
 }
 
 /* When the entity's timer is one, updates sprite speeds, looks up the sprite table, and computes the
    facing angle from the offset, storing the facing direction and resetting the timer to eight. */
 void aim_facing_sprite(uint8_t facing_direction, uint32_t sprite_offset, uint32_t entity, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_angle_x, uint32_t *p_angle_y)
 {
-	uint32_t angle_x = *p_angle_x;
-	uint32_t angle_y = *p_angle_y;
-	uint32_t zero = 0;
+	uint32_t no_player = 0;
 	uint8_t saved_facing_direction = 0;
 	uint32_t ignored = 0, ignored_2 = 0, sprite_flags = 0, sprite_ram_entry = 0;
 	uint32_t stack = 0, saved_probe_x_8 = 0;
@@ -3266,23 +3166,21 @@ void aim_facing_sprite(uint8_t facing_direction, uint32_t sprite_offset, uint32_
 	{
 		sprite_ram_entry = entity + (int16_t)sprite_offset;
 		stack = facing_direction;
-		store_nearest_player(entity, sprite_ram_entry, &ignored, p_speed_y, p_speed_z, &angle_x, &angle_y, &sprite_offset);
+		store_nearest_player(entity, sprite_ram_entry, &ignored, p_speed_y, p_speed_z, p_angle_x, p_angle_y, &sprite_offset);
 		OBJECT(entity)->action_time_byte++;
-		get_nearest_player_object(sprite_ram_entry, &ignored_2, &sprite_flags, &zero);
-		saved_facing_direction = (uint8_t)stack;
-		if (zero == 0u)
+		get_nearest_player_object(sprite_ram_entry, &ignored_2, &sprite_flags, &no_player);
+		saved_facing_direction = stack;
+		if (no_player == 0u)
 		{
 			stack = saved_facing_direction;
-			compute_sprite_facing_from_offset(entity, sprite_ram_entry, sprite_flags, &angle_x, &angle_y, &ignored_2);
-			mem_write8(sprite_ram_entry + 0x26u, mem_read8(sprite_ram_entry + 0x28u));
+			compute_sprite_facing_from_offset(entity, sprite_ram_entry, sprite_flags, p_angle_x, p_angle_y, &ignored_2);
+			OBJECT(sprite_ram_entry)->angle = OBJECT(sprite_ram_entry)->aim_angle;
 			OBJECT(entity)->animation = stack;
 			OBJECT(entity)->animation_flags = 0u;
 			OBJECT(entity)->action_time_byte = 8u;
 		}
 	}
 	probe_x_8_15 = saved_probe_x_8;
-	*p_angle_x = (*p_angle_x & 0xFFFF0000u) | (angle_x & 0xFFFFu);
-	*p_angle_y = (*p_angle_y & 0xFFFF0000u) | (angle_y & 0xFFFFu);
 }
 
 /* For each part of the enemy, clears the colour bits 0x60 and sets 0x40 in stage 2 or 0x20 in the other
@@ -3317,13 +3215,11 @@ uint32_t set_enemy_parts_colour(uint32_t count, uint32_t enemies)
    initialise_wave_batch, setting the speeds and wave data and returning the low byte the spawner leaves. */
 void frame_command_spawn_type_minus_71_child(uint32_t entity, uint32_t *p_result_byte, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_entity_out, uint32_t *p_wave_data_pointer)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, table_address = 0;
 
 	table_address = type_minus_71_child_script_ADDRESS;
-	initialise_wave_batch(entity, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, p_object_pointer, p_entity_out, p_wave_data_pointer);
+	initialise_wave_batch(entity, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_object_pointer, p_entity_out, p_wave_data_pointer);
 	*p_result_byte = probe_x_0_7 & 0xFFu;
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Dispatches to load enemy parts, resolve a fall, or clear enemy position based on the action index from
@@ -3351,20 +3247,19 @@ void dispatch_enemy_group_action(uint32_t tile_number, uint16_t action_index, ui
    fields. */
 void load_enemy_parts(uint32_t enemy, uint32_t *p_count, uint32_t *p_x_position, uint32_t *p_y_offset)
 {
-	uint32_t x_position = *p_x_position;
 	uint32_t data_pointer = 0, ignored = 0;
 
 	OBJECT(enemy)->animations = common_type_minus_18_first_animation_ADDRESS;
 	data_pointer = type_minus_71_parts_ADDRESS;
 	load_object_data_from_table(enemy, p_count, &ignored, &data_pointer);
-	set_object_sprite_position(enemy, &x_position, p_y_offset);
+	set_object_sprite_position(enemy, p_x_position, p_y_offset);
 	fetch_x_offset_0_7 = *p_y_offset;
-	OBJECT(enemy)->x_speed = (*p_y_offset & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	*p_y_offset = (*p_y_offset & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	OBJECT(enemy)->x_speed = *p_y_offset;
 	OBJECT(enemy)->animation = 6u;
 	OBJECT(enemy)->draw_order = 0x40u;
 	OBJECT(enemy + 0x80u)->draw_order = 0x40u;
 	OBJECT(enemy)->state++;
-	*p_x_position = (*p_x_position & 0xFFFF0000u) | (x_position & 0xFFFFu);
 }
 
 /* Checks the falling object (y_speed below zero) against the ground; on landing it snaps to the ground,
@@ -3373,7 +3268,7 @@ void load_enemy_parts(uint32_t enemy, uint32_t *p_count, uint32_t *p_x_position,
    negative. */
 void resolve_object_fall(uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_spawn_type, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint8_t sound_byte = 0;
 	uint16_t sprite_flags = 0;
 	uint32_t y_position = 0;
@@ -3390,11 +3285,12 @@ void resolve_object_fall(uint32_t tile_number, uint32_t object, uint32_t *p_coll
 		fetch_x_offset_0_7 = 0u;
 		fetch_x_offset_16_31 = 0u;
 		y_position = 0xFFF8u;
-		check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_spawn_type, &y_position, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_spawn_type, &y_position, p_target_slot, &ground_found, &ignored);
 		probe_tile_kind_0_15 = *p_collision_tile;
-		if (carry)
+		if (ground_found)
 		{
-			OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			OBJECT(object)->y += *p_y_distance;
 			OBJECT(object)->y -= 8u;
 			OBJECT(object)->x_acceleration = 0;
 			OBJECT(object)->x_speed = 0;
@@ -3440,7 +3336,7 @@ void set_object_sprite_position(uint32_t object, uint32_t *p_x_position, uint32_
 	uint16_t x_position = (uint16_t)*p_x_position;
 	uint32_t no_free_sprite_slot = 0;
 	uint16_t y_speed = 0;
-	uint32_t ignored = 0, random_seed = 0, y_offset = 0;
+	uint32_t ignored = 0, random_seed = 0;
 	uint16_t adjusted_y_offset = 0;
 	uint32_t x_fixed = 0, x_fixed_2 = 0;
 
@@ -3448,14 +3344,14 @@ void set_object_sprite_position(uint32_t object, uint32_t *p_x_position, uint32_
 	if (no_free_sprite_slot == 0u)
 	{
 		random_seed = generate_random_seed(random_seed);
-		y_offset = (uint16_t)random_seed;
+		*p_y_offset = (uint16_t)random_seed;
 		OBJECT(object)->y_speed = ((random_seed & 7u) + 1u) << 7;
 		OBJECT(object)->y_acceleration = -0x40;
-		y_offset = y_offset >> 8;
-		y_offset = y_offset & 7u;
-		y_offset = (uint16_t)(y_offset << 6);
-		y_offset = (uint16_t)(y_offset + 0x100u);
-		y_offset = (uint16_t)(0u - y_offset);
+		*p_y_offset = *p_y_offset >> 8;
+		*p_y_offset = *p_y_offset & 7u;
+		*p_y_offset = (uint16_t)(*p_y_offset << 6);
+		*p_y_offset = (uint16_t)(*p_y_offset + 0x100u);
+		*p_y_offset = (uint16_t)(0u - *p_y_offset);
 	}
 	else
 	{
@@ -3463,97 +3359,92 @@ void set_object_sprite_position(uint32_t object, uint32_t *p_x_position, uint32_
 		OBJECT(object + 0x80u)->link &= 0xFFFFFFu;
 		x_fixed = OBJECT(object)->x_fixed;
 		x_fixed_2 = OBJECT(nearby_player)->x_fixed;
-		y_offset = x_fixed_2 - x_fixed;
+		*p_y_offset = x_fixed_2 - x_fixed;
 		if (x_fixed_2 < x_fixed)
 		{
-			y_offset = 0u - y_offset;
+			*p_y_offset = 0u - *p_y_offset;
 			OBJECT(object + 0x80u)->link = (OBJECT(object + 0x80u)->link & 0xFFFFFFu) | 0x1000000u;
 		}
 		y_speed = 0x200u;
-		y_offset = y_offset >> 8;
-		y_offset = 0x33u == 0u ? y_offset : y_offset / 0x33u;
-		fetch_x_offset_16_31 = y_offset;
+		*p_y_offset = *p_y_offset >> 8;
+		*p_y_offset = 0x33u == 0u ? *p_y_offset : *p_y_offset / 0x33u;
+		fetch_x_offset_16_31 = *p_y_offset;
 		if (0x33u == 0u)
 			halt_forever();
-		y_offset = y_offset & ~0x3Fu;
-		adjusted_y_offset = y_offset;
+		*p_y_offset = *p_y_offset & ~0x3Fu;
+		adjusted_y_offset = *p_y_offset;
 		x_position = (uint16_t)(adjusted_y_offset - 0x600u);
 		if (adjusted_y_offset >= 0x600u)
 		{
 			x_position &= 0x1C0u;
 			y_speed += x_position;
-			y_offset = (y_offset & ~0xFFFFu) | 0x600u;
+			*p_y_offset = (*p_y_offset & ~0xFFFFu) | 0x600u;
 		}
 		OBJECT(object)->y_speed = y_speed;
 		OBJECT(object)->y_acceleration = -0x40;
 		if ((uint8_t)(OBJECT(object + 0x80u)->link >> 24u) != 0u)
-			y_offset = (y_offset & ~0xFFFFu) | (uint16_t)(0u - y_offset);
+			*p_y_offset = (*p_y_offset & ~0xFFFFu) | (uint16_t)(0u - *p_y_offset);
 		ground_distance_0_7 = x_position;
 	}
 	*p_x_position = (*p_x_position & 0xFFFF0000u) | x_position;
-	*p_y_offset = y_offset;
 }
 
 /* Computes the brother's spawn offsets and a random group spacing, then sets its wait counter to the
    resulting delay minus a value from a table indexed by difficulty_rank and advances its step. */
 void set_brother_spawn_delay(uint32_t brother, uint32_t *p_spacing, uint32_t *p_scroll_tile)
 {
-	uint32_t difficulty_delay_reduction = 0, spacing = 0, wait_delay = 0;
+	uint32_t wait_delay = 0;
 
-	set_brother_spawn_offsets(brother, &difficulty_delay_reduction, &wait_delay);
-	randomise_group_spacing((uint16_t)difficulty_delay_reduction, &spacing, &wait_delay);
-	difficulty_delay_reduction = IN_PAGE(difficulty_delay_reduction, difficulty_rank);
-	difficulty_delay_reduction = LINKED(difficulty_delay_reduction, difficulty_delay_reduction & 0xFu);
-	difficulty_delay_reduction = (difficulty_delay_reduction & ~0xFFu) | data_02895e[(uint16_t)difficulty_delay_reduction];
-	OBJECT(brother)->wait = wait_delay - difficulty_delay_reduction;
+	set_brother_spawn_offsets(brother, p_scroll_tile, &wait_delay);
+	randomise_group_spacing(*p_scroll_tile, p_spacing, &wait_delay);
+	*p_scroll_tile = IN_PAGE(*p_scroll_tile, difficulty_rank);
+	*p_scroll_tile = LINKED(*p_scroll_tile, *p_scroll_tile & 0xFu);
+	*p_scroll_tile = (*p_scroll_tile & ~0xFFu) | data_02895e[(uint16_t)*p_scroll_tile];
+	OBJECT(brother)->wait = wait_delay - *p_scroll_tile;
 	OBJECT(brother)->step++;
 	nearby_player = data_02895e_ADDRESS;
-	fetch_x_offset_0_7 = difficulty_delay_reduction;
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
-	*p_scroll_tile = difficulty_delay_reduction;
+	fetch_x_offset_0_7 = *p_scroll_tile;
 }
 
 /* Sets the x and y offsets for the Smith brothers' spawn position based on facing direction and whether
    a sprite slot is available. */
 void set_brother_spawn_offsets(uint32_t object, uint32_t *p_x_offset, uint32_t *p_y_offset)
 {
-	uint32_t carry = 0;
-	uint32_t ignored = 0, x_offset = 0, y_offset = 0;
+	uint32_t live_player_found = 0;
+	uint32_t ignored = 0;
 
 	if ((uint8_t)OBJECT(object)->link != 0u)
 	{
-		x_offset = 0xFFFFFF80u;
+		*p_x_offset = 0xFFFFFF80u;
 		fetch_x_offset_16_31 = 0xFFFFFF80u;
-		y_offset = 0xFFFFFF90u;
+		*p_y_offset = 0xFFFFFF90u;
 		if (boss_helper_count == 0u)
 		{
-			find_live_player(&ignored, &carry);
-			if (carry == 0u)
+			find_live_player(&ignored, &live_player_found);
+			if (live_player_found == 0u)
 			{
-				x_offset = 0xFFFFFF98u;
+				*p_x_offset = 0xFFFFFF98u;
 				fetch_x_offset_16_31 = 0xFFFFFF98u;
-				y_offset = 0xFFFFFFB0u;
+				*p_y_offset = 0xFFFFFFB0u;
 			}
 		}
 	}
 	else
 	{
-		x_offset = 0x50u;
+		*p_x_offset = 0x50u;
 		fetch_x_offset_16_31 = 0x50u;
-		y_offset = 0x68u;
+		*p_y_offset = 0x68u;
 		if (boss_helper_count == 0u)
 		{
-			find_live_player(&ignored, &carry);
-			if (carry == 0u)
+			find_live_player(&ignored, &live_player_found);
+			if (live_player_found == 0u)
 			{
-				x_offset = 0x58u;
+				*p_x_offset = 0x58u;
 				fetch_x_offset_16_31 = 0x58u;
-				y_offset = 0x68u;
+				*p_y_offset = 0x68u;
 			}
 		}
 	}
-	*p_x_offset = x_offset;
-	*p_y_offset = y_offset;
 }
 
 /* Counts down wait; when it expires it looks at the four player objects and, if one is active (flags
@@ -3617,17 +3508,14 @@ uint32_t is_object_active_and_combat_bit_set(uint32_t enemy)
    and clears the flag from all four wave slots. */
 void spawn_brother_wave_on_flag(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_data)
 {
-	uint32_t screen_y = *p_screen_y;
-
 	if ((OBJECT(brother)->animation_flags & 4u) == 0u)
 		return;
-	spawn_rider_wave_batch(brother, p_screen_x, &screen_y, p_speed_flag, p_speed_x, p_speed_y, p_wave_data);
+	spawn_rider_wave_batch(brother, p_screen_x, p_screen_y, p_speed_flag, p_speed_x, p_speed_y, p_wave_data);
 	OBJECT(brother)->step++;
 	OBJECT(brother)->animation_flags &= ~4u;
 	OBJECT(brother + 0x80u)->animation_flags &= ~4u;
 	OBJECT(brother + 0x100u)->animation_flags &= ~4u;
 	OBJECT(brother + 0x180u)->animation_flags &= ~4u;
-	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
 /* Clears the enemy's frame counter at offset 0x73 when its action flag at offset 0x16 is set. */
@@ -3641,42 +3529,39 @@ void clear_frame_counter_on_action(uint32_t enemy)
    wave, timer, and countdown steps. */
 void step_brother_state_machine(uint32_t brother, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_wave_data)
 {
-	uint32_t screen_y = *p_screen_y;
-
-	switch ((uint32_t)(int8_t)OBJECT(brother)->step)
+	switch (OBJECT(brother)->step)
 	{
 	case 0:
 		trigger_brother_explosion(brother);
-		break;
+		return;
 	case 1:
 		tick_explosion_delay(brother);
-		break;
+		return;
 	case 9:
 		leave_state_unchanged();
-		break;
+		return;
 	case 2:
 		update_entity_frame_timer(brother);
-		break;
+		return;
 	case 3:
 		check_entity_animation_flag(brother);
-		break;
+		return;
 	case 4:
-		initialise_rider_wave_entry(brother, p_screen_x, &screen_y, p_speed_flag, p_speed_x, p_speed_y, p_wave_data);
-		break;
+		initialise_rider_wave_entry(brother, p_screen_x, p_screen_y, p_speed_flag, p_speed_x, p_speed_y, p_wave_data);
+		return;
 	case 5:
-		update_brother_wave_motion(brother, p_screen_x, &screen_y, p_speed_flag, p_speed_x, p_speed_y, p_wave_data);
-		break;
+		update_brother_wave_motion(brother, p_screen_x, p_screen_y, p_speed_flag, p_speed_x, p_speed_y, p_wave_data);
+		return;
 	case 6:
 		reset_entity_long_timer(brother);
-		break;
+		return;
 	case 7:
 		advance_brother_state_timer(brother);
-		break;
+		return;
 	case 8:
 		empty_brother_state_c();
-		break;
+		return;
 	}
-	*p_screen_y = (*p_screen_y & 0xFFFF0000u) | (screen_y & 0xFFFFu);
 }
 
 /* Clears mirrored; when boss_helper_count is already nonzero it advances the step by 2 with animation 5,
@@ -3763,13 +3648,11 @@ void check_entity_animation_flag(uint32_t entity)
    distance over flight time, starts animation 5 and advances the step. */
 void calculate_object_approach(uint32_t object, uint32_t *p_speed, uint32_t *p_frame_offset, uint32_t *p_target_position, uint32_t *p_object_x, uint32_t *p_spacing, uint32_t *p_group_offset)
 {
-	uint32_t speed = *p_speed;
-	uint32_t spacing = *p_spacing;
 	uint16_t group_offset = (uint16_t)*p_group_offset;
-	uint32_t zero = 0;
+	uint32_t no_player = 0;
 	uint8_t direction_sign = 0;
 	uint16_t wait = 0, x = 0;
-	uint32_t d7 = 0, frame_offset = 0, lookup_result = 0, object_2 = 0, random_bits = 0, target_position = 0, target_x_position = 0, x_fixed = 0;
+	uint32_t object_2 = 0, object_3 = 0, player_object_then_random_seed = 0, random_bits = 0, target_x_position = 0;
 	uint32_t approach_target_x = 0;
 
 	if (OBJECT(object)->y >= 0x58u)
@@ -3777,13 +3660,13 @@ void calculate_object_approach(uint32_t object, uint32_t *p_speed, uint32_t *p_f
 		OBJECT(object + 0x80u)->y_speed = 0x4C0;
 		wait = 0x38u;
 		object_2 = object;
-		get_nearest_player_object(object_2, &d7, &lookup_result, &zero);
-		if (zero)
+		get_nearest_player_object(object_2, &player_object_then_random_seed, &object_3, &no_player);
+		if (no_player)
 		{
 			fetch_x_offset_0_7 = 0x28u;
 			random_bits = 0x58u;
 			group_offset = 0x28u;
-			randomise_group_spacing(group_offset, &spacing, &random_bits);
+			randomise_group_spacing(group_offset, p_spacing, &random_bits);
 			if (OBJECT(object)->x >= 0x11Au)
 				random_bits = (uint16_t)(0u - random_bits);
 			random_bits &= 0xFFFFu;
@@ -3791,34 +3674,34 @@ void calculate_object_approach(uint32_t object, uint32_t *p_speed, uint32_t *p_f
 		}
 		else
 		{
-			d7 = generate_random_seed(d7);
-			if ((d7 & 8u) == 0u)
+			player_object_then_random_seed = generate_random_seed(player_object_then_random_seed);
+			if ((player_object_then_random_seed & 8u) == 0u)
 			{
 				fetch_x_offset_0_7 = 0x28u;
 				random_bits = 0x58u;
 				group_offset = 0x28u;
-				randomise_group_spacing(group_offset, &spacing, &random_bits);
+				randomise_group_spacing(group_offset, p_spacing, &random_bits);
 				if (OBJECT(object)->x >= 0x11Au)
 					random_bits = (uint16_t)(0u - random_bits);
 				random_bits &= 0xFFFFu;
 				target_x_position = OBJECT(object)->x_fixed + ((random_bits << 16) | (random_bits >> 16));
 			}
 			else
-				target_x_position = mem_read32(lookup_result + 0x50u);
+				target_x_position = OBJECT(object_3)->x_fixed;
 		}
-		speed = (speed & ~0xFFFFu) | 0x35u;
-		probe_x_8_15 = speed;
+		*p_speed = (*p_speed & ~0xFFFFu) | 0x35u;
+		probe_x_8_15 = *p_speed;
 		if (OBJECT(object)->y < 0xC0u)
 		{
-			speed = (speed & ~0xFFFFu) | 0x30u;
-			probe_x_8_15 = speed;
+			*p_speed = (*p_speed & ~0xFFFFu) | 0x30u;
+			probe_x_8_15 = *p_speed;
 		}
 	}
 	else
 	{
 		OBJECT(object + 0x80u)->y_speed = 0x840;
-		speed = (speed & ~0xFFFFu) | 0x2Cu;
-		probe_x_8_15 = speed;
+		*p_speed = (*p_speed & ~0xFFFFu) | 0x2Cu;
+		probe_x_8_15 = *p_speed;
 		target_x_position = 0x11A0000u;
 		wait = 0xACu;
 		x = OBJECT(object)->x;
@@ -3832,8 +3715,8 @@ void calculate_object_approach(uint32_t object, uint32_t *p_speed, uint32_t *p_f
 				{
 					target_x_position = 0x17A0000u;
 					wait = 0x8Cu;
-					speed = (speed & ~0xFFFFu) | 0x35u;
-					probe_x_8_15 = speed;
+					*p_speed = (*p_speed & ~0xFFFFu) | 0x35u;
+					probe_x_8_15 = *p_speed;
 				}
 			}
 		}
@@ -3841,36 +3724,31 @@ void calculate_object_approach(uint32_t object, uint32_t *p_speed, uint32_t *p_f
 	OBJECT(object + 0x80u)->wait = (uint8_t)(wait >> 8u);
 	OBJECT(object + 0x80u)->step = (uint8_t)wait;
 	direction_sign = 0u;
-	target_position = 0x80000u;
-	x_fixed = OBJECT(object)->x_fixed;
+	*p_target_position = 0x80000u;
+	*p_object_x = OBJECT(object)->x_fixed;
 	approach_target_x = target_x_position;
-	frame_offset = approach_target_x - x_fixed;
-	if (approach_target_x < x_fixed)
+	*p_frame_offset = approach_target_x - *p_object_x;
+	if (approach_target_x < *p_object_x)
 	{
 		direction_sign++;
-		target_position += 0x100000u;
+		*p_target_position += 0x100000u;
 	}
-	frame_offset = (int32_t)(frame_offset - target_position) >> 8;
-	frame_offset = (uint16_t)speed == 0u ? frame_offset : m68k_divs(frame_offset, (uint16_t)speed);
-	if ((uint16_t)speed == 0u)
+	*p_frame_offset = (int32_t)(*p_frame_offset - *p_target_position) >> 8;
+	*p_frame_offset = (uint16_t)*p_speed == 0u ? *p_frame_offset : m68k_divs(*p_frame_offset, (uint16_t)*p_speed);
+	if ((uint16_t)*p_speed == 0u)
 		halt_forever();
-	OBJECT(object + 0x80u)->x_speed = frame_offset;
+	OBJECT(object + 0x80u)->x_speed = *p_frame_offset;
 	OBJECT(object + 0x80u)->y_acceleration = -0x40;
 	OBJECT(object)->step++;
 	OBJECT(object)->animation = 5u;
 	OBJECT(object)->animation_flags = 0u;
 	probe_y_0_15 = direction_sign;
-	frame_offset = (frame_offset & ~0xFFu) | probe_y_0_15;
-	speed = set_facing_and_shift_x(speed, (uint8_t)frame_offset, object);
-	probe_y_0_15 = (probe_y_0_15 & ~0xFF00u) | (frame_offset & 0xFF00u);
+	*p_frame_offset = (*p_frame_offset & ~0xFFu) | probe_y_0_15;
+	*p_speed = set_facing_and_shift_x(*p_speed, *p_frame_offset, object);
+	probe_y_0_15 = (probe_y_0_15 & ~0xFF00u) | (*p_frame_offset & 0xFF00u);
 	second_probe_x_0_15 = wait;
-	probe_tile_number_8_15 = target_position;
-	probe_tile_kind_0_15 = x_fixed;
-	*p_speed = speed;
-	*p_frame_offset = frame_offset;
-	*p_target_position = target_position;
-	*p_object_x = x_fixed;
-	*p_spacing = (*p_spacing & 0xFFFF0000u) | (spacing & 0xFFFFu);
+	probe_tile_number_8_15 = *p_target_position;
+	probe_tile_kind_0_15 = *p_object_x;
 	*p_group_offset = (*p_group_offset & 0xFFFF0000u) | group_offset;
 }
 
@@ -3910,11 +3788,9 @@ void start_aiming_near_jump_peak(uint32_t player)
    starts animation 13. */
 void update_enemy_aim_and_clamp_y(uint32_t enemy, uint32_t *p_angle, uint32_t *p_facing_offset)
 {
-	uint32_t angle = *p_angle;
-	uint32_t facing_offset = *p_facing_offset;
 	uint16_t wait = 0;
 
-	run_enemy_aim_state(enemy, &angle, &facing_offset);
+	run_enemy_aim_state(enemy, p_angle, p_facing_offset);
 	limit_object_fall_speed(enemy);
 	if (OBJECT(enemy)->y_speed < 0)
 	{
@@ -3929,8 +3805,6 @@ void update_enemy_aim_and_clamp_y(uint32_t enemy, uint32_t *p_angle, uint32_t *p
 			OBJECT(enemy)->animation_flags = 0u;
 		}
 	}
-	*p_angle = (*p_angle & 0xFFFF0000u) | (angle & 0xFFFFu);
-	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
 }
 
 /* When its animation flags have bit 2 set, returns the enemy to action 1 with step 0 and animation 2. */
@@ -3948,23 +3822,18 @@ void resume_enemy_pursuit_on_animation_end(uint32_t enemy)
    slide speed, or do nothing, and writes back the updated angle and facing offset. */
 void run_enemy_aim_state(uint32_t enemy, uint32_t *p_angle, uint32_t *p_facing_offset)
 {
-	uint32_t angle = *p_angle;
-	uint32_t facing_offset = *p_facing_offset;
-
-	switch ((uint32_t)(int8_t)OBJECT(enemy)->sub_step)
+	switch (OBJECT(enemy)->sub_step)
 	{
 	case 0:
-		aim_object_at_player(enemy, &angle, &facing_offset);
-		break;
+		aim_object_at_player(enemy, p_angle, p_facing_offset);
+		return;
 	case 1:
 		step_enemy_aim_turn(enemy);
-		break;
+		return;
 	case 2:
 		enemy_state_noop();
-		break;
+		return;
 	}
-	*p_angle = (*p_angle & 0xFFFF0000u) | (angle & 0xFFFFu);
-	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
 }
 
 /* Looks up the target player; if there is none (or its byte at offset 0x60 has bit 0x40 clear) it sets
@@ -3973,36 +3842,34 @@ void run_enemy_aim_state(uint32_t enemy, uint32_t *p_angle, uint32_t *p_facing_o
    setting bit 0x10 of script_flags. */
 void aim_object_at_player(uint32_t object, uint32_t *p_angle, uint32_t *p_facing_offset)
 {
-	uint16_t angle = (uint16_t)*p_angle;
-	uint16_t facing_offset = (uint16_t)*p_facing_offset;
-	uint32_t zero = 0;
+	uint32_t facing_offset = *p_facing_offset;
+	uint32_t no_player = 0;
 	uint8_t aim_speed = 0;
-	uint32_t aim_angle = 0, aim_angle_offset = 0, ignored = 0, lookup_result = 0, own_object = 0;
+	uint32_t ignored = 0, object_2 = 0, own_object = 0;
 
 	own_object = object;
-	get_nearest_player_object(own_object, &ignored, &lookup_result, &zero);
-	if (zero || (mem_read8(lookup_result + 0x60u) & 0x40u) == 0u)
-	{
+	get_nearest_player_object(own_object, &ignored, &object_2, &no_player);
+	if (no_player || (OBJECT(object_2)->combat & 0x40u) == 0u)
 		OBJECT(object)->sub_step = 2u;
-		return;
+	else
+	{
+		aim_speed = ((difficulty_rank & 0xCu) >> 2) + 2u;
+		if (aim_speed < 3u)
+			aim_speed = 3u;
+		OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | (aim_speed & 0xFFu);
+		OBJECT(object)->sub_step++;
+		compute_sprite_facing_from_offset(object, own_object, object_2, p_angle, &facing_offset, &ignored);
+		facing_offset = (facing_offset & ~0xFFu) | difficulty_rank;
+		if ((uint8_t)facing_offset >= 8u)
+			facing_offset = (facing_offset & ~0xFFu) | 7u;
+		facing_offset = facing_offset & ~0xF9u;
+		facing_offset = (facing_offset & ~0xFFu) | (uint8_t)(facing_offset - 0x12u);
+		facing_offset = (facing_offset & ~0xFFu) | (uint8_t)(0u - facing_offset);
+		OBJECT(object)->aim_angle += facing_offset;
+		OBJECT(object)->script_flags |= 0x10u;
+		fetch_x_offset_0_7 = facing_offset;
 	}
-	aim_speed = (uint8_t)(((difficulty_rank & 0xCu) >> 2) + 2u);
-	if (aim_speed < 3u)
-		aim_speed = 3u;
-	OBJECT(object)->link = (OBJECT(object)->link & 0xFFFFFF00u) | (aim_speed & 0xFFu);
-	OBJECT(object)->sub_step++;
-	compute_sprite_facing_from_offset(object, own_object, lookup_result, &aim_angle, &aim_angle_offset, &ignored);
-	aim_angle_offset = (aim_angle_offset & ~0xFFu) | difficulty_rank;
-	if ((uint8_t)aim_angle_offset >= 8u)
-		aim_angle_offset = (aim_angle_offset & ~0xFFu) | 7u;
-	aim_angle_offset = aim_angle_offset & ~0xF9u;
-	aim_angle_offset = (aim_angle_offset & ~0xFFu) | (uint8_t)(aim_angle_offset - 0x12u);
-	aim_angle_offset = (aim_angle_offset & ~0xFFu) | (uint8_t)(0u - aim_angle_offset);
-	OBJECT(object)->aim_angle += aim_angle_offset;
-	OBJECT(object)->script_flags |= 0x10u;
-	fetch_x_offset_0_7 = aim_angle_offset;
-	*p_angle = (*p_angle & 0xFFFF0000u) | (aim_angle & 0xFFFFu);
-	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (aim_angle_offset & 0xFFFFu);
+	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
 }
 
 /* Continues the enemy's aiming: unless bit 0x10 of script_flags is already set, it counts down the aim
@@ -4044,7 +3911,7 @@ void enemy_state_noop(void)
    setting jump speeds, updating the jump timer, or ticking the object delay, and hands back the angle. */
 uint32_t run_enemy_jump_state(uint32_t angle, uint32_t enemy)
 {
-	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
+	switch (OBJECT(enemy)->step)
 	{
 	case 0:
 		return enemy_set_jump_speeds(enemy);
@@ -4212,11 +4079,11 @@ void pick_random_player_action(uint32_t seed, uint32_t player)
    the boss's direction, facing flag, state, and clears its velocities to begin its screen entry. */
 uint32_t boss_enter_screen(uint32_t result, uint16_t seed, uint32_t boss)
 {
-	uint32_t carry = 0;
+	uint32_t within_screen_distance = 0;
 	uint32_t direction = 0, mirrored = 0;
 
-	carry = check_screen_proximity_four(boss);
-	if (carry)
+	within_screen_distance = check_screen_proximity_four(boss);
+	if (within_screen_distance)
 	{
 		pick_random_player_action(seed, boss);
 		return result;
@@ -4225,7 +4092,7 @@ uint32_t boss_enter_screen(uint32_t result, uint16_t seed, uint32_t boss)
 	probe_x_8_15 = 0u;
 	if (OBJECT(boss)->x >= 0x100u)
 		direction = (uint8_t)(direction + 1u);
-	set_object_direction((uint8_t)direction, boss);
+	set_object_direction(direction, boss);
 	mirrored = 0u;
 	if ((int16_t)OBJECT(boss)->x >= 0 && OBJECT(boss)->x >= 0x100u)
 		mirrored = 1u;
@@ -4272,22 +4139,20 @@ uint32_t choose_action_by_x_span(uint32_t speed, uint32_t object)
    (otherwise 0), with x in the low word of the speed value. */
 void is_object_x_outside_spans(uint32_t object, uint32_t *p_speed_low, uint32_t *p_carry)
 {
-	uint32_t carry = *p_carry;
 	uint16_t x = 0;
 
 	x = OBJECT(object)->x;
 	if (x < 0xA0u || (x >= 0xF0u && (x < 0x118u || x >= 0x150u)))
 	{
-		carry = 1u;
+		*p_carry = 1u;
 		fetch_x_offset_0_7 = x;
 	}
 	else
 	{
-		carry = 0u;
+		*p_carry = 0u;
 		fetch_x_offset_0_7 = x;
 	}
 	*p_speed_low = (*p_speed_low & 0xFFFF0000u) | x;
-	*p_carry = carry;
 }
 
 /* Updates the rider's map direction, then dispatches on the object's state to reset the bullet timer,
@@ -4295,32 +4160,30 @@ void is_object_x_outside_spans(uint32_t object, uint32_t *p_speed_low, uint32_t 
 void handle_rider_map_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t y_position = 0;
-	uint32_t updated_x_position = 0;
 
 	x_position |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, &updated_x_position, p_target_slot);
+	y_position = probe_y_0_15 & 0xFFFFu;
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	if ((uint8_t)(OBJECT(object)->link >> 16u) != 2u)
 		OBJECT(object + 0x380u)->draw_order = 0x20u;
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		set_timers_from_difficulty_if_in_range(object);
-		break;
+		return;
 	case 1:
-		boss_handle_facing_timer(object, p_y_distance, &updated_x_position);
-		break;
+		boss_handle_facing_timer(object, p_y_distance, p_updated_x_position);
+		return;
 	case 2:
 		advance_step_on_script_flag(object);
-		break;
+		return;
 	case 3:
 		step_and_count_down_on_animation_flag(object);
-		break;
+		return;
 	case 4:
 		cycle_facing_animation(object);
-		break;
+		return;
 	}
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
 /* If the object's x is outside 0x80-0x17F it returns to action 1 with step 0; otherwise it sets mode 1,
@@ -4350,14 +4213,14 @@ void set_timers_from_difficulty_if_in_range(uint32_t object)
 	}
 	OBJECT(object)->table = charge_start_part_record_ADDRESS;
 	OBJECT(object)->mode = 1u;
-	action_time_byte = (uint16_t)((action_time_byte & ~0xFFu) | difficulty_rank);
-	action_time_byte = (uint16_t)(action_time_byte & ~0xF0u);
-	sub_step = (uint8_t)action_time_byte;
-	action_time_byte = (uint16_t)((action_time_byte & ~0xFFu) | ((uint8_t)action_time_byte >> 1));
-	action_time_byte = (uint16_t)((action_time_byte & ~0xFFu) | (uint8_t)(0u - action_time_byte));
-	action_time_byte = (uint16_t)((action_time_byte & ~0xFFu) | (uint8_t)(action_time_byte + 0xBu));
-	OBJECT(object)->action_time_byte = (uint8_t)action_time_byte;
-	sub_step = (uint8_t)((sub_step >> 2) + 6u);
+	action_time_byte = (action_time_byte & ~0xFFu) | difficulty_rank;
+	action_time_byte = action_time_byte & ~0xF0u;
+	sub_step = action_time_byte;
+	action_time_byte = (action_time_byte & ~0xFFu) | ((uint8_t)action_time_byte >> 1);
+	action_time_byte = (action_time_byte & ~0xFFu) | (uint8_t)(0u - action_time_byte);
+	action_time_byte = (action_time_byte & ~0xFFu) | (uint8_t)(action_time_byte + 0xBu);
+	OBJECT(object)->action_time_byte = action_time_byte;
+	sub_step = (sub_step >> 2) + 6u;
 	OBJECT(object)->sub_step = sub_step;
 	OBJECT(object)->step++;
 	OBJECT(object)->script_flags = 0u;
@@ -4424,8 +4287,8 @@ void update_rider_enemy_state_dispatch(uint32_t object, uint32_t *p_x_position, 
 {
 	*p_x_position |= probe_x_8_15 & 0xFF00u;
 	*p_walk_speed = (*p_walk_speed & ~0xFFFFu) | (probe_y_0_15 & 0xFFFFu);
-	set_rider_part_priorities_from_map((uint16_t)*p_x_position, (uint16_t)*p_walk_speed, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	set_rider_part_priorities_from_map(*p_x_position, *p_walk_speed, *p_tile_number, object, p_collision_tile, p_y_distance, p_count, p_target_slot);
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		start_enemy_jump_with_screen_flash(object, p_x_position, p_walk_speed, p_count);
@@ -4463,7 +4326,6 @@ void update_rider_enemy_state_dispatch(uint32_t object, uint32_t *p_x_position, 
 void start_enemy_jump_with_screen_flash(uint32_t enemy, uint32_t *p_colour, uint32_t *p_direction, uint32_t *p_text_colour)
 {
 	uint16_t x_speed = 0;
-	uint32_t mirrored = 0;
 
 	screen_flash_hold = 1u;
 	OBJECT(enemy)->combat &= 0x3Fu;
@@ -4471,67 +4333,63 @@ void start_enemy_jump_with_screen_flash(uint32_t enemy, uint32_t *p_colour, uint
 	OBJECT(enemy)->animation = 0xAu;
 	OBJECT(enemy)->animation_flags = 0u;
 	OBJECT(enemy)->x_acceleration = 0;
-	mirrored = 1u;
+	*p_direction = 1u;
 	x_speed = 0x180u;
 	if (OBJECT(enemy)->x >= 0x100u)
 	{
 		x_speed = (uint16_t)(0u - x_speed);
-		mirrored = (uint8_t)(mirrored - 1u);
+		*p_direction = (uint8_t)(*p_direction - 1u);
 	}
 	OBJECT(enemy)->x_speed = x_speed;
-	OBJECT(enemy)->mirrored = mirrored;
+	OBJECT(enemy)->mirrored = *p_direction;
 	OBJECT(enemy)->y_speed = 0x680;
 	OBJECT(enemy)->y_acceleration = -0x40;
 	OBJECT(enemy)->countdown_byte = 0x18u;
-	probe_y_0_15 = mirrored;
+	probe_y_0_15 = *p_direction;
 	clear_palette_bank(p_colour, p_text_colour);
-	*p_direction = mirrored;
 }
 
 /* Clears a bank of palette entries by writing a fixed colour value repeatedly, and returns the count and
    colour. */
 void clear_palette_bank(uint32_t *p_count, uint32_t *p_colour)
 {
-	uint32_t colour = 0, count = 0, palette_write_address = 0;
+	uint32_t palette_write_address = 0;
 	uint16_t remaining_entries = 0;
 
 	palette_write_address = PALETTE_RAM + 0xC00u;
-	count = 0x1Fu;
-	colour = 0x7FFF7FFFu;
+	*p_count = 0x1Fu;
+	*p_colour = 0x7FFF7FFFu;
 	do
 	{
-		io_write32(palette_write_address, colour);
+		io_write32(palette_write_address, *p_colour);
 		palette_write_address += 4u;
-		io_write32(palette_write_address, colour);
+		io_write32(palette_write_address, *p_colour);
 		palette_write_address += 4u;
-		io_write32(palette_write_address, colour);
+		io_write32(palette_write_address, *p_colour);
 		palette_write_address += 4u;
-		io_write32(palette_write_address, colour);
+		io_write32(palette_write_address, *p_colour);
 		palette_write_address += 4u;
-		io_write32(palette_write_address, colour);
+		io_write32(palette_write_address, *p_colour);
 		palette_write_address += 4u;
-		io_write32(palette_write_address, colour);
+		io_write32(palette_write_address, *p_colour);
 		palette_write_address += 4u;
-		io_write32(palette_write_address, colour);
+		io_write32(palette_write_address, *p_colour);
 		palette_write_address += 4u;
-		io_write32(palette_write_address, colour);
-		remaining_entries = count - 1u;
-		count = remaining_entries;
+		io_write32(palette_write_address, *p_colour);
+		remaining_entries = *p_count - 1u;
+		*p_count = remaining_entries;
 		palette_write_address += 4u;
 	} while (remaining_entries != 0xFFFFu);
-	probe_x_8_15 = count;
-	fetch_x_offset_0_7 = colour;
-	fetch_x_offset_16_31 = colour;
-	*p_count = count;
-	*p_colour = colour;
+	probe_x_8_15 = *p_count;
+	fetch_x_offset_0_7 = *p_colour;
+	fetch_x_offset_16_31 = *p_colour;
 }
 
 /* Resets the enemy's action timers and speed, checks a sprite collision, and enqueues a wave command to
    spawn it. */
 void enemy_set_spawn_state(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position_out, uint32_t *p_target_slot)
 {
-	uint32_t tile_line = *p_tile_line;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint8_t angle = 0;
 	uint32_t collision_x_position = 0, collision_y_position = 0;
 
@@ -4549,27 +4407,26 @@ void enemy_set_spawn_state(uint16_t x_position, uint16_t y_position, uint32_t ti
 	OBJECT(enemy + 0x80u)->angle = angle;
 	OBJECT(enemy + 0x100u)->angle = angle;
 	OBJECT(enemy)->sub_step = 0u;
-	collision_x_position = (uint16_t)x_position;
+	collision_x_position = x_position;
 	fetch_x_offset_0_7 = collision_x_position;
 	collision_y_position = y_position;
-	check_sprite_collision(tile_number, enemy, 0u, &tile_line, p_y_distance, &collision_x_position, &collision_y_position, p_target_slot, &carry, &extend);
-	probe_tile_kind_0_15 = tile_line;
-	if (carry)
+	check_sprite_collision(tile_number, enemy, 0u, p_tile_line, p_y_distance, &collision_x_position, &collision_y_position, p_target_slot, &ground_found, &ignored);
+	probe_tile_kind_0_15 = *p_tile_line;
+	if (ground_found)
 	{
 		collision_y_position = generate_random_seed(collision_y_position);
 		if ((uint8_t)collision_y_position >= 0x60u)
 		{
-			tile_line = (tile_line & ~0xFFFFu) | (probe_tile_kind_0_15 & 0x400u);
-			tile_line = (tile_line & ~0xFFFFu) | ((uint16_t)tile_line >> 8);
-			probe_tile_kind_0_15 = tile_line;
-			OBJECT(enemy)->sub_step = tile_line;
+			*p_tile_line = (*p_tile_line & ~0xFFFFu) | (probe_tile_kind_0_15 & 0x400u);
+			*p_tile_line = (*p_tile_line & ~0xFFFFu) | ((uint16_t)*p_tile_line >> 8);
+			probe_tile_kind_0_15 = *p_tile_line;
+			OBJECT(enemy)->sub_step = *p_tile_line;
 			OBJECT(enemy)->action_time_byte = m68k_shift(M68K_ROR, (uint16_t)(OBJECT(enemy)->y - 0x18u), 4u, 0u, 16);
 		}
 	}
 	OBJECT(enemy)->animation = 0x24u;
 	OBJECT(enemy)->animation_flags = 0u;
 	queue_score_for_hit(collision_y_position, enemy);
-	*p_tile_line = tile_line;
 	*p_x_position_out = (*p_x_position_out & 0xFFFF0000u) | (collision_x_position & 0xFFFFu);
 }
 
@@ -4578,32 +4435,28 @@ void enemy_set_spawn_state(uint16_t x_position, uint16_t y_position, uint32_t ti
    0xE0 (negated when its angle is negative) at speed 0x640 under gravity -0x40. */
 void check_rider_map_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t collision_tile = *p_collision_tile;
-	uint32_t y_distance = *p_y_distance;
 	uint16_t y_position = 0;
 	uint32_t object_2 = 0;
 
-	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, &collision_tile, &y_distance, p_updated_x_position, p_target_slot);
+	x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	y_position = probe_y_0_15 & 0xFFFFu;
+	set_rider_part_priorities_from_map(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
 		OBJECT(object)->step++;
 		OBJECT(object)->animation_flags &= ~4u;
 		OBJECT(object + 0x80u)->animation_flags &= ~4u;
 		OBJECT(object)->sub_step = 0u;
-		collision_tile = (collision_tile & ~0xFFu) | 0xE0u;
+		*p_collision_tile = (*p_collision_tile & ~0xFFu) | 0xE0u;
 		if ((int8_t)OBJECT(object)->angle < 0)
-			collision_tile = (collision_tile & ~0xFFu) | (uint8_t)(0u - collision_tile);
+			*p_collision_tile = (*p_collision_tile & ~0xFFu) | (uint8_t)(0u - *p_collision_tile);
 		OBJECT(object)->x_acceleration = 0;
 		OBJECT(object)->y_acceleration = -0x40;
-		y_distance = (y_distance & ~0xFFFFu) | 0x640u;
-		ground_distance_0_7 = y_distance;
+		*p_y_distance = (*p_y_distance & ~0xFFFFu) | 0x640u;
+		ground_distance_0_7 = *p_y_distance;
 		object_2 = object;
-		*p_updated_x_position = set_sprite_direction_vector((uint8_t)collision_tile, (uint16_t)y_distance, object_2);
+		*p_updated_x_position = set_sprite_direction_vector(*p_collision_tile, *p_y_distance, object_2);
 	}
-	*p_collision_tile = collision_tile;
-	*p_y_distance = y_distance;
 }
 
 /* Landing check for a falling object: limits the fall speed; while rising it only checks the map
@@ -4612,9 +4465,7 @@ void check_rider_map_direction(uint16_t x_position, uint32_t tile_number, uint32
    it counts sprite frames. */
 void check_object_surface_collision(uint16_t tile_number, uint32_t target_object, uint32_t self_object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot)
 {
-	uint32_t collision_tile = *p_collision_tile;
-	uint32_t y_distance = *p_y_distance;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored_2 = 0;
 	uint16_t sprite_flags = 0;
 	uint32_t ground_tile_line = 0, ignored = 0, tile_line = 0, y_position = 0;
 	uint16_t stack = 0, saved_probe_tile_kind_0 = 0;
@@ -4626,45 +4477,47 @@ void check_object_surface_collision(uint16_t tile_number, uint32_t target_object
 	}
 	if ((int8_t)(uint8_t)(OBJECT(self_object)->y_speed >> 8u) >= 0)
 	{
-		tile_line = (uint16_t)tile_number;
+		tile_line = tile_number;
 		fetch_x_offset_0_7 = tile_line;
 		sprite_flags = 0xFFE8u;
-		set_part_priorities_from_map_tile(target_object, sprite_flags, self_object, &collision_tile, &y_distance, &tile_line, p_target_slot);
+		set_part_priorities_from_map_tile(target_object, sprite_flags, self_object, p_collision_tile, p_y_distance, &tile_line, p_target_slot);
 	}
 	else if (OBJECT(self_object)->sub_step == 0u || (uint8_t)m68k_shift(M68K_ROR, OBJECT(self_object)->y, 4u, 0u, 16) < OBJECT(self_object)->action_time_byte)
 	{
-		ground_tile_line = (uint16_t)tile_number;
+		ground_tile_line = tile_number;
 		fetch_x_offset_0_7 = ground_tile_line;
 		sprite_flags = 0xFFE8u;
-		set_part_priorities_from_map_tile(target_object, sprite_flags, self_object, &collision_tile, &y_distance, &ground_tile_line, &ignored);
-		tile_line = (uint16_t)tile_number;
+		set_part_priorities_from_map_tile(target_object, sprite_flags, self_object, p_collision_tile, p_y_distance, &ground_tile_line, &ignored);
+		tile_line = tile_number;
 		fetch_x_offset_0_7 = tile_line;
 		y_position = 0xFFE8u;
-		check_sprite_collision(target_object, self_object, 0u, &collision_tile, &y_distance, &tile_line, &y_position, p_target_slot, &carry, &extend);
-		probe_tile_kind_0_15 = collision_tile;
-		if (carry && (uint8_t)probe_tile_kind_0_15 < 8u)
+		check_sprite_collision(target_object, self_object, 0u, p_collision_tile, p_y_distance, &tile_line, &y_position, p_target_slot, &ground_found, &ignored_2);
+		probe_tile_kind_0_15 = *p_collision_tile;
+		if (ground_found && (uint8_t)probe_tile_kind_0_15 < 8u)
 		{
 			if ((uint8_t)probe_tile_kind_0_15 == 3u)
 			{
 				OBJECT(self_object)->x_speed = 0;
 				saved_probe_tile_kind_0 = probe_tile_kind_0_15;
-				stack = (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-				tile_line = (uint16_t)tile_number;
+				*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				stack = *p_y_distance;
+				tile_line = tile_number;
 				fetch_x_offset_0_7 = tile_line;
 				y_position = 0xFFE0u;
-				check_sprite_collision(target_object, self_object, 0u, &collision_tile, &y_distance, &tile_line, &y_position, p_target_slot, &carry, &extend);
-				if (carry == 0u || (uint8_t)collision_tile != 3u)
+				check_sprite_collision(target_object, self_object, 0u, p_collision_tile, p_y_distance, &tile_line, &y_position, p_target_slot, &ground_found, &ignored_2);
+				if (ground_found == 0u || (uint8_t)*p_collision_tile != 3u)
 				{
-					collision_tile = (int16_t)saved_probe_tile_kind_0;
-					probe_tile_kind_0_15 = collision_tile;
-					y_distance = (int16_t)stack;
-					ground_distance_0_7 = y_distance;
+					*p_collision_tile = (int16_t)saved_probe_tile_kind_0;
+					probe_tile_kind_0_15 = *p_collision_tile;
+					*p_y_distance = (int16_t)stack;
+					ground_distance_0_7 = *p_y_distance;
 					if ((uint8_t)probe_tile_kind_0_15 != 4u)
 						OBJECT(self_object)->animation = 0x25u;
 					else
 						OBJECT(self_object)->animation = 0x21u;
 					OBJECT(self_object)->animation_flags = 0u;
-					OBJECT(self_object)->y += (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+					*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+					OBJECT(self_object)->y += *p_y_distance;
 					OBJECT(self_object)->x_acceleration = 0;
 					OBJECT(self_object)->x_speed = 0;
 					OBJECT(self_object)->y_acceleration = 0;
@@ -4673,10 +4526,10 @@ void check_object_surface_collision(uint16_t tile_number, uint32_t target_object
 				}
 				else
 				{
-					collision_tile = (int16_t)saved_probe_tile_kind_0;
-					probe_tile_kind_0_15 = collision_tile;
-					y_distance = (int16_t)stack;
-					ground_distance_0_7 = y_distance;
+					*p_collision_tile = (int16_t)saved_probe_tile_kind_0;
+					probe_tile_kind_0_15 = *p_collision_tile;
+					*p_y_distance = (int16_t)stack;
+					ground_distance_0_7 = *p_y_distance;
 				}
 			}
 			else if (OBJECT(self_object)->sub_step == 0u || (probe_tile_kind_0_15 & 0x400u) == 0u)
@@ -4686,7 +4539,8 @@ void check_object_surface_collision(uint16_t tile_number, uint32_t target_object
 				else
 					OBJECT(self_object)->animation = 0x21u;
 				OBJECT(self_object)->animation_flags = 0u;
-				OBJECT(self_object)->y += (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				OBJECT(self_object)->y += *p_y_distance;
 				OBJECT(self_object)->x_acceleration = 0;
 				OBJECT(self_object)->x_speed = 0;
 				OBJECT(self_object)->y_acceleration = 0;
@@ -4697,8 +4551,6 @@ void check_object_surface_collision(uint16_t tile_number, uint32_t target_object
 	}
 	else
 		tile_line = reset_part_priorities(tile_line, self_object);
-	*p_collision_tile = collision_tile;
-	*p_y_distance = y_distance;
 	*p_tile_line = (*p_tile_line & 0xFFFF0000u) | (tile_line & 0xFFFFu);
 }
 
@@ -4706,18 +4558,15 @@ void check_object_surface_collision(uint16_t tile_number, uint32_t target_object
    surface. */
 void check_rider_map_landing(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t landing_x_position = 0;
-
-	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-	check_map_collision_landing(x_position, tile_number, object, p_collision_tile, p_y_distance, &landing_x_position, p_target_slot);
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (landing_x_position & 0xFFFFu);
+	x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+	check_map_collision_landing(x_position, tile_number, object, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 }
 
 /* Checks map collision on a surface for the rider's landing and updates the collision flags and surface
    timer. */
 void check_rider_landing_on_surface(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_line, uint32_t *p_target_slot)
 {
-	x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+	x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
 	*p_tile_line = fetch_x_offset_16_31 & ~0xFFFFu;
 	check_map_collision_on_surface(x_position, tile_number, object, p_collision_tile, p_y_distance, p_tile_line, p_target_slot);
 }
@@ -4807,12 +4656,8 @@ void dispatch_enemy_action_state(uint32_t enemy, uint32_t *p_x_position, uint32_
 		break;
 	case 36:
 	case 37:
-		dispatch_rider_spawn_direction((uint16_t)*p_x_position, *p_y_position, enemy, p_direction, p_speed, p_y_speed, p_target_slot, &left_caller);
+		dispatch_rider_spawn_direction(*p_x_position, *p_y_position, enemy, p_direction, p_speed, p_y_speed, p_target_slot, &left_caller);
 		break;
-	}
-	if (left_caller != 0u)
-	{
-		return;
 	}
 }
 
@@ -4824,15 +4669,12 @@ void skip_enemy_action_state(void)
 /* Starts the enemy's cart-riding state, setting its animation and finding the nearest cart to face. */
 void start_enemy_cart_riding(uint32_t enemy, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_left_caller)
 {
-	uint32_t speed = *p_speed;
 	uint8_t action = 0, angle = 0;
-	uint32_t ignored = 0, ignored_2 = 0, left_caller = 0, object = 0;
+	uint32_t ignored = 0, ignored_2 = 0, object = 0;
 
-	left_caller = 0u;
-	left_caller = start_cart_riding(enemy, left_caller);
-	if (left_caller != 0u)
-		left_caller = 0u;
-	else
+	*p_left_caller = 0u;
+	*p_left_caller = start_cart_riding(enemy, *p_left_caller);
+	if (*p_left_caller == 0u)
 	{
 		action = 1u;
 		if (OBJECT(enemy)->speed >= 0x400u)
@@ -4845,29 +4687,28 @@ void start_enemy_cart_riding(uint32_t enemy, uint32_t *p_speed, uint32_t *p_dire
 		OBJECT(enemy)->animation_flags = 0u;
 		angle = OBJECT(enemy)->angle;
 		object = enemy;
-		speed = OBJECT(object)->speed;
-		ground_distance_0_7 = speed;
-		*p_direction = set_sprite_direction_vector(angle, (uint16_t)speed, object);
+		*p_speed = OBJECT(object)->speed;
+		ground_distance_0_7 = *p_speed;
+		*p_direction = set_sprite_direction_vector(angle, *p_speed, object);
+		return;
 	}
-	*p_speed = speed;
-	*p_left_caller = left_caller;
+	*p_left_caller = 0u;
 }
 
 /* Steps an enemy's action state machine on the ground, trying cart-riding first and otherwise advancing
    the action timer or setting the facing direction and speed. */
 void step_enemy_action_ground(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_left_caller)
 {
-	uint32_t direction = *p_direction;
 	uint32_t speed = *p_speed;
-	uint32_t left_caller = 0, object = 0;
+	uint32_t object = 0;
 
-	left_caller = 0u;
-	left_caller = start_cart_riding(enemy, left_caller);
-	if (left_caller != 0u)
-		left_caller = 0u;
+	*p_left_caller = 0u;
+	*p_left_caller = start_cart_riding(enemy, *p_left_caller);
+	if (*p_left_caller != 0u)
+		*p_left_caller = 0u;
 	else if (OBJECT(enemy)->step != 0u)
 	{
-		enemy_step_action_with_speed(enemy, p_x_position, p_y_position, &direction, &speed, p_y_speed);
+		enemy_step_action_with_speed(enemy, p_x_position, p_y_position, p_direction, &speed, p_y_speed);
 		OBJECT(enemy)->step = 1u;
 	}
 	else
@@ -4875,15 +4716,13 @@ void step_enemy_action_ground(uint32_t enemy, uint32_t *p_x_position, uint32_t *
 		OBJECT(enemy)->step++;
 		OBJECT(enemy)->animation = 1u;
 		OBJECT(enemy)->animation_flags = 0u;
-		direction = (direction & ~0xFFu) | OBJECT(enemy)->angle;
+		*p_direction = (*p_direction & ~0xFFu) | OBJECT(enemy)->angle;
 		object = enemy;
 		speed = OBJECT(object)->speed;
 		ground_distance_0_7 = speed;
-		*p_y_speed = set_sprite_direction_vector((uint8_t)direction, (uint16_t)speed, object);
+		*p_y_speed = set_sprite_direction_vector(*p_direction, speed, object);
 	}
-	*p_direction = direction;
 	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
-	*p_left_caller = left_caller;
 }
 
 /* Unused: Transitions the enemy to state 0x18 and resets its motion when it is inside the window bounds,
@@ -4924,27 +4763,23 @@ void enemy_enter_action_24_when_in_window_after_wait(uint32_t enemy)
    action timer or setting facing direction and speed. */
 void step_enemy_ground_action(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_left_caller)
 {
-	uint32_t speed = *p_speed;
-
-	step_enemy_action_ground(enemy, p_x_position, p_y_position, p_direction, &speed, p_y_speed, p_left_caller);
-	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
+	step_enemy_action_ground(enemy, p_x_position, p_y_position, p_direction, p_speed, p_y_speed, p_left_caller);
 }
 
 /* Steps an enemy's action state machine in the air, trying cart-riding first and resetting the enemy to
    a ground state once it has fallen far enough. */
 void step_enemy_action_airborne(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_left_caller)
 {
-	uint32_t direction = *p_direction;
 	uint32_t speed = *p_speed;
-	uint32_t left_caller = 0, object = 0;
+	uint32_t object = 0;
 
-	left_caller = 0u;
-	left_caller = start_cart_riding(enemy, left_caller);
-	if (left_caller != 0u)
-		left_caller = 0u;
+	*p_left_caller = 0u;
+	*p_left_caller = start_cart_riding(enemy, *p_left_caller);
+	if (*p_left_caller != 0u)
+		*p_left_caller = 0u;
 	else if (OBJECT(enemy)->step != 0u)
 	{
-		enemy_step_action_with_speed(enemy, p_x_position, p_y_position, &direction, &speed, p_y_speed);
+		enemy_step_action_with_speed(enemy, p_x_position, p_y_position, p_direction, &speed, p_y_speed);
 		OBJECT(enemy)->step = 1u;
 		if (OBJECT(enemy)->x >= 0x160u)
 		{
@@ -4958,24 +4793,19 @@ void step_enemy_action_airborne(uint32_t enemy, uint32_t *p_x_position, uint32_t
 		OBJECT(enemy)->step++;
 		OBJECT(enemy)->animation = 3u;
 		OBJECT(enemy)->animation_flags = 0u;
-		direction = (direction & ~0xFFu) | OBJECT(enemy)->angle;
+		*p_direction = (*p_direction & ~0xFFu) | OBJECT(enemy)->angle;
 		object = enemy;
 		speed = OBJECT(object)->speed;
 		ground_distance_0_7 = speed;
-		*p_y_speed = set_sprite_direction_vector((uint8_t)direction, (uint16_t)speed, object);
+		*p_y_speed = set_sprite_direction_vector(*p_direction, speed, object);
 	}
-	*p_direction = direction;
 	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
-	*p_left_caller = left_caller;
 }
 
 /* Steps the airborne enemy's action state machine, saving the low word of the speed across the call. */
 void step_airborne_enemy_action(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_y_speed, uint32_t *p_left_caller)
 {
-	uint32_t speed = *p_speed;
-
-	step_enemy_action_airborne(enemy, p_x_position, p_y_position, p_direction, &speed, p_y_speed, p_left_caller);
-	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
+	step_enemy_action_airborne(enemy, p_x_position, p_y_position, p_direction, p_speed, p_y_speed, p_left_caller);
 }
 
 /* Empty function placeholder with no operations. */
@@ -5014,21 +4844,20 @@ void set_object_direction_flags(uint32_t object)
    the matching handler. */
 void enemy_step_action_with_speed(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y)
 {
-	uint32_t speed_x = *p_speed_x;
 	uint32_t speed_y = *p_speed_y;
 	uint16_t action_state_shifted = 0;
 
 	action_state_shifted = (uint16_t)((uint32_t)(int8_t)OBJECT(enemy)->sub_step << 2);
-	switch ((uint32_t)(int16_t)action_state_shifted)
+	switch (action_state_shifted)
 	{
 	case 0:
 		speed_y = check_cart_position_limit(speed_y, enemy);
 		break;
 	case 4:
-		tick_entity_action_state(action_state_shifted, enemy, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y);
+		tick_entity_action_state(action_state_shifted, enemy, p_x_position, p_y_position, p_speed_flag, p_speed_x, &speed_y);
 		break;
 	case 8:
-		enemy_step_down_check_bounds(enemy, &speed_x, &speed_y);
+		enemy_step_down_check_bounds(enemy, p_speed_x, &speed_y);
 		break;
 	case 12:
 		update_object_action_timer(enemy);
@@ -5043,7 +4872,6 @@ void enemy_step_action_with_speed(uint32_t enemy, uint32_t *p_x_position, uint32
 		reset_object_action_state(enemy);
 		break;
 	}
-	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
 	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
 }
 
@@ -5070,15 +4898,13 @@ uint32_t check_cart_position_limit(uint32_t x_position, uint32_t cart)
    recomputes sprite speeds, resetting the action state or advancing the frame counter. */
 void tick_entity_action_state(uint32_t sprite_slot, uint32_t entity, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_speed_x, uint32_t *p_speed_y)
 {
-	uint32_t speed_x = *p_speed_x;
-	uint32_t speed_y = *p_speed_y;
 	uint32_t object = 0;
 	uint8_t wait = 0;
 
 	if (OBJECT(entity)->wait == 0u)
 	{
 		OBJECT(entity)->action_time_byte--;
-		update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &sprite_slot, &object);
+		update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, p_speed_x, p_speed_y, &sprite_slot, &object);
 		if (OBJECT(object)->mode == 0u)
 			reset_object_action_state(entity);
 		else
@@ -5091,29 +4917,27 @@ void tick_entity_action_state(uint32_t sprite_slot, uint32_t entity, uint32_t *p
 		if (wait == 1u)
 		{
 			OBJECT(entity)->action_time_byte--;
-			update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y, &sprite_slot, &object);
+			update_nearest_player(entity, p_x_position, p_y_position, p_speed_flag, p_speed_x, p_speed_y, &sprite_slot, &object);
 			if (OBJECT(object)->mode == 0u)
 				reset_object_action_state(entity);
 			else
 				OBJECT(entity)->sub_step++;
 		}
 	}
-	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
-	*p_speed_y = (*p_speed_y & 0xFFFF0000u) | (speed_y & 0xFFFFu);
 }
 
 /* Computes the enemy's facing angle, decrements its step counter, and checks window bounds to reset or
    advance. */
 void enemy_step_down_check_bounds(uint32_t enemy, uint32_t *p_angle, uint32_t *p_direction)
 {
-	uint32_t zero = 0, inside_window = 0;
+	uint32_t ignored_2 = 0, inside_window = 0;
 	uint8_t aim_angle = 0;
-	uint32_t angle_x = 0, angle_y = 0, ignored = 0, lookup_object = 0, sprite_data = 0;
+	uint32_t ignored = 0, lookup_object = 0, sprite_data = 0;
 	uint8_t action_time_byte = 0;
 
 	lookup_object = enemy;
-	get_nearest_player_object(lookup_object, &ignored, &sprite_data, &zero);
-	compute_sprite_facing_from_offset(enemy, lookup_object, sprite_data, &angle_x, &angle_y, &ignored);
+	get_nearest_player_object(lookup_object, &ignored, &sprite_data, &ignored_2);
+	compute_sprite_facing_from_offset(enemy, lookup_object, sprite_data, p_angle, p_direction, &ignored);
 	aim_angle = OBJECT(enemy)->aim_angle;
 	OBJECT(enemy + 0x180u)->angle = aim_angle;
 	OBJECT(enemy + 0x200u)->angle = aim_angle;
@@ -5125,14 +4949,12 @@ void enemy_step_down_check_bounds(uint32_t enemy, uint32_t *p_angle, uint32_t *p
 		OBJECT(enemy)->sub_step--;
 	else
 	{
-		check_window_bounds(enemy, &angle_y, &inside_window);
+		check_window_bounds(enemy, p_direction, &inside_window);
 		if (inside_window == 0u)
 			reset_object_action_state(enemy);
 		else
 			OBJECT(enemy)->sub_step++;
 	}
-	*p_angle = (*p_angle & 0xFFFF0000u) | (angle_x & 0xFFFFu);
-	*p_direction = (*p_direction & 0xFFFF0000u) | (angle_y & 0xFFFFu);
 }
 
 /* Increments the object's timer at offset 0x75 and sets a flag bit when the action bit at 0x216 is
@@ -5197,16 +5019,13 @@ void reset_object_action_state(uint32_t object)
 void step_cart_riding_action(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_speed_flag, uint32_t *p_nearest_offset, uint32_t *p_cart_count, uint32_t *p_left_caller)
 {
 	uint16_t action_state_index = 0;
-	uint32_t left_caller = 0;
 
-	left_caller = 0u;
-	left_caller = start_cart_riding(enemy, left_caller);
-	if (left_caller != 0u)
-		left_caller = 0u;
-	else
+	*p_left_caller = 0u;
+	*p_left_caller = start_cart_riding(enemy, *p_left_caller);
+	if (*p_left_caller == 0u)
 	{
 		action_state_index = (uint16_t)((uint32_t)(int8_t)OBJECT(enemy)->step << 2);
-		switch ((uint32_t)(int16_t)action_state_index)
+		switch (action_state_index)
 		{
 		case 0:
 			set_cart_riding_direction(enemy);
@@ -5221,7 +5040,7 @@ void step_cart_riding_action(uint32_t enemy, uint32_t *p_x_position, uint32_t *p
 			check_enemy_reached_position(enemy);
 			break;
 		case 16:
-			step_enemy_action_no_speed((uint16_t)*p_nearest_offset, (uint16_t)*p_cart_count, enemy, p_x_position, p_y_position, p_speed_flag);
+			step_enemy_action_no_speed(*p_nearest_offset, *p_cart_count, enemy, p_x_position, p_y_position, p_speed_flag);
 			break;
 		case 20:
 			set_enemy_state_11(enemy);
@@ -5231,8 +5050,9 @@ void step_cart_riding_action(uint32_t enemy, uint32_t *p_x_position, uint32_t *p
 			break;
 		}
 		set_parts_draw_order_by_y(enemy, p_nearest_offset, p_cart_count);
+		return;
 	}
-	*p_left_caller = left_caller;
+	*p_left_caller = 0u;
 }
 
 /* Advances the cart's frame counter, sets riding directions on all riders, and updates the sprite
@@ -5307,7 +5127,7 @@ void enemy_step_action_no_speed(uint32_t speed_x, uint32_t speed_y, uint32_t ene
 	uint32_t ignored = 0, ignored_2 = 0;
 
 	action_state_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(enemy)->sub_step << 2);
-	switch ((uint32_t)(int16_t)action_state_offset)
+	switch (action_state_offset)
 	{
 	case 4:
 		tick_entity_action_state(action_state_offset, enemy, p_x_position, p_y_position, p_speed_flag, &speed_x, &speed_y);
@@ -5371,7 +5191,7 @@ void enemy_state_handler_stub(void)
    counter. */
 void enemy_hit_response(uint32_t enemy)
 {
-	switch ((uint32_t)(int8_t)OBJECT(enemy)->step)
+	switch (OBJECT(enemy)->step)
 	{
 	case 0:
 		enemy_play_hit_sound(enemy);
@@ -5399,6 +5219,6 @@ void enemy_play_hit_sound(uint32_t enemy)
 /* Unused: Sets the enemy's type byte to 0x24 and resets the step counter at offset 0x73 to zero. */
 void outlaw_set_action_36_reset_step(uint32_t enemy)
 {
-	mem_write8(enemy + 0x2Au, 0x24u);
-	mem_write8(enemy + 0x73u, 0u);
+	OBJECT(enemy)->action = 0x24u;
+	OBJECT(enemy)->step = 0u;
 }

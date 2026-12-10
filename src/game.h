@@ -222,7 +222,14 @@ extern uint32_t fetch_x_offset_16_31;    /* d6, bits 16-31 */
 #define setup_sound_test_screen_ADDRESS 0x018E66u
 #define update_sound_test_ADDRESS 0x018EA8u
 #define queue_wave_command_job_ADDRESS 0x019052u
+#define eeprom_test_word_read_done_ADDRESS 0x01942Au
+#define eeprom_settings_copy_store_word_ADDRESS 0x01944Au
+#define eeprom_checksum_written_ADDRESS 0x019562u
+#define eeprom_routine_return_to_caller_ADDRESS 0x019576u
+#define eeprom_verify_compare_checksum_ADDRESS 0x0195C0u
+#define eeprom_read_word_return_ADDRESS 0x01974Eu
 #define end_eeprom_command_ADDRESS 0x01979Au
+#define eeprom_command_end_return_ADDRESS 0x0197DCu
 #define wait_for_eeprom_ready_ADDRESS 0x019892u
 #define run_rider_direction_handler_ADDRESS 0x01BDBEu
 #define update_rider_map_collisions_ADDRESS 0x01BDFCu
@@ -1061,6 +1068,8 @@ extern uint32_t fetch_x_offset_16_31;    /* d6, bits 16-31 */
 #define noop_scene_setup_ADDRESS 0x05A806u
 #define init_wave_stage_scene_ADDRESS 0x05A808u
 #define init_sprite_ram_batch_ADDRESS 0x05A88Eu
+#define after_sound_wave_table_sent_ADDRESS 0x05AF9Cu
+#define after_sound_wave_data_sent_ADDRESS 0x05AFAEu
 #define store_settings_status_and_enable_tile_interrupt_ADDRESS 0x05AFFEu
 #define spawn_wave_boss_group_ADDRESS 0x05B05Eu
 #define spawn_wave_from_table_ADDRESS 0x05B0AAu
@@ -1289,7 +1298,7 @@ uint32_t mirror_spawn_x_in_stage_five(uint32_t speed);
 void handle_horse_rider_movement(uint32_t object, uint32_t *p_speed_word, uint32_t *p_sub_speed, uint32_t *p_direction, uint32_t *p_animation_state, uint32_t *p_scroll_offset, uint32_t *p_source_data);
 void horse_rider_spawn_followup_group(uint32_t horse_rider, uint32_t *p_direction_byte, uint32_t *p_speed_byte, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot, uint32_t *p_source_data_2);
 uint32_t set_facing_and_state_by_x(uint32_t value, uint32_t object);
-void check_vertical_range(uint32_t object, uint32_t *p_result, uint32_t *p_carry);
+void check_vertical_range(uint32_t object, uint32_t *p_result, uint32_t *p_near_goal);
 void boss_update_phase_timer(uint32_t boss, uint32_t *p_timer_result, uint32_t *p_sound_data);
 void skip_boss_state_noop(void);
 uint32_t select_bounty_player_for_phase(uint32_t boss_object);
@@ -1354,7 +1363,7 @@ void update_mounts_and_draw(uint32_t mount_data, uint32_t scroll_state, uint32_t
 void update_riding_and_draw(uint32_t mount_data, uint32_t scroll_state, uint32_t sprite_flags, uint32_t scroll_limit, uint32_t camera_state, uint32_t mount_record);
 void check_riding_and_spawn_boss(uint32_t *p_action_id, uint32_t *p_sprite_index, uint32_t *p_result_flags, uint32_t *p_sprite_attributes, uint32_t *p_distance, uint32_t *p_result_slot, uint32_t *p_found_sprite);
 void boss_spawn_entry_group(uint32_t boss, uint32_t *p_action_id, uint32_t *p_sprite_index, uint32_t *p_followup_flags, uint32_t *p_sprite_attributes, uint32_t *p_active_flag, uint32_t *p_source_data_2);
-void find_nearest_riding_sprite(uint32_t object, uint32_t *p_result_flags, uint32_t *p_result_distance, uint32_t *p_result_slot, uint32_t *p_found_sprite, uint32_t *p_carry);
+void find_nearest_riding_sprite(uint32_t object, uint32_t *p_result_flags, uint32_t *p_result_distance, uint32_t *p_result_slot, uint32_t *p_found_sprite, uint32_t *p_riding_ready);
 uint32_t check_object_not_ready_for_entry(uint32_t object);
 uint32_t apply_all_mount_speeds(uint32_t mount_record);
 uint32_t apply_mount_speed_delta(uint32_t object, uint32_t mount_record);
@@ -1520,7 +1529,7 @@ void set_object_hitbox_state(uint32_t object);
 void advance_horse_rider_timer(uint32_t horse_rider, uint32_t *p_timer, uint32_t *p_sprite_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_data, uint32_t *p_sound_number, uint32_t *p_source_data, uint32_t *p_sound_data);
 void horse_rider_charge_or_fire(uint32_t horse_rider, uint32_t *p_sprite_index, uint32_t *p_y_position, uint32_t *p_sprite_data, uint32_t *p_sprite_flags, uint32_t *p_sound_number, uint32_t *p_source_data, uint32_t *p_sound_data);
 void draw_background_scroll_layer(uint32_t scroll_object, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry, uint32_t *p_carry);
-void find_closest_sprite_for_target(uint32_t object, uint32_t *p_result_flags, uint32_t *p_result_distance, uint32_t *p_target_y, uint32_t *p_target_x, uint32_t *p_result_slot, uint32_t *p_carry);
+void find_closest_sprite_for_target(uint32_t object, uint32_t *p_result_flags, uint32_t *p_result_distance, uint32_t *p_target_y, uint32_t *p_target_x, uint32_t *p_result_slot, uint32_t *p_target_found);
 void clamp_object_timer(uint32_t object);
 void boss_spawn_on_timer(uint32_t boss, uint32_t *p_spawn_flags, uint32_t *p_sprite_index, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_result_data, uint32_t *p_active_flag, uint32_t *p_object_slot, uint32_t *p_source_data);
 void boss_step_countdown(uint32_t boss, uint32_t *p_scroll_speed, uint32_t *p_tile_data, uint32_t *p_sprite_flags, uint32_t *p_tile_offset, uint32_t *p_tile_position, uint32_t *p_source_data, uint32_t *p_sound_data, uint32_t *p_source_data_2);
@@ -1717,7 +1726,7 @@ uint32_t handle_boss_part_state(uint32_t return_value, uint16_t state, uint32_t 
 uint32_t spawn_boss_part_simple(uint32_t object);
 void grow_boss_part_or_clear_slots(uint32_t object);
 void update_boss_projectiles(uint32_t count, uint32_t priority_flags, uint32_t sprite_index, uint32_t sprite_flags, uint32_t base_y, uint32_t final_y, uint32_t unused);
-void clear_object_records(uint32_t object, uint32_t *p_pointer, uint32_t *p_count, uint32_t *p_carry);
+void clear_object_records(uint32_t object, uint32_t *p_pointer, uint32_t *p_count, uint32_t *p_no_parts_left);
 uint32_t check_object_bit_clear(uint32_t object);
 void load_next_boss_sprite_frame(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags);
 void load_boss_sprite_data(uint32_t boss_object, uint32_t sprite_data_source, uint32_t *p_updated_sprite_index, uint32_t *p_sprite_flags);
@@ -1824,7 +1833,7 @@ void spawn_boss_group_from_direction(uint32_t boss, uint32_t *p_sprite_attribute
 void spawn_boss_group_wrap_direction(uint32_t boss, uint32_t *p_direction, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2);
 void spawn_boss_group_with_wraparound(uint32_t boss, uint32_t *p_sprite_attributes, uint32_t *p_count_3, uint32_t *p_source_data_2);
 void draw_scroll_or_find_sprite(uint32_t scroll_object, uint32_t *p_tile_index, uint32_t *p_tile_offset, uint32_t *p_scroll_offset, uint32_t *p_tile_position, uint32_t *p_tile_data_table, uint32_t *p_tile_pattern_table, uint32_t *p_result_carry, uint32_t *p_carry);
-void boss_projectile_and_vertical_step(uint8_t direction, uint32_t boss, uint32_t *p_vertical_speed, uint32_t *p_attack_timer, uint32_t *p_sprite_flags, uint32_t *p_sound_data, uint32_t *p_source_data_2, uint32_t *p_carry);
+void boss_projectile_and_vertical_step(uint16_t direction, uint32_t boss, uint32_t *p_vertical_speed, uint32_t *p_attack_timer, uint32_t *p_sprite_flags, uint32_t *p_sound_data, uint32_t *p_source_data_2, uint32_t *p_carry);
 void boss_countdown_spawn_projectile(uint32_t boss, uint32_t *p_sprite_flags, uint32_t *p_sprite_priority, uint32_t *p_sound_number, uint32_t *p_sound_data);
 uint32_t advance_sprite_scroll(uint32_t object);
 uint32_t apply_scroll_speed_offset(uint32_t object);
@@ -2485,7 +2494,7 @@ void enemy_rider_set_action_35_reset_step(uint32_t object);
 void update_rider_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot);
 void resolve_motion_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_distance, uint32_t *p_frame_counter, uint32_t *p_target_slot);
 void snap_object_to_ground(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
-void update_rider_platform_contact(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot);
+void update_rider_platform_contact(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_speed, uint32_t *p_target_slot);
 void check_object_platform_contact(uint16_t x_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_platform_flags, uint32_t *p_target_slot);
 void dispatch_rider_action_substate(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
 void resolve_rider_map_direction(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
@@ -2639,7 +2648,7 @@ void check_group_in_window(uint32_t group_object, uint32_t *p_x_position, uint32
 void check_window_bounds(uint32_t object, uint32_t *p_x_position, uint32_t *p_inside_window);
 void check_second_window_bounds(uint32_t object, uint32_t *p_x_position, uint32_t *p_inside_window);
 void check_sprite_in_window(uint32_t object, uint32_t region, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_inside_window);
-void check_sprite_collision(uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_carry, uint32_t *p_extend);
+void check_sprite_collision(uint32_t tile_number, uint32_t object, uint8_t sr_system, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_ground_found, uint32_t *p_ground_found_x);
 void check_map_collision(uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_target_slot);
 
 /* engine/maths.c: small maths the game shares: directions, distances, random numbers */
@@ -2655,7 +2664,7 @@ void find_nearest_player(uint32_t object, uint32_t *p_x_combined, uint32_t *p_y_
 void replace_nearest_player_if_closer(uint16_t y_high, uint16_t param_c, uint16_t threshold, uint32_t *p_x_low, uint32_t *p_y_low);
 void save_nearest_player(uint16_t x_low, uint16_t y_low, uint16_t param_c, uint16_t param_d, uint32_t *p_x_combined, uint32_t *p_d_combined);
 void measure_player_distance(uint32_t object_a, uint32_t object_b, uint32_t *p_speed_flag, uint32_t *p_x_speed, uint32_t *p_y_speed, uint32_t *p_total_speed, uint32_t *p_skipped);
-void get_nearest_player_object(uint32_t object, uint32_t *p_table_address, uint32_t *p_lookup_result, uint32_t *p_zero);
+void get_nearest_player_object(uint32_t object, uint32_t *p_table_address, uint32_t *p_lookup_result, uint32_t *p_no_player);
 uint32_t read_sprite_slot_flags(void);
 void copy_object_data(uint16_t offset, uint32_t source_object);
 void copy_first_part_word_at_offset_to_all_parts(uint16_t offset, uint32_t source_object);
@@ -2693,9 +2702,9 @@ void update_wave_entity(uint32_t entity, uint32_t *p_timer_count, uint32_t *p_sp
 void check_enemy_ground_collision(uint16_t x_position, uint32_t tile_number, uint32_t enemy, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot);
 uint32_t check_vertical_proximity_with_timer(uint32_t vertical_distance, uint32_t object);
 uint32_t check_vertical_proximity_entry(uint32_t vertical_distance, uint32_t object);
-void check_vertical_proximity_four_zones(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_carry);
-void check_object_vertical_proximity(uint32_t object, uint32_t other_object, uint32_t *p_vertical_distance, uint32_t *p_carry);
-void check_horizontal_proximity_four_zones(uint32_t object, uint32_t *p_horizontal_distance, uint32_t *p_carry);
+void check_vertical_proximity_four_zones(uint32_t object, uint32_t *p_vertical_distance, uint32_t *p_in_proximity);
+void check_object_vertical_proximity(uint32_t object, uint32_t other_object, uint32_t *p_vertical_distance, uint32_t *p_in_proximity);
+void check_horizontal_proximity_four_zones(uint32_t object, uint32_t *p_horizontal_distance, uint32_t *p_in_proximity);
 void check_object_horizontal_proximity(uint32_t object, uint32_t other_object, uint32_t *p_horizontal_distance, uint32_t *p_in_proximity);
 void select_target_player(uint32_t object, uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_carry);
 void pick_random_active_player(uint32_t *p_slot_index, uint32_t *p_slot_offset, uint32_t *p_no_free_sprite_slot);
@@ -2718,7 +2727,7 @@ void skip_rider_collision_step(void);
 void reset_sprite_state_and_velocities(uint32_t player);
 void set_player_state_38(uint32_t player);
 void set_player_state_11(uint32_t player, uint32_t source);
-void check_ledge_ahead(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_no_ledge_ahead);
+void check_ledge_ahead(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_y_position, uint32_t *p_target_slot, uint32_t *p_no_ledge_ahead);
 void resolve_rider_sprite_collisions(uint32_t tile_number, uint32_t object, uint32_t *p_updated_x_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot);
 void face_target_player_after_wait(uint32_t slot_offset, uint32_t enemy, uint32_t *p_facing, uint32_t *p_sprite_attribute);
 void update_object_facing(uint32_t object, uint32_t target_object, uint32_t *p_facing, uint32_t *p_distance);
@@ -2763,7 +2772,7 @@ void compute_launch_at_left_player(uint32_t random_seed, uint32_t object, uint32
 void compute_launch_at_right_player(uint32_t random_seed, uint32_t object, uint32_t *p_scroll_x, uint32_t *p_encoded_scroll_word);
 void set_aimed_launch_speeds(uint32_t object, uint32_t source_object, uint32_t *p_x_value, uint32_t *p_y_value);
 uint32_t set_random_launch_speeds(uint32_t seed, uint32_t random_seed, uint32_t object);
-void find_live_player(uint32_t *p_sprite_pointer, uint32_t *p_carry);
+void find_live_player(uint32_t *p_sprite_pointer, uint32_t *p_live_player_found);
 uint32_t check_object_hit_condition(uint32_t object);
 void find_nearby_object_and_set_facing(uint32_t object, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_slot_found);
 uint32_t set_facing_and_shift_x(uint32_t speed_delta, uint8_t frame_offset, uint32_t object);
@@ -3022,8 +3031,8 @@ void spawn_boss_projectile_attack(uint32_t boss, uint32_t *p_sprite_index, uint3
 void spawn_boss_projectile_type_a(uint32_t boss, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_projectile);
 void spawn_boss_projectile_type_b(uint32_t boss, uint32_t *p_tile_value, uint32_t *p_sprite_flags, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_projectile);
 void position_boss_projectile_relative(uint32_t boss, uint32_t sprite_data, uint32_t projectile, uint32_t *p_sprite_index, uint32_t *p_sprite_flags);
-void spawn_boss_projectile(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot);
-void spawn_boss_projectile_type2(uint8_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot);
+void spawn_boss_projectile(uint16_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot);
+void spawn_boss_projectile_type2(uint16_t x_high_byte, uint16_t y_high_byte, uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_count, uint32_t *p_projectile_slot);
 void find_free_boss_part_slot(uint32_t group, uint32_t *p_count, uint32_t *p_found_slot, uint32_t *p_no_free_slot);
 void spawn_boss_explosion(uint32_t boss, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_explosion_slot);
 void spawn_boss_projectile_slot(uint32_t boss_object, uint32_t *p_sprite_index, uint32_t *p_sprite_flags, uint32_t *p_projectile_slot, uint32_t *p_no_free_slot);
@@ -3335,17 +3344,17 @@ void resolve_rider_direction_clear_flag(uint16_t x_position, uint32_t tile_numbe
 void dispatch_rider_collision_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table);
 void rider_map_step_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
 void rider_map_step_bounce(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
-void check_object_map_step_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend);
+void check_object_map_step_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend);
 void map_step_direction(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
-void check_object_step_collision_y(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend);
+void check_object_step_collision_y(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend);
 void blink_and_remove_object(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_carry_extend);
 void dispatch_rider_step_action(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_code_table);
 void rider_map_step_knockback_speed(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
 void set_knockback_speed(uint32_t object);
 void rider_map_step_launch_up(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_speed, uint32_t *p_direction, uint32_t *p_target_slot_out);
 void fire_object_upward(uint32_t object, uint32_t *p_speed, uint32_t *p_direction);
-void resolve_horizontal_map_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
-void resolve_vertical_map_collision(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void resolve_horizontal_map_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
+void resolve_vertical_map_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
 void blink_parts_and_remove_object(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
 void rider_step_normal(uint8_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
 void rider_map_step_set_state(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_target_slot_out);
@@ -3672,7 +3681,7 @@ void handle_rider_movement(uint16_t x_position, uint16_t y_position, uint32_t ti
 void handle_rider_knockback(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_result_speed, uint32_t *p_target_slot);
 void resolve_sprite_movement_collision(uint16_t direction, uint32_t tile_number, uint32_t object, uint32_t *p_collision_direction, uint32_t *p_speed, uint32_t *p_frame_counter, uint32_t *p_target_slot);
 void check_ground_and_snap_object(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_count, uint32_t *p_target_slot);
-void rider_flip_and_timer(uint8_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
+void rider_flip_and_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
 void update_object_flip_and_timer(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_tile_flags, uint32_t *p_target_slot);
 void rider_direction_state_dispatch(uint16_t x_position, uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
 void start_rider_fall_or_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot);
@@ -3808,8 +3817,8 @@ void check_rider_map_animations(uint16_t x_position, uint32_t tile_number, uint3
 /* player/states.c: the cowboys' states: standing, sliding, jumping and the controls that change them */
 void update_player23_input_flags(uint32_t *p_input_flags, uint32_t *p_player3_flags);
 uint32_t check_player1_input(void);
-void update_player2_input_flags(uint32_t *p_input_flags, uint32_t *p_zero);
-void update_player3_input_flags(uint32_t *p_input_flags, uint32_t *p_zero);
+void update_player2_input_flags(uint32_t *p_input_flags, uint32_t *p_no_button_pressed);
+void update_player3_input_flags(uint32_t *p_input_flags, uint32_t *p_no_button_pressed);
 uint32_t check_player4_input(void);
 void read_new_presses_of_control_bit_7_for_players_1_and_2(void);
 void no_op_stub(void);
@@ -4237,7 +4246,7 @@ void spawn_wave_from_table(uint32_t *p_wave_index, uint32_t *p_spawn_data, uint3
 void advance_wave_editor_frame(void);
 void check_object_and_increment(void);
 void update_wave_sprite_counter(void);
-void find_idle_sprite_slot(uint32_t *p_sprite_slot, uint32_t *p_zero);
+void find_idle_sprite_slot(uint32_t *p_sprite_slot, uint32_t *p_object_idle);
 uint32_t is_object_idle(uint32_t object);
 void check_enemy_state_seven(void);
 void reset_sprite_states(void);
@@ -4624,8 +4633,8 @@ void compute_block_checksum(uint32_t *p_checksum, uint32_t *p_data_pointer);
 uint32_t checksum_default_settings(uint32_t checksum);
 void write_settings_to_eeprom(uint32_t data_table);
 void write_default_settings_to_eeprom(void);
-void write_indexed_text_entry_to_tile_layer(uint16_t tile_index, uint32_t dest_address);
-void return_to_caller_by_indirect_jump(uint32_t dest_address);
+void write_indexed_text_entry_to_tile_layer(uint16_t tile_index);
+void return_to_caller_by_indirect_jump(void);
 
 /* system/sound_editor.c: a sound and text editor left in the program: its scripts, font and entries */
 void advance_wave_from_index(uint8_t wave_index);
@@ -4926,7 +4935,7 @@ uint32_t combine_byte_pair(uint32_t value, uint8_t low_byte);
 void adjust_scroll_position(uint16_t screen_width, uint16_t scroll_speed, uint32_t *p_flags, uint32_t *p_map_base, uint32_t *p_scroll_x, uint32_t *p_scroll_y, uint32_t *p_new_offset);
 void subtract_and_check_range(uint32_t *p_flags, uint32_t *p_low_result, uint32_t *p_low_byte, uint32_t *p_difference, uint32_t *p_old_value, uint32_t *p_carry);
 void set_screen_offset(uint16_t x_value, uint16_t y_value, uint16_t scroll_pos, uint32_t *p_flags, uint32_t *p_new_offset, uint32_t *p_carry);
-void check_screen_boundary(uint32_t object, uint32_t *p_tile_value, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_carry);
+void check_screen_boundary(uint32_t object, uint32_t *p_tile_value, uint32_t *p_threshold, uint32_t *p_screen_y, uint32_t *p_offset, uint32_t *p_inside_zone);
 void init_scroll_layer_display(uint16_t row_count, uint32_t *p_scroll_index, uint32_t *p_tile_data, uint32_t *p_tile_pattern);
 void clear_all_sprite_ram(void);
 void setup_wave_stage_scene(uint16_t wave_count, uint32_t *p_scroll_accumulators, uint32_t *p_fill_mask, uint32_t *p_command_stream);
@@ -5110,7 +5119,7 @@ void apply_hits_to_main_blocks(void);
 void sync_sprite_layer_flags(uint32_t target_slot, uint32_t source_slot);
 void apply_hits_from_extra_blocks(void);
 void set_copy_sprite_priority(uint32_t target_slot, uint32_t source_slot);
-void find_object_box_at_point(uint16_t x_offset, uint16_t y_offset, uint32_t position_object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_found_slot, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_carry, uint32_t *p_extend);
+void find_object_box_at_point(uint16_t x_offset, uint16_t y_offset, uint32_t position_object, uint32_t *p_tile_number, uint32_t *p_y_distance, uint32_t *p_found_slot, uint32_t *p_zero, uint32_t *p_negative, uint32_t *p_overflow, uint32_t *p_sprite_found, uint32_t *p_sprite_found_x);
 void find_object_box_at_point_reverse(uint16_t target_x, uint16_t target_y, uint32_t offset_source, uint32_t *p_found_flags, uint32_t *p_distance, uint32_t *p_sprite_slot, uint32_t *p_sprite_found);
 void find_visible_sprite_in_window(uint32_t window, uint32_t *p_y_range, uint32_t *p_x_range, uint32_t *p_y_distance, uint32_t *p_sprite_slot);
 void copy_sprite_priority_and_flags(uint32_t destination, uint32_t source);
@@ -5122,7 +5131,7 @@ void restart_object_at_first_state(uint32_t object);
 void idle_object_step(void);
 void place_layer_a_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table);
 void place_layer_b_objects(uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_flags, uint32_t *p_source_table);
-void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t *p_y_screen, uint32_t *p_entry_pointer, uint32_t *p_carry);
+void decode_sprite_pair_entry(uint16_t x_offset, uint32_t *p_x_screen, uint32_t *p_y_screen, uint32_t *p_entry_pointer, uint32_t *p_no_free_slot);
 void draw_sprite_batch(uint8_t flags, uint16_t start_x, uint16_t start_y, uint32_t table, uint32_t *p_colour_a, uint32_t *p_colour_b, uint32_t *p_source_table);
 void find_next_sprite_slot(uint32_t *p_slot_pointer, uint32_t *p_table_full);
 uint32_t clear_sprite_pair_slot(uint32_t sprite_table);

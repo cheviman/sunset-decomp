@@ -108,14 +108,13 @@ void end_boss_dialog_step_noop(void)
 /* Dispatches the object's state index through the handler table to run the matching state action. */
 void run_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_state_value, uint32_t *p_sprite_flags)
 {
-	uint32_t state_value = *p_state_value;
 	uint32_t jump_target = 0;
 
 	jump_target = TABLE32(type_minus_48_states, 0x14u + (uint32_t)(int16_t)state_index);
 	switch (jump_target)
 	{
 	case initialise_rider_from_table_ADDRESS:
-		initialise_rider_from_table(tile_number, object, p_collision_tile, p_y_distance, &state_value, p_sprite_flags);
+		initialise_rider_from_table(tile_number, object, p_collision_tile, p_y_distance, p_state_value, p_sprite_flags);
 		break;
 	case reset_explosion_if_needed_ADDRESS:
 		reset_explosion_if_needed(object);
@@ -136,7 +135,6 @@ void run_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t obje
 		skip_state_handler_noop();
 		break;
 	}
-	*p_state_value = (*p_state_value & 0xFFFF0000u) | (state_value & 0xFFFFu);
 }
 
 /* Loads the rider's object data from the ROM table, updates map collision direction, sets initial facing
@@ -295,7 +293,7 @@ uint32_t frame_command_turn_three_parts_around(uint32_t stream_value, uint32_t o
    its countdown, or clear the secondary stream state. */
 uint32_t dispatch_effect_step(uint32_t return_value, uint16_t step_code, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)step_code)
+	switch (step_code)
 	{
 	case 0:
 		return init_explosion_effect(object);
@@ -343,19 +341,19 @@ uint32_t init_explosion_effect(uint32_t object)
    object and advances its animation step. */
 void sync_boss_sprite_position(uint32_t boss)
 {
-	uint32_t zero = 0;
+	uint32_t ignored = 0;
 	uint8_t animation_frame = 0;
 	uint32_t reference_object = 0, sprite_slot = 0;
 
 	play_boss_dialog_lines(boss);
 	reference_object = shared_object;
 	nearby_player = reference_object;
-	if ((uint16_t)(OBJECT(boss)->x - mem_read16(reference_object + 0x50u) + 2u) >= 5u)
+	if ((uint16_t)(OBJECT(boss)->x - OBJECT(reference_object)->x + 2u) >= 5u)
 		return;
-	OBJECT(boss)->x = mem_read16(reference_object + 0x50u);
-	OBJECT(boss)->mirrored = mem_read8(reference_object + 0x2Bu);
+	OBJECT(boss)->x = OBJECT(reference_object)->x;
+	OBJECT(boss)->mirrored = OBJECT(reference_object)->mirrored;
 	OBJECT(boss)->x_speed = 0;
-	find_idle_sprite_slot(&sprite_slot, &zero);
+	find_idle_sprite_slot(&sprite_slot, &ignored);
 	nearby_player = sprite_slot;
 	animation_frame = 0xAu;
 	probe_y_0_15 = 0xAu;
@@ -386,7 +384,7 @@ void update_boss_dialog_animation(uint32_t boss)
 /* Plays a sequence of dialog sounds from a table, counting down a delay between each line. */
 void play_boss_dialog_lines(uint32_t boss)
 {
-	uint8_t sound_byte = 0;
+	uint8_t sound = 0;
 	uint32_t dialog_line_entry = 0;
 	uint32_t stack = 0;
 	uint8_t action_time_byte = 0;
@@ -400,11 +398,11 @@ void play_boss_dialog_lines(uint32_t boss)
 			if ((int8_t)OBJECT(boss)->wait >= 0)
 			{
 				dialog_line_entry = 0x26B17u + (int16_t)((int8_t)OBJECT(boss)->wait * 0xCu);
-				OBJECT(boss)->action_time_byte = DATA8(dialog_line_entry);
+				OBJECT(boss)->action_time_byte = BOSS_DIALOG_LINE(dialog_line_entry)->time;
 				dialog_line_entry++;
-				sound_byte = (uint8_t)DATA16(dialog_line_entry);
+				sound = BOSS_DIALOG_LINE(dialog_line_entry - 0x1u)->sound;
 				stack = dialog_line_entry + 2u;
-				queue_or_play_sound(sound_byte, 0u);
+				queue_or_play_sound(sound, 0u);
 				script_arguments = stack;
 				OBJECT(boss)->wait--;
 			}
@@ -414,11 +412,11 @@ void play_boss_dialog_lines(uint32_t boss)
 	if ((int8_t)OBJECT(boss)->wait >= 0)
 	{
 		dialog_line_entry = 0x26B17u + (int16_t)((int8_t)OBJECT(boss)->wait * 0xCu);
-		OBJECT(boss)->action_time_byte = DATA8(dialog_line_entry);
+		OBJECT(boss)->action_time_byte = BOSS_DIALOG_LINE(dialog_line_entry)->time;
 		dialog_line_entry++;
-		sound_byte = (uint8_t)DATA16(dialog_line_entry);
+		sound = BOSS_DIALOG_LINE(dialog_line_entry - 0x1u)->sound;
 		stack = dialog_line_entry + 2u;
-		queue_or_play_sound(sound_byte, 0u);
+		queue_or_play_sound(sound, 0u);
 		script_arguments = stack;
 		OBJECT(boss)->wait--;
 	}

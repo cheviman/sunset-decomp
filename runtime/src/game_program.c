@@ -116,6 +116,15 @@ void game_trace_block(uint32_t address)
 	traced[traced_count++ % TRACE_SIZE] = address | 0x80000000u;
 }
 
+/* The last function that started, with tools/decompile.py --trace (else 0) */
+static uint32_t last_function(void)
+{
+	for (unsigned index = traced_count; index-- > 0 && index + TRACE_SIZE >= traced_count;)
+		if (!(traced[index % TRACE_SIZE] & 0x80000000u))
+			return traced[index % TRACE_SIZE];
+	return 0;
+}
+
 static void show_trace(void)
 {
 	if (!traced_count)
@@ -305,10 +314,52 @@ const uint8_t *data_at(uint32_t address)
 	return byte;
 }
 
+/* A structure ram.h declares in the work RAM, read at an address outside it: the C would read other bytes than the
+   program's, so the game stops (a structure of the sprite RAM's is the board's: board()) */
+void outside_work_ram(uint32_t address, uint32_t size)
+{
+	static int survey = -1;    /* (SSRIDERS_RAM_SURVEY in the environment: say each place once and go on) */
+	static uint32_t said[256];
+	static unsigned said_count;
+
+	if (survey < 0)
+		survey = getenv("SSRIDERS_RAM_SURVEY") != NULL;
+	if (!survey)
+		stop_at("a structure of the work RAM's at", address, ", outside the work RAM");
+	for (unsigned index = 0; index < said_count; index++)
+		if (said[index] == (address << 8 | size))
+			return;
+	if (said_count < 256)
+		said[said_count++] = address << 8 | size;
+	fprintf(stderr, "outside the work RAM: %06X size %u frame %llu, in the function %06X\n", (unsigned)address, (unsigned)size,
+		(unsigned long long)ssriders_board.frame, (unsigned)last_function());
+}
+
+/* An object (a structure of the sprite RAM's) at an address outside it: as outside_work_ram */
+void outside_sprite_ram(uint32_t address, uint32_t size)
+{
+	static int survey = -1;    /* (SSRIDERS_RAM_SURVEY in the environment: say each place once and go on) */
+	static uint32_t said_s[256];
+	static unsigned said_s_count;
+
+	if (survey < 0)
+		survey = getenv("SSRIDERS_RAM_SURVEY") != NULL;
+	if (!survey)
+		stop_at("an object of the sprite RAM's at", address, ", outside the sprite RAM");
+	for (unsigned index = 0; index < said_s_count; index++)
+		if (said_s[index] == (address << 8 | size))
+			return;
+	if (said_s_count < 256)
+		said_s[said_s_count++] = address << 8 | size;
+	fprintf(stderr, "outside the sprite RAM: %06X size %u frame %llu, in the function %06X\n", (unsigned)address, (unsigned)size,
+		(unsigned long long)ssriders_board.frame, (unsigned)last_function());
+}
+
 /* A record of the program's data, its bytes the other way round (game/support.h), into one of a few copies (a
    record is read where the C names it: no pointer to one outlives its expression); in the work RAM, which is kept
-   the other way round, where it is. A record the code reads only in part may run past the pieces: those bytes are
-   no data of the program's, and read 0 */
+   the other way round, where it is. A record the code reads only in part may lie partly outside the pieces (the
+   wave spawner reads the delay byte of a record that starts on code): those bytes are no data of the program's,
+   and read 0 */
 #define RECORD_COPIES 32
 #define RECORD_MAX    256u
 
@@ -324,14 +375,18 @@ const void *data_record(uint32_t address, uint32_t size)
 	if (size > RECORD_MAX)
 		stop_at("the program read a record longer than the runtime copies at", address, "");
 	copy = copies[next++ % RECORD_COPIES];
-	copy[size - 1u] = *data_at(address);    /* (one that starts where there is no data is none) */
-	for (uint32_t at = 1; at < size; at++)
+	bool any = false;
+
+	for (uint32_t at = 0; at < size; at++)
 	{
 		const uint32_t place = (address + at) & 0xFFFFFFu;
 		const uint8_t *data = place < SSRIDERS_PROGRAM_SIZE ? assets_data_at(place) : data_at(place);
 
 		copy[size - 1u - at] = data ? *data : 0u;
+		any |= data != NULL;
 	}
+	if (!any)
+		data_at(address);    /* (a record with no byte of data is none: it stops there) */
 	return copy;
 }
 

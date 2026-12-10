@@ -30,19 +30,19 @@ uint32_t read_test_key(uint32_t default_port)
 {
 	uint16_t repeat_left_key_one = 0, repeat_left_key_two = 0, repeat_left_key_three = 0, repeat_left_key_four = 0;
 
-	if ((p1_controls & 0x10u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 0x10u) != 0u)
 	{
 		default_port = 5u;
 		return default_port;
 	}
-	if ((p1_controls_last & 0x10u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 0x10u) != 0u)
 	{
 		default_port = 6u;
 		return default_port;
 	}
-	if ((p1_controls & 4u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 4u) != 0u)
 	{
-		if ((p1_controls_last & 4u) != 0u)
+		if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 4u) != 0u)
 		{
 			repeat_left_key_one = colour_editor_repeat;
 			colour_editor_repeat = repeat_left_key_one - 1u;
@@ -53,9 +53,9 @@ uint32_t read_test_key(uint32_t default_port)
 		colour_editor_repeat = 0xAu;
 		return default_port;
 	}
-	if ((p1_controls & 8u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 8u) != 0u)
 	{
-		if ((p1_controls_last & 8u) != 0u)
+		if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 8u) != 0u)
 		{
 			repeat_left_key_two = colour_editor_repeat;
 			colour_editor_repeat = repeat_left_key_two - 1u;
@@ -66,9 +66,9 @@ uint32_t read_test_key(uint32_t default_port)
 		colour_editor_repeat = 0xAu;
 		return default_port;
 	}
-	if ((p1_controls & 2u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 2u) != 0u)
 	{
-		if ((p1_controls_last & 2u) != 0u)
+		if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 2u) != 0u)
 		{
 			repeat_left_key_three = colour_editor_repeat;
 			colour_editor_repeat = repeat_left_key_three - 1u;
@@ -79,9 +79,9 @@ uint32_t read_test_key(uint32_t default_port)
 		colour_editor_repeat = 0xCu;
 		return default_port;
 	}
-	if ((p1_controls & 1u) == 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 1u) == 0u)
 		return default_port;
-	if ((p1_controls_last & 1u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 1u) != 0u)
 	{
 		repeat_left_key_four = colour_editor_repeat;
 		colour_editor_repeat = repeat_left_key_four - 1u;

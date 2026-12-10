@@ -25,7 +25,7 @@ Konami GX064, in MAME's `konami/tmnt2.cpp` (`ssriders_state`):
 
 ## Status
 
-As of 30-11-2026:
+As of 09-12-2026:
 
 - [x] ROM set verification by CRC32 and SHA-1 of every file (`tools/verify_rom.py`)
 - [x] A first static analysis of the 68000 program, without traces: 705 functions (`tools/disassemble.py`)
@@ -261,6 +261,42 @@ As of 30-11-2026:
       (`tools/check_structure.py`: every function's graph and the C's tree run on the same made-up outcomes, the code
       no scenario reaches too) finds 0 problems in the 68000's 23,759 structurings and the Z80's 809. The 22
       scenarios are the same as the reference in state, picture and sound in every frame, and the window's too
+- [x] The leftovers of the CPU, taken away where the core can say it better and counted with their reason where it
+      cannot (09-12-2026). The core (`tools/core`, the `ssriders` branch) writes a result back through the pointer it
+      came in by, not again before each early return (`COPY_BACK_DIRECT`: 228 -> 26, and the Z80's 23 -> 0); says the
+      join of a register's parts in place, once per block (`CARRIED_JOINS_IN_PLACE`: the partial writes that put a
+      part of one value into another, 502 -> 17); keeps fewer flags in variables (`FLAG_SHIFT_X`, `FLAG_COPIES`,
+      `FLAG_DIRECT_BRANCHES`, `FLAG_DUMMIES`, `FLAG_CALL_NAMES`, `FLAG_FORWARD`, `FLAG_CONSTANTS`, with 26 more `flag`
+      lines in symbols.txt, 75 now: 1,084 -> 119 locals that hold a flag); drops a cast where the value's bits already
+      fit (`CAST_BOUNDS`, `CAST_IMPLICIT`: 9,572 -> 5,866); names a table where the code reaches a place inside it or
+      its code label's value (`NAMED_TABLE_INTERIORS`, `NAMED_TABLE_DISTANCE`, `NAMED_CODE_LABEL_VALUES`: data read
+      through an address 141 -> 33, ROM addresses printed as numbers 16 -> 0); writes an address made of a base and a
+      constant where it is used (`CONSTANT_ADDRESS_TEMPS`); takes `jmp (A6)` in a routine that never writes A6 as its
+      return (`LINK_JUMPS_RETURN`: `invalid_jump` 3 -> 0); tries bigger tail copies before it keeps a control variable
+      (`STRUCTURE_BIGGER_COPIES`); and switches the Z80's jumps through a table on the index it is read with, where the
+      code reads one (`SOUND_INDEXED_JUMPS`). The profile says more of the board's memory as arrays of structures
+      (`STRUCT_ARRAYS`: the four players' records and characters, the coin slots, counters and credits, the controls,
+      the damage and shares of the boss fight, the job queue's 224 entries) and counts 225 routines that work on memory
+      by the address they are given as such (`MEMORY_ROUTINES`, 73 before), each with its reason (see "Reading the C").
+      Memory through a computed address 2,822 -> 1,647 (1,412 of it in those 225 routines), results written back
+      again before an early return 228 -> 26, mixed partial writes 502 -> 17, flags in variables 1,084 -> 119, casts
+      9,572 -> 5,866, data read through an address 141 -> 33, ROM addresses printed as numbers 16 -> 0, `invalid_jump`
+      3 -> 0, names taken from a register 287 -> 98, stack slots named after their offset
+      44 -> 0, lines of C 125,895 -> 121,711. Up: several fields or a table read
+      at another width in one access, 344 -> 372 (see "Reading the C"). The
+      noise (`tools/noise_baseline.txt`): 3,006 of 4,103 functions clean (73.3 %; 70.2 % before), 3,982 faithful
+      (97.1 %; 83.5 %), 99.5 % of the lines faithful (96.8 %), 94.9 % of the lines in clean functions. The analysis and
+      the data flow are kept between runs (`ARCADE_ANALYSIS_CACHE`, see Building): a regeneration that only changes
+      names takes 4.4 minutes, from nothing 35. The 22 scenarios are the same as the reference in state, picture and sound in every frame, the window's
+      join.txt too, the static analysis finds 36,708 of 36,708 executed addresses, and the structure test finds
+      0 problems in the 68000's 25,091 structurings and the Z80's 809. Two names of the round read the wrong
+      memory, and the runtime now stops where either could happen again: a structure of the work RAM's at an
+      address outside it (`ram()`: the bosses' spawn countdown is a byte of an object, so it is
+      `struct boss_spawn_counter 1 board`), and an object outside the sprite RAM (`board()`: `featured_object` is
+      0 at times, where the program reads the ROM at 0 + 2, so two functions keep it untyped);
+      `SSRIDERS_RAM_SURVEY=1` lists every such place and goes on, and the 22 scenarios reach none. A record of the
+      program's data read in part may start where there is no data (the wave spawner reads the delay byte of the
+      next record, which starts on code): `data_record` stops only on a record with no byte of data
 - [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
@@ -396,12 +432,131 @@ shows them, 228 show only as a fill, and 1,326 are blank. A code no scenario sho
 one sheet, to it; between two sheets, cut at its most aligned code).
 
 The decompiler, after the static analysis and with the data's assets in `assets/data` (`py tools/data_assets.py`):
-`python3.14t -u tools/decompile.py --threads 16` writes `src/` (about half an hour on a free-threaded Python 3.14,
+`python3.14t -u tools/decompile.py --threads 16` writes `src/` (35 minutes on a free-threaded Python 3.14, 4.4 where
+the analysis cache below has what it needs,
 the build without the GIL: the passes over what each function reads and the writing of the functions run in
 threads, `tools/core/decompiler/threads.py`, and give the same C as one thread; a Python with the GIL runs them one
 at a time, three hours or more; the log says how long each stage took), `cmake --build build/msvc --config Release
 --target ssriders_game` builds it, and `py tools/noise_report.py` counts what is left in it, then lists the calls
 `tools/register_calls.py` gives the core.
+
+The analysis cache. The two slow parts of a regeneration are the 68000's static analysis (the walk of the program from
+its entry points: 538 s in the log) and the data flow's solves (seven in a run, 1,305 s together), and both give the
+same result as long as their inputs do not change, so the core keeps them in `build/cache/` (`analysis_KEY.pkl` and
+`flow_KEY.pkl`, a `.json` beside each with what it took to make: `tools/core/m68000/analysis_cache.py` and
+`flow_cache.py`). A run that finds them loads the analysis in half a second and spends 5-9 s on each solve working out
+its key, and writes `src/` at 262 s instead of 2,116. An entry is used only where everything it was made from is the
+same: the program's bytes, the profile (`tools/game_profile.py`), symbols.txt's `func`, `code` and `data` lines (their
+address, kind, layout, `calls=` and whether the name starts `unreached_`, but not their names), and the SHA-256 of every
+file of the core and of the game's tools that the run which made it ran (a change to `lift.py`, `emit.py` or the
+decompiler's later passes, which neither runs, keeps them). For the flow the key is made from the inputs themselves: the
+functions' IR without their names, the interrupt handlers, the carried registers, the `result` lines and the seeds of
+the `register` lines. So a round of names finds every entry (a function's, table's or data's name; `comment`, `var`,
+`local`, `param`, `flag`, `label`, `struct`, `field`, `file` and the other lines read after the flow), and a function,
+table or cut that moves, a profile setting or a change in the core's code that the analysis or the flow runs makes its
+entry again by itself; the three newest analysis entries and the 24 newest flow entries are kept, and deleting the
+folder invalidates everything. The environment variable `ARCADE_ANALYSIS_CACHE` picks the way: not set or `on` reads
+and writes; `off` does neither (the analysis and every solve run as they always did); `refresh` does not read and
+writes again. Each run says what it did (`analysis cache: KEY: entry used`, `flow cache: solve KEY found`, `no entry`,
+`entry made`). The run that made the entries and the one that used them wrote the same `src/`, file by file
+(`git diff --no-index` of the two outputs); `tools/core/check_analysis_cache.py` and `check_flow_cache.py` check the
+rules (a hit where the inputs are the same, a miss for each thing an entry depends on, the same key in every process)
+on made-up programs.
+
+```powershell
+$env:ARCADE_ANALYSIS_CACHE = 'refresh'     # make the entries again (after a change the keys cannot see)
+python3.14t -u tools/decompile.py --threads 16 --out build/src_try
+Remove-Item Env:ARCADE_ANALYSIS_CACHE      # back to on
+```
+
+## Reading the C
+
+`src/` is the program's behaviour written as C a person can read, and that is not always the original's source, so
+what is left of the CPU in it is counted (`py tools/noise_report.py`; each kind of leftover is a count in
+`tools/noise_baseline.txt`, and a count that goes up makes the report fail). Two measures say how much is clean,
+function by function and line by line: with none of the leftovers (clean) and with none but the ones the C has to keep
+to do what the original does (faithful): the registers it keeps as globals, several fields or a table read in one
+access, a part of a value changed in place, and the memory the routines of `MEMORY_ROUTINES` work on by address.
+Today 3,006 of the 4,103 functions are clean (73.3 %; 76,817 of 80,916 lines of code, 94.9 %) and 3,982 faithful
+(97.1 %; 80,518 lines, 99.5 %). Nothing is named after its address, a stack slot or a register's number but 98
+parameters and locals and one value (below), there is no `goto`, no flag helper, no `unknown_code`, no `invalid_jump` and no ROM
+address printed as a number. What stays, and why, kind by kind:
+
+| Kind | Now | What it is, and why it stays |
+|---|---:|---|
+| Memory through a computed address (`mem_read`/`mem_write`) | 1,647 | 1,412 are in the 225 routines of `MEMORY_ROUTINES`, below, and are faithful. 235 are in 79 other functions (`parse_stage_object_frame` 43, `update_initials_entry` 14, `update_or_spawn_player_rider` 10...): cursors that read a stream of the program's data a byte or a word at a time, an address read from another pointer in the same expression, a parameter nothing says what it points to. They are counted unclean: each is a name or a type to give, or a routine to list with its reason |
+| Several fields or a table in one access (`AS`/`AT`, `TABLE`) | 372 | 276 are a table read at another width than the one its entries are declared at (`TABLE8`, `TABLE16`, `TABLE32`; 255 in the 68000, 21 in the Z80), 96 are one access of the original to several fields at once (`AS8`, `AT16`, `AT32`; 65 in the Z80's channel records, 31 in the 68000). The original does it in one access and so does the C. Up from 344 (+28, in 16 functions, none went down), and it is the ROM reads that fell (141 -> 33) showing up here: 26 reads through an address became reads of a named table at the width the code reads it (`DATA8(0x15228u + x)` is `TABLE8(object_type_bytes_0151a8, 0x80u + x)` in `queue_score_for_hit`, `SOUND_ROM16(table_cursor)` is `TABLE16(pcm_shapes_60, table_offset)` in `pcm_sound_set_pitch_shape`; 21 in the Z80's `pcm_voice_update`, `run_fm_channel`, `sound_command`, `pcm_load_sample` and the shape and voice loaders, 5 in the 68000's wave spawners, `queue_score_for_hit` and `dispatch_object_step`), and 4 `AT32` in the 68000 are the controls history (`read_and_shift_inputs`, `init_game_and_run_display_loop`): the original moves the four players' controls as one long word, and the controls are an array of structures now. Two wide accesses in the Z80's `fm_effect_run` went the other way, into table reads |
+| Partial writes (`(x & ~0xFFu) \| ...`) | 2,122 | A byte or a halfword instruction on a wider value, which keeps the rest of it. All but the 17 of the next row change a part of a value in place and keep the rest of that same value, which is what the instruction does; they are faithful |
+| Partial writes that put one value into another | 17 | `(y & ~0xFFu) \| x`, where the result is not the variable that supplied the rest. 7 in the 68000: `OBJECT(object)->hit = (OBJECT(object)->angle & ~0xFu) \| 1u` (3, a nibble set into another field's byte), a table index made of a byte read into the low byte of another register (2: `horse_spawn_wave_rider`, `show_bounty_results_screen`), `read_level_object_block_header` (a word made of a result's high bytes and its own low byte) and `copy_metatile_block` (a pointer whose low word comes from another cursor). 10 in the Z80: a `move` into the half of a register pair whose result is a new variable. Each is one instruction of the original; they stay counted until the two variables are one |
+| Results written back before an early return | 26 | In 7 functions, a run of `*p_x = x;` before a `return;`, where the function keeps the result in a variable it reads and assigns all through and the original leaves it in the register at each way out: 16 in `resolve_rider_action_landing` (`tile_number` and `y_position` are working variables that hold a part of a register for real), 4 in `load_sprite_sequence`, 2 in `allocate_level_objects` and 1 each in `check_object_below_collision`, `allocate_wave_entry`, `fill_row_strip_attributes` and `fill_column_strip_attributes`. A result that a function only passes on or uses a little goes through its pointer from the start (`COPY_BACK_DIRECT`); these are the ones where the variable is a part of a register the function itself works on, so the copy back cannot go |
+| Locals that hold a flag of the CPU | 119 | The flags the C keeps as variables are the ones a function sets itself, from a comparison or a call, and a later branch or a caller reads: a routine that answers in the carry or the zero flag (`carry = find_nearby_sprite_slot(object); if (carry == 0u)`) where its callees do not agree on a name for it or have none (75 `flag` lines name the rest), or a flag worked out by an expression and used further on. The rest were taken away: a flag nothing reads is `ignored`, one handed back as it came goes straight through, one that is always the same is a constant, a branch on a flag reads the result that set it |
+| Data read through an address (`DATA8/16/32`, `SOUND_ROM8`) | 33 | A cursor that walks the program's data and is read through its address where no table is named at that place: the offset tables of the bosses' sprites (`apply_position_offset_table`, `update_boss_sprite_and_movement`) and of the objects, the action and script tables the horse riders pick from, the text streams. 26 in the 68000; the other 7 are the Z80's reads through `hl` |
+| Casts | 5,866 | Most are `(int8_t)OBJECT(x)->step`: the game widens the step's sign to index its jumps, and the sign the original gives a byte is part of what it does |
+| `bool` control variables | 10 | Where a function enters or leaves a loop at two places, or its states jump across each other, no copy of the tail within `STRUCTURE_BIGGER_GROWTH` (40 % of the function) takes the jump away, and a variable tells where to go: `calculate_camera_scroll_bounds`, `update_boss_scroll_layer`, `boss_spawn_rider_group`, `resolve_motion_collision`, `process_wave_spawn_slots`, `apply_object_hits_to_players`, `apply_late_block_hits_to_players`, `draw_player_status`, and in the Z80 `note_is_tied` and `note_byte_reached` |
+| Switches on a code address | 3 | The Z80's two `switch (hl)` in `music.c` and its `switch (jump_target)` in `pcm.c`: they still switch on the address a table of code gave, not on the index it was read with (`sound_command`'s switch is on `command_kind` now: `SOUND_INDEXED_JUMPS`) |
+| Names after a register or a number | 98 + 1 | Registers a function reuses for unrelated values, each write a variable of its own and none of them the function's input or output (most in the Z80's `fm_effect_begin` and `fm_effect_run`, whose `a`, `b` and `hl` are reused for dozens of writes each): a role name would be true of one of them only. The rounds of names list each with why; what is still to name is work left |
+| Reads and writes of a device of the board through the bus | 1,189 | The program's own accesses to the palette, the K053245's sprite buffer, the inputs, the 053990, the K053244, the K053260's ports, the K053251 and the K052109. They are what the program does |
+
+`MEMORY_ROUTINES` (`tools/game_profile.py`) lists the 225 routines that work on memory by the address they are given,
+whatever is there: the memory is the routine's subject, not a thing the C could give a name or a type. Each has its
+reason, and the noise report takes the memory it reaches by address as the original's. By what the reason says:
+
+| Routines | What they do with the memory |
+|---:|---|
+| 60 | Read their arguments or their data from a stream through a cursor, a byte or a word at a time: the scripts' arguments, sprite sequences and offsets, the waves' and the map's commands, the frame commands (`load_sprite_sequence`, `parse_wave_command`, `execute_next_map_command`, `frame_command_play_sound`...) |
+| 39 | Write text, tiles or glyph cells into the tile RAM at the cursor they are given: the font's strings and records, the big and tall glyphs, the character select's sprites (`draw_game_text`, `write_font_string`, `clear_font_string`, `draw_big_font_glyph`...) |
+| 29 | Write tile entries, display lists and compressed rows into the tile RAM, the video RAM and the work buffers by address, or decode them from a stream: the scroll's rows, metatiles, the display command lists (`write_tile_run_from_stream`, `render_scroll_tile_rows`, `execute_display_command_list`, `read_compressed_tile_row`...) |
+| 28 | Work with digits: a packed BCD record or score written as cells into a buffer or the tile RAM, converted to decimal, added to (`draw_six_digit_score`, `add_score_to_display`, `write_three_score_digits`, `convert_value_to_decimal_digits`...) |
+| 22 | Read or write the palette RAM and the colour cycles by address: the fades, the colour editor's fields, the listed palettes (`start_palette_fade`, `step_colour_cycles`, `pack_red_green_blue_editor_fields_into_palette_colour`...) |
+| 19 | Copy a block of memory from one address to another: the default settings and high scores, the graphics table, an object's data block, the EEPROM's settings (`load_default_high_scores`, `copy_object_data`, `read_settings_from_eeprom`...) |
+| 10 | Fill or clear a run of memory from the address they are given: the sprite RAM, work RAM blocks, an object's slots (`clear_all_sprite_ram`, `fill_work_memory_rows`, `clear_memory_bytes`...) |
+| 8 | Append to or take from a queue by its pointer: the job queue, the sound byte queue, the input log (`enqueue_job_word`, `dequeue_sound_byte`, `record_player_one_input`...) |
+| 7 | Scan a table of slots by pointer, or add up a block (`find_free_block_in_run`, `find_next_sprite_slot`, `compute_block_checksum`...) |
+| 3 | Save registers below the stack pointer before calling the handler of an action or a frame command and take them back after it: the frame is the original program's own and the handlers it calls run in it (`dispatch_object_action`, `step_object_part_animation`, `frame_command_jump_by_part_animation`) |
+
+## Changing the decompilation
+
+Everything in `src/` is written by `tools/decompile.py` (the 68000) and `tools/decompile_sound.py` (the Z80) from the
+ROM's analysis, `tools/game_profile.py`, `symbols.txt` and `sound_symbols.txt`, and is never edited by hand: a change
+goes in one of those, and the C is written again. What it takes depends on what changed:
+
+- **A name or a comment** (`func`, `var`, `local`, `param`, `flag`, `label`, `register`, `struct`, `field`, `file` and
+  `comment` lines in symbols.txt; the Z80's in sound_symbols.txt): the analysis and the solves are found in the cache,
+  and the regeneration takes 4.4 minutes. Write it to another folder, measure it, and look at the diff before it
+  replaces `src/`:
+
+  ```powershell
+  python3.14t -u tools/decompile.py --threads 16 --out build/src_try
+  py tools/noise_report.py --src build/src_try
+  git diff --no-index --stat src build/src_try
+  ```
+
+  `decompile.py --variables` lists the locals the C still names after a register or a number, with the instruction
+  that writes each, which is where a `local` line goes.
+- **A function, table or data line that moves what the program is** (an address, a kind, a layout, `calls=`, a new
+  function or table), **a `result` line, a `register` line with a seed, or a setting of the profile** (an option
+  below): the analysis or the flow entry is made again, 35 minutes. The key says so by itself; nothing is deleted
+  by hand.
+- **A routine that works on memory by its address**: a line in `MEMORY_ROUTINES` with its reason. It changes only how
+  `py tools/noise_report.py` counts, not the C, so nothing is regenerated.
+- **An option of the core**: the profile's switches (`COPY_BACK_DIRECT`, `CARRIED_JOINS_IN_PLACE`,
+  `POINTERS_BY_USE`, `FLAG_*`, `CAST_BOUNDS`, `CAST_IMPLICIT`, `NAMED_TABLE_INTERIORS`, `CONSTANT_ADDRESS_TEMPS`,
+  `LINK_JUMPS_RETURN`, `STRUCTURE_BIGGER_COPIES`; the Z80's `SOUND_*`) are all off in a game that does not set them,
+  and each is explained in the profile at its line. A change to the core's code goes in `tools/core` (a submodule), with
+  the check of its own: `tools/core/check_copy_back.py`, `check_carried_joins.py`, `check_bigger_copies.py`,
+  `check_link_jumps.py`, `check_indexed_jumps.py`, `check_pointers_by_use.py`, `check_records_by_use.py`,
+  `check_casts.py`, `check_named_far.py`, `check_named_values.py`, `check_address_temps.py`,
+  `check_analysis_cache.py` and `check_flow_cache.py`, run from `tools/core` (`python -B check_copy_back.py`): each
+  runs the pass on made-up programs, no ROM and no game, with the option off (the text is the one before it) and on
+  (the programs, compiled and run, give the same values), and exits with 0 when everything holds; those with a
+  `--broken` switch show they fail on a wrong version.
+- **After any of them**, the proof is the same: build the C (`cmake --build build/frames --config Release`), `py tools/check_scenarios.py --video --sound --bin build/frames/bin --out build/frames/scenarios`
+  (the 22 scenarios the same as the reference in state, picture and sound, every frame), `py tools/check_structure.py`
+  (0 problems in the structurings), and the report; when a round took something away, `py tools/noise_report.py
+  --save` writes the new baseline, and a count that went up makes the report fail until it is saved on purpose.
+
+The cache can be made again whenever it is in doubt: `$env:ARCADE_ANALYSIS_CACHE = 'refresh'` for one run, or delete
+`build/cache/`.
 
 ## Playing
 

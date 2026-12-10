@@ -17,8 +17,8 @@
    68000's port FA02, then sound_main. */
 void BOARD_ORIGINAL(sound_reset)(void)
 {
-	uint8_t b = 0, board_status = 0, ram_test_pattern = 0;
-	uint16_t hl = 0, ignored16 = 0, ignored16_2 = 0, program_address = 0, program_checksum = 0;
+	uint8_t board_status = 0, ram_test_pattern = 0, test_pattern_start = 0;
+	uint16_t ignored16 = 0, ignored16_2 = 0, program_address = 0, program_checksum = 0, ram_test_cursor = 0;
 	uint8_t previous_ram_test_pattern = 0;
 
 	z80_block(52);
@@ -52,16 +52,16 @@ void BOARD_ORIGINAL(sound_reset)(void)
 		}
 	}
 	z80_block(7);
-	b = 0u;
+	test_pattern_start = 0u;
 	do
 	{
 		z80_block(10);
-		hl = FM_0;
+		ram_test_cursor = FM_0;
 		do
 		{
 			z80_block(28);
-			z80_write8(hl, b);
-			if (z80_read8(hl) != b)
+			z80_write8(ram_test_cursor, test_pattern_start);
+			if (z80_read8(ram_test_cursor) != test_pattern_start)
 			{
 				z80_block(38);
 				board_status = a_alt & 0x83u;
@@ -71,11 +71,11 @@ void BOARD_ORIGINAL(sound_reset)(void)
 				return;
 			}
 			z80_block(27);
-			hl++;
-		} while (hl >> 8 != 0xF8u);
+			ram_test_cursor++;
+		} while (ram_test_cursor >> 8 != 0xF8u);
 		z80_block(25);
-		previous_ram_test_pattern = b;
-		b = previous_ram_test_pattern + 0x55u;
+		previous_ram_test_pattern = test_pattern_start;
+		test_pattern_start = previous_ram_test_pattern + 0x55u;
 	} while (previous_ram_test_pattern <= (uint8_t)(previous_ram_test_pattern + 0x55u));
 	z80_block(16);
 	a_alt = a_alt & ~1u;
@@ -116,35 +116,35 @@ void sound_nmi(void)
 void BOARD_ORIGINAL(sound_main)(uint16_t *p_stop_result_pair, uint16_t *p_fm_address_port)
 {
 	uint8_t count = 0, register_number = 0, register_value = 0, stop_result_byte = 0;
-	uint16_t fm_address_port = 0, fm_data_port = 0, hl = 0, register_number_pair = 0, stop_result_pair = 0;
+	uint16_t fm_data_port = 0, register_number_pair = 0, shadow_clear_cursor = 0;
 
 	z80_block(121);
 	CHANNEL(FM_0)->priority = 0u;
 	move_block(FM_0, 0xF001u, 0x7FFu, 1u);
-	fm_address_port = FM_F800;
+	*p_fm_address_port = FM_F800;
 	fm_data_port = 0xF801u;
 	register_number = 0x14u;
 	register_value = 0x28u;
-	write_when_ready(register_value, fm_address_port, fm_data_port, register_number);
+	write_when_ready(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(31);
 	register_number = 0x12u;
 	register_value = 0xF2u;
-	write_when_ready(register_value, fm_address_port, fm_data_port, register_number);
+	write_when_ready(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(31);
 	register_number = 0x14u;
 	register_value = 0x2Au;
-	write_when_ready(register_value, fm_address_port, fm_data_port, register_number);
+	write_when_ready(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(17);
-	stop_everything(&register_number_pair, &fm_address_port);
+	stop_everything(&register_number_pair, p_fm_address_port);
 	stop_result_byte = (uint8_t)register_number_pair;
 	z80_block(17);
-	hl = 0xFA08u;
+	shadow_clear_cursor = 0xFA08u;
 	count = 0x27u;
 	for (;;)
 	{
 		z80_block(36);
-		z80_write8(hl, 0u);
-		hl++;
+		z80_write8(shadow_clear_cursor, 0u);
+		shadow_clear_cursor++;
 		count--;
 		if (count == 0u)
 			break;
@@ -162,20 +162,18 @@ void BOARD_ORIGINAL(sound_main)(uint16_t *p_stop_result_pair, uint16_t *p_fm_add
 	}
 	z80_block(30);
 	z80_write8(PCM_FA2F, 6u);
-	stop_result_pair = ((uint32_t)count << 8) | stop_result_byte;
-	*p_stop_result_pair = stop_result_pair;
-	*p_fm_address_port = fm_address_port;
+	*p_stop_result_pair = ((uint32_t)count << 8) | stop_result_byte;
 }
 
 /* Stops every sound: keeps the K053260's ongoing loops, clears the channels' records and the music's
    state, keys every YM2151 channel off and silences its operators. */
 void stop_everything(uint16_t *p_register_number_pair, uint16_t *p_fm_address_port)
 {
-	uint8_t a = 0, b = 0, c = 0, fm_channel_number = 0, pcm_key_mask = 0, register_number = 0, register_value = 0, release_byte = 0, sound = 0;
-	uint16_t bc = 0, fm_address_port = 0, fm_data_port = 0, priority = 0, register_number_pair = 0;
+	uint8_t clear_count = 0, fm_channel_number = 0, pcm_control_value = 0, pcm_key_mask = 0, priority_register_value = 0, register_number = 0, register_value = 0, release_byte = 0, sound = 0;
+	uint16_t bc = 0, fm_data_port = 0, priority = 0;
 
 	z80_block(31);
-	b = 0u;
+	clear_count = 0u;
 	if (CHANNEL(PCM_3)->sound == 0u)
 		z80_cycles(5);
 	else
@@ -191,7 +189,7 @@ void stop_everything(uint16_t *p_register_number_pair, uint16_t *p_fm_address_po
 			else
 			{
 				z80_block(7);
-				b = 8u;
+				clear_count = 8u;
 			}
 		}
 	}
@@ -207,13 +205,13 @@ void stop_everything(uint16_t *p_register_number_pair, uint16_t *p_fm_address_po
 		else
 		{
 			z80_block(15);
-			b |= 4u;
+			clear_count |= 4u;
 		}
 	}
 	z80_block(453);
-	a = b;
-	z80_write8(PCM_FA28, a);
-	voice_key_and_reverse_copy = a;
+	pcm_control_value = clear_count;
+	z80_write8(PCM_FA28, pcm_control_value);
+	voice_key_and_reverse_copy = pcm_control_value;
 	fm_level_offset = 0u;
 	fm_level_offset_sign = 0u;
 	pcm_volume_offset_low = 0u;
@@ -282,181 +280,179 @@ void stop_everything(uint16_t *p_register_number_pair, uint16_t *p_fm_address_po
 	}
 	z80_block(64);
 	AS16(CHANNEL(PCM_SOUND_CHANNEL)->priority) = priority;
-	c = (uint8_t)priority;
-	fm_address_port = FM_F800;
+	priority_register_value = (uint8_t)priority;
+	*p_fm_address_port = FM_F800;
 	fm_data_port = 0xF801u;
 	register_number = 8u;
-	register_value = c;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	register_value = priority_register_value;
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
-	c++;
-	register_value = c;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	priority_register_value++;
+	register_value = priority_register_value;
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
-	c++;
-	register_value = c;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	priority_register_value++;
+	register_value = priority_register_value;
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
-	c++;
-	register_value = c;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	priority_register_value++;
+	register_value = priority_register_value;
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
-	c++;
-	register_value = c;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	priority_register_value++;
+	register_value = priority_register_value;
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
-	c++;
-	register_value = c;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	priority_register_value++;
+	register_value = priority_register_value;
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
-	c++;
-	register_value = c;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	priority_register_value++;
+	register_value = priority_register_value;
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
-	register_value = (uint8_t)(c + 1u);
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	register_value = (uint8_t)(priority_register_value + 1u);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(37);
 	release_byte = CHANNEL(FM_0)->m1_release;
 	bc = 0xDF00u;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_0)->c1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_0)->m2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_0)->c2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_1)->m1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_1)->c1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_1)->m2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_1)->c2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_2)->m1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_2)->c1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_2)->m2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_2)->c2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_3)->m1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_3)->c1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_3)->m2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_3)->c2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_4)->m1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_4)->c1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_4)->m2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	register_number = CHANNEL(FM_4)->c2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &register_number);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &register_number);
 	z80_block(30);
 	release_byte = CHANNEL(FM_5)->m1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_5)->c1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_5)->m2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_5)->c2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_6)->m1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_6)->c1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_6)->m2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_6)->c2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_7)->m1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_7)->c1_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_7)->m2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	z80_block(30);
 	release_byte = CHANNEL(FM_7)->c2_release;
-	fm_write_when_ready(fm_address_port, fm_data_port, &bc, &release_byte);
+	fm_write_when_ready(*p_fm_address_port, fm_data_port, &bc, &release_byte);
 	pcm_key_mask = (uint8_t)(bc >> 8);
 	z80_block(31);
 	register_number = 0x38u;
 	fm_channel_number = 0u;
 	register_value = 0u;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
 	register_number++;
 	register_value = fm_channel_number;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
 	register_number++;
 	register_value = fm_channel_number;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
 	register_number++;
 	register_value = fm_channel_number;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
 	register_number++;
 	register_value = fm_channel_number;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
 	register_number++;
 	register_value = fm_channel_number;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
 	register_number++;
 	register_value = fm_channel_number;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(21);
 	register_number++;
 	register_value = fm_channel_number;
-	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
+	write_fm_register(register_value, *p_fm_address_port, fm_data_port, register_number);
 	z80_block(10);
-	register_number_pair = ((uint32_t)pcm_key_mask << 8) | fm_channel_number;
-	*p_register_number_pair = register_number_pair;
-	*p_fm_address_port = fm_address_port;
+	*p_register_number_pair = ((uint32_t)pcm_key_mask << 8) | fm_channel_number;
 }
 
 /* Clears every channel's note and key state, re-sends the YM2151 voice registers and releases the FM
    voices and the PCM voices, silencing all channels; the main loop runs it every 32 or 16 passes. */
 uint16_t silence_all_channels(void)
 {
-	uint8_t a = 0, c = 0, fm_channel_number = 0, pcm_key_mask = 0, register_number = 0, register_value = 0, release_byte = 0, sound = 0;
+	uint8_t a = 0, fm_channel_number = 0, pcm_key_mask = 0, register_number = 0, register_value = 0, release_byte = 0, sound = 0, zero_register_value = 0;
 	uint16_t fm_address_port = 0, fm_data_port = 0, priority = 0, register_number_pair = 0;
 	uint8_t fm_6_sound_at_key_off = 0, fm_7_sound_at_key_off = 0, fm_6_sound_at_sensitivity_clear = 0, fm_7_sound_at_sensitivity_clear = 0;
 
@@ -748,28 +744,28 @@ uint16_t silence_all_channels(void)
 	}
 	z80_block(31);
 	a = 0x38u;
-	c = 0u;
+	zero_register_value = 0u;
 	register_value = 0u;
 	write_fm_register(register_value, fm_address_port, fm_data_port, a);
 	z80_block(21);
 	a++;
-	register_value = c;
+	register_value = zero_register_value;
 	write_fm_register(register_value, fm_address_port, fm_data_port, a);
 	z80_block(21);
 	a++;
-	register_value = c;
+	register_value = zero_register_value;
 	write_fm_register(register_value, fm_address_port, fm_data_port, a);
 	z80_block(21);
 	a++;
-	register_value = c;
+	register_value = zero_register_value;
 	write_fm_register(register_value, fm_address_port, fm_data_port, a);
 	z80_block(21);
 	a++;
-	register_value = c;
+	register_value = zero_register_value;
 	write_fm_register(register_value, fm_address_port, fm_data_port, a);
 	z80_block(21);
 	a++;
-	register_value = c;
+	register_value = zero_register_value;
 	write_fm_register(register_value, fm_address_port, fm_data_port, a);
 	z80_block(29);
 	a_alt = a;
@@ -784,11 +780,11 @@ uint16_t silence_all_channels(void)
 	a = a_alt;
 	a_alt = fm_6_sound_at_sensitivity_clear;
 	a++;
-	register_value = c;
+	register_value = zero_register_value;
 	write_fm_register(register_value, fm_address_port, fm_data_port, a);
 	z80_block(21);
 	a++;
-	register_value = c;
+	register_value = zero_register_value;
 	write_fm_register(register_value, fm_address_port, fm_data_port, a);
 	z80_block(29);
 	a_alt = a;
@@ -803,7 +799,7 @@ uint16_t silence_all_channels(void)
 	register_number = a_alt;
 	a_alt = fm_7_sound_at_sensitivity_clear;
 	register_number++;
-	register_value = c;
+	register_value = zero_register_value;
 	write_fm_register(register_value, fm_address_port, fm_data_port, register_number);
 	z80_block(10);
 	return fm_address_port;
@@ -817,8 +813,8 @@ uint16_t silence_all_channels(void)
    pointer. */
 void sound_main_loop(void)
 {
-	uint8_t a = 0, fm_channel_number = 0, state_byte = 0;
-	uint16_t channel = 0, channel_2 = 0, fm_address_port = 0, fm_data_port = 0, hl = 0, pcm_sound_channel = 0, pcm_voice = 0, pcm_voice_registers = 0;
+	uint8_t a = 0, fm_channel_number = 0, pcm_poll_byte = 0, state_byte = 0;
+	uint16_t channel = 0, channel_2 = 0, fm_address_port = 0, fm_data_port = 0, next_random_byte_pointer = 0, pcm_sound_channel = 0, pcm_voice = 0, pcm_voice_registers = 0;
 	uint8_t counter_before_step = 0, tempo_divider_before_step = 0;
 
 	z80_block(24);
@@ -838,22 +834,22 @@ void sound_main_loop(void)
 	z80_block(64);
 	interrupts_off();
 	nmi_arm_request = 0u;
-	a = z80_read8(PCM_FA00);
-	if (a != 0xFAu)
+	pcm_poll_byte = z80_read8(PCM_FA00);
+	if (pcm_poll_byte != 0xFAu)
 		z80_cycles(5);
 	else
 	{
 		z80_block(17);
-		a = 0u;
+		pcm_poll_byte = 0u;
 		stereo_panning_enabled = 0u;
 	}
 	z80_block(14);
-	if (a != 0xFBu)
+	if (pcm_poll_byte != 0xFBu)
 		z80_cycles(5);
 	else
 	{
 		z80_block(13);
-		stereo_panning_enabled = a;
+		stereo_panning_enabled = pcm_poll_byte;
 	}
 	z80_block(30);
 	fm_data_port = 0xF801u;
@@ -1012,9 +1008,9 @@ void sound_main_loop(void)
 	pcm_sound_channel = PCM_SOUND_CHANNEL;
 	pcm_sound_run(fm_address_port, channel, pcm_sound_channel, pcm_voice_registers);
 	z80_block(77);
-	hl = random_bytes_pointer + 1u;
-	random_bytes_pointer = hl;
-	if (hl != 0xB3Cu)
+	next_random_byte_pointer = random_bytes_pointer + 1u;
+	random_bytes_pointer = next_random_byte_pointer;
+	if (next_random_byte_pointer != 0xB3Cu)
 		return;
 	z80_block(36);
 	random_bytes_pointer = random_bytes_ADDRESS;

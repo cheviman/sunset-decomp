@@ -30,18 +30,18 @@ void check_eeprom_and_display(uint32_t carry, uint32_t *p_command_byte, uint32_t
 		write_default_settings_to_eeprom();
 		wait_for_eeprom_ready();
 		checksum_accumulator = checksum_default_settings(checksum_accumulator);
-		tile_ram_cursor = 0x19562u;
-		parameter_two = (uint8_t)(nearby_player & 0xFFu);
-		parameter_three = (uint8_t)(script_arguments & 0xFFu);
-		parameter_four = (uint8_t)(stage_script_place & 0xFFu);
-		wave_data_word = write_eeprom_checksum((uint8_t)checksum_accumulator, wave_data_word, parameter_two, parameter_three, parameter_four);
+		tile_ram_cursor = eeprom_checksum_written_ADDRESS;
+		parameter_two = nearby_player & 0xFFu;
+		parameter_three = script_arguments & 0xFFu;
+		parameter_four = stage_script_place & 0xFFu;
+		wave_data_word = write_eeprom_checksum(checksum_accumulator, wave_data_word, parameter_two, parameter_three, parameter_four);
 		wait_for_eeprom_ready();
-		*p_dispatch_target = 0x19576u;
+		*p_dispatch_target = eeprom_routine_return_to_caller_ADDRESS;
 		lock_eeprom(p_command_byte, p_text_table, &carry);
 		switch (current_handler_address)
 		{
 		case set_screen_flip_and_run_hardware_test_ADDRESS:
-			set_screen_flip_and_run_hardware_test((uint8_t)wave_data_word, p_command_byte, p_text_table, p_dispatch_target);
+			set_screen_flip_and_run_hardware_test(wave_data_word, p_command_byte, p_text_table, p_dispatch_target);
 			return;
 		case check_eeprom_and_display_ADDRESS:
 			continue;
@@ -49,14 +49,14 @@ void check_eeprom_and_display(uint32_t carry, uint32_t *p_command_byte, uint32_t
 			eeprom_init_check_screen(p_command_byte, p_text_table, p_dispatch_target);
 			return;
 		case show_power_on_check_results_ADDRESS:
-			score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+			score_low = second_probe_x_0_15 & 0xFFFFu;
 			wave_data_word = (wave_data_word & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-			score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-			score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+			score_mid = script_arguments & 0xFFFFu;
+			score_high = tile_ram_cursor & 0xFFFFu;
 			show_power_on_check_results(score_low, wave_data_word, score_mid, score_high, carry, p_command_byte, p_text_table, p_dispatch_target);
 			return;
 		case store_settings_status_and_enable_tile_interrupt_ADDRESS:
-			store_settings_status_and_enable_tile_interrupt((uint8_t)wave_data_word, carry);
+			store_settings_status_and_enable_tile_interrupt(wave_data_word, carry);
 			return;
 		}
 	}
@@ -139,82 +139,82 @@ void eeprom_init_check_screen(uint32_t *p_command_byte, uint32_t *p_text_table, 
 void clear_palette_and_tile_ram(void)
 {
 	uint16_t count = 0, count_2 = 0;
-	uint32_t a4 = 0, a5 = 0, d6 = 0, palette_source = 0, palette_zero_word = 0, ram_cursor = 0, tile_attribute_word = 0;
+	uint32_t fill_cursor = 0, next_palette_source = 0, palette_source = 0, palette_zero_word = 0, ram_cursor = 0, repeated_palette_source = 0, tile_attribute_word = 0, tile_fill_word = 0, tile_ram_write_cursor = 0;
 	uint8_t io_probe_result = 0;
 	uint16_t first_palette_remaining = 0, second_palette_remaining = 0, inner_loop_remaining = 0, outer_palette_remaining = 0, palette_zero_remaining = 0, tile_loop_remaining = 0;
 	uint32_t first_palette_address = 0, second_palette_address = 0, repeated_palette_address = 0;
 
 	ram_cursor = 0x140000u;
-	palette_source = palettes_00e1c0_ADDRESS;
+	palette_source = test_text_white_palette_ADDRESS;
 	count = 7u;
 	do
 	{
 		first_palette_address = ram_cursor;
 		ram_cursor += 4u;
-		io_write32(first_palette_address, DATA32(palette_source));
+		io_write32(first_palette_address, PALETTE_COLOUR_WORD_32(palette_source));
 		first_palette_remaining = count - 1u;
 		count = first_palette_remaining;
 		palette_source += 4u;
 	} while (first_palette_remaining != 0xFFFFu);
-	a5 = palettes_00e1e0_ADDRESS;
+	next_palette_source = test_text_red_palette_ADDRESS;
 	count = 7u;
 	do
 	{
 		second_palette_address = ram_cursor;
 		ram_cursor += 4u;
-		io_write32(second_palette_address, DATA32(a5));
+		io_write32(second_palette_address, PALETTE_COLOUR_WORD_32(next_palette_source));
 		second_palette_remaining = count - 1u;
 		count = second_palette_remaining;
-		a5 += 4u;
+		next_palette_source += 4u;
 	} while (second_palette_remaining != 0xFFFFu);
 	count_2 = 5u;
 	do
 	{
-		a5 = palettes_00e1c0_ADDRESS;
+		repeated_palette_source = test_text_white_palette_ADDRESS;
 		count = 7u;
 		do
 		{
 			repeated_palette_address = ram_cursor;
 			ram_cursor += 4u;
-			io_write32(repeated_palette_address, DATA32(a5));
+			io_write32(repeated_palette_address, DATA32(repeated_palette_source));
 			inner_loop_remaining = count - 1u;
 			count = inner_loop_remaining;
-			a5 += 4u;
+			repeated_palette_source += 4u;
 		} while (inner_loop_remaining != 0xFFFFu);
 		outer_palette_remaining = count_2 - 1u;
 		count_2 = outer_palette_remaining;
 	} while (outer_palette_remaining != 0xFFFFu);
-	a4 = PALETTE_RAM + 0x100u;
+	fill_cursor = PALETTE_RAM + 0x100u;
 	count_2 = 0x3BFu;
 	palette_zero_word = 0u;
 	do
 	{
-		io_write32(a4, palette_zero_word);
+		io_write32(fill_cursor, palette_zero_word);
 		palette_zero_remaining = count_2 - 1u;
 		count_2 = palette_zero_remaining;
-		a4 += 4u;
+		fill_cursor += 4u;
 	} while (palette_zero_remaining != 0xFFFFu);
 	io_probe_result = io_read8(IO_1C0401);
-	a4 = TILE_RAM;
-	d6 = 0x10101010u;
+	tile_ram_write_cursor = TILE_RAM;
+	tile_fill_word = 0x10101010u;
 	tile_attribute_word = 0u;
 	count_2 = 0x1FFu;
 	do
 	{
-		io_write8(a4, tile_attribute_word >> 24);
-		io_write8(a4 + 2u, tile_attribute_word >> 16);
-		io_write8(a4 + 4u, tile_attribute_word >> 8);
-		io_write8(a4 + 6u, tile_attribute_word);
-		io_write8(a4 + 1u, d6 >> 24);
-		io_write8(a4 + 3u, d6 >> 16);
-		io_write8(a4 + 5u, d6 >> 8);
-		io_write8(a4 + 7u, d6);
-		a4 += 8u;
+		io_write8(tile_ram_write_cursor, tile_attribute_word >> 24);
+		io_write8(tile_ram_write_cursor + 2u, tile_attribute_word >> 16);
+		io_write8(tile_ram_write_cursor + 4u, tile_attribute_word >> 8);
+		io_write8(tile_ram_write_cursor + 6u, tile_attribute_word);
+		io_write8(tile_ram_write_cursor + 1u, tile_fill_word >> 24);
+		io_write8(tile_ram_write_cursor + 3u, tile_fill_word >> 16);
+		io_write8(tile_ram_write_cursor + 5u, tile_fill_word >> 8);
+		io_write8(tile_ram_write_cursor + 7u, tile_fill_word);
+		tile_ram_write_cursor += 8u;
 		tile_loop_remaining = count_2 - 1u;
 		count_2 = tile_loop_remaining;
 	} while (tile_loop_remaining != 0xFFFFu);
-	fetch_x_offset_0_7 = d6;
-	fetch_x_offset_16_31 = d6;
+	fetch_x_offset_0_7 = tile_fill_word;
+	fetch_x_offset_16_31 = tile_fill_word;
 }
 
 /* Draws a test screen text by number: takes entry count (its low seven bits) from the table of text
@@ -223,7 +223,7 @@ void draw_text_record_by_index(uint8_t count, uint32_t table)
 {
 	uint32_t source_data = 0;
 
-	source_data = mem_read32(table + (uint16_t)((count & 0x7Fu) << 2));
+	source_data = mem_read32(table + ((count & 0x7Fu) << 2));
 	draw_text_records_until_end(source_data);
 }
 
@@ -232,7 +232,7 @@ void draw_text_record_by_index(uint8_t count, uint32_t table)
    starts the next record or a question mark ends the text; the end position is left in tile_ram_cursor. */
 void draw_text_records_until_end(uint32_t source_data)
 {
-	uint8_t d5 = 0;
+	uint8_t text_record_palette = 0;
 	uint16_t char_code = 0;
 	uint32_t text_cursor = 0;
 
@@ -240,7 +240,7 @@ void draw_text_records_until_end(uint32_t source_data)
 	{
 		text_cursor = 0x600000u + (int16_t)mem_read16(source_data);
 		source_data += 2u;
-		d5 = (uint8_t)((uint32_t)mem_read16(source_data) << 5);
+		text_record_palette = (uint8_t)(mem_read16(source_data) << 5);
 		source_data += 2u;
 		for (;;)
 		{
@@ -250,16 +250,16 @@ void draw_text_records_until_end(uint32_t source_data)
 			{
 				tile_ram_cursor = text_cursor;
 				probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | char_code;
-				ground_distance_0_7 = d5;
+				ground_distance_0_7 = text_record_palette;
 				return;
 			}
 			if (char_code == 0x2Fu)
 				break;
 			char_code = (uint8_t)(char_code - 0x30u);
 			probe_tile_kind_0_15 = char_code;
-			io_write8(text_cursor, d5);
+			io_write8(text_cursor, text_record_palette);
 			text_cursor++;
-			io_write8(text_cursor, (uint8_t)char_code);
+			io_write8(text_cursor, char_code);
 			text_cursor++;
 		}
 	}
@@ -275,13 +275,13 @@ void show_power_on_check_results(uint16_t score_low, uint32_t flags, uint16_t sc
 	uint32_t cursor = 0, failure_bits_left = 0, source_data = 0, table = 0;
 	uint8_t video_status = 0;
 	uint16_t check_bits_remaining = 0, delay_counter = 0, outer_delay_remaining = 0;
-	uint32_t t1 = 0;
+	uint32_t failure_bits_before_shift = 0;
 
 	if (carry)
 		flags = flags | 1u;
 	flags = flags << 1;
-	first_rom_sum = (uint16_t)score_low;
-	second_rom_sum = (uint16_t)score_high;
+	first_rom_sum = score_low;
+	second_rom_sum = score_high;
 	clear_palette_and_tile_ram();
 	source_data = rom_ram_check_ok_text_ADDRESS;
 	draw_text_records_until_end(source_data);
@@ -290,12 +290,12 @@ void show_power_on_check_results(uint16_t score_low, uint32_t flags, uint16_t sc
 	failure_bits_left = flags;
 	do
 	{
-		t1 = failure_bits_left;
-		failure_bits_left = t1 >> 1;
-		if (t1 & 1u)
+		failure_bits_before_shift = failure_bits_left;
+		failure_bits_left = failure_bits_before_shift >> 1;
+		if (failure_bits_before_shift & 1u)
 		{
 			table = rom_ram_check_bad_texts_ADDRESS;
-			draw_text_record_by_index((uint8_t)count, table);
+			draw_text_record_by_index(count, table);
 		}
 		check_bits_remaining = count - 1u;
 		count = check_bits_remaining;
@@ -303,13 +303,13 @@ void show_power_on_check_results(uint16_t score_low, uint32_t flags, uint16_t sc
 	if ((flags & 0x1Eu) != 0u)
 	{
 		cursor = data_001e80_ADDRESS;
-		value = (uint16_t)first_rom_sum;
+		value = first_rom_sum;
 		cursor = draw_hex_word(value, cursor);
-		value = (uint16_t)second_rom_sum;
+		value = second_rom_sum;
 		cursor = draw_hex_word(value, cursor);
-		value = (uint16_t)score_mid;
+		value = score_mid;
 		cursor = draw_hex_word(value, cursor);
-		value = (uint16_t)(stage_script_place & 0xFFFFu);
+		value = stage_script_place & 0xFFFFu;
 		draw_hex_word(value, cursor);
 	}
 	do
@@ -353,18 +353,17 @@ void run_display_setup(uint32_t *p_out_d0, uint32_t *p_buffer, uint32_t *p_out_a
    which first shifts left by two. */
 void test_memory_pages(uint16_t page_count, uint32_t palette_ram, uint32_t colour_table, uint32_t *p_scratch_value, uint32_t *p_parity_mask)
 {
-	uint32_t parity_mask = *p_parity_mask;
 	uint16_t count = 0, count_2 = 0, count_3 = 0;
-	uint32_t a1 = 0, d1 = 0, expected_pattern = 0, memory_cursor = 0, read_word = 0, scratch_value = 0;
+	uint32_t a1 = 0, expected_pattern = 0, memory_cursor = 0, pattern_cursor = 0, ramp_check_pattern = 0, ramp_cursor = 0, ramp_pattern = 0, read_word = 0;
 	uint8_t fill_page_wait = 0, verify_page_wait = 0, ramp_fill_page_wait = 0, ramp_verify_page_wait = 0;
 	uint16_t fill_index_left = 0, fill_page_count_left = 0, verify_lane_left = 0, verify_index_left = 0, verify_page_count_left = 0, ramp_fill_index_left = 0, ramp_fill_page_count_left = 0, ramp_verify_lane_left = 0, ramp_verify_index_left = 0, ramp_verify_page_count_left = 0;
 
-	parity_mask = parity_mask << 2;
+	*p_parity_mask = *p_parity_mask << 2;
 	expected_pattern = 0u;
 	for (;;)
 	{
 		memory_cursor = palette_ram;
-		count = (uint16_t)page_count;
+		count = page_count;
 		do
 		{
 			count_2 = 0x3FFu;
@@ -379,22 +378,22 @@ void test_memory_pages(uint16_t page_count, uint32_t palette_ram, uint32_t colou
 			fill_page_count_left = count - 1u;
 			count = fill_page_count_left;
 		} while (fill_page_count_left != 0xFFFFu);
-		a1 = palette_ram;
-		count = (uint16_t)page_count;
+		pattern_cursor = palette_ram;
+		count = page_count;
 		do
 		{
 			count_2 = 0x3FFu;
 			do
 			{
-				read_word = mem_read32(a1);
-				a1 += 4u;
+				read_word = mem_read32(pattern_cursor);
+				pattern_cursor += 4u;
 				if (read_word != expected_pattern)
 				{
 					count_3 = 3u;
 					do
 					{
 						if ((uint8_t)read_word != (uint8_t)expected_pattern)
-							parity_mask = parity_mask | mem_read8(colour_table + (int16_t)count_3);
+							*p_parity_mask = *p_parity_mask | mem_read8(colour_table + (int16_t)count_3);
 						read_word = m68k_shift(M68K_ROR, read_word, 8u, 0u, 32);
 						verify_lane_left = count_3 - 1u;
 						count_3 = verify_lane_left;
@@ -411,19 +410,19 @@ void test_memory_pages(uint16_t page_count, uint32_t palette_ram, uint32_t colou
 			break;
 		expected_pattern += 0x55555555u;
 	}
-	d1 = 0x10203u;
-	a1 = palette_ram;
-	count = (uint16_t)page_count;
+	ramp_pattern = RAMP_FIRST_LONG;
+	ramp_cursor = palette_ram;
+	count = page_count;
 	do
 	{
 		count_2 = 0x3FFu;
 		do
 		{
-			mem_write32(a1, d1);
-			d1 += 0x4040404u;
-			a1 += 4u;
-			if ((uint16_t)d1 == 0x303u)
-				d1 = 0x10203u;
+			mem_write32(ramp_cursor, ramp_pattern);
+			ramp_pattern += 0x4040404u;
+			ramp_cursor += 4u;
+			if ((uint16_t)ramp_pattern == 0x303u)
+				ramp_pattern = RAMP_FIRST_LONG;
 			ramp_fill_index_left = count_2 - 1u;
 			count_2 = ramp_fill_index_left;
 		} while (ramp_fill_index_left != 0xFFFFu);
@@ -431,32 +430,32 @@ void test_memory_pages(uint16_t page_count, uint32_t palette_ram, uint32_t colou
 		ramp_fill_page_count_left = count - 1u;
 		count = ramp_fill_page_count_left;
 	} while (ramp_fill_page_count_left != 0xFFFFu);
-	d1 = 0x10203u;
+	ramp_check_pattern = RAMP_FIRST_LONG;
 	a1 = palette_ram;
-	count = (uint16_t)page_count;
+	count = page_count;
 	do
 	{
 		count_2 = 0x3FFu;
 		do
 		{
-			scratch_value = mem_read32(a1);
+			*p_scratch_value = mem_read32(a1);
 			a1 += 4u;
-			if (scratch_value != d1)
+			if (*p_scratch_value != ramp_check_pattern)
 			{
 				count_3 = 3u;
 				do
 				{
-					if ((uint8_t)scratch_value != (uint8_t)d1)
-						parity_mask = parity_mask | mem_read8(colour_table + (int16_t)count_3);
-					scratch_value = m68k_shift(M68K_ROR, scratch_value, 8u, 0u, 32);
-					d1 = m68k_shift(M68K_ROR, d1, 8u, 0u, 32);
+					if ((uint8_t)*p_scratch_value != (uint8_t)ramp_check_pattern)
+						*p_parity_mask = *p_parity_mask | mem_read8(colour_table + (int16_t)count_3);
+					*p_scratch_value = m68k_shift(M68K_ROR, *p_scratch_value, 8u, 0u, 32);
+					ramp_check_pattern = m68k_shift(M68K_ROR, ramp_check_pattern, 8u, 0u, 32);
 					ramp_verify_lane_left = count_3 - 1u;
 					count_3 = ramp_verify_lane_left;
 				} while (ramp_verify_lane_left != 0xFFFFu);
 			}
-			d1 += 0x4040404u;
-			if ((uint16_t)d1 == 0x303u)
-				d1 = 0x10203u;
+			ramp_check_pattern += 0x4040404u;
+			if ((uint16_t)ramp_check_pattern == 0x303u)
+				ramp_check_pattern = RAMP_FIRST_LONG;
 			ramp_verify_index_left = count_2 - 1u;
 			count_2 = ramp_verify_index_left;
 		} while (ramp_verify_index_left != 0xFFFFu);
@@ -464,8 +463,6 @@ void test_memory_pages(uint16_t page_count, uint32_t palette_ram, uint32_t colou
 		ramp_verify_page_count_left = count - 1u;
 		count = ramp_verify_page_count_left;
 	} while (ramp_verify_page_count_left != 0xFFFFu);
-	*p_scratch_value = scratch_value;
-	*p_parity_mask = parity_mask;
 }
 
 /* Shifts the shared result mask left by two bits and then runs test_tile_layer_pages, the tile RAM
@@ -481,10 +478,9 @@ void test_text_layer(uint16_t plane_count, uint32_t video_address, uint32_t chec
    differing byte lane into the result. */
 void test_tile_layer_pages(uint16_t plane_count, uint32_t video_address, uint32_t checksum_table, uint32_t *p_accumulated_value, uint32_t *p_checksum_result)
 {
-	uint32_t accumulated_value = *p_accumulated_value;
 	uint8_t checksum_result = (uint8_t)*p_checksum_result;
 	uint16_t count = 0, count_2 = 0, count_3 = 0;
-	uint32_t a1 = 0, d1 = 0, rolling_pattern = 0, video_read_pointer = 0;
+	uint32_t a1 = 0, ramp_check_pattern = 0, ramp_pattern = 0, ramp_video_cursor = 0, rolling_pattern = 0, video_cursor = 0, video_read_pointer = 0;
 	uint8_t fill_page_port_read = 0, fill_verify_port_read = 0, rolling_port_read = 0, rolling_verify_port_read = 0;
 	uint16_t inner_loop_remaining = 0, fill_pages_left = 0, fill_verify_byte_remaining = 0, fill_verify_inner_remaining = 0, fill_verify_pages_left = 0, rolling_inner_remaining = 0, rolling_pages_left = 0, rolling_verify_byte_remaining = 0, rolling_verify_inner_remaining = 0, rolling_verify_pages_left = 0;
 
@@ -492,7 +488,7 @@ void test_tile_layer_pages(uint16_t plane_count, uint32_t video_address, uint32_
 	for (;;)
 	{
 		video_read_pointer = video_address;
-		count = (uint16_t)plane_count;
+		count = plane_count;
 		do
 		{
 			count_2 = 0x3FFu;
@@ -513,29 +509,29 @@ void test_tile_layer_pages(uint16_t plane_count, uint32_t video_address, uint32_
 			fill_pages_left = count - 1u;
 			count = fill_pages_left;
 		} while (fill_pages_left != 0xFFFFu);
-		a1 = video_address;
-		count = (uint16_t)plane_count;
+		video_cursor = video_address;
+		count = plane_count;
 		do
 		{
 			count_2 = 0x3FFu;
 			do
 			{
-				accumulated_value = ((accumulated_value & ~0xFFu) | io_read8(a1)) << 8;
-				a1++;
-				accumulated_value = (accumulated_value | io_read8(a1)) << 8;
-				a1++;
-				accumulated_value = (accumulated_value | io_read8(a1)) << 8;
-				a1++;
-				accumulated_value |= io_read8(a1);
-				a1++;
-				if (accumulated_value != rolling_pattern)
+				*p_accumulated_value = ((*p_accumulated_value & ~0xFFu) | io_read8(video_cursor)) << 8;
+				video_cursor++;
+				*p_accumulated_value = (*p_accumulated_value | io_read8(video_cursor)) << 8;
+				video_cursor++;
+				*p_accumulated_value = (*p_accumulated_value | io_read8(video_cursor)) << 8;
+				video_cursor++;
+				*p_accumulated_value |= io_read8(video_cursor);
+				video_cursor++;
+				if (*p_accumulated_value != rolling_pattern)
 				{
 					count_3 = 3u;
 					do
 					{
-						if ((uint8_t)accumulated_value != (uint8_t)rolling_pattern)
+						if ((uint8_t)*p_accumulated_value != (uint8_t)rolling_pattern)
 							checksum_result |= mem_read8(checksum_table + (int16_t)count_3);
-						accumulated_value = m68k_shift(M68K_ROR, accumulated_value, 8u, 0u, 32);
+						*p_accumulated_value = m68k_shift(M68K_ROR, *p_accumulated_value, 8u, 0u, 32);
 						fill_verify_byte_remaining = count_3 - 1u;
 						count_3 = fill_verify_byte_remaining;
 					} while (fill_verify_byte_remaining != 0xFFFFu);
@@ -551,29 +547,29 @@ void test_tile_layer_pages(uint16_t plane_count, uint32_t video_address, uint32_
 			break;
 		rolling_pattern += 0x55555555u;
 	}
-	d1 = 0x10203u;
-	a1 = video_address;
-	count = (uint16_t)plane_count;
+	ramp_pattern = RAMP_FIRST_LONG;
+	ramp_video_cursor = video_address;
+	count = plane_count;
 	do
 	{
 		count_2 = 0x3FFu;
 		do
 		{
-			d1 = m68k_shift(M68K_ROL, d1, 8u, 0u, 32);
-			io_write8(a1, d1);
-			d1 = m68k_shift(M68K_ROL, d1, 8u, 0u, 32);
-			a1++;
-			io_write8(a1, d1);
-			d1 = m68k_shift(M68K_ROL, d1, 8u, 0u, 32);
-			a1++;
-			io_write8(a1, d1);
-			d1 = m68k_shift(M68K_ROL, d1, 8u, 0u, 32);
-			a1++;
-			io_write8(a1, d1);
-			d1 += 0x4040404u;
-			a1++;
-			if ((uint16_t)d1 == 0x303u)
-				d1 = 0x10203u;
+			ramp_pattern = m68k_shift(M68K_ROL, ramp_pattern, 8u, 0u, 32);
+			io_write8(ramp_video_cursor, ramp_pattern);
+			ramp_pattern = m68k_shift(M68K_ROL, ramp_pattern, 8u, 0u, 32);
+			ramp_video_cursor++;
+			io_write8(ramp_video_cursor, ramp_pattern);
+			ramp_pattern = m68k_shift(M68K_ROL, ramp_pattern, 8u, 0u, 32);
+			ramp_video_cursor++;
+			io_write8(ramp_video_cursor, ramp_pattern);
+			ramp_pattern = m68k_shift(M68K_ROL, ramp_pattern, 8u, 0u, 32);
+			ramp_video_cursor++;
+			io_write8(ramp_video_cursor, ramp_pattern);
+			ramp_pattern += 0x4040404u;
+			ramp_video_cursor++;
+			if ((uint16_t)ramp_pattern == 0x303u)
+				ramp_pattern = RAMP_FIRST_LONG;
 			rolling_inner_remaining = count_2 - 1u;
 			count_2 = rolling_inner_remaining;
 		} while (rolling_inner_remaining != 0xFFFFu);
@@ -581,38 +577,38 @@ void test_tile_layer_pages(uint16_t plane_count, uint32_t video_address, uint32_
 		rolling_pages_left = count - 1u;
 		count = rolling_pages_left;
 	} while (rolling_pages_left != 0xFFFFu);
-	d1 = 0x10203u;
+	ramp_check_pattern = RAMP_FIRST_LONG;
 	a1 = video_address;
-	count = (uint16_t)plane_count;
+	count = plane_count;
 	do
 	{
 		count_2 = 0x3FFu;
 		do
 		{
-			accumulated_value = ((accumulated_value & ~0xFFu) | io_read8(a1)) << 8;
+			*p_accumulated_value = ((*p_accumulated_value & ~0xFFu) | io_read8(a1)) << 8;
 			a1++;
-			accumulated_value = (accumulated_value | io_read8(a1)) << 8;
+			*p_accumulated_value = (*p_accumulated_value | io_read8(a1)) << 8;
 			a1++;
-			accumulated_value = (accumulated_value | io_read8(a1)) << 8;
+			*p_accumulated_value = (*p_accumulated_value | io_read8(a1)) << 8;
 			a1++;
-			accumulated_value |= io_read8(a1);
+			*p_accumulated_value |= io_read8(a1);
 			a1++;
-			if (accumulated_value != d1)
+			if (*p_accumulated_value != ramp_check_pattern)
 			{
 				count_3 = 3u;
 				do
 				{
-					if ((uint8_t)accumulated_value != (uint8_t)d1)
+					if ((uint8_t)*p_accumulated_value != (uint8_t)ramp_check_pattern)
 						checksum_result |= mem_read8(checksum_table + (int16_t)count_3);
-					accumulated_value = m68k_shift(M68K_ROR, accumulated_value, 8u, 0u, 32);
-					d1 = m68k_shift(M68K_ROR, d1, 8u, 0u, 32);
+					*p_accumulated_value = m68k_shift(M68K_ROR, *p_accumulated_value, 8u, 0u, 32);
+					ramp_check_pattern = m68k_shift(M68K_ROR, ramp_check_pattern, 8u, 0u, 32);
 					rolling_verify_byte_remaining = count_3 - 1u;
 					count_3 = rolling_verify_byte_remaining;
 				} while (rolling_verify_byte_remaining != 0xFFFFu);
 			}
-			d1 += 0x4040404u;
-			if ((uint16_t)d1 == 0x303u)
-				d1 = 0x10203u;
+			ramp_check_pattern += 0x4040404u;
+			if ((uint16_t)ramp_check_pattern == 0x303u)
+				ramp_check_pattern = RAMP_FIRST_LONG;
 			rolling_verify_inner_remaining = count_2 - 1u;
 			count_2 = rolling_verify_inner_remaining;
 		} while (rolling_verify_inner_remaining != 0xFFFFu);
@@ -620,7 +616,6 @@ void test_tile_layer_pages(uint16_t plane_count, uint32_t video_address, uint32_
 		rolling_verify_pages_left = count - 1u;
 		count = rolling_verify_pages_left;
 	} while (rolling_verify_pages_left != 0xFFFFu);
-	*p_accumulated_value = accumulated_value;
 	*p_checksum_result = (*p_checksum_result & 0xFFFFFF00u) | checksum_result;
 }
 
@@ -630,26 +625,24 @@ void test_tile_layer_pages(uint16_t plane_count, uint32_t video_address, uint32_
    record. */
 void checksum_data_block(uint32_t *p_sum, uint32_t *p_flags, uint32_t *p_cursor)
 {
-	uint32_t flags = *p_flags;
-	uint32_t cursor = *p_cursor;
-	uint16_t block_byte = 0, count = 0, count_2 = 0, d5 = 0;
-	uint32_t a5 = 0, checksum_pointer = 0, sum = 0;
+	uint16_t block_byte = 0, count = 0, count_2 = 0, rom_byte = 0;
+	uint32_t checksum_pointer = 0, checksum_word_address = 0;
 	uint8_t port_status = 0;
 	uint16_t word_index = 0, blocks_remaining = 0;
 
-	checksum_pointer = mem_read32(cursor);
-	cursor += 4u;
-	count = (uint16_t)(mem_read16(cursor) - 1u);
-	sum = 0u;
+	checksum_pointer = mem_read32(*p_cursor);
+	*p_cursor += 4u;
+	count = (uint16_t)(mem_read16(*p_cursor) - 1u);
+	*p_sum = 0u;
 	block_byte = 0u;
-	cursor += 2u;
+	*p_cursor += 2u;
 	do
 	{
 		count_2 = 0xFFFu;
 		do
 		{
-			d5 = mem_read8(checksum_pointer);
-			sum = (uint16_t)(sum + d5);
+			rom_byte = mem_read8(checksum_pointer);
+			*p_sum = (uint16_t)(*p_sum + rom_byte);
 			checksum_pointer += 2u;
 			word_index = count_2 - 1u;
 			count_2 = word_index;
@@ -658,14 +651,11 @@ void checksum_data_block(uint32_t *p_sum, uint32_t *p_flags, uint32_t *p_cursor)
 		blocks_remaining = count - 1u;
 		count = blocks_remaining;
 	} while (blocks_remaining != 0xFFFFu);
-	a5 = mem_read32(cursor);
-	cursor += 4u;
-	if (sum != mem_read16(a5))
-		flags = flags | 1u;
-	flags = flags << 1;
-	*p_sum = sum;
-	*p_flags = flags;
-	*p_cursor = cursor;
+	checksum_word_address = mem_read32(*p_cursor);
+	*p_cursor += 4u;
+	if (*p_sum != mem_read16(checksum_word_address))
+		*p_flags = *p_flags | 1u;
+	*p_flags = *p_flags << 1;
 }
 
 /* Draws the four hex digits of a 16-bit value, most significant first, as tiles in tile RAM: the start
@@ -704,7 +694,7 @@ uint32_t draw_hex_word(uint16_t value, uint32_t cursor)
    one after it) and then counts the job done in jobs_pending. */
 uint32_t clear_tile_layers(uint8_t flags, uint32_t destination)
 {
-	uint32_t blank_attribute_word = 0, blank_code_word = 0, d1 = 0, d2 = 0;
+	uint32_t blank_attribute_word = 0, blank_code_word = 0, extra_layer_attribute_word = 0, extra_layer_code_word = 0;
 
 	load_blank_tile_words(&blank_attribute_word, &blank_code_word);
 	if ((flags & 1u) != 0u)
@@ -712,16 +702,16 @@ uint32_t clear_tile_layers(uint8_t flags, uint32_t destination)
 		destination = TILE_RAM + 0x1000u;
 		destination = clear_text_layer_with_margins(blank_attribute_word, blank_code_word, destination);
 	}
-	load_blank_tile_words(&d1, &d2);
+	load_blank_tile_words(&extra_layer_attribute_word, &extra_layer_code_word);
 	if ((flags & 2u) != 0u)
 	{
 		destination = TILE_RAM + 0x2000u;
-		destination = clear_tile_layer(d1, d2, destination);
+		destination = clear_tile_layer(extra_layer_attribute_word, extra_layer_code_word, destination);
 	}
 	if ((flags & 4u) != 0u)
 	{
 		destination = TILE_RAM + 0x3000u;
-		destination = clear_tile_layer(d1, d2, destination);
+		destination = clear_tile_layer(extra_layer_attribute_word, extra_layer_code_word, destination);
 	}
 	jobs_pending--;
 	return destination;
@@ -1112,7 +1102,7 @@ uint32_t fill_tile_block(uint32_t word_one, uint32_t word_two, uint32_t destinat
    colour_editor_page selects (area, palette, entry, red, green or blue). */
 void unused_colour_editor_page_key_dispatch(void)
 {
-	switch ((uint32_t)(int16_t)((uint32_t)colour_editor_page << 2))
+	switch ((uint16_t)(colour_editor_page << 2))
 	{
 	case 0:
 		dispatch_colour_editor_area_keys();
@@ -1200,7 +1190,7 @@ void clamp_colour_editor_palette(uint16_t scroll_index)
 {
 	uint16_t area_last_palette = 0;
 
-	area_last_palette = TABLE16(data_00b334, (uint32_t)(int16_t)((uint32_t)scroll_index << 1));
+	area_last_palette = TABLE16(data_00b334, (uint32_t)(int16_t)(scroll_index << 1));
 	if (area_last_palette < colour_editor_palette)
 		colour_editor_palette = area_last_palette;
 }
@@ -1298,7 +1288,7 @@ void colour_editor_palette_increase(void)
 	uint16_t next_palette = 0;
 
 	next_palette = (uint16_t)(colour_editor_palette + 1u);
-	if (TABLE16(data_00b334, (uint32_t)(int16_t)((uint32_t)colour_editor_area << 1)) < next_palette)
+	if (TABLE16(data_00b334, (uint32_t)(int16_t)(colour_editor_area << 1)) < next_palette)
 		next_palette = 0u;
 	colour_editor_palette = next_palette;
 	unpack_palette_colour_into_red_green_blue_editor_fields();
@@ -1315,7 +1305,7 @@ void colour_editor_palette_decrease(void)
 	current_palette = colour_editor_palette;
 	previous_palette = (uint16_t)(current_palette - 1u);
 	if (current_palette == 0u)
-		previous_palette = TABLE16(data_00b334, (uint32_t)(int16_t)((uint32_t)colour_editor_area << 1));
+		previous_palette = TABLE16(data_00b334, (uint32_t)(int16_t)(colour_editor_area << 1));
 	colour_editor_palette = previous_palette;
 	unpack_palette_colour_into_red_green_blue_editor_fields();
 	draw_colour_editor_values_blinking_the_selected_field();
@@ -1747,11 +1737,11 @@ void write_byte_values_to_listed_addresses(uint32_t source_table)
 {
 	uint8_t byte_value = 0;
 
-	while (mem_read8(source_table) != 0xFFu)
+	while ((uint8_t)(TEST_POKE(source_table)->value >> 8u) != 0xFFu)
 	{
-		byte_value = (uint8_t)mem_read16(source_table);
+		byte_value = TEST_POKE(source_table)->value;
 		source_table += 2u;
-		mem_write8(mem_read32(source_table), byte_value);
+		mem_write8(TEST_POKE(source_table - 0x2u)->address, byte_value);
 		source_table += 4u;
 	}
 }
@@ -1765,7 +1755,7 @@ void empty_handler_after_listed_locations_byte_writer(void)
    check screen, start the check, show its results, or the closing wait. */
 void dispatch_rom_check_step(void)
 {
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		start_rom_check_scene();
@@ -1869,7 +1859,7 @@ void update_test_mode_display(void)
 		return;
 	scene_step++;
 	sprite_rom_cursor = sprite_rom_sum_a_ADDRESS;
-	test_data_cursor = data_00cc98_ADDRESS;
+	test_data_cursor = expected_graphics_sums_ADDRESS;
 	test_status_bits = 0u;
 	count = 3u;
 	do
@@ -1879,7 +1869,7 @@ void update_test_mode_display(void)
 		expected_word_address = test_data_cursor;
 		test_data_cursor += 2u;
 		sprite_rom_cursor += 2u;
-		if (rom_word != DATA16(expected_word_address))
+		if (rom_word != EXPECTED_GRAPHICS_SUM(expected_word_address))
 			test_status_bits |= 1u;
 		rom_slots_left = count - 1u;
 		count = rom_slots_left;
@@ -1899,7 +1889,7 @@ void update_test_mode_display(void)
 	{
 		if ((test_status_bits & shl32(1u, (int)(count & 0x1Fu))) != 0u)
 		{
-			text_index = (uint16_t)test_text_index;
+			text_index = test_text_index;
 			load_test_text_entry(text_index);
 		}
 		test_text_index++;
@@ -1912,7 +1902,7 @@ void update_test_mode_display(void)
    to stop the mask ROM check. */
 void poll_rom_check_abort(void)
 {
-	if ((p1_controls_last & 0x10u) == 0u && (p1_controls & 0x10u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 0x10u) == 0u && (CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 0x10u) != 0u)
 		rom_check_abort = 0xFFu;
 }
 
@@ -1986,25 +1976,24 @@ void draw_game_option_lines(void)
 	command_list_pointer = test_settings_line_addresses_ADDRESS;
 	do
 	{
-		command_cursor = DATA32(command_list_pointer);
-		line_tile_address = mem_read32(command_cursor);
+		command_cursor = SETTINGS_SCREEN_LINE_POINTER(command_list_pointer);
+		line_tile_address = SETTINGS_SCREEN_LINE(command_cursor)->value_place;
 		command_cursor += 4u;
-		setting_index = mem_read16(command_cursor);
+		setting_index = SETTINGS_SCREEN_LINE(command_cursor - 0x4u)->setting_index;
 		line_colour = 0x60u;
 		option_value = sound_wave_block((uint32_t)(int16_t)setting_index);
 		command_list_pointer += 4u;
 		command_cursor += 2u;
-		if (option_value != TABLE8(data_019a52, (uint32_t)(int16_t)setting_index))
+		if (option_value != TABLE8(default_eeprom_image, (uint32_t)(int16_t)setting_index))
 			line_colour = 0x20u;
-		option_value = (uint16_t)option_value;
-		jump_target = mem_read32(command_cursor);
+		jump_target = SETTINGS_SCREEN_LINE(command_cursor - 0x6u)->draw_routine;
 		switch (jump_target)
 		{
 		case draw_lives_per_credit_line_ADDRESS:
-			draw_lives_per_credit_line(line_colour, (uint8_t)option_value, line_tile_address);
+			draw_lives_per_credit_line(line_colour, option_value, line_tile_address);
 			break;
 		case draw_extra_life_line_ADDRESS:
-			draw_extra_life_line(line_colour, (uint8_t)option_value, line_tile_address);
+			draw_extra_life_line(line_colour, option_value, line_tile_address);
 			break;
 		case draw_difficulty_line_ADDRESS:
 			draw_difficulty_line(line_colour, option_value, line_tile_address);
@@ -2013,25 +2002,25 @@ void draw_game_option_lines(void)
 			skip_cabinet_type_value();
 			break;
 		case draw_screen_flip_value_ADDRESS:
-			draw_screen_flip_value(line_colour, (uint8_t)option_value, line_tile_address);
+			draw_screen_flip_value(line_colour, option_value, line_tile_address);
 			break;
 		case draw_sound_output_value_ADDRESS:
-			draw_sound_output_value(line_colour, (uint8_t)option_value, line_tile_address);
+			draw_sound_output_value(line_colour, option_value, line_tile_address);
 			break;
 		case draw_attract_sound_value_ADDRESS:
-			draw_attract_sound_value(line_colour, (uint8_t)option_value, line_tile_address);
+			draw_attract_sound_value(line_colour, option_value, line_tile_address);
 			break;
 		case skip_hidden_option_value_ADDRESS:
 			skip_hidden_option_value();
 			break;
 		case draw_no_or_yes_ADDRESS:
-			draw_no_or_yes(line_colour, (uint8_t)option_value, line_tile_address);
+			draw_no_or_yes(line_colour, option_value, line_tile_address);
 			break;
 		case draw_no_value_ADDRESS:
 			draw_no_value();
 			break;
 		case draw_premium_start_value_ADDRESS:
-			draw_premium_start_value(line_colour, (uint8_t)option_value, line_tile_address);
+			draw_premium_start_value(line_colour, option_value, line_tile_address);
 			break;
 		case draw_coin_a_rate_ADDRESS:
 			draw_coin_a_rate(line_colour, line_tile_address);
@@ -2098,7 +2087,7 @@ void draw_extra_life_line(uint8_t colour, uint8_t mode, uint32_t destination)
    leaving leading zeros as blank tiles, and returns the position reached. */
 uint32_t write_digits_blank_leading_zeros(uint8_t colour, uint32_t destination, uint32_t source)
 {
-	uint8_t d5 = 0, high_digit_tile = 0, nonzero_seen = 0;
+	uint8_t digit_tile = 0, high_digit_tile = 0, nonzero_seen = 0;
 	uint16_t count = 0;
 	uint8_t high_digit = 0, low_digit = 0;
 	uint16_t bytes_left = 0;
@@ -2117,14 +2106,14 @@ uint32_t write_digits_blank_leading_zeros(uint8_t colour, uint32_t destination, 
 		mem_write8(destination + 1u, high_digit_tile);
 		destination += 2u;
 		low_digit = mem_read8(source) & 0xFu;
-		d5 = low_digit;
+		digit_tile = low_digit;
 		source++;
 		if (low_digit != 0u || nonzero_seen != 0u)
 			nonzero_seen = 1u;
 		else
-			d5 = 0x10u;
+			digit_tile = 0x10u;
 		mem_write8(destination, colour);
-		mem_write8(destination + 1u, d5);
+		mem_write8(destination + 1u, digit_tile);
 		destination += 2u;
 		bytes_left = count - 1u;
 		count = bytes_left;
@@ -2157,7 +2146,7 @@ void decode_font_character_by_index(uint8_t colour, uint16_t char_index, uint32_
 {
 	uint32_t source = 0;
 
-	source = TABLE32(data_017ef0, (uint32_t)(int16_t)((uint32_t)char_index << 2));
+	source = TABLE32(data_017ef0, (uint32_t)(int16_t)(char_index << 2));
 	decode_font_encoding(colour, destination, source);
 }
 
@@ -2218,7 +2207,7 @@ void decode_font_choosing_table_by_flag_inverted(uint8_t colour, uint8_t alterna
 	uint32_t source = 0;
 
 	source = on_setting_text_ADDRESS;
-	if ((uint8_t)alternate == 0u)
+	if (alternate == 0u)
 	{
 		decode_font_encoding(colour, destination, source);
 		return;
@@ -2259,23 +2248,23 @@ uint32_t decode_font_encoding(uint8_t colour, uint32_t destination, uint32_t sou
    by calling that line's handler. */
 void handle_game_options_input(void)
 {
-	uint8_t change_buttons_mask = 0, d1 = 0, pressed_bits = 0;
-	uint16_t button_selector = 0, d0 = 0;
+	uint8_t change_button_bits = 0, change_buttons_mask = 0, pressed_bits = 0;
+	uint16_t button_selector = 0, move_button_bits = 0;
 	uint32_t parameter_table = 0, settings_block_address = 0;
 	uint8_t move_buttons_pressed = 0, change_buttons_pressed = 0;
 
 	button_selector = test_pressed_inputs;
-	pressed_bits = (uint8_t)button_selector;
+	pressed_bits = button_selector;
 	if (button_selector == 0u)
 	{
 		end_option_handler();
 		return;
 	}
 	move_buttons_pressed = button_selector & 0xCu;
-	d0 = move_buttons_pressed;
+	move_button_bits = move_buttons_pressed;
 	if (move_buttons_pressed != 0u)
 	{
-		switch (d0)
+		switch (move_button_bits)
 		{
 		case 4:
 			move_option_cursor_up();
@@ -2293,27 +2282,27 @@ void handle_game_options_input(void)
 	if (test_item_cursor >= 9u)
 		change_buttons_mask = 0x10u;
 	change_buttons_pressed = pressed_bits & change_buttons_mask;
-	d1 = change_buttons_pressed;
+	change_button_bits = change_buttons_pressed;
 	if (change_buttons_pressed == 0u)
 	{
 		end_option_handler();
 		return;
 	}
 	settings_block_address = sound_wave_block_ADDRESS;
-	parameter_table = data_019a52_ADDRESS;
+	parameter_table = default_eeprom_image_ADDRESS;
 	switch (test_item_cursor)
 	{
 	case 0:
-		step_lives_per_credit(d1, settings_block_address);
+		step_lives_per_credit(change_button_bits, settings_block_address);
 		return;
 	case 1:
-		step_extra_life_choice(d1, settings_block_address);
+		step_extra_life_choice(change_button_bits, settings_block_address);
 		return;
 	case 2:
-		step_difficulty_setting(d1, settings_block_address);
+		step_difficulty_setting(change_button_bits, settings_block_address);
 		return;
 	case 3:
-		step_cabinet_type_choice(d1, settings_block_address);
+		step_cabinet_type_choice(change_button_bits, settings_block_address);
 		return;
 	case 4:
 		toggle_screen_flip_option(settings_block_address);
@@ -2457,7 +2446,7 @@ void step_extra_life_choice(uint8_t direction_flag, uint32_t unused)
 		if (extend_setting >= 4u)
 			extend_setting = 0u;
 	}
-	table_offset = (uint16_t)((extend_setting & 3u) << 3);
+	table_offset = (extend_setting & 3u) << 3;
 	next_extend_score = data_0180b4[table_offset / 4u];
 	first_extend_score = first_extend_score_by_setting[table_offset / 4u];
 }
@@ -2505,7 +2494,7 @@ void step_cabinet_type_choice(uint8_t flags, uint32_t context)
 			return;
 		}
 		option_three_choice = 2u;
-		table_index = (uint16_t)((option_three_choice & 3u) << 1);
+		table_index = (option_three_choice & 3u) << 1;
 		option_three_value = data_01814c[table_index];
 		option_three_extra = fourth_option_extra_values[table_index];
 		return;
@@ -2517,7 +2506,7 @@ void step_cabinet_type_choice(uint8_t flags, uint32_t context)
 		return;
 	}
 	option_three_choice = 0u;
-	table_index = (uint16_t)((option_three_choice & 3u) << 1);
+	table_index = (option_three_choice & 3u) << 1;
 	option_three_value = data_01814c[table_index];
 	option_three_extra = fourth_option_extra_values[table_index];
 }
@@ -2543,7 +2532,7 @@ void read_settings_from_eeprom(uint32_t *p_switch_values, uint32_t *p_table_addr
 	settings_pointer = free_play_ADDRESS;
 	eeprom_address_bits = 0u;
 	count = 0x7Fu;
-	*p_table_address = 0x1944Au;
+	*p_table_address = eeprom_settings_copy_store_word_ADDRESS;
 	do
 	{
 		read_eeprom_byte(eeprom_address_bits, &ignored, &switch_value, p_switch_values);
@@ -2585,10 +2574,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 	watchdog_read_checksum_high = io_read8(IO_1C0401);
 	check_word = (uint8_t)switch_value;
 	wave_value = 0xFE00u;
-	*p_test_table_address = 0x195C0u;
+	*p_test_table_address = eeprom_verify_compare_checksum_ADDRESS;
 	read_eeprom_byte(wave_value, p_dip_count, &stored_checksum, p_extra_switches);
 	watchdog_read_checksum_low = io_read8(IO_1C0401);
-	check_word = (uint16_t)((uint32_t)check_word << 8);
+	check_word = (uint16_t)(check_word << 8);
 	stored_checksum = (stored_checksum & 0xFFu) | check_word;
 	probe_y_0_15 = stored_checksum;
 	if (eeprom_byte_sum == stored_checksum)
@@ -2597,8 +2586,8 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 		read_eeprom_byte(wave_value, p_dip_count, &switch_value, p_extra_switches);
 		probe_y_0_15 = switch_value;
 		watchdog_read_signature_first = io_read8(IO_1C0401);
-		*p_test_table_address = test_values_001dc6_ADDRESS;
-		check_word |= test_values_001dc6;
+		*p_test_table_address = eeprom_signature_entries_ADDRESS;
+		check_word |= eeprom_signature_entries;
 		if ((uint8_t)check_word != (uint8_t)probe_y_0_15)
 		{
 			test_mode_for_dispatch = test_mode_selector;
@@ -2607,7 +2596,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 			switch (test_page_address)
 			{
 			case set_screen_flip_and_run_hardware_test_ADDRESS:
-				set_screen_flip_and_run_hardware_test((uint8_t)test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
+				set_screen_flip_and_run_hardware_test(test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
 				return;
 			case check_eeprom_and_display_ADDRESS:
 				probe_tile_number_8_15 = check_word;
@@ -2620,10 +2609,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 				eeprom_init_check_screen(p_dip_count, p_extra_switches, p_test_table_address);
 				return;
 			case show_power_on_check_results_ADDRESS:
-				score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+				score_low = second_probe_x_0_15 & 0xFFFFu;
 				test_mode_for_dispatch = (test_mode_for_dispatch & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-				score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-				score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+				score_mid = script_arguments & 0xFFFFu;
+				score_high = tile_ram_cursor & 0xFFFFu;
 				show_power_on_check_results(score_low, test_mode_for_dispatch, score_mid, score_high, carry, p_dip_count, p_extra_switches, p_test_table_address);
 				return;
 			case store_settings_status_and_enable_tile_interrupt_ADDRESS:
@@ -2637,7 +2626,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 			probe_y_0_15 = switch_value;
 			watchdog_read_signature_second = io_read8(IO_1C0401);
 			*p_test_table_address = eeprom_signature_bytes_ADDRESS;
-			check_word = (uint16_t)((check_word & ~0xFFu) | eeprom_signature_bytes[0]);
+			check_word = (check_word & ~0xFFu) | eeprom_signature_bytes[0];
 			if ((uint8_t)check_word != (uint8_t)probe_y_0_15)
 			{
 				test_mode_for_dispatch = test_mode_selector;
@@ -2646,7 +2635,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 				switch (test_page_address)
 				{
 				case set_screen_flip_and_run_hardware_test_ADDRESS:
-					set_screen_flip_and_run_hardware_test((uint8_t)test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
+					set_screen_flip_and_run_hardware_test(test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
 					return;
 				case check_eeprom_and_display_ADDRESS:
 					probe_tile_number_8_15 = check_word;
@@ -2659,10 +2648,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 					eeprom_init_check_screen(p_dip_count, p_extra_switches, p_test_table_address);
 					return;
 				case show_power_on_check_results_ADDRESS:
-					score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+					score_low = second_probe_x_0_15 & 0xFFFFu;
 					test_mode_for_dispatch = (test_mode_for_dispatch & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-					score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-					score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+					score_mid = script_arguments & 0xFFFFu;
+					score_high = tile_ram_cursor & 0xFFFFu;
 					show_power_on_check_results(score_low, test_mode_for_dispatch, score_mid, score_high, carry, p_dip_count, p_extra_switches, p_test_table_address);
 					return;
 				case store_settings_status_and_enable_tile_interrupt_ADDRESS:
@@ -2675,8 +2664,8 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 				read_eeprom_byte(wave_value, p_dip_count, &switch_value, p_extra_switches);
 				probe_y_0_15 = switch_value;
 				watchdog_read_signature_third = io_read8(IO_1C0401);
-				*p_test_table_address = 0x1DC8u;
-				check_word = (uint16_t)((check_word & ~0xFFu) | eeprom_signature_bytes[1]);
+				*p_test_table_address = eeprom_signature_bytes_ADDRESS + 0x1u;
+				check_word = (check_word & ~0xFFu) | eeprom_signature_bytes[1];
 				if ((uint8_t)check_word != (uint8_t)probe_y_0_15)
 				{
 					test_mode_for_dispatch = test_mode_selector;
@@ -2685,7 +2674,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 					switch (test_page_address)
 					{
 					case set_screen_flip_and_run_hardware_test_ADDRESS:
-						set_screen_flip_and_run_hardware_test((uint8_t)test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
+						set_screen_flip_and_run_hardware_test(test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
 						return;
 					case check_eeprom_and_display_ADDRESS:
 						probe_tile_number_8_15 = check_word;
@@ -2698,10 +2687,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 						eeprom_init_check_screen(p_dip_count, p_extra_switches, p_test_table_address);
 						return;
 					case show_power_on_check_results_ADDRESS:
-						score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+						score_low = second_probe_x_0_15 & 0xFFFFu;
 						test_mode_for_dispatch = (test_mode_for_dispatch & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-						score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-						score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+						score_mid = script_arguments & 0xFFFFu;
+						score_high = tile_ram_cursor & 0xFFFFu;
 						show_power_on_check_results(score_low, test_mode_for_dispatch, score_mid, score_high, carry, p_dip_count, p_extra_switches, p_test_table_address);
 						return;
 					case store_settings_status_and_enable_tile_interrupt_ADDRESS:
@@ -2714,8 +2703,8 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 					read_eeprom_byte(wave_value, p_dip_count, &switch_value, p_extra_switches);
 					probe_y_0_15 = switch_value;
 					watchdog_read_signature_fourth = io_read8(IO_1C0401);
-					*p_test_table_address = 0x1DC9u;
-					check_word = (uint16_t)((check_word & ~0xFFu) | eeprom_signature_bytes[2]);
+					*p_test_table_address = eeprom_signature_bytes_ADDRESS + 0x2u;
+					check_word = (check_word & ~0xFFu) | eeprom_signature_bytes[2];
 					if ((uint8_t)check_word != (uint8_t)probe_y_0_15)
 					{
 						test_mode_for_dispatch = test_mode_selector;
@@ -2724,7 +2713,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 						switch (test_page_address)
 						{
 						case set_screen_flip_and_run_hardware_test_ADDRESS:
-							set_screen_flip_and_run_hardware_test((uint8_t)test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
+							set_screen_flip_and_run_hardware_test(test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
 							return;
 						case check_eeprom_and_display_ADDRESS:
 							probe_tile_number_8_15 = check_word;
@@ -2737,10 +2726,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 							eeprom_init_check_screen(p_dip_count, p_extra_switches, p_test_table_address);
 							return;
 						case show_power_on_check_results_ADDRESS:
-							score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+							score_low = second_probe_x_0_15 & 0xFFFFu;
 							test_mode_for_dispatch = (test_mode_for_dispatch & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-							score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-							score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+							score_mid = script_arguments & 0xFFFFu;
+							score_high = tile_ram_cursor & 0xFFFFu;
 							show_power_on_check_results(score_low, test_mode_for_dispatch, score_mid, score_high, carry, p_dip_count, p_extra_switches, p_test_table_address);
 							return;
 						case store_settings_status_and_enable_tile_interrupt_ADDRESS:
@@ -2753,8 +2742,8 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 						read_eeprom_byte(wave_value, p_dip_count, &switch_value, p_extra_switches);
 						probe_y_0_15 = switch_value;
 						watchdog_read_signature_fifth = io_read8(IO_1C0401);
-						*p_test_table_address = 0x1DCAu;
-						check_word = (uint16_t)((check_word & ~0xFFu) | eeprom_signature_bytes[3]);
+						*p_test_table_address = eeprom_signature_bytes_ADDRESS + 0x3u;
+						check_word = (check_word & ~0xFFu) | eeprom_signature_bytes[3];
 						if ((uint8_t)check_word != (uint8_t)probe_y_0_15)
 						{
 							test_mode_for_dispatch = test_mode_selector;
@@ -2763,7 +2752,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 							switch (test_page_address)
 							{
 							case set_screen_flip_and_run_hardware_test_ADDRESS:
-								set_screen_flip_and_run_hardware_test((uint8_t)test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
+								set_screen_flip_and_run_hardware_test(test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
 								return;
 							case check_eeprom_and_display_ADDRESS:
 								probe_tile_number_8_15 = check_word;
@@ -2776,10 +2765,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 								eeprom_init_check_screen(p_dip_count, p_extra_switches, p_test_table_address);
 								return;
 							case show_power_on_check_results_ADDRESS:
-								score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+								score_low = second_probe_x_0_15 & 0xFFFFu;
 								test_mode_for_dispatch = (test_mode_for_dispatch & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-								score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-								score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+								score_mid = script_arguments & 0xFFFFu;
+								score_high = tile_ram_cursor & 0xFFFFu;
 								show_power_on_check_results(score_low, test_mode_for_dispatch, score_mid, score_high, carry, p_dip_count, p_extra_switches, p_test_table_address);
 								return;
 							case store_settings_status_and_enable_tile_interrupt_ADDRESS:
@@ -2792,8 +2781,8 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 							read_eeprom_byte(wave_value, p_dip_count, &switch_value, p_extra_switches);
 							probe_y_0_15 = switch_value;
 							watchdog_read_signature_sixth = io_read8(IO_1C0401);
-							*p_test_table_address = 0x1DCBu;
-							check_word = (uint16_t)((check_word & ~0xFFu) | eeprom_signature_bytes[4]);
+							*p_test_table_address = eeprom_signature_bytes_ADDRESS + 0x4u;
+							check_word = (check_word & ~0xFFu) | eeprom_signature_bytes[4];
 							if ((uint8_t)check_word != (uint8_t)probe_y_0_15)
 							{
 								test_mode_for_dispatch = test_mode_selector;
@@ -2802,7 +2791,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 								switch (test_page_address)
 								{
 								case set_screen_flip_and_run_hardware_test_ADDRESS:
-									set_screen_flip_and_run_hardware_test((uint8_t)test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
+									set_screen_flip_and_run_hardware_test(test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
 									return;
 								case check_eeprom_and_display_ADDRESS:
 									probe_tile_number_8_15 = check_word;
@@ -2815,10 +2804,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 									eeprom_init_check_screen(p_dip_count, p_extra_switches, p_test_table_address);
 									return;
 								case show_power_on_check_results_ADDRESS:
-									score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+									score_low = second_probe_x_0_15 & 0xFFFFu;
 									test_mode_for_dispatch = (test_mode_for_dispatch & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-									score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-									score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+									score_mid = script_arguments & 0xFFFFu;
+									score_high = tile_ram_cursor & 0xFFFFu;
 									show_power_on_check_results(score_low, test_mode_for_dispatch, score_mid, score_high, carry, p_dip_count, p_extra_switches, p_test_table_address);
 									return;
 								case store_settings_status_and_enable_tile_interrupt_ADDRESS:
@@ -2833,7 +2822,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 								switch (test_page_address)
 								{
 								case set_screen_flip_and_run_hardware_test_ADDRESS:
-									set_screen_flip_and_run_hardware_test((uint8_t)test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
+									set_screen_flip_and_run_hardware_test(test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
 									return;
 								case check_eeprom_and_display_ADDRESS:
 									probe_tile_number_8_15 = check_word;
@@ -2846,10 +2835,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 									eeprom_init_check_screen(p_dip_count, p_extra_switches, p_test_table_address);
 									return;
 								case show_power_on_check_results_ADDRESS:
-									score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+									score_low = second_probe_x_0_15 & 0xFFFFu;
 									test_mode_for_dispatch = (test_mode_for_dispatch & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-									score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-									score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+									score_mid = script_arguments & 0xFFFFu;
+									score_high = tile_ram_cursor & 0xFFFFu;
 									show_power_on_check_results(score_low, test_mode_for_dispatch, score_mid, score_high, carry, p_dip_count, p_extra_switches, p_test_table_address);
 									return;
 								case store_settings_status_and_enable_tile_interrupt_ADDRESS:
@@ -2870,7 +2859,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 		switch (test_page_address)
 		{
 		case set_screen_flip_and_run_hardware_test_ADDRESS:
-			set_screen_flip_and_run_hardware_test((uint8_t)test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
+			set_screen_flip_and_run_hardware_test(test_mode_for_dispatch, p_dip_count, p_extra_switches, p_test_table_address);
 			return;
 		case check_eeprom_and_display_ADDRESS:
 			probe_tile_number_8_15 = check_word;
@@ -2883,10 +2872,10 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 			eeprom_init_check_screen(p_dip_count, p_extra_switches, p_test_table_address);
 			return;
 		case show_power_on_check_results_ADDRESS:
-			score_low = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
+			score_low = second_probe_x_0_15 & 0xFFFFu;
 			test_mode_for_dispatch = (test_mode_for_dispatch & 0xFFFFu) | (test_page_high_word & ~0xFFFFu);
-			score_mid = (uint16_t)(script_arguments & 0xFFFFu);
-			score_high = (uint16_t)(tile_ram_cursor & 0xFFFFu);
+			score_mid = script_arguments & 0xFFFFu;
+			score_high = tile_ram_cursor & 0xFFFFu;
 			show_power_on_check_results(score_low, test_mode_for_dispatch, score_mid, score_high, carry, p_dip_count, p_extra_switches, p_test_table_address);
 			return;
 		case store_settings_status_and_enable_tile_interrupt_ADDRESS:
@@ -2898,7 +2887,7 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 	ground_distance_0_7 = eeprom_byte_sum;
 	fetch_x_offset_0_7 = count;
 	fetch_x_offset_16_31 = count;
-	store_settings_status_and_enable_tile_interrupt((uint8_t)test_mode_for_dispatch, carry);
+	store_settings_status_and_enable_tile_interrupt(test_mode_for_dispatch, carry);
 }
 
 /* Shifts a command word out to the EEPROM one bit at a time, most significant bit first from
@@ -2907,14 +2896,14 @@ void verify_eeprom_for_test_page(uint16_t test_mode, uint32_t test_page_address,
 void shift_out_eeprom_bits(void)
 {
 	uint8_t port_value = 0;
-	uint16_t t1 = 0, bits_left = 0;
+	uint16_t command_word_before_shift = 0, bits_left = 0;
 
 	do
 	{
 		port_value = 2u;
-		t1 = probe_y_0_15;
-		probe_y_0_15 = (uint16_t)((uint32_t)t1 << 1);
-		if (t1 >> 15)
+		command_word_before_shift = probe_y_0_15;
+		probe_y_0_15 = (uint16_t)(command_word_before_shift << 1);
+		if (command_word_before_shift >> 15)
 			port_value |= 1u;
 		port_value |= 0x10u;
 		io_write8(IO_1C0201, port_value);
@@ -2930,8 +2919,6 @@ void shift_out_eeprom_bits(void)
    the second output. */
 void read_eeprom_byte(uint16_t wave_value, uint32_t *p_count, uint32_t *p_switch_value, uint32_t *p_next_stage)
 {
-	uint32_t carry = 0;
-	uint32_t count = 0, switch_value = 0;
 	uint16_t data_bits_left = 0;
 
 	probe_x_0_7 = 5u;
@@ -2942,33 +2929,31 @@ void read_eeprom_byte(uint16_t wave_value, uint32_t *p_count, uint32_t *p_switch
 	probe_x_8_15 = 6u;
 	probe_y_0_15 = wave_value;
 	shift_out_eeprom_bits();
-	count = 7u;
-	switch_value = 0u;
+	*p_count = 7u;
+	*p_switch_value = 0u;
 	do
 	{
 		io_write8(IO_1C0201, 0x12u);
-		carry = delay_loop();
-		switch_value = (uint16_t)(switch_value << 1);
+		delay_loop();
+		*p_switch_value = (uint16_t)(*p_switch_value << 1);
 		io_write8(IO_1C0201, 0x16u);
-		carry = delay_loop();
+		delay_loop();
 		if ((io_read8(IO_1C0103) & 1u) != 0u)
 		{
-			switch_value = (switch_value & ~0xFFu) | (uint8_t)(switch_value + 1u);
+			*p_switch_value = (*p_switch_value & ~0xFFu) | (uint8_t)(*p_switch_value + 1u);
 		}
-		data_bits_left = count - 1u;
-		count = data_bits_left;
+		data_bits_left = *p_count - 1u;
+		*p_count = data_bits_left;
 	} while (data_bits_left != 0xFFFFu);
 	io_write8(IO_1C0201, 0x12u);
-	carry = delay_loop();
+	delay_loop();
 	io_write8(IO_1C0201, 0x14u);
-	carry = delay_loop();
+	delay_loop();
 	io_write8(IO_1C0201, 0x10u);
-	*p_next_stage = 0x1974Eu;
-	carry = delay_loop();
-	probe_x_0_7 = count;
-	probe_x_8_15 = count;
-	*p_count = count;
-	*p_switch_value = switch_value;
+	*p_next_stage = eeprom_read_word_return_ADDRESS;
+	delay_loop();
+	probe_x_0_7 = *p_count;
+	probe_x_8_15 = *p_count;
 }
 
 /* Busy-waits a few cycles: the short pause between two writes to the EEPROM port. */

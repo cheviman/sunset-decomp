@@ -188,18 +188,70 @@ extern uint8_t a_alt;
 #define nmi_arm_request SOUND_RAM8(nmi_arm_request_ADDRESS)
 
 /* data in the program ROM the code reads, which the game loads from its assets */
+#define command_kinds_ADDRESS 0x111Bu
 #define rom_161C_ADDRESS 0x161Cu
 extern const void *rom_161C_data;
 #define rom_161C ((const uint8_t *)rom_161C_data)
 #define key_codes_ADDRESS 0x161Eu
 extern const void *key_codes_data;
 #define key_codes ((const uint8_t *)key_codes_data)
+#define volume_steps_ADDRESS 0x1697u
+extern const void *volume_steps_data;
+#define volume_steps ((const uint8_t *)volume_steps_data)
+#define octave_steps_ADDRESS 0x195Du
+extern const void *octave_steps_data;
+#define octave_steps ((const uint8_t *)octave_steps_data)
 #define carrier_masks_ADDRESS 0x1B5Fu
 extern const void *carrier_masks_data;
 #define carrier_masks ((const uint8_t *)carrier_masks_data)
+#define track_commands_2_ADDRESS 0x1C05u
+extern const void *track_commands_2_data;
+#define track_commands_2 ((const uint16_t *)track_commands_2_data)
+#define track_commands_ADDRESS 0x2417u
+extern const void *track_commands_data;
+#define track_commands ((const uint16_t *)track_commands_data)
 #define effect_carrier_masks_ADDRESS 0x251Bu
 extern const void *effect_carrier_masks_data;
 #define effect_carrier_masks ((const uint8_t *)effect_carrier_masks_data)
+#define fm_voice_pointers_ADDRESS 0x25BBu
+extern const void *fm_voice_pointers_data;
+#define fm_voice_pointers ((const uint16_t *)fm_voice_pointers_data)
+#define pcm_pitches_ADDRESS 0x460Fu
+extern const void *pcm_pitches_data;
+#define pcm_pitches ((const uint16_t *)pcm_pitches_data)
+#define pcm_volume_steps_ADDRESS 0x482Cu
+extern const void *pcm_volume_steps_data;
+#define pcm_volume_steps ((const uint8_t *)pcm_volume_steps_data)
+#define track_commands_3_ADDRESS 0x4C33u
+extern const void *track_commands_3_data;
+#define track_commands_3 ((const uint16_t *)track_commands_3_data)
+#define pcm_sample_pointers_ADDRESS 0x4FD3u
+extern const void *pcm_sample_pointers_data;
+#define pcm_sample_pointers ((const uint16_t *)pcm_sample_pointers_data)
+#define pcm_drum_kits_ADDRESS 0x503Fu
+extern const void *pcm_drum_kits_data;
+#define pcm_drum_kits ((const uint16_t *)pcm_drum_kits_data)
+#define fm_shapes_ADDRESS 0x55B9u
+extern const void *fm_shapes_data;
+#define fm_shapes ((const uint16_t *)fm_shapes_data)
+#define pcm_shapes_60_ADDRESS 0x55D9u
+extern const void *pcm_shapes_60_data;
+#define pcm_shapes_60 ((const uint16_t *)pcm_shapes_60_data)
+#define pcm_shapes_5e_ADDRESS 0x55F9u
+extern const void *pcm_shapes_5e_data;
+#define pcm_shapes_5e ((const uint16_t *)pcm_shapes_5e_data)
+#define pcm_shapes_62_ADDRESS 0x5603u
+extern const void *pcm_shapes_62_data;
+#define pcm_shapes_62 ((const uint16_t *)pcm_shapes_62_data)
+#define song_pointers_ADDRESS 0x5735u
+extern const void *song_pointers_data;
+#define song_pointers ((const uint16_t *)song_pointers_data)
+#define effect_pointers_ADDRESS 0x594Au
+extern const void *effect_pointers_data;
+#define effect_pointers ((const uint16_t *)effect_pointers_data)
+#define effect_fm_voice_pointers_ADDRESS 0x6531u
+extern const void *effect_fm_voice_pointers_data;
+#define effect_fm_voice_pointers ((const uint16_t *)effect_fm_voice_pointers_data)
 
 /* the board's registers on the Z80's bus: the YM2151, the K053260 with the ports between the two
    CPUs, and FC00 (the NMI's arming) */
@@ -219,23 +271,8 @@ extern const void *effect_carrier_masks_data;
 
 /* data in the program ROM sound_symbols.txt labels */
 #define random_bytes_ADDRESS 0x093Cu
-#define command_kinds_ADDRESS 0x111Bu
-#define volume_steps_ADDRESS 0x1697u
-#define octave_steps_ADDRESS 0x195Du
-#define track_commands_2_ADDRESS 0x1C05u
-#define track_commands_ADDRESS 0x2417u
-#define fm_voice_pointers_ADDRESS 0x25BBu
-#define pcm_pitches_ADDRESS 0x460Fu
-#define pcm_volume_steps_ADDRESS 0x482Cu
-#define track_commands_3_ADDRESS 0x4C33u
-#define pcm_sample_pointers_ADDRESS 0x4FD3u
-#define pcm_drum_kits_ADDRESS 0x503Fu
 #define pcm_drums_0_ADDRESS 0x5045u
 #define pcm_drums_1_ADDRESS 0x505Fu
-#define fm_shapes_ADDRESS 0x55B9u
-#define pcm_shapes_60_ADDRESS 0x55D9u
-#define pcm_shapes_5e_ADDRESS 0x55F9u
-#define pcm_shapes_62_ADDRESS 0x5603u
 #define unused_effect_track_5c03_ADDRESS 0x5C03u
 #define unused_effect_track_5cae_ADDRESS 0x5CAEu
 #define unused_effect_track_5cbb_ADDRESS 0x5CBBu
@@ -260,7 +297,6 @@ extern const void *effect_carrier_masks_data;
 #define unused_effect_track_6497_ADDRESS 0x6497u
 #define unused_effect_track_64e6_ADDRESS 0x64E6u
 #define unused_effect_track_6515_ADDRESS 0x6515u
-#define effect_fm_voice_pointers_ADDRESS 0x6531u
 #define song_00_pcm_1_unreached_end_ADDRESS 0x765Cu
 #define song_02_pcm_1_unreached_end_ADDRESS 0x854Bu
 #define song_04_pcm_0_unreached_notes_ADDRESS 0xACB2u
@@ -709,7 +745,7 @@ void music_shape_step(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_w
 void music_glide_start(uint16_t shape_stepped, uint16_t channel, uint8_t glide_fraction, uint16_t *p_working_pitch, uint16_t *p_field_pointer);
 void music_glide(uint16_t channel, uint16_t *p_shape_stepped, uint16_t *p_working_pitch, uint16_t *p_field_pointer, uint8_t *p_glide_fraction);
 void set_channel_operator_volume(uint16_t channel, uint8_t volume_update_flags, uint16_t *p_channel_flags_pair, uint16_t *p_fm_address_port, uint16_t *p_fm_data_port);
-uint16_t load_fm_voice(uint16_t bc, uint16_t track_pointer, uint16_t hl, uint16_t channel);
+uint16_t load_fm_voice(uint16_t parked_register_pair, uint16_t track_pointer, uint16_t parked_data_port, uint16_t channel);
 uint16_t fm_effect_run(uint16_t fm_address_port, uint16_t channel, uint16_t channel_2);
 void fm_effect_slide_step(uint16_t channel, uint16_t *p_pitch, uint16_t *p_field_pointer);
 void fm_effect_random_step(uint16_t channel, uint8_t random_timer, uint16_t *p_pitch, uint16_t *p_field_pointer);

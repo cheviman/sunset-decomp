@@ -16,7 +16,7 @@
    wave main phase and the bonus stage; then lets the test switch send the game to the test mode. */
 void dispatch_game_mode_scene(uint32_t input_byte, uint32_t input_word, uint32_t input_word_high, uint32_t input_word_mid, uint32_t input_word_low)
 {
-	switch ((uint32_t)(int8_t)game_scene)
+	switch (game_scene)
 	{
 	case 0:
 		dispatch_stage_init_state();
@@ -97,7 +97,7 @@ void enqueue_job_word(uint16_t value)
 	mem_write16(queue_write_pointer, value);
 	queue_write_pointer += 2u;
 	if (queue_write_pointer > 0x1046FFu)
-		queue_write_pointer = 0x104540u;
+		queue_write_pointer = JOB_QUEUE_ENTRY_ADDRESS(0);
 	job_queue_write = queue_write_pointer;
 }
 
@@ -129,85 +129,85 @@ void clear_test_area_start_and_exception_pending_then_rte(void)
    7 as one credit each, or lives_per_credit lives for a player already in the game. */
 void process_coin_inputs(void)
 {
-	uint8_t counter_index = 0, d0 = 0, output_with_counter = 0, wave_index = 0;
+	uint8_t coin_counter_bits = 0, counter_index = 0, output_with_counter = 0, wave_index = 0;
 	uint32_t accumulator_a = 0, accumulator_b = 0, score_pointer = 0, step_counter = 0, timer_record = 0, unused = 0, value_pointer = 0;
 
-	timer_record = coin_counter_1_on_ADDRESS;
+	timer_record = COIN_COUNTER_ADDRESS(0);
 	update_coin_counter_pulse(timer_record);
 	output_with_counter = board_output & ~1u;
-	if (coin_counter_1_on != 0u)
+	if (COIN_COUNTER(COIN_COUNTER_ADDRESS(0))->on != 0u)
 		output_with_counter |= 1u;
 	board_output = output_with_counter;
 	io_write8(IO_1C0301, output_with_counter);
-	timer_record = coin_counter_2_on_ADDRESS;
+	timer_record = COIN_COUNTER_ADDRESS(1);
 	update_coin_counter_pulse(timer_record);
-	d0 = board_output & ~2u;
-	if (coin_counter_2_on != 0u)
-		d0 |= 2u;
-	board_output = d0;
-	io_write8(IO_1C0301, d0);
+	coin_counter_bits = board_output & ~2u;
+	if (COIN_COUNTER(COIN_COUNTER_ADDRESS(1))->on != 0u)
+		coin_counter_bits |= 2u;
+	board_output = coin_counter_bits;
+	io_write8(IO_1C0301, coin_counter_bits);
 	detect_new_coins();
 	if ((new_coins & 1u) != 0u)
 	{
-		step_counter = 0x104020u;
-		unused = coin_counter_1_on_ADDRESS;
-		accumulator_a = p1_credits_ADDRESS;
-		accumulator_b = p1_lives_ADDRESS;
+		step_counter = COIN_SLOT_ADDRESS(0);
+		unused = COIN_COUNTER_ADDRESS(0);
+		accumulator_a = COIN_CREDIT_ADDRESS(0);
+		accumulator_b = PLAYER_RECORD_ADDRESS(0);
 		wave_index = 0u;
 		count_coin_toward_credit(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((new_coins & 2u) != 0u)
 	{
-		step_counter = 0x104025u;
-		unused = coin_counter_1_on_ADDRESS;
-		accumulator_a = p2_credits_ADDRESS;
-		accumulator_b = p2_lives_ADDRESS;
+		step_counter = COIN_SLOT_ADDRESS(1);
+		unused = COIN_COUNTER_ADDRESS(0);
+		accumulator_a = COIN_CREDIT_ADDRESS(1);
+		accumulator_b = PLAYER_RECORD_ADDRESS(1);
 		wave_index = 1u;
 		count_coin_toward_credit(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((new_coins & 4u) != 0u)
 	{
-		step_counter = 0x10402Au;
-		unused = coin_counter_1_on_ADDRESS;
-		accumulator_a = p3_credits_ADDRESS;
-		accumulator_b = p3_lives_ADDRESS;
+		step_counter = COIN_SLOT_ADDRESS(2);
+		unused = COIN_COUNTER_ADDRESS(0);
+		accumulator_a = COIN_CREDIT_ADDRESS(2);
+		accumulator_b = PLAYER_RECORD_ADDRESS(2);
 		wave_index = 2u;
 		count_coin_toward_credit(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((new_coins & 8u) != 0u)
 	{
-		step_counter = 0x10402Fu;
-		unused = coin_counter_1_on_ADDRESS;
-		accumulator_a = p4_credits_ADDRESS;
-		accumulator_b = p4_lives_ADDRESS;
+		step_counter = COIN_SLOT_ADDRESS(3);
+		unused = COIN_COUNTER_ADDRESS(0);
+		accumulator_a = COIN_CREDIT_ADDRESS(3);
+		accumulator_b = PLAYER_RECORD_ADDRESS(3);
 		wave_index = 3u;
 		count_coin_toward_credit(wave_index, step_counter, unused, accumulator_a, accumulator_b);
 	}
 	if ((new_coins & 0x10u) != 0u)
 	{
-		score_pointer = p1_credits_ADDRESS;
-		value_pointer = p1_lives_ADDRESS;
+		score_pointer = COIN_CREDIT_ADDRESS(0);
+		value_pointer = PLAYER_RECORD_ADDRESS(0);
 		counter_index = 0u;
 		credit_coin_directly(counter_index, score_pointer, value_pointer);
 	}
 	if ((new_coins & 0x20u) != 0u)
 	{
-		score_pointer = p2_credits_ADDRESS;
-		value_pointer = p2_lives_ADDRESS;
+		score_pointer = COIN_CREDIT_ADDRESS(1);
+		value_pointer = PLAYER_RECORD_ADDRESS(1);
 		counter_index = 1u;
 		credit_coin_directly(counter_index, score_pointer, value_pointer);
 	}
 	if ((new_coins & 0x40u) != 0u)
 	{
-		score_pointer = p3_credits_ADDRESS;
-		value_pointer = p3_lives_ADDRESS;
+		score_pointer = COIN_CREDIT_ADDRESS(2);
+		value_pointer = PLAYER_RECORD_ADDRESS(2);
 		counter_index = 2u;
 		credit_coin_directly(counter_index, score_pointer, value_pointer);
 	}
 	if ((new_coins & 0x80u) != 0u)
 	{
-		score_pointer = p4_credits_ADDRESS;
-		value_pointer = p4_lives_ADDRESS;
+		score_pointer = COIN_CREDIT_ADDRESS(3);
+		value_pointer = PLAYER_RECORD_ADDRESS(3);
 		counter_index = 3u;
 		credit_coin_directly(counter_index, score_pointer, value_pointer);
 	}
@@ -220,23 +220,23 @@ void update_coin_counter_pulse(uint32_t timer_record)
 	uint8_t countdown = 0;
 	uint8_t timer_byte = 0;
 
-	timer_byte = mem_read8(timer_record + 2u);
+	timer_byte = COIN_COUNTER(timer_record)->timer;
 	countdown = timer_byte;
 	if (timer_byte == 0u)
 	{
-		if (mem_read8(timer_record + 1u) != 0u)
+		if (COIN_COUNTER(timer_record)->pulses != 0u)
 		{
-			mem_write8(timer_record + 1u, mem_read8(timer_record + 1u) - 1u);
-			mem_write8(timer_record, 1u);
-			mem_write8(timer_record + 2u, 0x3Cu);
+			COIN_COUNTER(timer_record)->pulses--;
+			COIN_COUNTER(timer_record)->on = 1u;
+			COIN_COUNTER(timer_record)->timer = 0x3Cu;
 		}
 	}
 	else
 	{
 		countdown--;
-		mem_write8(timer_record + 2u, countdown);
+		COIN_COUNTER(timer_record)->timer = countdown;
 		if (countdown == 0x1Eu)
-			mem_write8(timer_record, 0u);
+			COIN_COUNTER(timer_record)->on = 0u;
 	}
 }
 
@@ -273,9 +273,9 @@ void detect_new_coins(void)
    and marks the slot as credited. */
 void count_coin_toward_credit(uint8_t wave_index, uint32_t step_counter, uint32_t unused, uint32_t accumulator_a, uint32_t accumulator_b)
 {
-	uint8_t d7 = 0;
+	uint8_t credits = 0, lives = 0;
 	uint16_t coins_needed_offset = 0, credits_given_offset = 0;
-	uint8_t credits_before = 0, t1 = 0, lives_before = 0, t2 = 0;
+	uint8_t credits_before = 0, credits_to_add = 0, lives_before = 0, lives_gained = 0;
 
 	coins_needed_offset = 1u;
 	credits_given_offset = 2u;
@@ -284,30 +284,30 @@ void count_coin_toward_credit(uint8_t wave_index, uint32_t step_counter, uint32_
 		coins_needed_offset = 3u;
 		credits_given_offset = 4u;
 	}
-	coin_counter_1_pulses++;
-	mem_write8(step_counter, mem_read8(step_counter) + 1u);
-	if (mem_read8(step_counter) != mem_read8(step_counter + coins_needed_offset))
+	COIN_COUNTER(unused)->pulses++;
+	COIN_SLOT(step_counter)->count++;
+	if (COIN_SLOT(step_counter)->count != mem_read8(step_counter + coins_needed_offset))
 		return;
 	if ((players_in_game & shl32(1u, (int)(wave_index))) == 0u)
 	{
 		credits_this_frame |= shl32(1u, (int)(wave_index));
-		credits_before = mem_read8(accumulator_a);
-		t1 = mem_read8(step_counter + credits_given_offset);
-		d7 = (uint8_t)(t1 + credits_before);
-		if ((uint8_t)(t1 + credits_before) < t1)
-			d7 = 0xFFu;
-		mem_write8(accumulator_a, d7);
+		credits_before = COIN_CREDIT(accumulator_a)->credits;
+		credits_to_add = mem_read8(step_counter + credits_given_offset);
+		credits = (uint8_t)(credits_to_add + credits_before);
+		if ((uint8_t)(credits_to_add + credits_before) < credits_to_add)
+			credits = 0xFFu;
+		COIN_CREDIT(accumulator_a)->credits = credits;
 	}
 	else
 	{
-		lives_before = mem_read8(accumulator_b);
-		t2 = (uint32_t)lives_per_credit * mem_read8(step_counter + credits_given_offset);
-		d7 = (uint8_t)(t2 + lives_before);
-		if ((uint8_t)(t2 + lives_before) < t2)
-			d7 = 0xFFu;
-		mem_write8(accumulator_b, d7);
+		lives_before = PLAYER_RECORD(accumulator_b)->lives;
+		lives_gained = lives_per_credit * mem_read8(step_counter + credits_given_offset);
+		lives = (uint8_t)(lives_gained + lives_before);
+		if ((uint8_t)(lives_gained + lives_before) < lives_gained)
+			lives = 0xFFu;
+		PLAYER_RECORD(accumulator_b)->lives = lives;
 	}
-	mem_write8(step_counter, 0u);
+	COIN_SLOT(step_counter)->count = 0u;
 	slots_credited |= shl32(1u, (int)(wave_index));
 }
 
@@ -315,26 +315,26 @@ void count_coin_toward_credit(uint8_t wave_index, uint32_t step_counter, uint32_
    player is not in the game, otherwise adds lives_per_credit lives, and marks the slot as credited. */
 void credit_coin_directly(uint8_t counter_index, uint32_t score_pointer, uint32_t value_pointer)
 {
-	uint8_t d7 = 0;
-	uint8_t t1 = 0, lives_before = 0, t2 = 0;
+	uint8_t credits = 0, lives = 0;
+	uint8_t credits_2 = 0, lives_before = 0, lives_to_add = 0;
 
 	if ((players_in_game & shl32(1u, (int)(counter_index))) == 0u)
 	{
 		credits_this_frame |= shl32(1u, (int)(counter_index));
-		t1 = mem_read8(score_pointer);
-		d7 = (uint8_t)(t1 + 1u);
-		if ((uint8_t)(t1 + 1u) < t1)
-			d7 = 0xFFu;
-		mem_write8(score_pointer, d7);
+		credits_2 = COIN_CREDIT(score_pointer)->credits;
+		credits = (uint8_t)(credits_2 + 1u);
+		if ((uint8_t)(credits_2 + 1u) < credits_2)
+			credits = 0xFFu;
+		COIN_CREDIT(score_pointer)->credits = credits;
 	}
 	else
 	{
-		lives_before = mem_read8(value_pointer);
-		t2 = lives_per_credit;
-		d7 = (uint8_t)(t2 + lives_before);
-		if ((uint8_t)(t2 + lives_before) < t2)
-			d7 = 0xFFu;
-		mem_write8(value_pointer, d7);
+		lives_before = PLAYER_RECORD(value_pointer)->lives;
+		lives_to_add = lives_per_credit;
+		lives = (uint8_t)(lives_to_add + lives_before);
+		if ((uint8_t)(lives_to_add + lives_before) < lives_to_add)
+			lives = 0xFFu;
+		PLAYER_RECORD(value_pointer)->lives = lives;
 	}
 	slots_credited |= shl32(1u, (int)(counter_index));
 }
@@ -354,7 +354,7 @@ void advance_mode_step_and_restart_scene(void)
    screen's timer. */
 void dispatch_wave_display_step(void)
 {
-	switch ((uint32_t)(int8_t)game_scene)
+	switch (game_scene)
 	{
 	case 0:
 		dispatch_display_state();
@@ -373,7 +373,7 @@ void dispatch_wave_display_step(void)
    moves on to the next scene. */
 void dispatch_display_state(void)
 {
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		start_sequence_if_idle();
@@ -418,7 +418,7 @@ void reset_layers_then_check_credits(void)
 	io_write8(IO_1C0301, board_output);
 	init_scroll_state(&ignored, &ignored_2);
 	apply_screen_flip();
-	if ((p1_credits | p2_credits | p3_credits | p4_credits | free_play) == 0u)
+	if ((COIN_CREDIT(COIN_CREDIT_ADDRESS(0))->credits | COIN_CREDIT(COIN_CREDIT_ADDRESS(1))->credits | COIN_CREDIT(COIN_CREDIT_ADDRESS(2))->credits | COIN_CREDIT(COIN_CREDIT_ADDRESS(3))->credits | free_play) == 0u)
 	{
 		mode_step = (mode_step & 0xFF00u) | ((uint8_t)mode_step + 1u & 0xFFu);
 		game_scene = 0u;
@@ -450,7 +450,7 @@ void load_stage_display_data(void)
    runs the screen's wait timer. */
 void dispatch_wave_substep(void)
 {
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		draw_credited_player_sprites();
@@ -468,25 +468,25 @@ void draw_credited_player_sprites(void)
 {
 	uint32_t dest_address = 0, source_table = 0, wave_table = 0;
 
-	if ((p1_credits | free_play) != 0u)
+	if ((COIN_CREDIT(COIN_CREDIT_ADDRESS(0))->credits | free_play) != 0u)
 	{
 		source_table = sprite_list_002b66_ADDRESS;
 		dest_address = 0x180000u;
 		write_sprite_table_entries(dest_address, source_table);
 	}
-	if ((p2_credits | free_play) != 0u)
+	if ((COIN_CREDIT(COIN_CREDIT_ADDRESS(1))->credits | free_play) != 0u)
 	{
 		source_table = sprite_list_002b84_ADDRESS;
 		dest_address = SPRITE_RAM + 0x100u;
 		write_sprite_table_entries(dest_address, source_table);
 	}
-	if ((p3_credits | free_play) != 0u)
+	if ((COIN_CREDIT(COIN_CREDIT_ADDRESS(2))->credits | free_play) != 0u)
 	{
 		source_table = sprite_list_002ba2_ADDRESS;
 		dest_address = SPRITE_RAM + 0x200u;
 		write_sprite_table_entries(dest_address, source_table);
 	}
-	if ((p4_credits | free_play) != 0u)
+	if ((COIN_CREDIT(COIN_CREDIT_ADDRESS(3))->credits | free_play) != 0u)
 	{
 		source_table = sprite_list_002bc0_ADDRESS;
 		dest_address = SPRITE_RAM + 0x300u;
@@ -572,7 +572,7 @@ void run_attract_step_unless_recording(void)
 	}
 	if (demo_recording == 0u)
 	{
-		switch ((uint32_t)(int8_t)game_scene)
+		switch (game_scene)
 		{
 		case 0:
 			dispatch_score_state();
@@ -593,7 +593,7 @@ void run_attract_step_unless_recording(void)
    scene_subsubstep sequence. */
 void dispatch_score_state(void)
 {
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		break;
@@ -628,7 +628,7 @@ void dispatch_wave_screen_state(void)
 		restart_attract_on_coin();
 		return;
 	}
-	switch ((uint32_t)(int8_t)game_scene)
+	switch (game_scene)
 	{
 	case 0:
 		reset_display_for_transition();
@@ -693,7 +693,7 @@ void step_wave_animation(void)
 		game_scene++;
 		return;
 	}
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		load_wave_sprite_table();
@@ -771,23 +771,23 @@ void update_star_sprite_position(void)
    counter each frame. */
 void animate_star_scale(void)
 {
-	uint16_t d7 = 0, scale_index_x = 0, scale_index_y = 0, scale_step_x = 0, scale_step_y = 0, star_x_offset = 0, star_y_offset = 0;
+	uint16_t scale_index_x = 0, scale_index_y = 0, scale_step_x = 0, scale_step_y = 0, scale_table_offset_y = 0, star_x_offset = 0, star_y_offset = 0;
 
-	scale_index_y = (uint16_t)((uint32_t)scene_timer << 1);
+	scale_index_y = scene_timer << 1;
 	scale_step_x = star_scale_x_steps[scale_index_y / 2u];
-	star_x_offset = (uint16_t)(((int16_t)scale_step_x * 0x40u) >> 5);
+	star_x_offset = ((int16_t)scale_step_x * 0x40u) >> 5;
 	scale_step_y = star_scale_y_steps[scale_index_y / 2u];
-	star_y_offset = (uint16_t)(((int16_t)scale_step_y * 0x35u) >> 5);
+	star_y_offset = ((int16_t)scale_step_y * 0x35u) >> 5;
 	OBJECT(SPRITE_RAM)->sprite_x = 0x100u - star_x_offset;
 	OBJECT(SPRITE_RAM)->sprite_y = 0xC5u - star_y_offset;
 	OBJECT(SPRITE_RAM + 0x80u)->sprite_x = 0x100u + star_x_offset;
 	OBJECT(SPRITE_RAM + 0x80u)->sprite_y = 0xC5u - star_y_offset;
-	scale_index_x = (uint16_t)((uint32_t)scale_step_x << 1);
+	scale_index_x = (uint16_t)(scale_step_x << 1);
 	OBJECT(SPRITE_RAM)->sprite_zoom_x = TABLE16(scale_table, (uint32_t)(int16_t)scale_index_x);
 	OBJECT(SPRITE_RAM + 0x80u)->sprite_zoom_x = TABLE16(scale_table, (uint32_t)(int16_t)scale_index_x);
-	d7 = (uint16_t)((uint32_t)scale_step_y << 1);
-	OBJECT(SPRITE_RAM)->sprite_zoom_y = TABLE16(scale_table, (uint32_t)(int16_t)d7);
-	OBJECT(SPRITE_RAM + 0x80u)->sprite_zoom_y = TABLE16(scale_table, (uint32_t)(int16_t)d7);
+	scale_table_offset_y = (uint16_t)(scale_step_y << 1);
+	OBJECT(SPRITE_RAM)->sprite_zoom_y = TABLE16(scale_table, (uint32_t)(int16_t)scale_table_offset_y);
+	OBJECT(SPRITE_RAM + 0x80u)->sprite_zoom_y = TABLE16(scale_table, (uint32_t)(int16_t)scale_table_offset_y);
 	scene_timer++;
 	if (scene_timer >= 0x18u)
 		scene_step++;
@@ -820,7 +820,7 @@ void dispatch_demo_scene(uint32_t sound_number, uint32_t text_number, uint32_t s
 		restart_attract_on_coin();
 		return;
 	}
-	switch ((uint32_t)(int8_t)game_scene)
+	switch (game_scene)
 	{
 	case 0:
 		init_demo_scene();
@@ -870,22 +870,22 @@ void init_demo_scene(void)
 	input_log_p2 = 0x107404u;
 	input_log_p3 = 0x107804u;
 	input_log_p4 = 0x107C04u;
-	demo_index = (uint16_t)((uint32_t)demo_number << 2);
+	demo_index = demo_number << 2;
 	demo_data_ptr = demos[demo_index / 4u];
 	stage_number = mem_read8(demo_data_ptr);
 	gameplay_started = 1u;
 	players_playing = mem_read8(demo_data_ptr + 1u);
 	players_entering = mem_read8(demo_data_ptr + 1u);
-	p1_lives = mem_read8(demo_data_ptr + 2u);
-	p2_lives = mem_read8(demo_data_ptr + 3u);
-	p3_lives = mem_read8(demo_data_ptr + 4u);
-	p4_lives = mem_read8(demo_data_ptr + 5u);
-	p1_character = mem_read8(demo_data_ptr + 6u);
-	p2_character = mem_read8(demo_data_ptr + 7u);
-	p3_character = mem_read8(demo_data_ptr + 8u);
-	p4_character = mem_read8(demo_data_ptr + 9u);
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives = mem_read8(demo_data_ptr + 2u);
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives = mem_read8(demo_data_ptr + 3u);
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->lives = mem_read8(demo_data_ptr + 4u);
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->lives = mem_read8(demo_data_ptr + 5u);
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character = mem_read8(demo_data_ptr + 6u);
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character = mem_read8(demo_data_ptr + 7u);
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(2))->character = mem_read8(demo_data_ptr + 8u);
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(3))->character = mem_read8(demo_data_ptr + 9u);
 	players_spawning = 0u;
-	demo_index = (uint16_t)((uint32_t)demo_index << 2);
+	demo_index = (uint16_t)(demo_index << 2);
 	p1_demo_stream = demo_inputs[demo_index / 4u];
 	p2_demo_stream = demo_input_stream_pointers[demo_index / 4u];
 	p3_demo_stream = TABLE32(demo_input_stream_pointers, 0x4u + demo_index);
@@ -905,7 +905,7 @@ void dispatch_stage_init_state(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		begin_stage_initialization();
@@ -968,10 +968,10 @@ void reset_player_join_state(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	p1_character = 0u;
-	p2_character = 1u;
-	p3_character = 2u;
-	p4_character = 3u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character = 0u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character = 1u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(2))->character = 2u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(3))->character = 3u;
 	game_scene++;
 	process_player_joins(&ignored, &ignored_2, &ignored_3, &ignored_4);
 }
@@ -983,7 +983,7 @@ void dispatch_bonus_phase(void)
 {
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		trigger_score_beep();
@@ -1013,7 +1013,7 @@ void trigger_score_beep(void)
 void dispatch_stage_display_state(void)
 {
 	empty_stage_display_hook();
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		advance_stage_step();
@@ -1089,16 +1089,16 @@ void advance_palette_and_scroll(void)
    loads it into the sprite RAM buffer. */
 void load_current_sprite_table(void)
 {
-	uint16_t d7 = 0, sprite_list_index = 0;
+	uint16_t sprite_list_index = 0, sprite_list_offset = 0;
 	uint32_t source_table = 0;
 	uint8_t table_entry = 0;
 
 	sprite_list_index = stage_number;
 	table_entry = area_bytes_004cf4[sprite_list_index];
-	d7 = table_entry;
+	sprite_list_offset = table_entry;
 	if ((int8_t)table_entry < 0)
 		return;
-	source_table = sprite_list_table_004cfc[d7 & 0x3FFFu];
+	source_table = sprite_list_table_004cfc[sprite_list_offset & 0x3FFFu];
 	load_sprite_table_to_buffer(source_table);
 }
 
@@ -1121,18 +1121,18 @@ void decode_current_palette_block(void)
    player input to cancel it early. */
 void tick_score_beep_timer(void)
 {
-	uint32_t carry = 0;
+	uint32_t ignored_4 = 0;
 	uint8_t idle_input_flags = 0, sound_byte = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, input_flags = 0, player3_flags = 0;
 	uint16_t beep_countdown = 0;
 	uint32_t substep_timer_halfword = 0, substep_timer_halfword_2 = 0;
 
 	if ((((uint32_t)substep_timer << 8u) | scene_subsubstep) <= 0x100u)
-		step_palette_fade(&ignored, &ignored_2, &ignored_3, &carry);
+		step_palette_fade(&ignored, &ignored_2, &ignored_3, &ignored_4);
 	if ((((uint32_t)substep_timer << 8u) | scene_subsubstep) <= 0xD0u && game_on != 0u)
 	{
 		update_player23_input_flags(&input_flags, &player3_flags);
-		idle_input_flags = (uint8_t)(probe_tile_kind_0_15 & 0xFFu);
+		idle_input_flags = probe_tile_kind_0_15 & 0xFFu;
 		if ((probe_y_0_15 & 0xFFu) == 0u && (uint8_t)input_flags == 0u && (uint8_t)player3_flags == 0u && idle_input_flags == 0u)
 		{
 			beep_countdown = (((uint32_t)substep_timer << 8u) | scene_subsubstep);
@@ -1200,7 +1200,7 @@ void process_wave_init_sequence(void)
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
 	propagate_pending_flag();
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		init_stage_frame_data();
@@ -1288,7 +1288,7 @@ void advance_palette_bank_step(void)
    counting down the object's timer. */
 void scenery_step_handler(uint16_t step, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_result, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data)
 {
-	switch ((uint32_t)(int16_t)step)
+	switch (step)
 	{
 	case 0:
 		*p_result = spawn_scenery_part_object(object);
@@ -1306,7 +1306,7 @@ void scenery_step_handler(uint16_t step, uint32_t object, uint32_t *p_column_cou
    down the object's timer. */
 void stage_step_handler(uint16_t step, uint32_t object, uint32_t *p_column_count, uint32_t *p_row_count, uint32_t *p_copy_flags, uint32_t *p_result, uint32_t *p_table_index, uint32_t *p_tile_offset, uint32_t *p_source_data)
 {
-	switch ((uint32_t)(int16_t)step)
+	switch (step)
 	{
 	case 0:
 		*p_result = spawn_scenery_part_object(object);
@@ -1429,7 +1429,7 @@ uint32_t part_scenery_step_handler(uint32_t result, uint16_t step, uint32_t obje
 {
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)step)
+	switch (step)
 	{
 	case 0:
 		result = load_part_records(object);
@@ -1449,7 +1449,7 @@ uint32_t type_minus_97_step_handler(uint32_t result, uint16_t step, uint32_t obj
 {
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)step)
+	switch (step)
 	{
 	case 0:
 		result = spawn_type_minus_97_parts(object);
@@ -1716,16 +1716,13 @@ void frame_command_copy_link_byte_to_colour_override(uint32_t source_object, uin
    colour_override through script_clear_colour_override. */
 void frame_command_play_sound_and_clear_colour_override(uint32_t object, uint32_t *p_data, uint32_t *p_sound_number)
 {
-	uint32_t sound_number = *p_sound_number;
 	uint8_t sound_byte = 0;
-	uint32_t sound_data = 0;
 
 	sound_byte = 0x14u;
-	*p_data = sound_number;
-	queue_or_play_sound(sound_byte, sound_number);
-	sound_data = *p_data;
+	*p_data = *p_sound_number;
+	queue_or_play_sound(sound_byte, *p_sound_number);
+	*p_sound_number = *p_data;
 	frame_command_clear_colour_override(object);
-	*p_sound_number = sound_data;
 }
 
 /* Clears the destination object's colour_override to zero. */
@@ -1738,7 +1735,7 @@ void frame_command_clear_colour_override(uint32_t destination_object)
    ground, or incrementing its timer. */
 void run_scenery_b28_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_result, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_target_slot)
 {
-	switch ((uint32_t)(int16_t)state_index)
+	switch (state_index)
 	{
 	case 0:
 		*p_result = spawn_scenery_variant_b28(object);
@@ -1759,7 +1756,7 @@ void run_scenery_b28_state_handler(uint32_t tile_number, uint16_t state_index, u
    ground, or incrementing its timer. */
 void run_scenery_94_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_result, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_target_slot)
 {
-	switch ((uint32_t)(int16_t)state_index)
+	switch (state_index)
 	{
 	case 0:
 		*p_result = spawn_scenery_variant_94(object);
@@ -1780,7 +1777,7 @@ void run_scenery_94_state_handler(uint32_t tile_number, uint16_t state_index, ui
    train-car ground, or incrementing its timer. */
 void run_type_minus_94_state_handler(uint32_t tile_number, uint16_t state_index, uint32_t object, uint32_t *p_result, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_target_slot)
 {
-	switch ((uint32_t)(int16_t)state_index)
+	switch (state_index)
 	{
 	case 0:
 		*p_result = spawn_type_minus_94(object);
@@ -1856,7 +1853,7 @@ uint32_t spawn_type_minus_94(uint32_t object)
    of the flags of it and the following object, moves to the next state and plays sound command 0x15. */
 void check_train_car_ground(uint32_t tile_number, uint32_t object, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint8_t sound_byte = 0;
 	uint32_t y_position = 0;
 	uint16_t tile_kind_0 = 0, contact_tile_kind_0 = 0;
@@ -1868,9 +1865,9 @@ void check_train_car_ground(uint32_t tile_number, uint32_t object, uint32_t *p_t
 	fetch_x_offset_0_7 = 0u;
 	fetch_x_offset_16_31 = 0u;
 	y_position = 0xFFF7u;
-	check_sprite_collision(tile_number, object, 0u, p_tile_line, p_y_distance, p_x_position, &y_position, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, object, 0u, p_tile_line, p_y_distance, p_x_position, &y_position, p_target_slot, &ground_found, &ignored);
 	probe_tile_kind_0_15 = *p_tile_line;
-	if (carry)
+	if (ground_found)
 	{
 		if ((OBJECT(object)->contact_mask & 0x20u) == 0u)
 		{
@@ -1878,7 +1875,8 @@ void check_train_car_ground(uint32_t tile_number, uint32_t object, uint32_t *p_t
 			probe_tile_kind_0_15 = tile_kind_0;
 			if (tile_kind_0 == 0u)
 			{
-				OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				OBJECT(object)->y += *p_y_distance;
 				OBJECT(object)->x_acceleration = 0;
 				OBJECT(object)->x_speed = 0;
 				OBJECT(object)->y_acceleration = 0;
@@ -1897,7 +1895,8 @@ void check_train_car_ground(uint32_t tile_number, uint32_t object, uint32_t *p_t
 			probe_tile_kind_0_15 = contact_tile_kind_0;
 			if (contact_tile_kind_0 != 0u)
 			{
-				OBJECT(object)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+				OBJECT(object)->y += *p_y_distance;
 				OBJECT(object)->x_acceleration = 0;
 				OBJECT(object)->x_speed = 0;
 				OBJECT(object)->y_acceleration = 0;
@@ -2210,8 +2209,8 @@ void count_down_object_repeat_timer(uint32_t object)
    0x71, and sets a global flag. */
 void step_record_subtract_80_and_continue_script(uint32_t object)
 {
-	mem_write16(object + 0x50u, mem_read16(object + 0x50u) - 0x50u);
-	mem_write8(object + 0x71u, mem_read8(object + 0x71u) + 1u);
+	OBJECT(object)->x -= 0x50u;
+	OBJECT(object)->script_position++;
 	object_script_continue |= 1u;
 }
 
@@ -2422,7 +2421,7 @@ void clear_scroll_layer_tiles(uint16_t count)
 	a_parallax_divisor_two = 0u;
 	a_parallax_divisor_one = 0u;
 	a_parallax_divisor_two = 0u;
-	count = (uint16_t)((count & ~0xFFu) | 0x1Fu);
+	count = (count & ~0xFFu) | 0x1Fu;
 	layer_a_write_address = TILES_603400;
 	layer_b_write_address = TILES_603401;
 	do
@@ -2523,45 +2522,43 @@ uint32_t init_tile_ram_pattern(void)
    pointers. */
 void load_graphics_table(uint32_t *p_count, uint32_t *p_source_address)
 {
-	uint16_t count_2 = 0;
-	uint32_t count = 0, source_address = 0, work_ram_dest = 0;
+	uint16_t count = 0;
+	uint32_t work_ram_dest = 0;
 	uint16_t remaining_columns = 0, remaining_rows = 0;
 
-	work_ram_dest = data_05d4fe;
-	count_2 = 0x1Bu;
-	source_address = full_screen_tile_map_words_ADDRESS;
+	work_ram_dest = full_screen_tile_map_destination;
+	count = 0x1Bu;
+	*p_source_address = full_screen_tile_map_words_ADDRESS;
 	do
 	{
-		count = 0x23u;
+		*p_count = 0x23u;
 		do
 		{
-			mem_write8(work_ram_dest, DATA8(source_address));
-			source_address++;
+			mem_write8(work_ram_dest, TILE_MAP_WORD_BYTE(*p_source_address));
+			(*p_source_address)++;
 			work_ram_dest++;
-			mem_write8(work_ram_dest, DATA8(source_address));
-			remaining_columns = count - 1u;
-			count = remaining_columns;
-			source_address++;
+			mem_write8(work_ram_dest, TILE_MAP_WORD_BYTE(*p_source_address));
+			remaining_columns = *p_count - 1u;
+			*p_count = remaining_columns;
+			(*p_source_address)++;
 			work_ram_dest++;
 		} while (remaining_columns != 0xFFFFu);
-		remaining_rows = count_2 - 1u;
-		count_2 = remaining_rows;
+		remaining_rows = count - 1u;
+		count = remaining_rows;
 		work_ram_dest += 0x38u;
 	} while (remaining_rows != 0xFFFFu);
 	jobs_pending = 0u;
 	tile_ram_cursor = work_ram_dest;
-	probe_x_0_7 = count;
-	probe_x_8_15 = count;
-	probe_y_0_15 = count_2;
-	*p_count = count;
-	*p_source_address = source_address;
+	probe_x_0_7 = *p_count;
+	probe_x_8_15 = *p_count;
+	probe_y_0_15 = count;
 }
 
 /* Raises the interrupt mask, stops sound, computes a block checksum and sends wave parameters and wave
    table data to the sound CPU, then restores the interrupt mask and video mode. */
 void send_wave_intro_data(uint32_t *p_command_byte, uint32_t *p_data_pointer, uint32_t *p_next_state)
 {
-	uint32_t carry = 0;
+	uint32_t ignored = 0;
 	uint8_t parameter_four = 0, parameter_three = 0;
 	uint32_t block_checksum = 0, checksum_address = 0, data_table = 0;
 
@@ -2571,16 +2568,16 @@ void send_wave_intro_data(uint32_t *p_command_byte, uint32_t *p_data_pointer, ui
 	unlock_eeprom();
 	checksum_address = sound_wave_block_ADDRESS;
 	compute_block_checksum(&block_checksum, &checksum_address);
-	parameter_three = (uint8_t)(script_arguments & 0xFFu);
-	parameter_four = (uint8_t)(stage_script_place & 0xFFu);
-	write_eeprom_checksum((uint8_t)block_checksum, 0u, (uint8_t)checksum_address, parameter_three, parameter_four);
+	parameter_three = script_arguments & 0xFFu;
+	parameter_four = stage_script_place & 0xFFu;
+	write_eeprom_checksum(block_checksum, 0u, checksum_address, parameter_three, parameter_four);
 	wait_for_eeprom_idle();
-	tile_ram_cursor = 0x5AF9Cu;
+	tile_ram_cursor = after_sound_wave_table_sent_ADDRESS;
 	data_table = sound_wave_block_ADDRESS;
 	write_settings_to_eeprom(data_table);
 	wait_for_eeprom_idle();
-	*p_next_state = 0x5AFAEu;
-	lock_eeprom(p_command_byte, p_data_pointer, &carry);
+	*p_next_state = after_sound_wave_data_sent_ADDRESS;
+	lock_eeprom(p_command_byte, p_data_pointer, &ignored);
 	set_interrupt_mask_zero();
 	tile_chip_control |= 4u;
 	io_write8(TILES_603A00, tile_chip_control);
@@ -2608,7 +2605,7 @@ void run_protection_command(uint16_t command_id, uint32_t *p_command_stream, uin
 /* Runs the current stage setup step chosen by the phase counter, then updates all active sprite objects. */
 void run_stage_setup_step(void)
 {
-	switch ((uint32_t)(int8_t)scene_subsubstep)
+	switch (scene_subsubstep)
 	{
 	case 0:
 		setup_bonus_stage();

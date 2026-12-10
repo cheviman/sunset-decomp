@@ -15,71 +15,64 @@
    of the two words given. */
 void update_player23_input_flags(uint32_t *p_input_flags, uint32_t *p_player3_flags)
 {
-	uint32_t zero = 0;
-	uint32_t player2_input_flags = 0, player3_input_flags = 0;
+	uint32_t no_button_pressed = 0;
 
-	zero = check_player1_input();
-	update_player2_input_flags(&player2_input_flags, &zero);
-	update_player3_input_flags(&player3_input_flags, &zero);
-	zero = check_player4_input();
-	*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | (player2_input_flags & 0xFFu);
-	*p_player3_flags = (*p_player3_flags & 0xFFFFFF00u) | (player3_input_flags & 0xFFu);
+	check_player1_input();
+	update_player2_input_flags(p_input_flags, &no_button_pressed);
+	update_player3_input_flags(p_player3_flags, &no_button_pressed);
+	check_player4_input();
 }
 
 /* Finds which of player 1's two buttons were newly pressed this frame, keeps them in probe_y_0_15 and
    returns 1 when none was. */
 uint32_t check_player1_input(void)
 {
-	uint32_t zero = 0;
+	uint32_t no_button_pressed = 0;
 	uint8_t player1_button_bits = 0;
 
-	player1_button_bits = (p1_controls ^ p1_controls_last) & p1_controls & 0x30u;
-	zero = player1_button_bits == 0u;
+	player1_button_bits = (CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons ^ CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons) & CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 0x30u;
+	no_button_pressed = player1_button_bits == 0u;
 	probe_y_0_15 = player1_button_bits;
-	return zero;
+	return no_button_pressed;
 }
 
 /* Finds which of player 2's two buttons were newly pressed this frame, stores them in the low byte of
    the given flags word and writes 1 into the given zero flag when none was. */
-void update_player2_input_flags(uint32_t *p_input_flags, uint32_t *p_zero)
+void update_player2_input_flags(uint32_t *p_input_flags, uint32_t *p_no_button_pressed)
 {
-	uint32_t zero = *p_zero;
 	uint8_t input_flags = 0;
 	uint8_t player2_button_bits = 0;
 
-	player2_button_bits = (p2_controls ^ p2_controls_last) & p2_controls & 0x30u;
-	zero = player2_button_bits == 0u;
+	player2_button_bits = (CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(1))->buttons ^ CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(5))->buttons) & CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(1))->buttons & 0x30u;
+	*p_no_button_pressed = player2_button_bits == 0u;
 	input_flags = player2_button_bits;
 	*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | input_flags;
-	*p_zero = zero;
 }
 
 /* Finds which of player 3's two buttons were newly pressed this frame, stores them in the low byte of
    the given flags word and writes 1 into the given zero flag when none was. */
-void update_player3_input_flags(uint32_t *p_input_flags, uint32_t *p_zero)
+void update_player3_input_flags(uint32_t *p_input_flags, uint32_t *p_no_button_pressed)
 {
-	uint32_t zero = *p_zero;
 	uint8_t input_flags = 0;
 	uint8_t player3_button_bits = 0;
 
-	player3_button_bits = (p3_controls ^ p3_controls_last) & p3_controls & 0x30u;
-	zero = player3_button_bits == 0u;
+	player3_button_bits = (CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(2))->buttons ^ CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(6))->buttons) & CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(2))->buttons & 0x30u;
+	*p_no_button_pressed = player3_button_bits == 0u;
 	input_flags = player3_button_bits;
 	*p_input_flags = (*p_input_flags & 0xFFFFFF00u) | input_flags;
-	*p_zero = zero;
 }
 
 /* Finds which of player 4's two buttons were newly pressed this frame, keeps them in
    probe_tile_kind_0_15 and returns 1 when none was. */
 uint32_t check_player4_input(void)
 {
-	uint32_t zero = 0;
+	uint32_t no_button_pressed = 0;
 	uint8_t player4_button_bits = 0;
 
-	player4_button_bits = (p4_controls ^ p4_controls_last) & p4_controls & 0x30u;
-	zero = player4_button_bits == 0u;
+	player4_button_bits = (CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(3))->buttons ^ CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(7))->buttons) & CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(3))->buttons & 0x30u;
+	no_button_pressed = player4_button_bits == 0u;
 	probe_tile_kind_0_15 = player4_button_bits;
-	return zero;
+	return no_button_pressed;
 }
 
 /* Unused: Calls no_op_stub, which does nothing. */
@@ -108,24 +101,24 @@ void read_new_press_of_control_bit_7_for_player_4(void)
    player's extra-life score and clears the records of the players who did not start. */
 void start_game_from_player_buttons(void)
 {
-	uint32_t zero = 0;
+	uint32_t no_button_pressed = 0;
 	uint8_t joined_player_mask = 0;
 	uint16_t value = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 	uint8_t start_pressed_mask = 0;
 
 	start_pressed = 0u;
-	zero = check_player1_input();
-	if (zero == 0u && (free_play != 0u || p1_credits != 0u))
+	no_button_pressed = check_player1_input();
+	if (no_button_pressed == 0u && (free_play != 0u || COIN_CREDIT(COIN_CREDIT_ADDRESS(0))->credits != 0u))
 		start_player_one_from_credits();
-	update_player2_input_flags(&ignored, &zero);
-	if (zero == 0u && (free_play != 0u || p2_credits != 0u))
+	update_player2_input_flags(&ignored, &no_button_pressed);
+	if (no_button_pressed == 0u && (free_play != 0u || COIN_CREDIT(COIN_CREDIT_ADDRESS(1))->credits != 0u))
 		start_player_two_from_credits();
-	update_player3_input_flags(&ignored_2, &zero);
-	if (zero == 0u && (free_play != 0u || p3_credits != 0u))
+	update_player3_input_flags(&ignored_2, &no_button_pressed);
+	if (no_button_pressed == 0u && (free_play != 0u || COIN_CREDIT(COIN_CREDIT_ADDRESS(2))->credits != 0u))
 		start_player_three_from_credits();
-	zero = check_player4_input();
-	if (zero == 0u && (free_play != 0u || p4_credits != 0u))
+	no_button_pressed = check_player4_input();
+	if (no_button_pressed == 0u && (free_play != 0u || COIN_CREDIT(COIN_CREDIT_ADDRESS(3))->credits != 0u))
 		start_player_four_from_credits();
 	start_pressed_mask = start_pressed;
 	joined_player_mask = start_pressed_mask;
@@ -146,14 +139,14 @@ void start_game_from_player_buttons(void)
 	enqueue_job_word(value);
 	value = 0x508u;
 	enqueue_job_word(value);
-	p1_next_extend = first_extend_at;
-	p1_extends = 0u;
-	p2_next_extend = first_extend_at;
-	p2_extends = 0u;
-	p3_next_extend = first_extend_at;
-	p3_extends = 0u;
-	p4_next_extend = first_extend_at;
-	p4_extends = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->next_extend = first_extend_at;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->extends = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->next_extend = first_extend_at;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->extends = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->next_extend = first_extend_at;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->extends = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->next_extend = first_extend_at;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->extends = 0u;
 	if ((start_pressed & 1u) == 0u)
 		clear_player_one_state(&ignored_3, &ignored_4);
 	if ((start_pressed & 2u) == 0u)
@@ -210,8 +203,7 @@ void start_player_four_from_credits(void)
    and players_entering. */
 void process_player_joins(uint32_t *p_player_flags, uint32_t *p_display_state, uint32_t *p_high_score_table, uint32_t *p_score_slot_count)
 {
-	uint32_t player_flags = *p_player_flags;
-	uint32_t zero = 0;
+	uint32_t no_button_pressed = 0;
 	uint16_t value = 0;
 	uint32_t ignored = 0;
 	uint8_t player1_continuing_flags = 0, player2_continuing_flags = 0, player3_continuing_flags = 0, player4_continuing_flags = 0, joined_player_mask = 0;
@@ -219,11 +211,11 @@ void process_player_joins(uint32_t *p_player_flags, uint32_t *p_display_state, u
 	start_pressed = 0u;
 	if (game_on != 0u && continues_closed == 0u)
 	{
-		zero = check_player1_input();
-		if (zero == 0u && (players_playing & 1u) == 0u)
+		no_button_pressed = check_player1_input();
+		if (no_button_pressed == 0u && (players_playing & 1u) == 0u)
 		{
-			player_flags = (player_flags & ~0xFFu) | p1_credits;
-			if ((uint8_t)(player_flags | free_play) != 0u)
+			*p_player_flags = (*p_player_flags & ~0xFFu) | COIN_CREDIT(COIN_CREDIT_ADDRESS(0))->credits;
+			if ((uint8_t)(*p_player_flags | free_play) != 0u)
 			{
 				start_pressed |= 1u;
 				player1_continuing_flags = players_continuing;
@@ -233,18 +225,18 @@ void process_player_joins(uint32_t *p_player_flags, uint32_t *p_display_state, u
 					insert_player_one_high_score(p_high_score_table, p_score_slot_count);
 					value = 0x501u;
 					enqueue_job_word(value);
-					p1_next_extend = first_extend_at;
-					p1_extends = 0u;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->next_extend = first_extend_at;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->extends = 0u;
 				}
-				give_player_one_lives_from_credits(&player_flags, p_display_state);
+				give_player_one_lives_from_credits(p_player_flags, p_display_state);
 				empty_player_one_join_hook();
 			}
 		}
-		update_player2_input_flags(&ignored, &zero);
-		if (zero == 0u && (players_playing & 2u) == 0u)
+		update_player2_input_flags(&ignored, &no_button_pressed);
+		if (no_button_pressed == 0u && (players_playing & 2u) == 0u)
 		{
-			player_flags = (player_flags & ~0xFFu) | p2_credits;
-			if ((uint8_t)(player_flags | free_play) != 0u)
+			*p_player_flags = (*p_player_flags & ~0xFFu) | COIN_CREDIT(COIN_CREDIT_ADDRESS(1))->credits;
+			if ((uint8_t)(*p_player_flags | free_play) != 0u)
 			{
 				start_pressed |= 2u;
 				player2_continuing_flags = players_continuing;
@@ -254,18 +246,18 @@ void process_player_joins(uint32_t *p_player_flags, uint32_t *p_display_state, u
 					insert_player_two_high_score(p_high_score_table, p_score_slot_count);
 					value = 0x502u;
 					enqueue_job_word(value);
-					p2_next_extend = first_extend_at;
-					p2_extends = 0u;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->next_extend = first_extend_at;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->extends = 0u;
 				}
-				give_player_two_lives_from_credits(&player_flags, p_display_state);
+				give_player_two_lives_from_credits(p_player_flags, p_display_state);
 				empty_player_two_join_hook();
 			}
 		}
-		update_player3_input_flags(p_high_score_table, &zero);
-		if (zero == 0u && (players_playing & 4u) == 0u)
+		update_player3_input_flags(p_high_score_table, &no_button_pressed);
+		if (no_button_pressed == 0u && (players_playing & 4u) == 0u)
 		{
-			player_flags = (player_flags & ~0xFFu) | p3_credits;
-			if ((uint8_t)(player_flags | free_play) != 0u)
+			*p_player_flags = (*p_player_flags & ~0xFFu) | COIN_CREDIT(COIN_CREDIT_ADDRESS(2))->credits;
+			if ((uint8_t)(*p_player_flags | free_play) != 0u)
 			{
 				start_pressed |= 4u;
 				player3_continuing_flags = players_continuing;
@@ -275,17 +267,17 @@ void process_player_joins(uint32_t *p_player_flags, uint32_t *p_display_state, u
 					insert_player_three_high_score(p_high_score_table, p_score_slot_count);
 					value = 0x504u;
 					enqueue_job_word(value);
-					p3_next_extend = first_extend_at;
-					p3_extends = 0u;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->next_extend = first_extend_at;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->extends = 0u;
 				}
-				give_player_three_lives_from_credits(&player_flags, p_display_state);
+				give_player_three_lives_from_credits(p_player_flags, p_display_state);
 			}
 		}
-		zero = check_player4_input();
-		if (zero == 0u && (players_playing & 8u) == 0u)
+		no_button_pressed = check_player4_input();
+		if (no_button_pressed == 0u && (players_playing & 8u) == 0u)
 		{
-			player_flags = (player_flags & ~0xFFu) | p4_credits;
-			if ((uint8_t)(player_flags | free_play) != 0u)
+			*p_player_flags = (*p_player_flags & ~0xFFu) | COIN_CREDIT(COIN_CREDIT_ADDRESS(3))->credits;
+			if ((uint8_t)(*p_player_flags | free_play) != 0u)
 			{
 				start_pressed |= 8u;
 				player4_continuing_flags = players_continuing;
@@ -295,22 +287,21 @@ void process_player_joins(uint32_t *p_player_flags, uint32_t *p_display_state, u
 					insert_player_four_high_score(p_high_score_table, p_score_slot_count);
 					value = 0x508u;
 					enqueue_job_word(value);
-					p4_next_extend = first_extend_at;
-					p4_extends = 0u;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->next_extend = first_extend_at;
+					PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->extends = 0u;
 				}
-				give_player_four_lives_from_credits(&player_flags, p_display_state);
+				give_player_four_lives_from_credits(p_player_flags, p_display_state);
 			}
 		}
 		joined_player_mask = start_pressed;
-		player_flags = (player_flags & ~0xFFu) | joined_player_mask;
+		*p_player_flags = (*p_player_flags & ~0xFFu) | joined_player_mask;
 		if (joined_player_mask != 0u)
 		{
-			players_in_game |= player_flags;
-			players_playing |= player_flags;
-			players_entering |= player_flags;
+			players_in_game |= *p_player_flags;
+			players_playing |= *p_player_flags;
+			players_entering |= *p_player_flags;
 		}
 	}
-	*p_player_flags = player_flags;
 }
 
 /* Dispatches the player's state to start a slide or to dispatch the rider action state for collision and
@@ -395,7 +386,7 @@ void dispatch_rider_action_state(uint8_t x_position, uint32_t tile_number, uint3
 	fetch_x_offset_16_31 = 0u;
 	sprite_flags = 0xFFDFu;
 	set_part_priorities_from_map_tile(tile_number, sprite_flags, rider, p_collision_tile, p_y_distance, p_count, p_target_slot);
-	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
+	switch (OBJECT(rider)->step)
 	{
 	case 3:
 		check_rider_collision_blink_out(x_position, tile_number, rider, p_collision_tile, p_y_distance, p_count, p_target_slot);
@@ -436,10 +427,10 @@ void handle_rider_timed_move_state(uint32_t boss, uint32_t *p_target_x, uint32_t
 	uint32_t ignored = 0;
 
 	*p_target_x |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations((uint16_t)*p_target_x, y_position, *p_tile_number, boss, p_y_speed, p_y_distance, p_facing_offset, &ignored, p_target_slot);
+	y_position = probe_y_0_15 & 0xFFFFu;
+	update_rider_map_animations(*p_target_x, y_position, *p_tile_number, boss, p_y_speed, p_y_distance, p_facing_offset, &ignored, p_target_slot);
 	step_table_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(boss)->step << 2);
-	switch ((uint32_t)(int16_t)step_table_offset)
+	switch (step_table_offset)
 	{
 	case 0:
 		start_timed_horizontal_move(step_table_offset, boss, p_y_distance, p_facing_offset);
@@ -487,26 +478,25 @@ void start_timed_horizontal_move(uint32_t seed, uint32_t object, uint32_t *p_spe
    or 9 from its contact mask and the nearest player (update_nearest_player, get_nearest_player_object). */
 void update_timed_horizontal_move(uint32_t boss, uint32_t *p_target_x, uint32_t *p_tile_number, uint32_t *p_y_speed, uint32_t *p_y_distance, uint32_t *p_facing_offset, uint32_t *p_target_slot)
 {
-	uint32_t y_speed = *p_y_speed;
 	uint32_t facing_offset = *p_facing_offset;
-	uint32_t zero = 0, carry = 0, extend = 0;
-	uint32_t collision_y = 0, ignored = 0, lookup_result = 0, object = 0;
+	uint32_t ignored_2 = 0, ground_found = 0, ignored_3 = 0;
+	uint32_t collision_y = 0, ignored = 0, object = 0, object_2 = 0;
 	uint8_t wait = 0;
 	uint16_t x = 0;
 
 	x = OBJECT(boss)->x;
-	y_speed = (y_speed & ~0xFFFFu) | x;
+	*p_y_speed = (*p_y_speed & ~0xFFFFu) | x;
 	if ((int16_t)x < 0)
 	{
-		probe_tile_kind_0_15 = y_speed;
+		probe_tile_kind_0_15 = *p_y_speed;
 		reset_player_to_idle(boss);
 	}
 	else
 	{
-		y_speed = (y_speed & ~0xFFFFu) | (uint16_t)(y_speed - 0x80u);
-		if ((uint16_t)y_speed >= 0x101u)
+		*p_y_speed = (*p_y_speed & ~0xFFFFu) | (uint16_t)(*p_y_speed - 0x80u);
+		if ((uint16_t)*p_y_speed >= 0x101u)
 		{
-			probe_tile_kind_0_15 = y_speed;
+			probe_tile_kind_0_15 = *p_y_speed;
 			reset_player_to_idle(boss);
 		}
 		else
@@ -515,17 +505,18 @@ void update_timed_horizontal_move(uint32_t boss, uint32_t *p_target_x, uint32_t 
 			OBJECT(boss)->wait = wait - 1u;
 			if (wait == 1u)
 			{
-				probe_tile_kind_0_15 = y_speed;
+				probe_tile_kind_0_15 = *p_y_speed;
 				reset_player_to_idle(boss);
 			}
 			else
 			{
-				facing_offset = (uint16_t)((*p_target_x & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
+				*p_target_x = (*p_target_x & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+				facing_offset = (uint16_t)*p_target_x;
 				fetch_x_offset_0_7 = facing_offset;
 				collision_y = (uint16_t)probe_y_0_15;
-				check_sprite_collision(*p_tile_number, boss, 0u, &y_speed, p_y_distance, &facing_offset, &collision_y, p_target_slot, &carry, &extend);
-				probe_tile_kind_0_15 = y_speed;
-				if (carry == 0u || (uint8_t)probe_tile_kind_0_15 == 3u)
+				check_sprite_collision(*p_tile_number, boss, 0u, p_y_speed, p_y_distance, &facing_offset, &collision_y, p_target_slot, &ground_found, &ignored_3);
+				probe_tile_kind_0_15 = *p_y_speed;
+				if (ground_found == 0u || (uint8_t)probe_tile_kind_0_15 == 3u)
 				{
 					if ((OBJECT(boss)->contact_mask & 0x20u) == 0u)
 					{
@@ -534,7 +525,7 @@ void update_timed_horizontal_move(uint32_t boss, uint32_t *p_target_x, uint32_t 
 					}
 					else
 					{
-						update_nearest_player(boss, p_target_x, p_tile_number, &y_speed, p_y_distance, &facing_offset, &collision_y, &object);
+						update_nearest_player(boss, p_target_x, p_tile_number, p_y_speed, p_y_distance, &facing_offset, &collision_y, &object);
 						if (OBJECT(object)->mode == 0u)
 						{
 							OBJECT(boss)->mirrored = 0u;
@@ -544,8 +535,8 @@ void update_timed_horizontal_move(uint32_t boss, uint32_t *p_target_x, uint32_t 
 						else
 						{
 							object = boss;
-							get_nearest_player_object(object, &ignored, &lookup_result, &zero);
-							if ((mem_read8(lookup_result + 3u) & 0x20u) != 0u)
+							get_nearest_player_object(object, &ignored, &object_2, &ignored_2);
+							if ((OBJECT(object_2)->contact_mask & 0x20u) != 0u)
 							{
 								OBJECT(boss)->mirrored = 0u;
 								OBJECT(boss)->action = 9u;
@@ -562,7 +553,6 @@ void update_timed_horizontal_move(uint32_t boss, uint32_t *p_target_x, uint32_t 
 			}
 		}
 	}
-	*p_y_speed = y_speed;
 	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
 }
 
@@ -574,9 +564,9 @@ void handle_rider_direction_state(uint32_t tile_number, uint32_t object, uint32_
 	uint32_t ignored = 0;
 
 	*p_direction_flag |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations((uint16_t)*p_direction_flag, y_position, tile_number, object, p_collision_tile, p_y_distance, p_speed_low, &ignored, p_target_slot);
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	y_position = probe_y_0_15 & 0xFFFFu;
+	update_rider_map_animations(*p_direction_flag, y_position, tile_number, object, p_collision_tile, p_y_distance, p_speed_low, &ignored, p_target_slot);
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		set_direction_and_speed(object, p_direction_flag, p_y_distance, p_speed_low);
@@ -594,7 +584,7 @@ void set_direction_and_speed(uint32_t object, uint32_t *p_direction_flag, uint32
 {
 	uint8_t facing_angle = 0;
 	uint16_t speed_low = 0;
-	uint32_t mirrored = 0, object_2 = 0;
+	uint32_t object_2 = 0;
 
 	OBJECT(object)->animation = 2u;
 	OBJECT(object)->animation_flags = 0u;
@@ -607,11 +597,11 @@ void set_direction_and_speed(uint32_t object, uint32_t *p_direction_flag, uint32
 	OBJECT(object + 0x280u)->angle = 0x40u;
 	OBJECT(object + 0x300u)->angle = 0x40u;
 	OBJECT(object + 0x380u)->angle = 0x40u;
-	mirrored = 0u;
+	*p_direction_flag = 0u;
 	probe_x_8_15 = 0u;
 	if (OBJECT(object)->x >= 0x100u)
-		mirrored = (uint8_t)(mirrored + 1u);
-	OBJECT(object)->mirrored = mirrored;
+		*p_direction_flag = (uint8_t)(*p_direction_flag + 1u);
+	OBJECT(object)->mirrored = *p_direction_flag;
 	facing_angle = OBJECT(object)->angle;
 	if (OBJECT(object)->mirrored != 0u)
 		facing_angle = (uint8_t)(0u - facing_angle);
@@ -619,7 +609,6 @@ void set_direction_and_speed(uint32_t object, uint32_t *p_direction_flag, uint32
 	speed_low = OBJECT(object_2)->speed;
 	ground_distance_0_7 = speed_low;
 	*p_direction_vector = set_sprite_direction_vector(facing_angle, speed_low, object_2);
-	*p_direction_flag = mirrored;
 	*p_speed_low = (*p_speed_low & 0xFFFF0000u) | speed_low;
 }
 
@@ -669,9 +658,9 @@ void handle_rider_diagonal_jump_state(uint32_t tile_number, uint32_t object, uin
 	uint32_t ignored = 0;
 
 	*p_direction_flag |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations((uint16_t)*p_direction_flag, y_position, tile_number, object, p_collision_tile, p_y_distance, p_speed_low, &ignored, p_target_slot);
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	y_position = probe_y_0_15 & 0xFFFFu;
+	update_rider_map_animations(*p_direction_flag, y_position, tile_number, object, p_collision_tile, p_y_distance, p_speed_low, &ignored, p_target_slot);
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		*p_direction_flag = set_object_facing_state(object);
@@ -681,8 +670,8 @@ void handle_rider_diagonal_jump_state(uint32_t tile_number, uint32_t object, uin
 		return;
 	case 2:
 		*p_direction_flag = (*p_direction_flag & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
-		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		clamp_boss_y_and_check_collision((uint16_t)*p_direction_flag, y_position, tile_number, object, p_collision_tile, p_y_distance, p_speed_low, p_target_slot);
+		y_position = probe_y_0_15 & 0xFFFFu;
+		clamp_boss_y_and_check_collision(*p_direction_flag, y_position, tile_number, object, p_collision_tile, p_y_distance, p_speed_low, p_target_slot);
 		return;
 	}
 }
@@ -726,20 +715,21 @@ void launch_rider_diagonal_jump(uint32_t object, uint32_t *p_speed_x, uint32_t *
 void clamp_boss_y_and_check_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t boss, uint32_t *p_tile_line, uint32_t *p_y_distance, uint32_t *p_facing_offset, uint32_t *p_target_slot)
 {
 	uint32_t facing_offset = *p_facing_offset;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint32_t y_position_2 = 0;
 
 	if (OBJECT(boss)->y_speed < 0)
 	{
 		limit_object_fall_speed(boss);
-		facing_offset = (uint16_t)x_position;
+		facing_offset = x_position;
 		fetch_x_offset_0_7 = facing_offset;
 		y_position_2 = y_position;
-		check_sprite_collision(tile_number, boss, 0u, p_tile_line, p_y_distance, &facing_offset, &y_position_2, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, boss, 0u, p_tile_line, p_y_distance, &facing_offset, &y_position_2, p_target_slot, &ground_found, &ignored);
 		probe_tile_kind_0_15 = *p_tile_line;
-		if (carry && (uint8_t)probe_tile_kind_0_15 != 3u)
+		if (ground_found && (uint8_t)probe_tile_kind_0_15 != 3u)
 		{
-			OBJECT(boss)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			OBJECT(boss)->y += *p_y_distance;
 			OBJECT(boss)->action = 0xAu;
 			clear_player_state_and_velocities(boss);
 		}
@@ -756,13 +746,13 @@ void handle_rider_state_move(uint16_t x_position, uint32_t tile_number, uint32_t
 	uint32_t ignored = 0;
 
 	x_position |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+	y_position = probe_y_0_15 & 0xFFFFu;
 	update_rider_map_animations(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_speed_low, &ignored, p_target_slot);
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 2:
-		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+		x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		y_position = probe_y_0_15 & 0xFFFFu;
 		clamp_boss_y_and_check_collision(x_position, y_position, tile_number, object, p_collision_tile, p_y_distance, p_speed_low, p_target_slot);
 		return;
 	case 0:
@@ -812,13 +802,13 @@ void update_rider_state_animations(uint16_t x_position, uint32_t tile_number, ui
 	uint32_t ignored = 0;
 
 	x_position |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+	y_position = probe_y_0_15 & 0xFFFFu;
 	update_rider_map_animations(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, &ignored, p_target_slot);
-	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
+	switch (OBJECT(rider)->step)
 	{
 	case 2:
-		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+		x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		y_position = probe_y_0_15 & 0xFFFFu;
 		clamp_boss_y_and_check_collision(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, p_target_slot);
 		return;
 	case 0:
@@ -858,7 +848,7 @@ void run_rider_state_machine(uint16_t x_position, uint32_t tile_number, uint32_t
 {
 	uint16_t y_position = 0;
 
-	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
+	switch (OBJECT(rider)->step)
 	{
 	case 0:
 		advance_player_state(rider);
@@ -875,7 +865,7 @@ void run_rider_state_machine(uint16_t x_position, uint32_t tile_number, uint32_t
 		return;
 	case 4:
 		x_position |= probe_x_8_15 & 0xFF00u;
-		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+		y_position = probe_y_0_15 & 0xFFFFu;
 		rider_update_direction_or_fall(x_position, y_position, tile_number, rider, p_collision_tile, p_speed, p_direction_vector, p_target_slot);
 		return;
 	}
@@ -900,20 +890,21 @@ void start_rider_upward_jump(uint32_t player)
    its three blocks and steps on. */
 void rider_check_map_direction(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored_3 = 0;
 	uint16_t y_position = 0;
 	uint32_t ignored = 0, ignored_2 = 0, updated_x_position = 0, y_position_2 = 0;
 
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+	y_position = probe_y_0_15 & 0xFFFFu;
 	set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
-	updated_x_position = (uint16_t)x_position;
+	updated_x_position = x_position;
 	fetch_x_offset_0_7 = updated_x_position;
 	y_position_2 = 0x28u;
-	check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &updated_x_position, &y_position_2, p_target_slot, &ground_found, &ignored_3);
 	probe_tile_kind_0_15 = *p_collision_tile;
-	if (carry && (probe_tile_kind_0_15 & 0x800u) != 0u)
+	if (ground_found && (probe_tile_kind_0_15 & 0x800u) != 0u)
 	{
-		OBJECT(rider)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(rider)->y += *p_y_distance;
 		OBJECT(rider)->y_acceleration = 0;
 		OBJECT(rider)->y_speed = 0;
 		OBJECT(rider)->animation_flags &= ~4u;
@@ -932,18 +923,17 @@ void start_centered_move(uint32_t object, uint32_t *p_speed, uint32_t *p_directi
 	uint8_t direction = 0;
 
 	*p_direction_vector = reset_part_priorities(*p_direction_vector, object);
-	if ((OBJECT(object)->animation_flags & 4u) == 0u)
+	if ((OBJECT(object)->animation_flags & 4u) != 0u)
 	{
-		return;
+		direction = 0u;
+		speed = 0x640u;
+		ground_distance_0_7 = 0x640u;
+		*p_direction_vector = set_object_direction_vector(direction, speed, object);
+		OBJECT(object)->animation_flags &= ~4u;
+		OBJECT(object + 0x80u)->animation_flags &= ~4u;
+		OBJECT(object + 0x100u)->animation_flags &= ~4u;
+		OBJECT(object)->step++;
 	}
-	direction = 0u;
-	speed = 0x640u;
-	ground_distance_0_7 = 0x640u;
-	*p_direction_vector = set_object_direction_vector(direction, speed, object);
-	OBJECT(object)->animation_flags &= ~4u;
-	OBJECT(object + 0x80u)->animation_flags &= ~4u;
-	OBJECT(object + 0x100u)->animation_flags &= ~4u;
-	OBJECT(object)->step++;
 	*p_speed = (*p_speed & 0xFFFF0000u) | speed;
 }
 
@@ -952,7 +942,7 @@ void start_centered_move(uint32_t object, uint32_t *p_speed, uint32_t *p_directi
    (set_countdown_by_difficulty), snaps to the surface and goes to action 10. */
 void rider_update_direction_or_fall(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored_3 = 0;
 	uint32_t ignored = 0, ignored_2 = 0, rider_y_position = 0, updated_x_position = 0;
 
 	if (OBJECT(rider)->y_speed >= 0)
@@ -961,16 +951,17 @@ void rider_update_direction_or_fall(uint16_t x_position, uint16_t y_position, ui
 	{
 		set_rider_part_priorities_from_map(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &ignored, &ignored_2);
 		limit_object_fall_speed(rider);
-		updated_x_position = (uint16_t)x_position;
+		updated_x_position = x_position;
 		fetch_x_offset_0_7 = updated_x_position;
 		rider_y_position = y_position;
-		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &updated_x_position, &rider_y_position, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &updated_x_position, &rider_y_position, p_target_slot, &ground_found, &ignored_3);
 		probe_tile_kind_0_15 = *p_collision_tile;
-		if (carry && (uint8_t)probe_tile_kind_0_15 != 3u)
+		if (ground_found && (uint8_t)probe_tile_kind_0_15 != 3u)
 		{
 			OBJECT(rider)->combat |= 0x40u;
 			set_countdown_by_difficulty(rider_y_position, rider);
-			OBJECT(rider)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			OBJECT(rider)->y += *p_y_distance;
 			OBJECT(rider)->action = 0xAu;
 			clear_player_state_and_velocities(rider);
 		}
@@ -984,7 +975,7 @@ void run_rider_walk_state_machine(uint16_t x_position, uint32_t tile_number, uin
 {
 	uint16_t y_position = 0;
 
-	switch ((uint32_t)(int8_t)OBJECT(rider)->step)
+	switch (OBJECT(rider)->step)
 	{
 	case 0:
 		advance_player_state(rider);
@@ -994,7 +985,7 @@ void run_rider_walk_state_machine(uint16_t x_position, uint32_t tile_number, uin
 		return;
 	case 2:
 		x_position |= probe_x_8_15 & 0xFF00u;
-		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
+		y_position = probe_y_0_15 & 0xFFFFu;
 		rider_ground_direction_collision(x_position, y_position, tile_number, rider, p_collision_tile, p_speed, p_direction_vector, p_target_slot);
 		return;
 	}
@@ -1035,7 +1026,7 @@ void start_rider_vertical_jump(uint32_t object, uint32_t *p_speed, uint32_t *p_d
    surface and goes to action 10. */
 void rider_ground_direction_collision(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint32_t rider_y_position = 0, updated_x_position = 0;
 
 	if ((uint16_t)OBJECT(rider)->y_speed == 0u)
@@ -1052,12 +1043,12 @@ void rider_ground_direction_collision(uint16_t x_position, uint16_t y_position, 
 	{
 		reset_part_priorities(updated_x_position, rider);
 		limit_object_fall_speed(rider);
-		updated_x_position = (uint16_t)x_position;
+		updated_x_position = x_position;
 		fetch_x_offset_0_7 = updated_x_position;
 		rider_y_position = y_position;
-		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &updated_x_position, &rider_y_position, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, rider, 0u, p_collision_tile, p_y_distance, &updated_x_position, &rider_y_position, p_target_slot, &ground_found, &ignored);
 		probe_tile_kind_0_15 = *p_collision_tile;
-		if (carry && (uint8_t)probe_tile_kind_0_15 != 3u && (probe_tile_kind_0_15 & 0x800u) == 0u)
+		if (ground_found && (uint8_t)probe_tile_kind_0_15 != 3u && (probe_tile_kind_0_15 & 0x800u) == 0u)
 		{
 			set_countdown_by_difficulty(rider_y_position, rider);
 			if ((uint8_t)(OBJECT(rider)->link >> 16u) == 1u)
@@ -1065,7 +1056,8 @@ void rider_ground_direction_collision(uint16_t x_position, uint16_t y_position, 
 				OBJECT(rider)->combat |= 0x40u;
 				OBJECT(rider)->link = (OBJECT(rider)->link & 0xFF00FFFFu) | (((uint8_t)(OBJECT(rider)->link >> 16u) + 1u & 0xFFu) << 16u);
 			}
-			OBJECT(rider)->y += (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			OBJECT(rider)->y += *p_y_distance;
 			OBJECT(rider)->action = 0xAu;
 			clear_player_state_and_velocities(rider);
 		}
@@ -1078,22 +1070,21 @@ void rider_ground_direction_collision(uint16_t x_position, uint16_t y_position, 
 void rider_update_state_animations(uint16_t x_position, uint32_t tile_number, uint32_t rider, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_updated_x_position, uint32_t *p_target_slot)
 {
 	uint16_t step_table_offset = 0, y_position = 0;
-	uint32_t ignored = 0, updated_x_position = 0;
+	uint32_t ignored = 0;
 
 	x_position |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, &updated_x_position, &ignored, p_target_slot);
+	y_position = probe_y_0_15 & 0xFFFFu;
+	update_rider_map_animations(x_position, y_position, tile_number, rider, p_collision_tile, p_y_distance, p_updated_x_position, &ignored, p_target_slot);
 	step_table_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(rider)->step << 2);
-	switch ((uint32_t)(int16_t)step_table_offset)
+	switch (step_table_offset)
 	{
 	case 0:
 		advance_player_state(rider);
-		break;
+		return;
 	case 4:
 		start_facing_move_random(step_table_offset, rider);
-		break;
+		return;
 	}
-	*p_updated_x_position = (*p_updated_x_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
 /* Once the animation has raised its event flag, makes the object hit again (combat bit 6), gives it a
@@ -1113,36 +1104,35 @@ void start_facing_move_random(uint32_t seed, uint32_t object)
 void update_rider_player_state(uint16_t x_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_updated_y_position, uint32_t *p_target_slot)
 {
 	uint16_t step_table_offset = 0, y_position = 0;
-	uint32_t ignored = 0, updated_x_position = 0;
+	uint32_t ignored = 0;
 
 	x_position |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations(x_position, y_position, tile_number, player, p_collision_tile, p_collision_distance, &updated_x_position, &ignored, p_target_slot);
+	y_position = probe_y_0_15 & 0xFFFFu;
+	update_rider_map_animations(x_position, y_position, tile_number, player, p_collision_tile, p_collision_distance, p_updated_y_position, &ignored, p_target_slot);
 	step_table_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(player)->step << 2);
-	switch ((uint32_t)(int16_t)step_table_offset)
+	switch (step_table_offset)
 	{
 	case 0:
 		advance_player_state(player);
-		break;
+		return;
 	case 4:
 		start_rider_hop(player);
-		break;
+		return;
 	case 8:
-		x_position = (uint16_t)((x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u));
-		y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-		check_player_ground_landing(x_position, y_position, tile_number, player, p_collision_tile, p_collision_distance, &updated_x_position, p_target_slot);
-		break;
+		x_position = (x_position & ~0xFF00u) | (probe_x_8_15 & 0xFF00u);
+		y_position = probe_y_0_15 & 0xFFFFu;
+		check_player_ground_landing(x_position, y_position, tile_number, player, p_collision_tile, p_collision_distance, p_updated_y_position, p_target_slot);
+		return;
 	case 12:
 		update_enemy_state_timer(player);
-		break;
+		return;
 	case 16:
 		decrement_enemy_state_timer(player);
-		break;
+		return;
 	case 20:
 		start_facing_move_random_reset_speed(step_table_offset, player);
-		break;
+		return;
 	}
-	*p_updated_y_position = (*p_updated_y_position & 0xFFFF0000u) | (updated_x_position & 0xFFFFu);
 }
 
 /* Once the animation has raised its event flag, clears combat bit 6, sets x speed 0x300 (negated when
@@ -1177,21 +1167,22 @@ void start_rider_hop(uint32_t player)
 void check_player_ground_landing(uint16_t x_position, uint16_t y_position, uint32_t tile_number, uint32_t player, uint32_t *p_collision_tile, uint32_t *p_collision_distance, uint32_t *p_tile_line, uint32_t *p_target_slot)
 {
 	uint32_t tile_line = *p_tile_line;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored = 0;
 	uint32_t y_position_2 = 0;
 
 	place_sprite_part_at_object_x(player);
 	if (OBJECT(player)->y_speed < 0)
 	{
 		limit_object_fall_speed(player);
-		tile_line = (uint16_t)x_position;
+		tile_line = x_position;
 		fetch_x_offset_0_7 = tile_line;
 		y_position_2 = y_position;
-		check_sprite_collision(tile_number, player, 0u, p_collision_tile, p_collision_distance, &tile_line, &y_position_2, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, player, 0u, p_collision_tile, p_collision_distance, &tile_line, &y_position_2, p_target_slot, &ground_found, &ignored);
 		probe_tile_kind_0_15 = *p_collision_tile;
-		if (carry && (uint8_t)probe_tile_kind_0_15 != 3u)
+		if (ground_found && (uint8_t)probe_tile_kind_0_15 != 3u)
 		{
-			OBJECT(player)->y += (*p_collision_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			*p_collision_distance = (*p_collision_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			OBJECT(player)->y += *p_collision_distance;
 			OBJECT(player)->y_acceleration = 0;
 			OBJECT(player)->y_speed = 0;
 			OBJECT(player)->step++;

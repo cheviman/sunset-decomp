@@ -84,14 +84,14 @@ void load_waveform_data(void)
    and plays it. */
 void play_stage_music(void)
 {
-	uint8_t d7 = 0, sound_number = 0;
+	uint8_t sound_number = 0, stage_music_number = 0;
 
 	sound_number = stage_number;
 	if (game_on != 0u)
 	{
-		d7 = (uint8_t)TABLE16(data_00502e, (uint32_t)(int16_t)((uint32_t)(int8_t)sound_number << 1));
-		stage_music = d7;
-		queue_or_play_sound(d7, 0u);
+		stage_music_number = TABLE16(data_00502e, (uint32_t)(int16_t)((uint32_t)(int8_t)sound_number << 1));
+		stage_music = stage_music_number;
+		queue_or_play_sound(stage_music_number, 0u);
 		return;
 	}
 }
@@ -116,7 +116,7 @@ void stop_bonus_stage(void)
    state transition, or checks for a wave timeout. */
 void run_bonus_stage_phase_dispatch(void)
 {
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		run_bonus_stage_phase();
@@ -137,7 +137,7 @@ void run_bonus_stage_phase_dispatch(void)
    to block transitions and reset. */
 void run_bonus_stage_phase(void)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		begin_bonus_stage_first_frame();
@@ -207,7 +207,7 @@ void run_wave_state_step(void)
 	if (boss_helper_count != 0u)
 	{
 		player_input_mask = 0x10u;
-		if ((p1_controls & 0x10u) != 0u || (p2_controls & player_input_mask) != 0u || (p3_controls & player_input_mask) != 0u || (p4_controls & player_input_mask) != 0u)
+		if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 0x10u) != 0u || (CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(1))->buttons & player_input_mask) != 0u || (CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(2))->buttons & player_input_mask) != 0u || (CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(3))->buttons & player_input_mask) != 0u)
 		{
 			sound_byte = 0u;
 			play_sound_if_enabled(sound_byte, 0u);
@@ -215,7 +215,7 @@ void run_wave_state_step(void)
 			return;
 		}
 	}
-	switch ((uint32_t)(int8_t)scene_subsubstep)
+	switch (scene_subsubstep)
 	{
 	case 0:
 		play_stage_start_cue();
@@ -396,10 +396,10 @@ void handle_wave_state_transition(void)
 	sound_byte = 0u;
 	queue_or_play_sound(sound_byte, 0u);
 	players_dying = 0u;
-	p1_lives = 0u;
-	p2_lives = 0u;
-	p3_lives = 0u;
-	p4_lives = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->lives = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->lives = 0u;
 	players_in_game = 0u;
 	value = 0xF41u;
 	enqueue_job_word(value);
@@ -450,10 +450,10 @@ void init_character_select_scene(void)
 	table_pointer = data_05df9a_ADDRESS;
 	fill_sprite_row_normal(table_pointer);
 	bonus_stage_timer = 0x4B0;
-	p1_character = 0u;
-	p2_character = 1u;
-	p3_character = 2u;
-	p4_character = 3u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character = 0u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character = 1u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(2))->character = 2u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(3))->character = 3u;
 	record = palette_record_00dcce_ADDRESS;
 	copy_palette_from_record(record, &ignored, &ignored_3, &ignored_4);
 	io_write8(PRIORITY_5C0713, 4u);
@@ -490,7 +490,7 @@ void init_character_select_scene(void)
    otherwise updates the character-select cursors of players 1 and 2. */
 void update_character_select_cursors(void)
 {
-	uint8_t check_match = 0, enabled = 0;
+	uint8_t lives = 0, lives_2 = 0;
 	uint16_t map_index = 0;
 	uint32_t compare_byte = 0, current_direction = 0, direction_byte = 0, mask_byte = 0, sprite_ram = 0, transition_flag = 0;
 	uint16_t select_countdown = 0;
@@ -502,26 +502,26 @@ void update_character_select_cursors(void)
 		clear_scene_minor_step();
 		return;
 	}
-	direction_byte = p1_character_ADDRESS;
-	current_direction = p2_character_ADDRESS;
-	mask_byte = p1_controls_ADDRESS;
-	compare_byte = p1_controls_last_ADDRESS;
+	direction_byte = PLAYER_CHARACTER_ADDRESS(0);
+	current_direction = PLAYER_CHARACTER_ADDRESS(1);
+	mask_byte = CONTROLS_BYTE_ADDRESS(0);
+	compare_byte = CONTROLS_BYTE_ADDRESS(4);
 	transition_flag = substep_timer_ADDRESS;
 	sprite_ram = SPRITE_RAM + 0x80u;
 	map_index = 0u;
-	enabled = p1_lives;
-	check_match = p2_lives;
-	update_character_select_cursor(map_index, check_match, enabled, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
-	direction_byte = p2_character_ADDRESS;
-	current_direction = p1_character_ADDRESS;
-	mask_byte = p2_controls_ADDRESS;
-	compare_byte = p2_controls_last_ADDRESS;
+	lives = PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives;
+	lives_2 = PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives;
+	update_character_select_cursor(map_index, lives_2, lives, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
+	direction_byte = PLAYER_CHARACTER_ADDRESS(1);
+	current_direction = PLAYER_CHARACTER_ADDRESS(0);
+	mask_byte = CONTROLS_BYTE_ADDRESS(1);
+	compare_byte = CONTROLS_BYTE_ADDRESS(5);
 	transition_flag = subsubstep_timer_ADDRESS;
 	sprite_ram = SPRITE_RAM + 0x180u;
 	map_index = 1u;
-	enabled = p2_lives;
-	check_match = p1_lives;
-	update_character_select_cursor(map_index, check_match, enabled, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
+	lives = PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives;
+	lives_2 = PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives;
+	update_character_select_cursor(map_index, lives_2, lives, direction_byte, current_direction, mask_byte, compare_byte, transition_flag, sprite_ram);
 }
 
 /* Handles one player's choice on the character-select screen: does nothing if the player is not in the
@@ -542,19 +542,19 @@ void update_character_select_cursor(uint16_t map_index, uint8_t check_match, uin
 	}
 	if (mem_read8(transition_flag) != 0u)
 	{
-		selected_character = mem_read8(direction_byte) & 3u;
+		selected_character = PLAYER_CHARACTER(direction_byte)->character & 3u;
 		y_position = (uint16_t)(selected_character * 0x48u + 0x94u);
 		x_position = 0xB4u;
-		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)selected_character << 2);
+		source_data = data_05d25c_ADDRESS + (uint16_t)(map_index << 4) + (uint16_t)(selected_character << 2);
 		write_sprite_entry(y_position, x_position, source_data, sprite_ram);
 		refresh_character_select_sprites();
 		return;
 	}
-	input_mask = mem_read8(mask_byte);
-	newly_pressed_buttons = (mem_read8(compare_byte) ^ input_mask) & input_mask;
+	input_mask = CONTROLS_BYTE(mask_byte)->buttons;
+	newly_pressed_buttons = (CONTROLS_BYTE(compare_byte)->buttons ^ input_mask) & input_mask;
 	if ((newly_pressed_buttons & 0x30u) == 0u)
 	{
-		switch ((uint16_t)((newly_pressed_buttons & 3u) << 2))
+		switch ((newly_pressed_buttons & 3u) << 2)
 		{
 		case 0:
 		case 12:
@@ -567,17 +567,17 @@ void update_character_select_cursor(uint16_t map_index, uint8_t check_match, uin
 			select_next_character(check_match, direction_byte, current_direction);
 			break;
 		}
-		selected_character = mem_read8(direction_byte) & 3u;
+		selected_character = PLAYER_CHARACTER(direction_byte)->character & 3u;
 		y_position = (uint16_t)(selected_character * 0x48u + 0x94u);
 		x_position = 0xB4u;
-		source_data = data_05d25c_ADDRESS + (uint16_t)((uint32_t)map_index << 4) + (uint16_t)((uint32_t)selected_character << 2);
+		source_data = data_05d25c_ADDRESS + (uint16_t)(map_index << 4) + (uint16_t)(selected_character << 2);
 		write_sprite_entry(y_position, x_position, source_data, sprite_ram);
 		refresh_character_select_sprites();
 		return;
 	}
-	sound_byte = (uint8_t)data_05d1ec[mem_read8(direction_byte)];
+	sound_byte = data_05d1ec[PLAYER_CHARACTER(direction_byte)->character];
 	queue_or_play_sound(sound_byte, sprite_ram);
-	object = 0x180000u + (int16_t)((uint32_t)mem_read8(direction_byte) << 8);
+	object = 0x180000u + (int16_t)(PLAYER_CHARACTER(direction_byte)->character << 8);
 	OBJECT(object)->contact_mask |= 0x80u;
 	mem_write8(transition_flag, 1u);
 	if (check_match != 0u)
@@ -590,14 +590,14 @@ void update_character_select_cursor(uint16_t map_index, uint8_t check_match, uin
 	clear_scene_minor_step();
 	if (map_index != 0u)
 	{
-		if (p1_lives != 0u)
+		if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives != 0u)
 			return;
-		p1_character = (p2_character + 2u) & 3u;
+		PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character = (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character + 2u) & 3u;
 		return;
 	}
-	if (p2_lives != 0u)
+	if (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives != 0u)
 		return;
-	p2_character = (p1_character + 2u) & 3u;
+	PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character = (PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character + 2u) & 3u;
 }
 
 /* Refreshes the four character portraits: they blink once locked, take the colour and a larger or
@@ -618,7 +618,7 @@ void refresh_character_select_sprites(void)
 			OBJECT(object)->sprite_flags |= 0x80u;
 		else
 			OBJECT(object)->sprite_flags &= 0x7Fu;
-		if ((p1_lives == 0u || layer_slot_index != p1_character) && (p2_lives == 0u || layer_slot_index != p2_character))
+		if ((PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->lives == 0u || layer_slot_index != PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(0))->character) && (PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->lives == 0u || layer_slot_index != PLAYER_CHARACTER(PLAYER_CHARACTER_ADDRESS(1))->character))
 		{
 			OBJECT(object)->colour &= 0xE0u;
 			OBJECT(object)->colour |= layer_slot_index + 0xCu;
@@ -731,16 +731,16 @@ void select_previous_character(uint8_t check_match, uint32_t direction_byte, uin
 	queue_or_play_sound(sound_byte, 0u);
 	do
 	{
-		character_before_step = mem_read8(direction_byte);
-		mem_write8(direction_byte, character_before_step - 1u);
+		character_before_step = PLAYER_CHARACTER(direction_byte)->character;
+		PLAYER_CHARACTER(direction_byte)->character = character_before_step - 1u;
 		if (character_before_step == 0u)
-			mem_write8(direction_byte, 3u);
+			PLAYER_CHARACTER(direction_byte)->character = 3u;
 		if (check_match == 0u)
 		{
-			mem_write8(current_direction, (mem_read8(direction_byte) + 2u) & 3u);
+			PLAYER_CHARACTER(current_direction)->character = (PLAYER_CHARACTER(direction_byte)->character + 2u) & 3u;
 			return;
 		}
-	} while (mem_read8(current_direction) == mem_read8(direction_byte));
+	} while (PLAYER_CHARACTER(current_direction)->character == PLAYER_CHARACTER(direction_byte)->character);
 }
 
 /* Plays the cursor sound and steps a player's character choice forward by one, wrapping from 3 to 0;
@@ -754,15 +754,15 @@ void select_next_character(uint8_t check_match, uint32_t direction_byte, uint32_
 	queue_or_play_sound(sound_byte, 0u);
 	do
 	{
-		mem_write8(direction_byte, mem_read8(direction_byte) + 1u);
-		if (mem_read8(direction_byte) >= 4u)
-			mem_write8(direction_byte, 0u);
+		PLAYER_CHARACTER(direction_byte)->character++;
+		if (PLAYER_CHARACTER(direction_byte)->character >= 4u)
+			PLAYER_CHARACTER(direction_byte)->character = 0u;
 		if (check_match == 0u)
 		{
-			mem_write8(current_direction, (mem_read8(direction_byte) + 2u) & 3u);
+			PLAYER_CHARACTER(current_direction)->character = (PLAYER_CHARACTER(direction_byte)->character + 2u) & 3u;
 			return;
 		}
-	} while (mem_read8(current_direction) == mem_read8(direction_byte));
+	} while (PLAYER_CHARACTER(current_direction)->character == PLAYER_CHARACTER(direction_byte)->character);
 }
 
 /* Sets scene_minor_step to zero, which ends the character select's wait; it is called when the choosing
@@ -823,7 +823,7 @@ void fill_sprite_row_from_table(uint8_t fill_mode, uint32_t table_pointer)
 	{
 		sprite_ram = mem_read32(table_pointer);
 		table_pointer += 4u;
-		colour_high_bits = (uint8_t)((uint32_t)mem_read16(table_pointer) << 5);
+		colour_high_bits = (uint8_t)(mem_read16(table_pointer) << 5);
 		table_pointer += 2u;
 		for (;;)
 		{
@@ -844,7 +844,7 @@ void fill_sprite_row_from_table(uint8_t fill_mode, uint32_t table_pointer)
    advances the pointer by four. */
 uint32_t fill_sprite_row_pair(uint8_t fill_mode, uint8_t colour, uint8_t y_position, uint32_t sprite_ram)
 {
-	if ((uint8_t)fill_mode != 0u)
+	if (fill_mode != 0u)
 	{
 		mem_write8(sprite_ram, 0u);
 		mem_write8(sprite_ram + 1u, 0x10u);

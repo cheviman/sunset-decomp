@@ -15,25 +15,22 @@
    target. */
 void configure_group_spawn_part(uint16_t part_type, uint32_t part, uint32_t *p_count, uint32_t *p_speed, uint32_t *p_direction)
 {
-	uint32_t speed = *p_speed;
-
-	switch ((uint32_t)(int16_t)part_type)
+	switch (part_type)
 	{
 	case 0:
-		init_group_spawn_parts(part, p_count, &speed, p_direction);
+		init_group_spawn_parts(part, p_count, p_speed, p_direction);
 		break;
 	case 4:
-		aim_group_part_at_target(part, &speed, p_direction);
+		aim_group_part_at_target(part, p_speed, p_direction);
 		break;
 	}
-	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
 }
 
 /* Loads the group spawn parts data from a ROM table, sets the object's sprite state, and computes its
    initial direction and speed. */
 void init_group_spawn_parts(uint32_t object, uint32_t *p_count, uint32_t *p_speed, uint32_t *p_direction)
 {
-	uint32_t data_pointer = 0, ignored = 0, speed = 0;
+	uint32_t data_pointer = 0, ignored = 0;
 
 	OBJECT(object)->animations = el_greco_first_animation_ADDRESS;
 	OBJECT(object)->animation = 9u;
@@ -41,9 +38,8 @@ void init_group_spawn_parts(uint32_t object, uint32_t *p_count, uint32_t *p_spee
 	load_object_data_from_table(object, p_count, &ignored, &data_pointer);
 	OBJECT(object)->draw_order = 0x80u;
 	OBJECT(object)->speed = 0x280u;
-	set_sprite_direction_from_speed(object, &speed, p_direction);
+	set_sprite_direction_from_speed(object, p_speed, p_direction);
 	OBJECT(object)->state++;
-	*p_speed = (*p_speed & 0xFFFF0000u) | (speed & 0xFFFFu);
 }
 
 /* Looks up the target's sprite table and, when the target is farther than the part's box width in X or
@@ -52,18 +48,18 @@ void init_group_spawn_parts(uint32_t object, uint32_t *p_count, uint32_t *p_spee
 void aim_group_part_at_target(uint32_t object, uint32_t *p_speed, uint32_t *p_direction)
 {
 	uint16_t speed = (uint16_t)*p_speed;
-	uint32_t zero = 0;
+	uint32_t no_player = 0;
 	uint8_t angle = 0;
 	uint16_t box_width = 0;
-	uint32_t ignored = 0, lookup_result = 0, object_2 = 0;
+	uint32_t ignored = 0, object_2 = 0, object_3 = 0;
 	uint16_t box_x = 0, target_x_position = 0, box_y = 0, target_y_position = 0;
 
 	object_2 = object;
-	get_nearest_player_object(object_2, &ignored, &lookup_result, &zero);
-	if (zero == 0u)
+	get_nearest_player_object(object_2, &ignored, &object_3, &no_player);
+	if (no_player == 0u)
 	{
 		box_x = OBJECT(object)->box_x;
-		target_x_position = mem_read16(lookup_result + 0x3Cu);
+		target_x_position = OBJECT(object_3)->box_x;
 		box_width = (uint16_t)(target_x_position - box_x);
 		probe_tile_kind_0_15 = box_width;
 		if (target_x_position < box_x)
@@ -73,7 +69,7 @@ void aim_group_part_at_target(uint32_t object, uint32_t *p_speed, uint32_t *p_di
 		}
 		if (OBJECT(object)->box_width < box_width)
 		{
-			aim_turret_at_object(object, object_2, lookup_result);
+			aim_turret_at_object(object, object_2, object_3);
 			OBJECT(object)->angle = OBJECT(object)->target_angle;
 			angle = OBJECT(object_2)->angle;
 			speed = OBJECT(object_2)->speed;
@@ -83,7 +79,7 @@ void aim_group_part_at_target(uint32_t object, uint32_t *p_speed, uint32_t *p_di
 		else
 		{
 			box_y = OBJECT(object)->box_y;
-			target_y_position = mem_read16(lookup_result + 0x3Eu);
+			target_y_position = OBJECT(object_3)->box_y;
 			speed = (uint16_t)(target_y_position - box_y);
 			ground_distance_0_7 = speed;
 			if (target_y_position < box_y)
@@ -93,7 +89,7 @@ void aim_group_part_at_target(uint32_t object, uint32_t *p_speed, uint32_t *p_di
 			}
 			if (OBJECT(object)->box_height < speed)
 			{
-				aim_turret_at_object(object, object_2, lookup_result);
+				aim_turret_at_object(object, object_2, object_3);
 				OBJECT(object)->angle = OBJECT(object)->target_angle;
 				angle = OBJECT(object_2)->angle;
 				speed = OBJECT(object_2)->speed;
@@ -102,7 +98,7 @@ void aim_group_part_at_target(uint32_t object, uint32_t *p_speed, uint32_t *p_di
 			}
 			else
 			{
-				mem_write8(lookup_result + 0xD4u, 1u);
+				OBJECT(object_3 + 0x80u)->y_fixed = (OBJECT(object_3 + 0x80u)->y_fixed & 0xFFFFFFu) | 0x1000000u;
 				OBJECT(object)->flags = 0u;
 				OBJECT(object)->contact_mask = 0u;
 			}
@@ -205,7 +201,7 @@ void clear_object_flag_and_step(uint32_t object)
 /* Dispatches on the spawn type to either do nothing or spawn a type-four part object. */
 uint32_t dispatch_spawn_type_four(uint32_t result, uint16_t spawn_type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)spawn_type)
+	switch (spawn_type)
 	{
 	case 4:
 		skip_spawn_type_step();
@@ -219,7 +215,7 @@ uint32_t dispatch_spawn_type_four(uint32_t result, uint16_t spawn_type, uint32_t
 /* Dispatches on the spawn type to either do nothing or spawn a type-one part object. */
 uint32_t dispatch_spawn_type_one(uint32_t result, uint16_t spawn_type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)spawn_type)
+	switch (spawn_type)
 	{
 	case 4:
 		skip_spawn_type_step();
@@ -261,7 +257,7 @@ uint32_t spawn_part_object_type_one(uint32_t object)
 /* Dispatches on the spawn type to either do nothing or spawn a type-two part object. */
 uint32_t dispatch_spawn_type_two(uint32_t result, uint16_t spawn_type, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)spawn_type)
+	switch (spawn_type)
 	{
 	case 4:
 		skip_spawn_type_step();
@@ -463,28 +459,25 @@ void toggle_object_direction(uint32_t object)
    hit-effect frame. */
 void step_object_state(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
-
-	switch ((uint32_t)(int8_t)OBJECT(object)->step)
+	switch (OBJECT(object)->step)
 	{
 	case 0:
 		trigger_type_43_explosion(object);
 		break;
 	case 1:
-		spawn_wave_on_timer_expiry(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		spawn_wave_on_timer_expiry(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 2:
 		reset_object_on_timer(object);
 		break;
 	case 3:
-		spawn_child_wave_on_position(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		spawn_child_wave_on_position(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	case 4:
-		update_wave_spawner_entity(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		update_wave_spawner_entity(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	}
 	set_hit_effect_frame(object);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Starts the type 43 object's sequence: sets wait to 0x60, advances the step, clears bit 7 of the flags
@@ -504,7 +497,6 @@ void trigger_type_43_explosion(uint32_t object)
    step counter, and resets the timer. */
 void spawn_wave_on_timer_expiry(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 	uint8_t wait = 0;
 
@@ -514,13 +506,12 @@ void spawn_wave_on_timer_expiry(uint32_t object, uint32_t *p_return_value, uint3
 		return;
 	OBJECT(object + 0x380u)->flags &= 0x77u;
 	table_address = child_script_0419ee_ADDRESS;
-	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
+	initialise_wave_batch(object, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 	*p_return_value = probe_x_0_7 & 0xFFu;
 	OBJECT(script_arguments)->x_speed = OBJECT(object)->x_speed;
 	OBJECT(object)->timer++;
 	OBJECT(object)->wait = 0x20u;
 	OBJECT(object)->step++;
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Counts down wait; when it expires sets the object's speeds and accelerations, restarts animation 1,
@@ -556,55 +547,46 @@ void reset_object_on_timer(uint32_t object)
    spawns a child wave batch and starts a screen shake (shake_timer 0x30) unless one is already set. */
 void spawn_child_wave_on_position(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 
-	if ((int16_t)OBJECT(object)->y <= -0x30)
+	if ((int16_t)OBJECT(object)->y > -0x30)
+		return;
+	OBJECT(object)->step++;
+	OBJECT(object)->y_acceleration = 0;
+	table_address = type_20_children_script_ADDRESS;
+	initialise_wave_batch(object, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
+	*p_return_value = probe_x_0_7 & 0xFFu;
+	if ((int8_t)shake_timer < 0)
 	{
-		OBJECT(object)->step++;
-		OBJECT(object)->y_acceleration = 0;
-		table_address = type_20_children_script_ADDRESS;
-		initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
-		*p_return_value = probe_x_0_7 & 0xFFu;
-		if ((int8_t)shake_timer >= 0)
-		{
-			shake_timer = 0x30u;
-			shake_phase = 1u;
-		}
+		return;
 	}
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
+	shake_timer = 0x30u;
+	shake_phase = 1u;
 }
 
 /* Advances the wave spawner for an entity, passing its spawn data and wave data pointer through and
    writing back the low word of the spawn data. */
 void update_wave_spawner_entity(uint32_t object, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer)
 {
-	uint32_t spawn_data = *p_spawn_data;
-
-	advance_wave_spawner_direct(object, p_sub_state, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_data_pointer);
-	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
+	advance_wave_spawner_direct(object, p_sub_state, p_spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_data_pointer);
 }
 
 /* Runs the child spawner and, once the object's timer has counted up to 1 (one batch spawned), sets its
    action to 1 and its step to 0. */
 void update_child_spawner_object(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
-
-	update_child_spawner_entity(object, p_return_value, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+	update_child_spawner_entity(object, p_return_value, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 	if (OBJECT(object)->timer == 1u)
 	{
 		OBJECT(object)->action = 1u;
 		OBJECT(object)->step = 0u;
 	}
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Updates the child spawner entity's timer and flags, and when its condition is met initialises a new
    wave batch from the child script table. */
 void update_child_spawner_entity(uint32_t object, uint32_t *p_return_value, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, object_2 = 0, table_address = 0;
 
 	object_2 = object + 0x300u;
@@ -618,17 +600,16 @@ void update_child_spawner_entity(uint32_t object, uint32_t *p_return_value, uint
 	OBJECT(object_2)->flags &= 0x77u;
 	OBJECT(object_2)->target &= 0xFF00FFFFu;
 	table_address = child_script_0419e4_ADDRESS;
-	initialise_wave_batch(object, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
+	initialise_wave_batch(object, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
 	*p_return_value = probe_x_0_7 & 0xFFu;
 	OBJECT(script_arguments)->x_speed = OBJECT(object)->x_speed;
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Dispatches a type 19 object's state: sets it up on state 0, or assigns its colour from a table on
    state 4. */
 uint32_t dispatch_type_19_handler(uint32_t result, uint16_t state, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		return setup_type_19_object(object);
@@ -670,7 +651,7 @@ void set_object_color_from_table(uint32_t object)
    does nothing on state 8. */
 uint32_t dispatch_type_20_handler(uint32_t result, uint16_t state, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		return setup_type_20_object(object);
@@ -731,10 +712,9 @@ void skip_type_20_handler(void)
    speed stop, then checks the group bounds. */
 void dispatch_type_41_script_step(uint16_t script_step, uint32_t object, uint32_t *p_result, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
-	uint32_t result = *p_result;
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)script_step)
+	switch (script_step)
 	{
 	case 0:
 		*p_collision_tile = spawn_part_group(object);
@@ -746,7 +726,7 @@ void dispatch_type_41_script_step(uint16_t script_step, uint32_t object, uint32_
 		countdown_object_timer_and_stop(object);
 		break;
 	case 12:
-		check_object_ground_and_spawn(object, &result, p_collision_tile, p_y_distance, p_x_position, p_target_slot);
+		check_object_ground_and_spawn(object, p_result, p_collision_tile, p_y_distance, p_x_position, p_target_slot);
 		break;
 	case 16:
 		countdown_timer_and_stop_speed(object);
@@ -754,7 +734,6 @@ void dispatch_type_41_script_step(uint16_t script_step, uint32_t object, uint32_
 	}
 	bounds = box_0144be_ADDRESS;
 	check_group_bounds(object, bounds);
-	*p_result = (*p_result & 0xFFFF0000u) | (result & 0xFFFFu);
 }
 
 /* Spawns a part group: loads its parts and offsets its y by a value from a table indexed by a running
@@ -769,7 +748,7 @@ uint32_t spawn_part_group(uint32_t object)
 	OBJECT(object)->animations = type_54_first_animation_ADDRESS;
 	timer = part_spawn_index;
 	part_spawn_index++;
-	OBJECT(object)->timer = (uint8_t)timer;
+	OBJECT(object)->timer = timer;
 	OBJECT(object)->y += (int8_t)data_04246c[timer];
 	data_pointer = type_54_parts_ADDRESS;
 	load_object_data_from_table(object, &spawn_data, &ignored, &data_pointer);
@@ -813,9 +792,7 @@ void countdown_object_timer_and_stop(uint32_t object)
 void check_object_ground_and_spawn(uint32_t object, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_x_position, uint32_t *p_target_slot)
 {
 	uint32_t tile_number = *p_tile_number;
-	uint32_t y_distance = *p_y_distance;
-	uint32_t x_position = *p_x_position;
-	uint32_t carry = 0, extend = 0;
+	uint32_t ground_found = 0, ignored_4 = 0;
 	uint16_t collision_x_offset = 0, collision_y_offset = 0;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0, y_position = 0;
 	uint16_t stack = 0;
@@ -827,55 +804,56 @@ void check_object_ground_and_spawn(uint32_t object, uint32_t *p_tile_number, uin
 		OBJECT(object)->y_speed = -0x700;
 		OBJECT(object)->y_acceleration = 0;
 	}
-	x_position = (x_position & ~0xFFFFu) | collision_x_offset;
-	fetch_x_offset_0_7 = x_position;
+	*p_x_position = (*p_x_position & ~0xFFFFu) | collision_x_offset;
+	fetch_x_offset_0_7 = *p_x_position;
 	y_position = collision_y_offset;
-	check_sprite_collision(tile_number, object, 0u, p_collision_tile, &y_distance, &x_position, &y_position, p_target_slot, &carry, &extend);
+	check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_x_position, &y_position, p_target_slot, &ground_found, &ignored_4);
 	probe_tile_kind_0_15 = *p_collision_tile;
-	if (carry == 0u || (uint8_t)probe_tile_kind_0_15 >= 8u)
+	if (ground_found == 0u || (uint8_t)probe_tile_kind_0_15 >= 8u)
 		probe_y_0_15 = collision_y_offset;
 	else if ((uint8_t)probe_tile_kind_0_15 == 6u || (uint8_t)probe_tile_kind_0_15 == 3u)
 	{
-		stack = (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
-		x_position = (x_position & ~0xFFFFu) | collision_x_offset;
-		fetch_x_offset_0_7 = x_position;
+		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		stack = *p_y_distance;
+		*p_x_position = (*p_x_position & ~0xFFFFu) | collision_x_offset;
+		fetch_x_offset_0_7 = *p_x_position;
 		y_position = (uint16_t)(collision_y_offset - 8u);
-		check_sprite_collision(tile_number, object, 0u, p_collision_tile, &y_distance, &x_position, &y_position, p_target_slot, &carry, &extend);
+		check_sprite_collision(tile_number, object, 0u, p_collision_tile, p_y_distance, p_x_position, &y_position, p_target_slot, &ground_found, &ignored_4);
 		probe_tile_kind_0_15 = *p_collision_tile;
-		if (carry == 0u || (uint8_t)probe_tile_kind_0_15 != 3u)
+		if (ground_found == 0u || (uint8_t)probe_tile_kind_0_15 != 3u)
 		{
-			y_distance = (y_distance & ~0xFFFFu) | stack;
-			ground_distance_0_7 = y_distance;
-			OBJECT(object)->y += (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			*p_y_distance = (*p_y_distance & ~0xFFFFu) | stack;
+			ground_distance_0_7 = *p_y_distance;
+			*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+			OBJECT(object)->y += *p_y_distance;
 			OBJECT(object)->y_speed = -0x100;
 			OBJECT(object)->y_acceleration = 0;
 			OBJECT(object)->timer = 0x10u;
 			OBJECT(object)->state++;
 			table_address = child_script_04255c_ADDRESS;
-			initialise_wave_batch(object, table_address, &ignored, &tile_number, p_collision_tile, &y_distance, &x_position, &ignored_2, &ignored_3, p_target_slot);
+			initialise_wave_batch(object, table_address, &ignored, &tile_number, p_collision_tile, p_y_distance, p_x_position, &ignored_2, &ignored_3, p_target_slot);
 			probe_y_0_15 = collision_y_offset;
 		}
 		else
 		{
-			y_distance = (y_distance & ~0xFFFFu) | stack;
-			ground_distance_0_7 = y_distance;
+			*p_y_distance = (*p_y_distance & ~0xFFFFu) | stack;
+			ground_distance_0_7 = *p_y_distance;
 			probe_y_0_15 = collision_y_offset;
 		}
 	}
 	else
 	{
-		OBJECT(object)->y += (y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		*p_y_distance = (*p_y_distance & ~0xFFu) | (ground_distance_0_7 & 0xFFu);
+		OBJECT(object)->y += *p_y_distance;
 		OBJECT(object)->y_speed = -0x100;
 		OBJECT(object)->y_acceleration = 0;
 		OBJECT(object)->timer = 0x10u;
 		OBJECT(object)->state++;
 		table_address = child_script_04255c_ADDRESS;
-		initialise_wave_batch(object, table_address, &ignored, &tile_number, p_collision_tile, &y_distance, &x_position, &ignored_2, &ignored_3, p_target_slot);
+		initialise_wave_batch(object, table_address, &ignored, &tile_number, p_collision_tile, p_y_distance, p_x_position, &ignored_2, &ignored_3, p_target_slot);
 		probe_y_0_15 = collision_y_offset;
 	}
 	*p_tile_number = (*p_tile_number & 0xFFFF0000u) | (tile_number & 0xFFFFu);
-	*p_y_distance = y_distance;
-	*p_x_position = x_position;
 }
 
 /* Counts down the object's timer; when it expires clears its flags and contact_mask, disabling it. */
@@ -898,7 +876,7 @@ uint32_t update_simple_part_group(uint32_t speed, uint16_t state, uint32_t group
 {
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		speed = spawn_part_group_40(group);
@@ -942,7 +920,7 @@ uint32_t run_group_script_step(uint32_t result, uint16_t script_step, uint32_t g
 {
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)script_step)
+	switch (script_step)
 	{
 	case 0:
 		result = spawn_part_group_470(group);
@@ -1037,7 +1015,7 @@ uint32_t update_animated_part_group(uint32_t speed, uint16_t state, uint32_t gro
 {
 	uint32_t bounds = 0;
 
-	switch ((uint32_t)(int16_t)state)
+	switch (state)
 	{
 	case 0:
 		speed = spawn_flagged_part_group(group);
@@ -1142,9 +1120,7 @@ void clear_animation_timers(uint32_t object)
    wave batches, and clearing its position fields. */
 void process_group_object_step(uint16_t step_code, uint32_t object, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
-
-	switch ((uint32_t)(int16_t)step_code)
+	switch (step_code)
 	{
 	case 0:
 		*p_speed_x = init_three_segment_object(object);
@@ -1159,12 +1135,11 @@ void process_group_object_step(uint16_t step_code, uint32_t object, uint32_t *p_
 		reset_or_activate_object(object);
 		break;
 	case 16:
-		process_group_wave_batch(object, &y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+		process_group_wave_batch(object, p_y_position, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 		break;
 	}
 	OBJECT(object)->link &= 0xFFFF0000u;
 	OBJECT(object)->link &= 0xFFFFu;
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Starts a three-part object: advances the state, sets draw_order 0x20 and angle 0xA0 on all three parts
@@ -1231,42 +1206,32 @@ void reset_or_activate_object(uint32_t object)
    angle and sets the group to state 2 with animation 1. */
 void process_group_wave_batch(uint32_t group, uint32_t *p_y_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t y_position = *p_y_position;
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, table_address = 0;
 	uint8_t countdown_byte = 0;
 
 	if (OBJECT(group)->link == 0u)
-		clear_object_state_flags(group);
-	else if (OBJECT(group)->countdown_byte == 0u)
 	{
-		table_address = child_script_table_0428a8[(uint8_t)(OBJECT(group)->angle + 8u) >> 4];
-		initialise_wave_batch(group, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
-		if ((probe_x_0_7 & 0xFFu) != 0u)
-		{
-			OBJECT(script_arguments)->combat_detail = OBJECT(group)->delay_byte & 0xFu;
-			OBJECT(script_arguments)->angle = OBJECT(group)->angle;
-			OBJECT(group)->state = 2u;
-			OBJECT(group)->animation = 1u;
-			OBJECT(group)->animation_flags = 0u;
-		}
+		clear_object_state_flags(group);
+		return;
 	}
-	else
+	if (OBJECT(group)->countdown_byte != 0u)
 	{
 		countdown_byte = OBJECT(group)->countdown_byte;
 		OBJECT(group)->countdown_byte = countdown_byte - 1u;
-		if (countdown_byte == 1u)
+		if (countdown_byte != 1u)
 		{
-			table_address = child_script_table_0428a8[(uint8_t)(OBJECT(group)->angle + 8u) >> 4];
-			initialise_wave_batch(group, table_address, &ignored, &y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
-			if ((probe_x_0_7 & 0xFFu) != 0u)
-			{
-				OBJECT(script_arguments)->combat_detail = OBJECT(group)->delay_byte & 0xFu;
-				OBJECT(script_arguments)->angle = OBJECT(group)->angle;
-				OBJECT(group)->state = 2u;
-				OBJECT(group)->animation = 1u;
-				OBJECT(group)->animation_flags = 0u;
-			}
+			return;
 		}
 	}
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
+	table_address = child_script_table_0428a8[(uint8_t)(OBJECT(group)->angle + 8u) >> 4];
+	initialise_wave_batch(group, table_address, &ignored, p_y_position, p_speed_x, p_speed_y, p_speed_z, &ignored_2, &ignored_3, p_wave_data);
+	if ((probe_x_0_7 & 0xFFu) == 0u)
+	{
+		return;
+	}
+	OBJECT(script_arguments)->combat_detail = OBJECT(group)->delay_byte & 0xFu;
+	OBJECT(script_arguments)->angle = OBJECT(group)->angle;
+	OBJECT(group)->state = 2u;
+	OBJECT(group)->animation = 1u;
+	OBJECT(group)->animation_flags = 0u;
 }

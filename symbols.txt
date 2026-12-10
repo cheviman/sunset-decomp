@@ -1507,7 +1507,7 @@ field object 48 table u32 rom
 # its animations: a list of frame lists, one by animation (apply_object_frame "mem_read32(d7 + (io_read8(object +
 # 0x13u) << 2))"); 0 none, the frames are not run; spawn_object sets 03E9D6, apply_animation_phase one of
 # animation_bases_0078b6: 164 writes in all
-field object 4C animations u32 rom
+field object 4C animations u32 animation_pointers    # the pointer to the object's animations (its high byte is used by the bosses and riders as a counter or an angle, and the program's 24-bit addresses ignore it)
 # where it is, 16.16: update_entity_scroll_position and apply_subpixel_drift add x_speed << 8 to the long
 # (io_write16(entity + 0x52u, t1); io_write16(entity + 0x50u, t1 >> 16)); check_object_screen_bounds removes it
 # outside x 0x60-0x19F or y 0x100 and over; compute_sprite_positions draws it at x + sprite_offset_x
@@ -1783,7 +1783,7 @@ field object 5C target u32 object
 # (bosses.c 2063 and 2745 "mem_write16(record + 0x12u, status)", horse_rider.c 6899, spawns.c 666, 741, 767
 # "mem_write8(record + 0x11u, unk_27)", "+ 0x14u, unk_1B": the three bytes of the record that horse_rider_leave_mount
 # gives back); setup_boss_attack_layer stores script_arguments there (horse_rider.c 74)
-field object 66 record_pointer u32
+field object 66 record_pointer u32 boss_spawn_record
 
 # the cursor the spawn routines walk through the boss's list of groups with (the second block's "(aim_angle << 24) |
 # (unk_29 << 16) | (action << 8) | mirrored": spawn_boss_group_with_action, boss_spawn_followup_group, boss_spawn_wave_group,
@@ -5631,21 +5631,21 @@ comment clear_test_area_start_and_exception_pending_then_rte Unused: Clears test
 0026A2  func  process_coin_inputs
 comment process_coin_inputs Each frame drives the two coin counter outputs (pulse timers and board_output bits 0 and 1), detects the coins put in this frame and credits them: coin slots 0 to 3 through the coinage count, slots 4 to 7 as one credit each, or lives_per_credit lives for a player already in the game.
 0026FE  func  update_coin_counter_pulse
-param update_coin_counter_pulse a1 timer_record
+param update_coin_counter_pulse a1 timer_record coin_counter
 comment update_coin_counter_pulse Drives one coin counter output: when idle and a pulse is pending it takes one, turns the counter on and starts a 60-frame timer, and the counter goes off again when the timer falls to 30.
 002730  func  detect_new_coins
 comment detect_new_coins Unless the test mode is running, sets new_coins to the coin switches pressed this frame and not in the two frames before, and queues sound command 1 when there is any.
 0028B8  func  count_coin_toward_credit
 param count_coin_toward_credit d1 wave_index
-param count_coin_toward_credit a0 step_counter
+param count_coin_toward_credit a0 step_counter coin_slot
 param count_coin_toward_credit a1 unused
-param count_coin_toward_credit a2 accumulator_a
-param count_coin_toward_credit a3 accumulator_b
+param count_coin_toward_credit a2 accumulator_a coin_credit
+param count_coin_toward_credit a3 accumulator_b player_record
 comment count_coin_toward_credit Counts one coin of a coin slot toward its coinage and, when the count reaches the coins needed (a different amount for the slot's first credit), adds the credits to the player's credits, or lives_per_credit times that amount to the lives of a player already in the game, saturating at 255, and marks the slot as credited.
 002932  func  credit_coin_directly
 param credit_coin_directly d1 counter_index
-param credit_coin_directly a2 score_pointer
-param credit_coin_directly a3 value_pointer
+param credit_coin_directly a2 score_pointer coin_credit
+param credit_coin_directly a3 value_pointer player_record
 comment credit_coin_directly Credits a coin of the second group of coin bits directly: adds one credit (saturating at 255) when the player is not in the game, otherwise adds lives_per_credit lives, and marks the slot as credited.
 00296A  func  advance_mode_step_and_restart_scene
 comment advance_mode_step_and_restart_scene Moves to the next step of the game mode (low byte of mode_step) and restarts the scene state at its first scene and step.
@@ -5821,7 +5821,7 @@ param draw_player_status a3 sprite_destination
 param draw_player_status d3 input_flags
 param draw_player_status d4 tile_flags
 param draw_player_status d5 player_index
-param draw_player_status a5 player_record
+param draw_player_status a5 player_record player_record
 comment draw_player_status Draws one player's status block in tile RAM. In play with lives left it shows the score and the lives as icons (one per extra life, or one icon and a count above four). Out of lives with a continue on offer it shows the CONTINUE prompt and counts the continue timer down on vblank_count. Otherwise it shows the JOIN NOW text with the credits or free play marker, or the no-credit message.
 004854  func  write_tile_cells
 param write_tile_cells a3 destination
@@ -5836,11 +5836,11 @@ param write_tile_cell a4 destination
 comment write_tile_cell Writes one text cell at the destination, attribute zero and the given tile code, and returns the address after it.
 004946  func  draw_countdown_number
 param draw_countdown_number a3 text_destination
-param draw_countdown_number a5 score_source
+param draw_countdown_number a5 score_source player_record
 comment draw_countdown_number Draws the player's continue countdown, the timer byte of the player record, as font digits with draw_score_with_font at a fixed offset into the status block, and leaves tile_ram_cursor there.
 004964  func  draw_continue_countdown
 param draw_continue_countdown d5 tile_index
-param draw_continue_countdown a5 wave_screen_data
+param draw_continue_countdown a5 wave_screen_data player_record
 comment draw_continue_countdown Reads the continue timer from the player record and draws the CONTINUE prompt with that countdown as a big digit picture through draw_continue_prompt.
 00497A  func  erase_continue_prompt_for_player
 param erase_continue_prompt_for_player d5 char_index
@@ -5942,7 +5942,7 @@ comment finish_bounty_tally Ends the stage scene once the queued jobs have finis
 005780  func  check_extra_lives
 comment check_extra_lives While a game is on, runs the score-based extra life check for each player in players_playing.
 0057DA  func  grant_extra_life_for_score
-param grant_extra_life_for_score a0 channel
+param grant_extra_life_for_score a0 channel player_record
 comment grant_extra_life_for_score Gives a player an extra life when the score reaches the next extend score (at most two times): unless the life count would wrap it adds a life and plays sound 0x6E, then it counts the extend and loads the further-extend score as the next threshold.
 param advance_next_extra_life_score_by_further_extend_amount a0 bcd_number
 comment advance_next_extra_life_score_by_further_extend_amount Unused: Adds the further-extend BCD score to the four bytes that end at offset 5 of the given BCD number, carrying from the lowest byte up, and sets those four bytes to FF when the sum overflows.
@@ -6688,8 +6688,8 @@ comment draw_font_glyph Draws one glyph of a font string in the font the flag ch
 009046  func  write_text_glyph
 param write_text_glyph d4 flags
 param write_text_glyph d6 glyph_index
-param write_text_glyph a4 destination
-param write_text_glyph a5 glyph_table
+param write_text_glyph a4 destination io
+param write_text_glyph a5 glyph_table glyph_byte
 comment write_text_glyph Draws one glyph of the small font into tile RAM at the text cursor: two tiles one above the other, whose code and attribute bytes come from the glyph table entry for the index (the attribute bits passed in are ORed into the code bytes); the cursor moves on one tile, and the blank index draws nothing.
 009072  func  draw_big_font_glyph
 param draw_big_font_glyph d4 priority
@@ -6893,10 +6893,10 @@ comment run_initials_entry Runs the initials entry for each player who made the 
 param update_initials_entry d2 sound_table_index
 param update_initials_entry d4 up_buttons
 param update_initials_entry d5 down_buttons
-param update_initials_entry a0 object
+param update_initials_entry a0 object initials_entry
 comment update_initials_entry Reads one player's controls for the initials entry: a button press accepts the current letter and moves to the next one (the entry is done after the third), and the two joystick bits raise or lower the current letter through 32 values, repeating every 12 frames while held, with a sound each time; it does nothing once the entry is done.
 00A9F6  func  draw_initials_text
-param draw_initials_text a0 label_data
+param draw_initials_text a0 label_data initials_entry
 param draw_initials_text a4 vram_position
 comment draw_initials_text Copies the three entered letters of an initials entry through a table into a text buffer with a terminator, blanks the letter under the entry's cursor on alternate frames while the entry is active, and draws the text at the given position.
 00AA9C  func  finish_initials_entry
@@ -7351,7 +7351,7 @@ param parse_map_block_command a6 command_stream
 comment parse_map_block_command Parses a map block command from the stream, plays an optional sound, loads the metatile block, and advances the stream pointer.
 00C7BC  func  execute_next_map_command
 comment execute_next_map_command Executes the next pending map block command, handling its optional sound, video effect, and metatile block load, then advances the command stream.
-param write_byte_values_to_listed_addresses a6 source_table
+param write_byte_values_to_listed_addresses a6 source_table test_poke
 comment write_byte_values_to_listed_addresses Unused: Walks a table of entries, each a word and a longword address, storing the word's low byte at that address until an entry whose first byte is FF.
 comment empty_handler_after_listed_locations_byte_writer Unused: Empty function with no body.
 00C874  func  dispatch_rom_check_step
@@ -7568,8 +7568,8 @@ param allocate_wave_entry d3 shift_amount
 param allocate_wave_entry d5 available_space
 param allocate_wave_entry d6 remaining_value
 param allocate_wave_entry d7 wave_flags
-param allocate_wave_entry a4 entry_table
-param allocate_wave_entry a5 wave_data
+param allocate_wave_entry a4 entry_table wave_slot
+param allocate_wave_entry a5 wave_data spawn_trigger
 comment allocate_wave_entry Copies the spawn list entries whose trigger position the scroll has reached into free spawn slots, skipping entries meant for more players than are playing or for the second loop, and stops at the first entry not yet reached or when the slots run out.
 012908  func  run_wave_entity_step_loop
 param run_wave_entity_step_loop d0 spawn_flags
@@ -7588,7 +7588,7 @@ param process_wave_spawn_slots d3 object_type
 param process_wave_spawn_slots d5 wave_flags
 param process_wave_spawn_slots d6 scroll_offset
 param process_wave_spawn_slots d7 position_offset
-param process_wave_spawn_slots a5 data_pointer
+param process_wave_spawn_slots a5 data_pointer level_script_byte
 comment process_wave_spawn_slots Steps the 16 spawn slots in use: a slot just filled first loads its wave descriptor, then each frame it follows the layers' scroll and counts its delay down, and when due runs its next script command, either a special command (boss_active on or off, halt the timed spawns, start or stop the screen shake) or a block of objects placed by allocate_level_objects, until its repeat count runs out and the slot is freed.
 012B0C  func  spawn_command_set_camera_stop
 comment spawn_command_set_camera_stop Spawn script command: sets camera_stop_pending to 0x80, which the scroll code copies into camera_stopped at the end of the frame.
@@ -7611,14 +7611,14 @@ param allocate_level_objects d2 object_type
 param allocate_level_objects d5 unused_value
 param allocate_level_objects d6 unused_data
 param allocate_level_objects d7 level_data
-param allocate_level_objects a5 level_data_ptr
+param allocate_level_objects a5 level_data_ptr level_script_byte
 comment allocate_level_objects Places one object from a level object block: finds a run of free object slots, one per part, in the region chosen by level_flags, clears them and marks them in use, and gives one part the enemy group (counted in enemy_group_counts), its flags and its x and y from the level data plus the block's origin. Nothing is placed once boss_defeated is set, and when no run is free the region is only cleared for a few special object types.
 012E42  func  read_level_object_block_header
 param read_level_object_block_header d1 object_index
 param read_level_object_block_header d2 level_flags
 param read_level_object_block_header d5 unused_data
 param read_level_object_block_header d6 unused_value
-param read_level_object_block_header a5 level_data_ptr
+param read_level_object_block_header a5 level_data_ptr level_script_byte
 comment read_level_object_block_header Reads the header fields of a level's object block from the level data and calls allocate_level_objects to fill the object slots.
 012EE2  func  reset_stage_object_counters
 comment reset_stage_object_counters Restarts the timed spawns: clears spawn_clock and remembers the camera's current progress in spawn_camera_x.
@@ -7666,7 +7666,7 @@ param step_object_part_animation d5 saved_d5
 param step_object_part_animation d6 saved_d6
 param step_object_part_animation a0 object object
 param step_object_part_animation a3 saved_a3
-param step_object_part_animation a4 layer
+param step_object_part_animation a4 layer object
 param step_object_part_animation a5 stream_pointer
 param step_object_part_animation a6 saved_a6
 comment step_object_part_animation Steps one part's animation: counts the frame time down and, when it runs out, reads the next entry of the animation stream; a frame is loaded with parse_stage_object_frame, while a command entry can switch animation, set the part's fields, call one of the stream handlers or jump in the stream.
@@ -7680,11 +7680,11 @@ param parse_stage_object_frame a5 next_data
 param parse_stage_object_frame a6 last_block
 comment parse_stage_object_frame Loads one animation frame's data for an object part: the number of directions and the direction facing its angle (mirrored when needed), then the sprite flags, colour, sprite code, scale, sprite offsets and the hitbox size and offsets for that direction, advancing the data pointer.
 param set_direction_of_every_part d0 direction
-param set_direction_of_every_part a0 object
+param set_direction_of_every_part a0 object object
 comment set_direction_of_every_part Unused: Writes the given direction to the direction field of each of the object's parts, which are consecutive object slots counted by parts.
 param recompute_direction_from_angle_and_flag_frame_reparse a0 object
 comment recompute_direction_from_angle_and_flag_frame_reparse Unused: Recomputes the object's direction from its angle and angle_offset with the direction steps table and, when it differs from the direction field, stores it and sets bit 0 of animation_flags.
-param flag_every_part_for_frame_reparse a0 object
+param flag_every_part_for_frame_reparse a0 object object
 comment flag_every_part_for_frame_reparse Unused: Sets bit 0 of animation_flags in each of the object's parts, which are consecutive object slots counted by parts.
 013638  func  clear_group_bullet_active
 param clear_group_bullet_active a0 object object
@@ -7763,11 +7763,11 @@ param frame_command_jump_by_part_animation d5 extra_offset
 param frame_command_jump_by_part_animation d6 object_flags
 param frame_command_jump_by_part_animation a0 object object
 param frame_command_jump_by_part_animation a3 saved_link
-param frame_command_jump_by_part_animation a4 saved_object
+param frame_command_jump_by_part_animation a4 saved_object object
 param frame_command_jump_by_part_animation a5 frame_data_ptr
 param frame_command_jump_by_part_animation a6 frame_data
 comment frame_command_jump_by_part_animation Looks up the frame data for the next part's part_animation, pops the saved script context off the stack, stores the frame's first two bytes and the data pointer into the saved object's frame state, and continues with parse_stage_object_frame.
-param clear_terrain_flags_high_byte a0 object
+param clear_terrain_flags_high_byte a0 object object
 comment clear_terrain_flags_high_byte Unused: Sets the object's byte at offset 0x36 to zero.
 013858  func  update_wave_spawner_objects
 param update_wave_spawner_objects a0 object object
@@ -7788,7 +7788,7 @@ param update_wave_object a5 frame_table
 comment update_wave_object When the object's state is non-negative, dispatches the spawner on the high byte of its terrain_flags: 0 loads its frame data, 1 runs update_wave_spawner.
 0138A6  func  load_frame_data
 param load_frame_data a4 object object
-param load_frame_data a5 frame_table
+param load_frame_data a5 frame_table spawn_part_record
 comment load_frame_data Loads the spawner's per-difficulty values: the byte for difficulty_rank from the first table into the low byte of terrain_flags, the byte from the second table into colour_priority, and moves the high byte of terrain_flags up by one.
 0138CC  func  update_wave_spawner
 param update_wave_spawner a0 player object
@@ -7797,7 +7797,7 @@ param update_wave_spawner d3 frame_countdown
 param update_wave_spawner d4 spawn_direction
 param update_wave_spawner d5 spawn_speed_x
 param update_wave_spawner d6 spawn_speed_y
-param update_wave_spawner a5 spawn_data
+param update_wave_spawner a5 spawn_data wave_sprite_spawner
 comment update_wave_spawner Decrements the wave spawner's frame countdown and, when it reaches one, reads the wave data to spawn or defer sprites and advances the frame data accordingly.
 013966  func  advance_frame_data
 param advance_frame_data a4 object object
@@ -7828,7 +7828,7 @@ param process_wave_spawner d3 y_position
 param process_wave_spawner d4 sprite_direction
 param process_wave_spawner d5 speed_x
 param process_wave_spawner d6 y_speed
-param process_wave_spawner a5 data_pointer
+param process_wave_spawner a5 data_pointer wave_sprite_spawner
 comment process_wave_spawner Decrements the wave data frame counter, and when it reaches one, loads the y speed from the data table and spawns the next batch of wave sprites with direction and speed data.
 013A52  func  spawn_or_defer_wave
 param spawn_or_defer_wave d0 direction
@@ -7907,11 +7907,11 @@ comment check_object_screen_bounds Removes the object when it has left the play 
 013CDC  func  load_object_data_from_table
 param load_object_data_from_table a0 table_base object
 param load_object_data_from_table d7 flags
-param load_object_data_from_table a6 data_pointer
+param load_object_data_from_table a6 data_pointer part_data_record
 comment load_object_data_from_table For the object and each of its parts, reads the next record of the data at the data pointer: ORs its flags word into the flags and contact_mask bytes, and sets the combat word, health, start health and attack from it.
 013D08 func set_boss_health_by_player_count
 param set_boss_health_by_player_count a0 object object
-param set_boss_health_by_player_count a6 table
+param set_boss_health_by_player_count a6 table boss_health_by_players
 comment set_boss_health_by_player_count Sets the boss object's health and start health from a table entry chosen by player_count; when its combat_detail has bits 6 and 7 both set, also clears the four players' damage tallies on the boss.
 013D4C  func  initialise_wave_batch
 param initialise_wave_batch a0 entity object
@@ -7935,7 +7935,7 @@ param spawn_wave_from_entity d6 speed_z
 param spawn_wave_from_entity d7 wave_index
 param spawn_wave_from_entity a3 object_pointer
 param spawn_wave_from_entity a5 wave_data_pointer
-param spawn_wave_from_entity a6 table_address
+param spawn_wave_from_entity a6 table_address wave_record
 comment spawn_wave_from_entity Points the wave controller at its wave records, loads its delay from the first record's second byte, and runs the spawner's first step.
 013D5C  func  advance_wave_spawner_direct
 param advance_wave_spawner_direct a0 entity object
@@ -7955,12 +7955,12 @@ param advance_wave_spawner d5 speed_y
 param advance_wave_spawner d6 speed_z
 param advance_wave_spawner d7 wave_index
 param advance_wave_spawner a3 object_pointer
-param advance_wave_spawner a5 wave_data_pointer
+param advance_wave_spawner a5 wave_data_pointer wave_record
 param advance_wave_spawner a6 table_address
 comment advance_wave_spawner Counts down the wave controller's delay; when it runs out, reads the current 8-byte wave record (following a jump pointer when its flag is set; a record with the top bit set ends the list), spawns its object forward or backward by a record bit, then moves to the next record and loads that record's delay.
 013DB4  func  spawn_wave_forward
 param spawn_wave_forward a4 enemy_table object
-param spawn_wave_forward a5 wave_record
+param spawn_wave_forward a5 wave_record wave_record
 param spawn_wave_forward d3 enemy_count
 param spawn_wave_forward d4 speed_x
 param spawn_wave_forward d5 speed_y
@@ -7971,7 +7971,7 @@ param spawn_wave_forward a6 last_object
 comment spawn_wave_forward Spawns one wave record's object: scans the object blocks of the record's slot range, from the top of the range down, for a run of free blocks as long as the object's kind needs, then clears them, marks them in use, sets kind, status and part count, places the first block at the controller's position plus the record's x and y offsets and counts it in enemy_group_counts. Reports whether a run was found.
 013EB6  func  spawn_wave_backward
 param spawn_wave_backward a4 base object
-param spawn_wave_backward a5 wave_data
+param spawn_wave_backward a5 wave_data wave_record
 param spawn_wave_backward d4 fill_word_first
 param spawn_wave_backward d5 fill_word_second
 param spawn_wave_backward d6 fill_word_third
@@ -8043,13 +8043,13 @@ param check_entity_group_bounds a0 entity object
 comment check_entity_group_bounds Checks whether the entity lies outside the rectangular bounds defined by the group bounds table and clears it if so.
 014452  func  check_group_bounds
 param check_group_bounds a0 group object
-param check_group_bounds a6 bounds
+param check_group_bounds a6 bounds window_box
 comment check_group_bounds Clears the group if its position lies outside the rectangular bounds given by the table.
 0144D6  func  turn_group_angle_toward_target
 param turn_group_angle_toward_target d7 frame_index
 param turn_group_angle_toward_target a4 group object
 comment turn_group_angle_toward_target Turns the group's angle toward its target angle by up to turn_speed per call, snapping to the target when it is within one step, and returns the new angle.
-param turn_angle_toward_target_angle_by_turn_speed a4 group
+param turn_angle_toward_target_angle_by_turn_speed a4 group object
 comment turn_angle_toward_target_angle_by_turn_speed Unused: computes the absolute difference between the group's angle and its target angle and discards it.
 014526  func  generate_random_seed
 param generate_random_seed d7 seed_value
@@ -8063,7 +8063,7 @@ param set_object_health_from_table a6 sprite_data
 comment set_object_health_from_table Unused: Sets the object's health to a word of the health data, picked by whether players 1 and 2 are both playing, plus an extra word chosen by sprite_tile_mode when that is not zero; returns the object.
 param fill_byte_at_given_offset_in_every_part d0 fill_byte
 param fill_byte_at_given_offset_in_every_part d1 row_stride
-param fill_byte_at_given_offset_in_every_part a0 object
+param fill_byte_at_given_offset_in_every_part a0 object object
 comment fill_byte_at_given_offset_in_every_part Unused: Writes the given byte at the given field offset of the object and of each part after it, as many blocks as the object's part count says.
 0145BA func queue_score_for_hit
 param queue_score_for_hit d7 command_word
@@ -8184,7 +8184,7 @@ param compute_direction_vector d6 x_component
 param compute_direction_vector d7 y_component
 param compute_direction_vector a6 vector_table_ptr
 comment compute_direction_vector Turns a direction angle and a speed into x and y speed components: the unit vector for the angle comes from direction_vectors, is scaled by the speed and shifted down eight bits, and the y component is negated because screen y points down.
-param clear_status_speed_and_motion_words a0 object
+param clear_status_speed_and_motion_words a0 object object
 comment clear_status_speed_and_motion_words Unused: Clears the object's status word, its speed, and its x and y speeds and accelerations.
 param turn_angle_toward_target_within_range_limits a0 sprite_object
 comment turn_angle_toward_target_within_range_limits Unused: Turns the object's angle one step toward its target angle, by at most its turn speed, keeping it inside the range given by two more byte fields, and stores it back.
@@ -8579,9 +8579,7 @@ comment write_settings_to_eeprom Writes the given settings block into the EEPROM
 0199B0  func  write_default_settings_to_eeprom
 comment write_default_settings_to_eeprom Writes the factory default settings into the EEPROM one byte at a time: 118 bytes from the default table, then six from another table after skipping two cells; the checksum cells are written afterwards.
 param write_indexed_text_entry_to_tile_layer d0 tile_index
-param write_indexed_text_entry_to_tile_layer a6 dest_address
 comment write_indexed_text_entry_to_tile_layer Unused: Draws a text list from a table into tile RAM: each block gives a destination, a colour byte and characters written as colour and tile pairs, a block marker starting the next block and an end marker stopping; an index with its top bit set fills each block with blank tiles of the block's colour instead.
-param return_to_caller_by_indirect_jump a6 dest_address
 comment return_to_caller_by_indirect_jump Unused: Traps execution by jumping to an invalid address.
 01BDBE  func  run_rider_direction_handler
 param run_rider_direction_handler a0 object object
@@ -9090,7 +9088,7 @@ param step_rider_with_probe_box a5 code_table
 comment step_rider_with_probe_box Step handler for one kind of rider object: counts down the action_time of the object in the next slot, then runs run_rider_state_dispatch with this kind's probe box and handler table, which pick the handler by the object's action.
 01CB14  func  run_rider_state_logic
 param run_rider_state_logic a0 rider object
-param run_rider_state_logic a6 position_data
+param run_rider_state_logic a6 position_data rider_probe_offsets
 param run_rider_state_logic d0 x_position
 param run_rider_state_logic d3 tile_number
 param run_rider_state_logic d4 collision_tile
@@ -10174,7 +10172,7 @@ param rider_run_box_handler a5 target_slot_out
 comment rider_run_box_handler Counts down action_time of the object after the rider when it is non-zero, then runs run_rider_state_dispatch with this rider type's probe offset record and action handler table.
 01E9DC  func  run_rider_state_dispatch
 param run_rider_state_dispatch a0 rider object
-param run_rider_state_dispatch a6 position_data
+param run_rider_state_dispatch a6 position_data rider_probe_offsets
 param run_rider_state_dispatch d0 x_position
 param run_rider_state_dispatch d3 tile_data
 param run_rider_state_dispatch d4 collision_tile
@@ -10239,7 +10237,7 @@ param set_player_state_38 a0 player object
 comment set_player_state_38 Sets the player's state to 38 and clears its state counter and velocities.
 01EC30  func  set_player_state_11
 param set_player_state_11 a0 player object
-param set_player_state_11 a5 source
+param set_player_state_11 a5 source object
 comment set_player_state_11 Stores the source object in the link of the object after the player, copies two position words from the source into the player's x_fraction and y_fraction, sets action 11 and clears step and speeds.
 01EC4C  func  check_ledge_ahead
 param check_ledge_ahead d0 x_position
@@ -10389,7 +10387,7 @@ comment set_player_state_14 Sets the player's state to 14 and clears its state c
 param set_player_state_15 a0 player object
 comment set_player_state_15 Sets the player's state to 15 and clears its state counter and velocities.
 param subtract_amount_from_object_y d5 amount
-param subtract_amount_from_object_y a0 object
+param subtract_amount_from_object_y a0 object object
 comment subtract_amount_from_object_y Unused: Subtracts an amount from the object's word at offset 0x54.
 01F4BE  func  rider_ground_surface_check
 param rider_ground_surface_check d0 x_position
@@ -10925,9 +10923,9 @@ param rider_dismount_landing d5 y_distance
 param rider_dismount_landing d6 target_slot
 param rider_dismount_landing a5 output_target_slot
 comment rider_dismount_landing Updates the rider's map direction and checks the sprite collision; when the hit kind is 3 it switches the rider to its dismount action, otherwise it advances step, sets mirrored from the hit direction bit, may record a bounce limit, plays the hit sound and starts the fall animation.
-param rider_set_action_35_reset_step a0 object
+param rider_set_action_35_reset_step a0 object object
 comment rider_set_action_35_reset_step Unused: Puts the object in the action that process_rider_object_state selects for hit kind 4 and resets its step to zero.
-param rider_set_action_36_reset_step a0 object
+param rider_set_action_36_reset_step a0 object object
 comment rider_set_action_36_reset_step Unused: Puts the object in the action that process_rider_object_state selects for hit kind 5 and resets its step to zero.
 020118  func  rider_state_projectile_launch
 param rider_state_projectile_launch d0 x_position
@@ -11252,7 +11250,7 @@ comment spawn_multi_part_boss_wave Sets the object's animations, loads its parts
 comment skip_wave_phase_step Empty stub that does nothing.
 020AA4  func  empty_stub_2
 comment empty_stub_2 Empty stub that does nothing.
-param clear_object_sprite_and_flag_words a0 object
+param clear_object_sprite_and_flag_words a0 object object
 comment clear_object_sprite_and_flag_words Unused: Clears several word fields of the object (offsets 0, 2, 6, 0x22 and 0x60) to zero.
 020ABC  func  empty_stub_3
 comment empty_stub_3 Empty stub that does nothing.
@@ -13870,7 +13868,7 @@ comment advance_object_timer Increments the object's timer at offset 0x71 only w
 025DE6  func  count_down_object_repeat_timer
 param count_down_object_repeat_timer a0 object object
 comment count_down_object_repeat_timer Starts the object's action timer at 12 when it is 0; otherwise counts it down and, when it runs out, advances the object's script_position.
-param step_record_subtract_80_and_continue_script a0 object
+param step_record_subtract_80_and_continue_script a0 object object
 comment step_record_subtract_80_and_continue_script Unused: Decreases the object's word value at offset 0x50 by eighty, increments the byte at offset 0x71, and sets a global flag.
 025E14  func  dispatch_scenery_state_table
 param dispatch_scenery_state_table d3 tile_number
@@ -14592,7 +14590,7 @@ comment update_rider_group_state Updates a rider's group state, resetting spacin
 param randomly_dismount_or_reset_rider d7 seed
 param randomly_dismount_or_reset_rider a0 object object
 comment randomly_dismount_or_reset_rider Picks at random: either sends the object to action 2 at step 0, or clears its combat flag 0x40, restarts animation 0xB and clears the step of the object and of its second object.
-param enemy_rider_set_action_4_reset_step a0 enemy
+param enemy_rider_set_action_4_reset_step a0 enemy object
 comment enemy_rider_set_action_4_reset_step Unused: Sets the object's action to 4 and clears its step.
 027B44  func  update_rider_approach_state
 param update_rider_approach_state a0 rider object
@@ -16264,7 +16262,7 @@ comment update_stun_direction_spawn_child Updates the object's hit-stun timer, s
 041790  func  update_hit_stun_timer
 param update_hit_stun_timer a0 object object
 comment update_hit_stun_timer Counts down the timer in the next object's scroll_offset and sets x_speed to 0x480 when it expires; meanwhile it raises x_speed when x is below 0x168 and lowers it when x is above 0x1A8.
-param nudge_object_y_speed_into_band a0 object
+param nudge_object_y_speed_into_band a0 object object
 comment nudge_object_y_speed_into_band Unused: Sets the object's field at offset 0x7C to 8 when its field at offset 0x54 is below 0x30, or to minus 8 when it is above 0x38, and leaves it alone in between.
 0417E6  func  spawn_child_wave_from_index
 param spawn_child_wave_from_index a0 object object
@@ -16589,7 +16587,7 @@ param check_object_sprite_collision a0 object object
 param check_object_sprite_collision d4 collision_tile
 param check_object_sprite_collision d5 y_distance
 param check_object_sprite_collision d6 x_position
-param check_object_sprite_collision a5 target_slot
+param check_object_sprite_collision a5 target_slot object
 comment check_object_sprite_collision Once the object's animation_flags bit with value 4 is set, tests the sprite collision for a tile of kind 0xC, advances the touched object's state if it is 1, and removes the object by clearing its sprite_control, flags, contact_mask, draw_order and status.
 04222E  func  init_or_update_type_41
 param init_or_update_type_41 d4 return_value
@@ -16940,7 +16938,7 @@ param update_projectile_flight d4 y_distance
 param update_projectile_flight d5 facing_timer
 param update_projectile_flight a5 target_slot
 comment update_projectile_flight While the projectile is in animation 1: unless its angle is between 0x48 and 0xB7 and y is under 0x80 (then it only runs update_sprite_facing_timer), probes a platform sprite and then the map at its box offset; with no hit it runs update_sprite_facing_timer; on a hit it moves by that offset, clears combat bit 7 and switches to animation 3 (kind 4 tile) or to animation 2 and starts a child wave batch with initialise_wave_batch.
-param group_step_advance_step_counter a0 object
+param group_step_advance_step_counter a0 object object
 comment group_step_advance_step_counter Unused: Advances the object's script position by one.
 0456F6  func  advance_object_data_pointer
 param advance_object_data_pointer a0 object object
@@ -17010,7 +17008,7 @@ comment randomise_group_spacing Generates a random spacing value from the base o
 045958  func  load_delay_and_count_down
 param load_delay_and_count_down a0 object object
 comment load_delay_and_count_down Script command: on its first run loads the wait from a byte table at the script's pointer, indexed by difficulty_rank, then counts it down each frame and advances the script when it expires.
-param group_step_copy_member_data_and_count a0 group_object
+param group_step_copy_member_data_and_count a0 group_object object
 param group_step_copy_member_data_and_count a2 source_data
 comment group_step_copy_member_data_and_count Unused: Copies the source data block into the group object and increments its member counter.
 04599A  func  update_sprite_direction_frame
@@ -17738,7 +17736,7 @@ param check_second_window_bounds d6 x_position
 comment check_second_window_bounds Reports whether the object is inside the left part of the visible screen area, returning its x; it never reports inside while a boss is active.
 0471DC  func  check_sprite_in_window
 param check_sprite_in_window a0 object object
-param check_sprite_in_window a6 region
+param check_sprite_in_window a6 region window_box
 param check_sprite_in_window d6 x_position
 param check_sprite_in_window d7 y_position
 comment check_sprite_in_window Reports whether the object's x and y are inside the given rectangle (left, right, top and bottom words), always reporting outside while a boss is active, and returns the x and y it tested.
@@ -17856,7 +17854,7 @@ param mounted_check_ground_platform a0 enemy object
 param mounted_check_ground_platform d4 tile_line
 param mounted_check_ground_platform d5 y_distance
 param mounted_check_ground_platform d6 adjusted_x
-param mounted_check_ground_platform a5 target_slot
+param mounted_check_ground_platform a5 target_slot object
 comment mounted_check_ground_platform Checks the sprite collision under the mounted enemy; on tile kind 0xB or 0xC it sets the enemy's contact mask and draw order (8 or 0x20) on its three objects and moves it by the platform's own movement so it rides along.
 047532  func  mounted_step_active_state
 param mounted_step_active_state a0 enemy object
@@ -18686,7 +18684,7 @@ comment check_horse_landing Probes the ground at the second point and, unless it
 param flip_object_direction a0 object object
 comment flip_object_direction Negates the angle of the object and its next two blocks, switches it to action 1 with step 0 and zeroes its speeds and accelerations.
 param horse_choose_action_5_8_or_9_by_flags d4 flags
-param horse_choose_action_5_8_or_9_by_flags a0 object
+param horse_choose_action_5_8_or_9_by_flags a0 object object
 comment horse_choose_action_5_8_or_9_by_flags Unused: Switches the object to action 8 or 9 when flag bit 9 or 10 is set, otherwise to action 5, with step 0 and its speeds and accelerations zeroed.
 param horse_set_action_8_clear_motion a0 object
 comment horse_set_action_8_clear_motion Unused: Sets the object's action to 8, step to 0 and zeroes its speeds and accelerations.
@@ -18758,7 +18756,7 @@ comment check_rider_ground_and_collisions State 2 ground check of a rider: on it
 param enemy_flip_facing_walk a0 enemy object
 comment enemy_flip_facing_walk Reverses the enemy's facing direction and sets it to state 2, clearing speed and direction fields.
 param rider_choose_action_22_23_or_9_by_flags d4 flags
-param rider_choose_action_22_23_or_9_by_flags a0 object
+param rider_choose_action_22_23_or_9_by_flags a0 object object
 comment rider_choose_action_22_23_or_9_by_flags Unused: Puts the object in state 22 with its step and speeds cleared, unless flag bit 9 or bit 10 is set, which sends it to the state 23 or the state 9 setter instead.
 param rider_set_action_23_clear_motion a0 object
 comment rider_set_action_23_clear_motion Unused: Puts the object in state 23 with its step and speeds cleared.
@@ -19856,7 +19854,7 @@ comment enemy_hit_response Plays a hit sound, spawns an explosion, or resets the
 04B416  func  enemy_play_hit_sound
 param enemy_play_hit_sound a0 enemy object
 comment enemy_play_hit_sound Increments the enemy's hit counter, clears a movement flag, and plays a hit sound.
-param outlaw_set_action_36_reset_step a0 enemy
+param outlaw_set_action_36_reset_step a0 enemy object
 comment outlaw_set_action_36_reset_step Unused: Sets the enemy's type byte to 0x24 and resets the step counter at offset 0x73 to zero.
 04B43E  func  enemy_spawn_explosion_child
 param enemy_spawn_explosion_child a0 enemy object
@@ -20411,7 +20409,7 @@ param check_window_offset a0 object object
 param check_window_offset d4 tile_line
 param check_window_offset d5 y_distance
 param check_window_offset d6 direction
-param check_window_offset a5 target_slot
+param check_window_offset a5 target_slot object
 comment check_window_offset Lets the object ride a moving platform: when its action is 11 it follows the linked object's offsets, otherwise a ground probe of tile kind 0xB or 0xC sets contact_mask layer bit 0x20 or 0x10 and draw order 8 or 0x20 on its parts and adds the platform's x and y offsets to its fixed position.
 04CC3C  func  update_window_group_state
 param update_window_group_state a0 group_object object
@@ -20615,7 +20613,7 @@ param process_rider_landing d5 y_distance
 param process_rider_landing d6 updated_y_position
 param process_rider_landing a5 target_slot
 comment process_rider_landing Starts the rider's landing: status 0x15 or 0x16 sets action 0x28 and flag 0x20 outside stage 4 sets action 0x2A; otherwise hit type 3 sets action 0x22 and hit type 5 plays sound 6 and sets action 0x24, and any other hit advances the step, stops the object, faces it by the hit's direction bit and plays animation 0x20 with sound 6.
-param enemy_rider_set_action_35_reset_step a0 object
+param enemy_rider_set_action_35_reset_step a0 object object
 comment enemy_rider_set_action_35_reset_step Unused: Sets the object's action to 0x23 and its step to 0.
 04D44C  func  update_rider_knockback
 param update_rider_knockback d0 x_position
@@ -21106,7 +21104,7 @@ comment draw_layer_b_row_strip Draws layer B's next row strip into tile RAM: loa
 param render_scroll_layer_rows d1 tile_index
 param render_scroll_layer_rows d5 flags
 param render_scroll_layer_rows a0 tile_base
-param render_scroll_layer_rows a1 tile_ram_address
+param render_scroll_layer_rows a1 tile_ram_address io
 param render_scroll_layer_rows a2 source_start
 param render_scroll_layer_rows a3 source_end
 param render_scroll_layer_rows a4 tile_ram_end
@@ -21117,12 +21115,12 @@ param render_scroll_layer_rows a6 wrapped_address
 comment render_scroll_layer_rows Draws a strip of tile entries into tile RAM, four tiles wide and one tile row per step: unless the strip's flag byte says it is empty it copies each block's tile row from the block table, moving down with wrap_scroll_address, and fills blank tiles where the map has none.
 04EEC0  func  wrap_scroll_address
 param wrap_scroll_address a4 wrap_boundary
-param wrap_scroll_address a1 scroll_address
+param wrap_scroll_address a1 scroll_address io
 param wrap_scroll_address a6 wrapped_address
 comment wrap_scroll_address Moves a tile RAM address on to the start of the next tile row and, if that passes the end of the layer's tile RAM, wraps it back to the layer's start; stores how far past the end it went.
 04EEE4  func  fill_scroll_rows_with_blank
 param fill_scroll_rows_with_blank a4 tile_address
-param fill_scroll_rows_with_blank a1 tile_ram_address
+param fill_scroll_rows_with_blank a1 tile_ram_address io
 param fill_scroll_rows_with_blank a6 wrapped_address
 comment fill_scroll_rows_with_blank Fills rows of tile RAM with blank tile entries (zero and a fixed filler byte), wrapping the address at each row boundary, for a set number of rows.
 04EEFE  func  compute_scroll_byte
@@ -21175,12 +21173,12 @@ param fill_row_strip_attributes a6 wrap_offset
 comment fill_row_strip_attributes Fills the tile attribute buffer in work RAM (one byte per tile) for layer A's next row strip: copies four attribute bytes per block row from the block attribute table, or clears the strip when its flag byte says it is empty or the map ends.
 04F0EC  func  wrap_tile_address_range
 param wrap_tile_address_range a4 limit
-param wrap_tile_address_range a1 tile_address
+param wrap_tile_address_range a1 tile_address io
 param wrap_tile_address_range a6 offset
 comment wrap_tile_address_range Moves a tile attribute buffer address on to the next row after four entries (adds the rest of the row) and wraps it back to the start of the buffer when it passes the end, storing how far past it went.
 04F110  func  clear_attribute_strip
 param clear_attribute_strip a4 tile_address
-param clear_attribute_strip a1 tile_ram_pointer
+param clear_attribute_strip a1 tile_ram_pointer io
 param clear_attribute_strip a6 wrap_offset
 comment clear_attribute_strip Clears a strip of the tile attribute buffer, four bytes per row, moving down a row each time with wrap_tile_address_range, for a set number of rows.
 04F124  func  fill_column_strip_attributes
@@ -21248,7 +21246,7 @@ param render_scroll_layer_flipped a5 data_address
 param render_scroll_layer_flipped a6 wrap_offset
 comment render_scroll_layer_flipped Builds layer B's render flags from the layer control and scroll direction bytes and calls render_scroll_layer with layer B's handler record.
 04F292  func  render_scroll_layer
-param render_scroll_layer a1 layer_handler
+param render_scroll_layer a1 layer_handler scroll_layer_record
 param render_scroll_layer d2 scroll_word
 param render_scroll_layer d3 row_count
 param render_scroll_layer d4 tile_value
@@ -21258,7 +21256,7 @@ param render_scroll_layer a5 data_address
 param render_scroll_layer a6 wrap_offset
 comment render_scroll_layer Per-frame step of a layer's strip drawing: if the layer has not moved into a new block it runs the handler's current step through the dispatch table, which draws or fills the strip over several frames; otherwise it restarts the handler with run_scroll_layer_handler.
 04F2AC  func  run_scroll_layer_handler
-param run_scroll_layer_handler a1 handler_object
+param run_scroll_layer_handler a1 handler_object scroll_layer_record
 param run_scroll_layer_handler d2 scroll_base
 param run_scroll_layer_handler d3 scroll_accumulator
 param run_scroll_layer_handler d4 column_offset
@@ -21269,7 +21267,7 @@ param run_scroll_layer_handler a6 scroll_state
 comment run_scroll_layer_handler Restarts a layer's strip handler: clears its step byte, calls copy_scroll_tile_strips when bit 2 of the flags is set, then runs the layer's update routine to find the next strip's map source and its tile RAM position.
 04F30E  func  dispatch_scroll_render_if_enabled
 param dispatch_scroll_render_if_enabled d5 flags
-param dispatch_scroll_render_if_enabled a1 handler_record
+param dispatch_scroll_render_if_enabled a1 handler_record scroll_layer_record
 param dispatch_scroll_render_if_enabled d3 row_count
 param dispatch_scroll_render_if_enabled d4 scroll_word
 param dispatch_scroll_render_if_enabled d6 tile_value
@@ -21278,7 +21276,7 @@ param dispatch_scroll_render_if_enabled a6 data_address
 comment dispatch_scroll_render_if_enabled Draws the layer's tile rows through the handler record (draw_layer_a_row_strip or draw_layer_b_row_strip) only when bit 7 of the layer flags is clear, then advances the record's step counter.
 04F316  func  dispatch_scroll_render_if_disabled
 param dispatch_scroll_render_if_disabled d5 flags
-param dispatch_scroll_render_if_disabled a1 handler_record
+param dispatch_scroll_render_if_disabled a1 handler_record scroll_layer_record
 param dispatch_scroll_render_if_disabled d3 row_count
 param dispatch_scroll_render_if_disabled d4 scroll_word
 param dispatch_scroll_render_if_disabled d6 tile_value
@@ -21286,7 +21284,7 @@ param dispatch_scroll_render_if_disabled a5 tile_base
 param dispatch_scroll_render_if_disabled a6 data_address
 comment dispatch_scroll_render_if_disabled Draws the layer's tile rows through the handler record (draw_layer_a_row_strip or draw_layer_b_row_strip) only when bit 7 of the layer flags is set (the flipped layer), then advances the record's step counter.
 04F32C  func  dispatch_scroll_handler
-param dispatch_scroll_handler a1 handler_record
+param dispatch_scroll_handler a1 handler_record scroll_layer_record
 param dispatch_scroll_handler d3 count
 param dispatch_scroll_handler d4 scroll_word
 param dispatch_scroll_handler d5 byte_offset
@@ -21342,7 +21340,7 @@ param dispatch_layer_render_flipped a5 data_address
 param dispatch_layer_render_flipped a6 metatile_table
 comment dispatch_layer_render_flipped Layer B's step: loads the layer flags from the high nibble of layer_control_flags with the flipped bit set and calls dispatch_layer_render with the second handler record.
 04F4B0  func  dispatch_layer_render
-param dispatch_layer_render a1 handler_record
+param dispatch_layer_render a1 handler_record scroll_layer_record
 param dispatch_layer_render d0 tile_index
 param dispatch_layer_render d2 x_position
 param dispatch_layer_render d3 row_count
@@ -21353,7 +21351,7 @@ param dispatch_layer_render a5 data_address
 param dispatch_layer_render a6 metatile_table
 comment dispatch_layer_render Continues a layer's render sequence. Unless the step byte is 1, a layer whose speed is zero is marked done (step 2) and one whose scroll position moved to another 8-pixel tile column restarts through prepare_layer_render_state. Otherwise it dispatches the step byte through the step table (scroll render, sprite layer handler or nothing).
 04F4DE  func  prepare_layer_render_state
-param prepare_layer_render_state a1 handler_record
+param prepare_layer_render_state a1 handler_record scroll_layer_record
 param prepare_layer_render_state d0 tile_index
 param prepare_layer_render_state d2 x_position
 param prepare_layer_render_state d3 y_offset
@@ -21364,14 +21362,14 @@ param prepare_layer_render_state a5 tile_value
 param prepare_layer_render_state a6 data_address
 comment prepare_layer_render_state Computes the background scroll, wide sprite scroll, and dispatches the layer render for the handler record.
 04F528  func  dispatch_scroll_render
-param dispatch_scroll_render a1 handler_record
+param dispatch_scroll_render a1 handler_record scroll_layer_record
 param dispatch_scroll_render d3 row_count
 param dispatch_scroll_render d4 scroll_word
 param dispatch_scroll_render d6 tile_value
 param dispatch_scroll_render a5 data_address
 comment dispatch_scroll_render Dispatches a scroll layer render to draw_layer_a_column_strip or draw_layer_b_column_strip, then advances the step counter.
 04F538  func  run_sprite_layer_handler
-param run_sprite_layer_handler a1 handler_object
+param run_sprite_layer_handler a1 handler_object scroll_layer_record
 param run_sprite_layer_handler d3 count
 param run_sprite_layer_handler d4 count_2
 param run_sprite_layer_handler d5 tile_attributes
@@ -24033,7 +24031,7 @@ param boss_spawn_wave_b a6 object_slot
 comment boss_spawn_wave_b Sets up the boss's spawn state for another wave from a different member table and steps the spawn sequence.
 05530E  func  boss_step_spawn_sequence
 param boss_step_spawn_sequence a0 boss object
-param boss_step_spawn_sequence a1 spawn_counter
+param boss_step_spawn_sequence a1 spawn_counter boss_spawn_counter
 param boss_step_spawn_sequence d0 sprite_index
 param boss_step_spawn_sequence d1 animation_link
 param boss_step_spawn_sequence d3 sprite_flags
@@ -25282,7 +25280,7 @@ comment check_rider_vertical_entry Checks the horse rider's vertical range and, 
 param set_object_scroll_base a0 object object
 param set_object_scroll_base d4 x_position
 param set_object_scroll_base d5 y_position
-param set_object_scroll_base a1 position_table
+param set_object_scroll_base a1 position_table boss_entrance_position   # the record of the object's kind, left pointing at its aim for the caller
 comment set_object_scroll_base Sets the object's x and y from a position table indexed by its kind, using a different table in stage 6.
 057398  func  fetch_scroll_line_with_direction
 param fetch_scroll_line_with_direction a0 object object
@@ -25394,7 +25392,7 @@ param boss_spawn_with_rider_source a6 source_data
 comment boss_spawn_with_rider_source Reads the global rider source address and spawns the boss's sprite group with facing based on that source.
 05757C  func  spawn_boss_group_facing
 param spawn_boss_group_facing a0 boss object
-param spawn_boss_group_facing a1 rider_source
+param spawn_boss_group_facing a1 rider_source object
 param spawn_boss_group_facing d0 next_state
 param spawn_boss_group_facing d1 direction_flags
 param spawn_boss_group_facing d3 sprite_flags
@@ -26341,7 +26339,7 @@ param check_sprite_row_collisions a0 object object
 param check_sprite_row_collisions a5 scan_pointer
 param check_sprite_row_collisions a6 row_pointer
 comment check_sprite_row_collisions Scans the object slots from the object's frame pointer for free slots (byte at offset 2 is zero): one, or two in a row when start_ride_state is not 1, plus a further free slot after them when target_angle bit 2 is set; sets carry when the slots are taken or the search runs out.
-param boss_part_scan_sprite_rows_for_collision a0 object
+param boss_part_scan_sprite_rows_for_collision a0 object object
 comment boss_part_scan_sprite_rows_for_collision Unused: when the object's target_angle bit 0 is set and its byte at offset 0xFD is zero, walks the object slots from the pointer at offset 0x1C counting free ones (byte at offset 2 is zero), and returns nothing.
 059694  func  handle_scroll_layer_transition
 param handle_scroll_layer_transition a0 scroll_object object
@@ -27094,12 +27092,12 @@ comment play_countdown_beep Counts subsubstep_timer down and, every 36 frames, p
 param copy_next_palette_record d7 palette_record_index
 comment copy_next_palette_record Copies the palette record chosen by the stage's palette table entry and palette_load_step (six bytes per step) into palette RAM, advances palette_load_step and returns whether steps remain.
 05BF00  func  load_stage_object_batch_setup
-param load_stage_object_batch_setup a3 object_table
+param load_stage_object_batch_setup a3 object_table stage_object_words
 param load_stage_object_batch_setup a5 speed_result
 param load_stage_object_batch_setup a6 data_pointer
 comment load_stage_object_batch_setup Starts a stage object batch at the first sprite RAM object with a starting sprite priority of 1 and loads it from the given object table.
 05BF08  func  load_stage_object_batch
-param load_stage_object_batch a3 object_table
+param load_stage_object_batch a3 object_table stage_object_words
 param load_stage_object_batch a4 object_ram_base
 param load_stage_object_batch a5 speed_result
 param load_stage_object_batch a6 data_pointer
@@ -27132,8 +27130,8 @@ comment render_scroll_tile_layers Feeds tile RAM for both scroll layers: runs lo
 comment load_background_layer Loads the background tile layer record from the stage table and draws it if the layer is visible on screen.
 05C11C  func  load_tile_layer_if_visible
 param load_tile_layer_if_visible d0 scroll_position
-param load_tile_layer_if_visible a2 table_pointer
-param load_tile_layer_if_visible a5 scroll_pointer
+param load_tile_layer_if_visible a2 table_pointer tile_layer_list
+param load_tile_layer_if_visible a5 scroll_pointer layer_speed
 comment load_tile_layer_if_visible Reads a tile layer record from a table and, if the layer's scroll position is on screen, fills the tile RAM layers with its data.
 05C152  func  run_wave_command_list
 param run_wave_command_list a6 command_list
@@ -27265,10 +27263,10 @@ param draw_sprite_batch d3 colour_b
 param draw_sprite_batch a5 source_table
 comment draw_sprite_batch Places the entries of a sprite batch table into free sprite_pair_slots: each entry gets a cleared slot holding the layer flags, the running x and y (each entry's offsets are added to the last one) and its tile row pointer, and advance_text_layer_row is then run on the slot.
 05CC7A  func  find_next_sprite_slot
-param find_next_sprite_slot a3 slot_pointer
+param find_next_sprite_slot a3 slot_pointer sprite_pair_slot
 comment find_next_sprite_slot Scans the sprite table for the next free slot by checking each entry's byte for zero, up to the table's capacity.
 05CC98  func  clear_sprite_pair_slot
-param clear_sprite_pair_slot a3 sprite_table
+param clear_sprite_pair_slot a3 sprite_table sprite_pair_slot
 comment clear_sprite_pair_slot Zeroes one whole twelve-byte entry of sprite_pair_slots and returns the address just past it.
 05CCA4  func  scroll_camera_layer_rows
 param scroll_camera_layer_rows d2 colour_a
@@ -27277,20 +27275,20 @@ param scroll_camera_layer_rows d5 row_offset
 param scroll_camera_layer_rows a5 source_table
 comment scroll_camera_layer_rows Walks the 46 scroll slots of sprite_pair_slots: each active slot is moved with its layer's scroll and deactivated once it leaves the kept range, otherwise (unless push_scroll_mode bit 7 is set) its delay counter ticks down and at zero the slot runs its next text-layer row command.
 05CCE4  func  check_camera_x_bounds
-param check_camera_x_bounds a1 camera_record
+param check_camera_x_bounds a1 camera_record sprite_pair_slot
 comment check_camera_x_bounds Returns 1 while the scroll slot's X position is still inside the kept range and 0 once it has scrolled out, testing the edge that depends on the sign of its layer's horizontal speed (layer A when the slot's first byte is 1, otherwise layer B).
 05CD36  func  check_camera_y_bounds
-param check_camera_y_bounds a1 camera_record
+param check_camera_y_bounds a1 camera_record sprite_pair_slot
 comment check_camera_y_bounds Returns 1 while the scroll slot's Y position is still inside the kept range and 0 once it is out: with a non-negative vertical speed of its layer (A when the slot's first byte is 1, otherwise B) the Y must be at least 16, with a negative speed it must be negative or below 224.
 05CD86  func  advance_text_layer_row
-param advance_text_layer_row a1 layer_state
+param advance_text_layer_row a1 layer_state sprite_pair_slot
 param advance_text_layer_row d2 colour_a
 param advance_text_layer_row d3 colour_b
 param advance_text_layer_row d5 row_offset
 param advance_text_layer_row a5 source_table
 comment advance_text_layer_row Runs the scroll slot's next script command: the first byte holds flags (bit 7 ends, bit 6 jumps to a pointer), the second byte becomes the slot's delay counter; otherwise, if the slot is in range, it copies the metatile block at the slot's position into the layer's tile RAM, and out-of-range commands are skipped.
 05CE66  func  update_camera_position
-param update_camera_position a1 camera_record
+param update_camera_position a1 camera_record sprite_pair_slot
 comment update_camera_position Adds the vertical scroll of the slot's layer to the slot's Y and subtracts its horizontal scroll from the slot's X (layer A when the slot's first byte is 1, otherwise layer B).
 comment bonus_stage_subsubstep_dispatch_init_cursors_or_delay Unused: Dispatches to the current bonus stage sub-state handler: scene init, map cursor update, or delay frame countdown.
 05CEC0  func  init_character_select_scene
@@ -27301,10 +27299,10 @@ comment update_character_select_cursors Counts bonus_stage_timer down and, when 
 param update_character_select_cursor d0 map_index
 param update_character_select_cursor d5 check_match
 param update_character_select_cursor d6 enabled
-param update_character_select_cursor a1 direction_byte
-param update_character_select_cursor a2 current_direction
-param update_character_select_cursor a3 mask_byte
-param update_character_select_cursor a4 compare_byte
+param update_character_select_cursor a1 direction_byte player_character
+param update_character_select_cursor a2 current_direction player_character
+param update_character_select_cursor a3 mask_byte controls_byte
+param update_character_select_cursor a4 compare_byte controls_byte
 param update_character_select_cursor a5 transition_flag
 param update_character_select_cursor a6 sprite_ram object  # by_use
 comment update_character_select_cursor Handles one player's choice on the character-select screen: does nothing if the player is not in the game, only redraws the portrait cursor once the choice is locked, and otherwise cycles the character forwards or backwards on a joystick press (skipping the other player's). A button press locks the choice, plays its sound, marks the portrait, and ends the screen once both players are locked (or assigns an absent player the opposite character).
@@ -27320,13 +27318,13 @@ comment write_sprite_entry Writes a single sprite entry into sprite RAM from sou
 comment noop_camera_placeholder An empty function that does nothing, likely a stub or placeholder for camera behaviour.
 05D134  func  select_previous_character
 param select_previous_character d5 check_match
-param select_previous_character a1 direction_byte
-param select_previous_character a2 current_direction
+param select_previous_character a1 direction_byte player_character
+param select_previous_character a2 current_direction player_character
 comment select_previous_character Plays the cursor sound and steps a player's character choice back by one, wrapping from 0 to 3; when the other player is playing too it keeps stepping until the choice differs from theirs, otherwise it sets the other player's choice to the character two places away.
 05D15A  func  select_next_character
 param select_next_character d5 check_match
-param select_next_character a1 direction_byte
-param select_next_character a2 current_direction
+param select_next_character a1 direction_byte player_character
+param select_next_character a2 current_direction player_character
 comment select_next_character Plays the cursor sound and steps a player's character choice forward by one, wrapping from 3 to 0; when the other player is playing too it keeps stepping until the choice differs from theirs, otherwise it sets the other player's choice to the character two places away.
 05D224  func  clear_scene_minor_step
 comment clear_scene_minor_step Sets scene_minor_step to zero, which ends the character select's wait; it is called when the choosing time runs out or the players in the game have all picked.
@@ -27384,10 +27382,10 @@ comment unused_colour_editor_page_key_dispatch Unused: Hidden colour editor's en
 local add_linked_object_offset 050546 t4 new_x_position
 local advance_boss_phase 0588F4 r0 winner_number
 local select_bounty_player_for_phase 05876A r0 winner_number
-local apply_mounted_sprite_offset 050574 r10 offset_table_pointer
+local apply_mounted_sprite_offset 050574 r10 offset_table_pointer position_offset_pair   # the pair picked for the mount's frame number (one of the table's three starting places plus 4 bytes a frame)
 local apply_mounted_sprite_offset 0505A6 r0 sprite_x_offset
 local apply_mounted_sprite_offset 0505A8 r4 sprite_y_offset
-local apply_position_offset_table 050BE4 r10 offset_table_pointer
+local apply_position_offset_table 050BE4 r10 offset_table_pointer position_offset_pair   # the pair for the target's frame number, added to the source's position to place the target
 local apply_position_offset_table 050BEE r2 boss_type_index
 local begin_boss_walk_cycle 020FF6 r5 sprite_write_position
 local boss_aim_at_player_and_spawn 0583AA r0 kind_offset
@@ -27441,7 +27439,7 @@ local boss_spawn_group_with_action 050856 r2 facing_direction
 local boss_spawn_phase_transition 0526E0 r0 spawn_direction
 local boss_spawn_frame_range_groups 052E6E r0 group_frame
 local boss_stage_enter_right 054CC2 t1 stage_number_copy
-local boss_update_phase 054666 r9 table_entry_address
+local boss_update_phase 054666 r9 table_entry_address boss_angle_pose   # the first group's pose for the boss's facing
 local boss_update_phase 0545F0 t2 phase_state
 local boss_update_stage_transition 0514C2 r6 boss_scroll_offset
 local boss_update_state_machine 052B6E t2 status_bits
@@ -27456,7 +27454,7 @@ local clamp_mount_position 0510B6 t1 combined_position
 local clamp_speed_to_one 051078 r5 object_status
 local advance_step_on_script_flag 02A2E0 t2 script_flags_bit2_read
 local advance_step_on_script_flag 02A2EA t2 script_flags_bit1_read
-local clear_direction_high_bit 029CE6 r9 shared_object_ptr
+local clear_direction_high_bit 029CE6 r9 shared_object_ptr object
 local lower_parts_draw_order_on_shared_animation 029BAA r9 shared_object_ptr object
 local dispatch_rider_state_from_script 058450 t2 blocking_status_bits
 local face_toward_sprite_table 02A4AA r12 enemy object
@@ -27474,7 +27472,7 @@ local handle_boss_screen_state 02A384 r6 y_distance
 local handle_boss_screen_state 02A396 r7 step_shifted
 local handle_facing_interrupt 02A558 t2 saved_facing_flags
 local handle_facing_interrupt 02A560 t2 saved_animation_flags
-local horse_rider_face_direction 0588A8 r9 shared_object_pointer
+local horse_rider_face_direction 0588A8 r9 shared_object_pointer object
 local init_mount_scale 050B70 r1 raw_scale
 local init_paco_loco_boss 022FCC r14 parts_data_address
 local init_paco_loco_boss 022FD2 r4 parts_data_return
@@ -27548,11 +27546,11 @@ local update_sprite_frame_timer 0546A2 t2 target_state
 local advance_boss_dialog_step 026726 r0 countdown
 local init_explosion_effect 0269F2 r4 animation_data_size
 local initialise_rider_from_table 0267DE r6 collision_direction
-local play_boss_dialog_lines 026AD6 r10 dialog_line_entry
-local sync_boss_sprite_position 026A5C r9 reference_object
+local play_boss_dialog_lines 026AD6 r10 dialog_line_entry boss_dialog_line   # the line the boss is about to say
+local sync_boss_sprite_position 026A5C r9 reference_object object
 local sync_boss_sprite_position 026A8C r1 animation_frame
 local advance_sprite_scroll 053D2E r0 scroll_amount
-local apply_scroll_speed_offset 053D56 r10 position_offset_pointer
+local apply_scroll_speed_offset 053D56 r10 position_offset_pointer mount_point_offset   # the mount point of the target's facing
 local apply_scroll_speed_offset 053D4A r0 facing_table_index
 local boss_spawn_group_6a 053A72 t2 link_bit_12
 local boss_spawn_group_6e 053A22 t2 animation_link_flag
@@ -27560,8 +27558,8 @@ local boss_spawn_group_72 053AC2 t2 animation_link_high_bit
 local boss_spawn_on_clear 051A8C r2 health_low_byte
 local boss_spawn_on_clear 051AEE t2 masked_sprite_flags_left
 local boss_spawn_on_clear 051A32 t2 masked_sprite_flags_right
-local boss_spawn_rider_group 054F28 r9 script_table_pointer
-local boss_spawn_rider_group 054F32 r10 projectile_direction_table
+local boss_spawn_rider_group 054F28 r9 script_table_pointer boss_character_script_starts   # the character script table of the rider group the boss spawns
+local boss_spawn_rider_group 054F32 r10 projectile_direction_table boss_character_script_starts   # the other-way character script table of the same group
 local boss_spawn_rider_group 054F38 r0 next_script_index
 local boss_spawn_rider_group 054FA2 r0 spawn_offset_y
 local boss_spawn_rider_group 054F24 r1 current_script_index
@@ -27572,7 +27570,7 @@ local check_boss_spawn_ready 051BEA t2 reset_status_mask
 local clamp_horse_anim_frame 0520A2 r2 previous_frame
 local countdown_wave_spawn_timer 05B366 t1 current_substep
 local decrement_global_counter 05B3A4 t1 saved_substep_timer
-local decrement_object_delay 026D30 r9 player
+local decrement_object_delay 026D30 r9 player object
 local handle_horse_rider_frame 051FB0 t2 masked_direction_flags
 local handle_horse_rider_frame 0521DE t2 dismount_buttons
 local handle_horse_rider_frame 0520CE t2 direction_status_mask
@@ -27597,7 +27595,7 @@ local spawn_boss_group_from_direction 053B50 r1 direction_offset
 local spawn_boss_group_from_direction 053B5A r2 frame_base
 local spawn_boss_group_from_direction 053BC2 r2 forward_offset_byte
 local spawn_boss_group_from_direction 053B78 r3 backward_offset
-local spawn_boss_group_with_phase_data 053D88 r10 phase_entry
+local spawn_boss_group_with_phase_data 053D88 r10 phase_entry boss_angle_pose   # the pose of the boss's facing
 local spawn_boss_group_with_wraparound 053C5C r0 current_frame
 local spawn_boss_group_with_wraparound 053C60 r2 wraparound_base
 local spawn_boss_group_with_wraparound 053C64 r3 wraparound_offset
@@ -27612,7 +27610,7 @@ local spawn_type_minus_83 026E14 r4 loaded_part_count
 local countdown_spawn_delay_and_play_sound 05B33A t1 delay_remaining
 local update_boss_wave_spawner 05B2C0 r12 spawned_boss_object object
 local update_boss_wave_spawner 05B2B8 t1 substep_countdown
-local aim_facing_sprite 024720 r12 sprite_ram_entry
+local aim_facing_sprite 024720 r12 sprite_ram_entry object
 local aim_facing_sprite 024732 r14 sprite_flags
 local aim_facing_sprite 024738 r0 saved_facing_direction
 local aim_object_at_player 0296BA r12 own_object object
@@ -27627,7 +27625,7 @@ local calculate_object_approach 0295C8 r7 direction_sign
 local calculate_object_approach 0295D4 t2 approach_target_x
 local advance_script_on_animation_end 02465C r7 object_offset
 local check_flags_advance_frame 024398 r7 script_argument_offset
-local check_flags_advance_frame 0243B2 t1 flag_address
+local check_flags_advance_frame 0243B2 t1 flag_address script_flag_byte
 local check_object_ahead_collisions 022872 r6 wall_probe_x_offset
 local check_object_below_collision 022AD6 r6 negated_probe_x
 local check_object_ground_landing 022B18 r6 wall_probe_x_offset
@@ -27689,7 +27687,7 @@ local set_enemy_pursuit_state 022466 r6 target_is_left
 local set_enemy_pursuit_state 0223F4 r7 vertical_distance
 local set_object_sprite_position 0248FE r7 random_seed
 local set_object_sprite_position 024930 t1 adjusted_y_offset
-local set_offsets_to_value 0243C4 r10 offset_pointer
+local set_offsets_to_value 0243C4 r10 offset_pointer script_argument_word
 local set_offsets_to_value 0243C4 r0 byte_to_write
 local set_offsets_to_value 0243CA r7 offset
 local set_offsets_to_value 0243D8 t1 remaining
@@ -27701,7 +27699,7 @@ local spawn_type_8_object 02156C r4 table_data
 local spawn_type_minus_70_parts 0245CC r4 parts_offset
 local spawn_type_minus_8_parts 024548 r4 part_record
 local step_cart_riding_action 04B2C6 r7 action_state_index
-local tick_wave_facing 0246E8 r10 script_ptr
+local tick_wave_facing 0246E8 r10 script_ptr script_argument_word
 local tick_wave_facing 0246EA r0 facing_direction
 local tick_wave_facing 0246E8 r7 facing_timer
 local enemy_enter_action_24_when_in_window_after_wait 04B0DE t2 countdown_timer
@@ -27723,7 +27721,7 @@ local copy_object_data 014740 t1 parts_remaining
 local generate_random_seed 01453A t1 random_addend
 local normalize_angle_pair 0147DA t2 excess_bits
 local read_sprite_slot_flags 0146C0 r7 slot_flags
-local set_object_health_from_table 01456E r12 health_object
+local set_object_health_from_table 01456E r12 health_object object
 local set_object_health_from_table 014586 r5 extra_health
 local set_object_health_from_table 01457E r6 base_health
 local set_object_health_from_table 014570 r7 entry_offset
@@ -27733,12 +27731,12 @@ local set_sprite_direction_from_speed 014900 r5 sprite_speed
 local set_sprite_direction_vector 014904 r6 x_speed
 local replace_nearest_player_if_closer 01465C r0 candidate_player_number
 local replace_nearest_player_if_closer 01465C r3 candidate_distance
-local set_start_health_from_health_after_frame_read 014560 r12 health_object
+local set_start_health_from_health_after_frame_read 014560 r12 health_object object
 local fill_byte_at_given_offset_in_every_part 0145AA r14 part_object
 local fill_byte_at_given_offset_in_every_part 0145B4 t1 parts_remaining
 local copy_first_part_word_at_offset_to_all_parts 01474E r14 dest_object
 local copy_first_part_word_at_offset_to_all_parts 01475A t1 parts_remaining
-local turn_angle_toward_target_within_range_limits 014D42 r12 sprite
+local turn_angle_toward_target_within_range_limits 014D42 r12 sprite object
 local turn_angle_toward_target_within_range_limits 014D44 r0 turned_angle
 local check_rider_screen_proximity 028540 r0 y_distance_from_rider
 local set_draw_order_from_y 023D6E r5 table_offset
@@ -27816,7 +27814,7 @@ local read_compressed_tile_row 00C6B4 t3 dest_address_5
 local read_compressed_tile_row 00C6B6 t3 dest_address_6
 local read_compressed_tile_row 00C6B8 t3 dest_address_7
 local read_compressed_tile_row 00C6BE t1 loop_count
-local update_wave_tile_display 00C6D6 r12 tile_slot_address
+local update_wave_tile_display 00C6D6 r12 tile_slot_address tile_slot
 local update_wave_tile_display 00C6F4 r4 tile_flags
 local update_wave_tile_display 00C6E6 t2 tile_countdown
 local update_wave_tile_display 00C756 t1 slot_remaining
@@ -27945,7 +27943,7 @@ local copy_scroll_tile_strips 04F412 r7 pixel_row_offset
 local copy_scroll_tile_strips 04F412 t2 row_terminator
 local copy_scroll_tile_strips 04F454 t1 pixel_count_left
 local copy_scroll_tile_strips 04F45E t1 rows_left
-local fill_row_strip_attributes 04F09C r9 attribute_write_ptr
+local fill_row_strip_attributes 04F09C r9 attribute_write_ptr io
 local fill_row_strip_attributes 04F078 r10 metatile_row_end
 local fill_row_strip_attributes 04F07E r11 metatile_row_cursor
 local fill_row_strip_attributes 04F0A2 r12 buffer_end_address
@@ -28011,14 +28009,14 @@ local draw_text_strings 05ACBE r7 character_code
 local dispatch_display_command 00C52C r9 handler_address
 local dispatch_display_command 00C506 r12 tile_ram_write_pos
 local dispatch_display_command 00C50E r2 rectangle_width
-local dispatch_layer_render 04F4B0 r10 step_counter_address
+local dispatch_layer_render 04F4B0 r10 step_counter_address layer_step
 local dispatch_layer_render 04F516 r11 render_dispatch_addr
 local dispatch_layer_render 04F4D0 r1 layer_scroll_x
-local dispatch_scroll_handler 04F340 r10 step_counter_address
-local dispatch_scroll_render 04F532 r9 scroll_layer_record
-local dispatch_scroll_render 04F54C r10 step_counter_address
-local dispatch_scroll_render_if_disabled 04F340 r10 step_counter_address
-local dispatch_scroll_render_if_enabled 04F340 r10 step_counter_address
+local dispatch_scroll_handler 04F340 r10 step_counter_address layer_step
+local dispatch_scroll_render 04F532 r9 scroll_layer_record scroll_layer_record
+local dispatch_scroll_render 04F54C r10 step_counter_address layer_step
+local dispatch_scroll_render_if_disabled 04F340 r10 step_counter_address layer_step
+local dispatch_scroll_render_if_enabled 04F340 r10 step_counter_address layer_step
 local draw_layer_a_row_strip 04EE06 r11 block_table_base
 local write_counting_tile_run 00C52C r9 sub_command_address
 local write_counting_tile_run 00C5E2 r5 next_tile_number
@@ -28062,7 +28060,7 @@ local fill_display_rows 00C56C t1 row_tiles_left_at_run_end
 local fill_display_rows 00C576 t1 rows_left_after_run
 local fill_scroll_rows_with_blank 04EEF2 t1 columns_remaining
 local fill_scroll_rows_with_blank 04EEF8 t1 rows_remaining
-local fill_column_strip_attributes 04F150 r9 attribute_write_ptr
+local fill_column_strip_attributes 04F150 r9 attribute_write_ptr io
 local fill_column_strip_attributes 04F124 r10 metatile_read_ptr
 local fill_column_strip_attributes 04F12A r11 layer_block_table_ptr
 local fill_column_strip_attributes 04F164 r12 row_end_address
@@ -28089,10 +28087,10 @@ local fill_tile_ram_layers 05A690 t3 pixel_write_addr_7
 local fill_tile_ram_layers 05A696 t1 block_rows_left
 local fill_tile_ram_pairs 05ABF0 t1 remaining_pair_count
 local fill_tile_ram_pairs 05AC02 t1 remaining_row_count
-local init_display_with_protection 05AD78 r9 tile_address
+local init_display_with_protection 05AD78 r9 tile_address protection_bank_map                         # the cursor over the answer's record, a field at a time
 local init_display_with_protection 05AD74 r7 protection_offset
 local init_scroll_layer_display 05A4A0 r12 first_command_stream
-local init_scroll_layer_display 05A49C r14 command_source
+local init_scroll_layer_display 05A49C r14 command_source protection_map_set              # the cursor over the answer's three maps (the record's address is kept in a stack slot over clear_tile_ram_region and popped here)
 local init_scroll_layer_display 05A48E r7 command_offset
 local load_lower_large_map_section 00C356 r9 attribute_map_destination
 local load_lower_large_map_section 00C350 r12 tile_ram_write_address
@@ -28104,7 +28102,7 @@ local load_map_block_from_record 00C3E2 r1 tile_row_count
 local load_map_block_from_record 00C3E0 r2 tile_column_count
 local load_map_block_from_table 00C398 r9 table_data_base
 local load_map_block_from_table 00C39C r12 tile_ram_address
-local load_map_block_from_table 00C396 r13 table_entry_pointer
+local load_map_block_from_table 00C396 r13 table_entry_pointer scroll_layer_entry   # walks the layer's record one long at a time
 local load_map_block_from_table 00C3A2 r0 layer_end_address
 local load_map_block_from_table 00C3E2 r1 block_rows
 local load_map_block_from_table 00C3E0 r2 block_columns
@@ -28116,15 +28114,15 @@ local load_metatile_block 00C3D4 r0 layer_end_address
 local load_metatile_block 00C3E2 r1 rows_minus_one
 local load_metatile_block 00C3E0 r2 block_columns
 local load_metatile_block 00C3DA r3 copy_flags_word
-local load_tile_layer_if_visible 05C11C r9 record_cursor
+local load_tile_layer_if_visible 05C11C r9 record_cursor tile_layer_record
 local load_tile_layer_if_visible 05C136 r12 tile_ram_start
 local load_tile_layer_if_visible 05C11E r1 scroll_threshold
 local load_upper_large_map_section 00C336 r9 attribute_map_destination
 local load_upper_large_map_section 00C330 r12 tile_ram_write_address
 local load_upper_small_map_section 00C2F6 r9 attribute_map_destination
 local load_upper_small_map_section 00C2F0 r12 tile_ram_write_cursor
-local prepare_layer_render_state 04F4F4 r9 saved_handler_record
-local prepare_layer_render_state 04F506 r10 step_counter_address
+local prepare_layer_render_state 04F4F4 r9 saved_handler_record scroll_layer_record
+local prepare_layer_render_state 04F506 r10 step_counter_address layer_step
 local prepare_layer_render_state 04F516 r11 layer_dispatch_code
 local prepare_layer_render_state 04F4E8 r13 layer_scroll_handler
 local prepare_layer_render_state 04F502 r5 saved_layer_flags
@@ -28170,11 +28168,11 @@ local run_scroll_layer_handler 04F2C0 r13 update_routine_address
 local run_scroll_layer_handler 04F2CA r5 speed_flags_result
 local run_scroll_state_machine 04E5C8 r14 phase_handler
 local run_scroll_state_machine 04E5AC t1 timer_before_decrement
-local run_sprite_layer_handler 04F54C r10 page_byte_pointer
+local run_sprite_layer_handler 04F54C r10 page_byte_pointer layer_step
 local run_wave_command_list 05C16E r0 command_delay
 local run_wave_command_list 05C152 t1 subsubstep_countdown
 local setup_wave_stage_scene 05A5D8 r12 first_command_stream
-local setup_wave_stage_scene 05A58E r14 data_read_ptr
+local setup_wave_stage_scene 05A58E r14 data_read_ptr protection_record                   # the cursor over the answer's record, a field at a time
 local setup_wave_stage_scene 05A5A8 r0 layer_priority_byte
 local setup_wave_stage_scene 05A5B0 r1 layer_a_priority_flag
 local setup_wave_stage_scene 05A5C2 r2 layer_b_priority_flag
@@ -28210,8 +28208,8 @@ local update_game_controls 00651C t1 p3_hold_ticks
 local update_game_controls 00654C t1 p4_hold_ticks
 local advance_boss_countdown_phase 05BD94 t1 countdown_frames_remaining
 local speed_up_countdown_scroll 05BDD6 t1 remaining
-local start_stage_colour_cycles 00CDD4 r14 stage_cycle_list
-local start_colour_cycles 00CDEC r11 cycle_list_cursor
+local start_stage_colour_cycles 00CDD4 r14 stage_cycle_list colour_cycle_list
+local start_colour_cycles 00CDEC r11 cycle_list_cursor colour_cycle_entry   # walks the list's entries, the long pointers to each cycle's steps after the count
 local start_colour_cycles 00CDE6 r12 cycle_slot_ptr
 local start_colour_cycles 00CDEE r14 cycle_ptr
 local start_colour_cycles 00CE06 r7 step_word
@@ -28288,16 +28286,16 @@ local read_colour_cycle_address 00CE3A r7 bank_offset_bits
 local play_countdown_and_advance_wave 05BE18 t1 remaining_timer
 local play_countdown_and_advance_wave_variant 05BE58 t1 saved_substep_timer
 local play_countdown_beep 05BEB4 t1 beep_countdown
-local step_colour_cycles 00CEAA r12 cycle_slot_ptr
+local step_colour_cycles 00CEAA r12 cycle_slot_ptr colour_cycle
 local step_colour_cycles 00CEC4 r13 cycle_colour_ptr
-local step_colour_cycles 00CEC0 r14 cycle_step_ptr
+local step_colour_cycles 00CEC0 r14 cycle_step_ptr colour_cycle_step
 local step_colour_cycles 00CEC8 r4 step_flags
 local step_colour_cycles 00CEBA t2 slot_delay
 local step_colour_cycles 00CF28 t1 remaining_slots
 local stop_wave_scroll_and_objects 05BCBA t1 remaining_substeps
-local step_first_bank_colour_cycles 00CF34 r12 cycle_slot_ptr
+local step_first_bank_colour_cycles 00CF34 r12 cycle_slot_ptr colour_cycle
 local step_first_bank_colour_cycles 00CF58 r13 cycle_colour_ptr
-local step_first_bank_colour_cycles 00CF54 r14 cycle_step_ptr
+local step_first_bank_colour_cycles 00CF54 r14 cycle_step_ptr colour_cycle_step
 local step_first_bank_colour_cycles 00CF5C r4 step_flags
 local step_first_bank_colour_cycles 00CF4E t2 slot_delay
 local step_first_bank_colour_cycles 00CFBC t1 slots_remaining
@@ -28338,8 +28336,8 @@ local advance_display_list_countdown 05C664 t1 combined_substep_counter
 local advance_wave_fade_display 05C7FE t1 substep_remaining
 local advance_wave_palette_display 05C78E t1 wave_display_counter
 local advance_wave_text_display 05C6F8 t1 substep_timer_snapshot
-local erase_text_and_start_next 05C7B8 r9 text_record_pointer
-local build_char_tiles 0098DE r13 pattern_source_ptr
+local erase_text_and_start_next 05C7B8 r9 text_record_pointer text_record
+local build_char_tiles 0098DE r13 pattern_source_ptr big_digit_pattern_byte   # the cursor over the chosen pattern's bytes
 local build_char_tiles 0098EE r6 low_nibble
 local build_char_tiles 0098E6 r7 cell_attribute
 local build_char_tiles 009904 t1 row_bytes_left
@@ -28383,7 +28381,7 @@ local draw_join_now_text 00499E r12 join_text_address
 local draw_continue_prompt 0098AE r12 continue_text_address
 local draw_continue_prompt 0098C2 r6 saved_player_index
 local draw_player_status 0048A0 r12 lives_icon_pointer
-local draw_player_status 004718 r14 credits_record_pointer
+local draw_player_status 004718 r14 credits_record_pointer coin_credit
 local draw_player_status 0048A4 r7 extra_lives_to_draw
 local draw_player_status 00470C t2 continue_timer
 local draw_player_status 0048BE t1 icons_left
@@ -28434,7 +28432,7 @@ local enemy_face_and_window_check 04A604 r14 sprite_table_entry
 local enemy_face_and_window_check 04A60A r5 computed_facing_angle
 local enemy_face_and_window_check 04A60A r6 computed_facing_direction
 local face_nearby_sprite 04A780 t3 object_x_position
-local launch_linked_object 04A64A r10 launched_object
+local launch_linked_object 04A64A r10 launched_object object
 local launch_linked_object 04A668 r4 launch_angle
 local launch_linked_object 04A642 r7 link_object
 local update_rider_collision 04CD20 r7 step_times_four
@@ -28445,11 +28443,11 @@ local clear_enemy_slot_table 023A20 t1 slots_left
 local clear_flag_advance_script 045904 r7 argument_offset
 local clear_group_member_flags 0458A0 t1 parts_remaining
 local clear_object_flag_with_delay 0458DA r7 flag_byte_offset
-local clear_object_flag_with_delay 0458F4 t1 flag_address
+local clear_object_flag_with_delay 0458F4 t1 flag_address script_flag_byte
 local enqueue_wave_command_if_active 023FCE r1 enemy_mode
-local group_check_member_flag 045844 r12 member_data_pointer
+local group_check_member_flag 045844 r12 member_data_pointer object
 local group_check_member_flag_no_advance 0458AA r7 group_member_index
-local init_object_sprite_group 045702 r10 script_argument_pointer
+local init_object_sprite_group 045702 r10 script_argument_pointer script_argument_word
 local init_object_sprite_group 045706 r0 movement_direction
 local init_object_sprite_group 04572C t1 remaining_parts
 local init_type_minus_109_parts 02B358 r4 object_speed
@@ -28463,10 +28461,10 @@ local load_type_33_parts_variant_two 0241A4 r4 part_count
 local render_rider_scroll 02B292 r1 layer_b_speed
 local render_rider_scroll 02B2A0 r2 layer_b_x_step
 local set_object_script_flag 0458CE t1 target_address
-local setup_enemy_group 04573A r10 script_read_ptr
+local setup_enemy_group 04573A r10 script_read_ptr script_argument_word
 local setup_enemy_group 045746 r0 facing_angle
 local setup_enemy_group 045774 t1 parts_remaining
-local spawn_group_facing_player 045858 r10 script_cursor
+local spawn_group_facing_player 045858 r10 script_cursor script_argument_word
 local spawn_group_facing_player 04585A r12 target_sprite_object object
 local spawn_group_facing_player 045870 r14 sprite_table_entry
 local spawn_group_facing_player 045872 r7 facing_direction
@@ -28476,7 +28474,7 @@ local spawn_group_from_data 04578A r0 movement_direction
 local spawn_group_from_data 045792 r2 formation_y_position
 local spawn_group_from_data 045796 r4 random_spread_multiplier
 local spawn_group_from_data 0457D2 t1 remaining_member_count
-local stagger_group_spacing 045926 r10 script_pointer
+local stagger_group_spacing 045926 r10 script_pointer script_argument_word
 local update_group_part_hurt 023852 r6 ground_y
 local update_group_part_hurt_or_clear 02388A r6 ground_y_position
 local store_nearest_player_for_script_slot 045830 r7 script_offset
@@ -28514,16 +28512,16 @@ local enemy_window_check_and_shoot 0482B2 r12 enemy_object object
 local enemy_window_check_and_shoot 0482B4 r14 sprite_table_entry
 local enemy_window_check_and_shoot 0482BA r5 computed_facing_angle
 local enemy_window_check_and_shoot 0482BA r6 computed_speed_component
-local find_nearby_rider 0284C8 r9 candidate_table_base
-local find_nearby_rider 0284D0 r10 candidate_rider_object
+local find_nearby_rider 0284C8 r9 candidate_table_base boss_object_pointer
+local find_nearby_rider 0284D0 r10 candidate_rider_object object
 local find_nearby_rider 0284E6 r1 horizontal_distance
 local find_nearby_rider 0284E6 t2 candidate_rider_x
 local find_nearby_rider 0284E6 t3 rider_x_with_offset
 local find_nearby_rider 0284FA t1 remaining_candidates
 local find_nearby_sprite_slot 02B13E r0 x_distance
 local find_nearby_sprite_slot 02B150 r1 y_distance
-local find_nearest_boss_direction 028076 r9 boss_list_pointer
-local find_nearest_boss_direction 028084 r10 boss_object
+local find_nearest_boss_direction 028076 r9 boss_list_pointer boss_object_pointer
+local find_nearest_boss_direction 028084 r10 boss_object object
 local find_nearest_boss_direction 028098 r2 horizontal_distance
 local find_nearest_boss_direction 0280AA t1 boss_slot_remaining
 local set_parts_draw_order_by_y 04B812 t1 rows_left
@@ -28542,7 +28540,7 @@ local handle_walk_up_shoot_release 047CA6 t2 script_flags_at_bit_16
 local horse_enemy_spawn_handler 0480DC r6 sprite_hit_x_position
 local horse_enemy_spawn_handler 048132 r7 spawn_sub_state_step
 local land_enemy_from_horse 027E4A r0 landing_x_offset
-local launch_object_toward_rider 027FDC r9 target_boss
+local launch_object_toward_rider 027FDC r9 target_boss object
 local launch_object_toward_rider 027FEC t4 horizontal_distance
 local mounted_check_collision_and_step 047806 r6 computed_x_position
 local mounted_check_collision_and_step 0478B4 r7 shoot_sub_step
@@ -28640,7 +28638,7 @@ local check_ledge_ahead 01EC68 r0 probe_x_offset
 local check_ledge_ahead 01EC9A r1 probe_y_offset
 local check_ledge_ahead 01EC94 r7 ledge_probe_y
 local check_object_horizontal_proximity 01E86A r7 vertical_distance
-local compute_sprite_position 059F8C r11 offset_table_base
+local compute_sprite_position 059F8C r11 offset_table_base position_offset_pair   # the table of pairs, the source's move flag 8 picks the alternate four
 local compute_sprite_position 059F8A r2 pair_byte_offset
 local compute_launch_at_left_player 028E06 r6 launch_x_speed
 local compute_launch_at_right_player 028E24 r6 launch_x_speed
@@ -28770,7 +28768,7 @@ local check_collision_apply_state 01FE3E r6 offset_x_position
 local check_object_ceiling_drift 01F9D6 r6 checked_x_position
 local rider_jump_up_to_surface 01FB10 r1 probe_offset_y
 local check_rider_surface_landing 01FB0C r6 object_tile_x_position
-local enemy_init_from_data 029174 r10 script_data_cursor
+local enemy_init_from_data 029174 r10 script_data_cursor script_argument_word
 local enemy_init_from_data 0291A6 t1 remaining_parts
 local initialise_chief_scalpem_boss 0291F0 r14 boss_part_table
 local initialise_chief_scalpem_boss 0291F6 r4 parts_remaining
@@ -28808,7 +28806,7 @@ local update_character_select_cursor 05D022 r5 selected_character
 local update_character_select_cursor 05CFF0 r6 input_mask
 local update_character_select_cursor 05CFF6 r7 newly_pressed_buttons
 local update_character_select_cursors 05CF76 t1 select_countdown
-local advance_text_layer_row 05CE08 r12 tile_ram_position
+local advance_text_layer_row 05CE08 r12 tile_ram_position scroll_layer_entry        # walks the layer's record one long at a time
 local advance_text_layer_row 05CD8A r14 text_command_pointer
 local advance_text_layer_row 05CDB0 r0 tile_ram_base_address
 local check_camera_x_bounds 05CCE8 r2 relative_x
@@ -28825,17 +28823,17 @@ local get_vertical_camera_speed 04E194 t1 horizontal_scroll_base
 local get_vertical_camera_speed 04E1A6 t1 vertical_scroll_base
 local init_camera_speeds 04DD5A r1 layer_b_speed
 local init_camera_speeds 04DD68 r2 layer_b_x_step
-local load_stage_record 04DBAA r14 record_pointer
+local load_stage_record 04DBAA r14 record_pointer stage_record
 local load_stage_scroll_sprite 059094 r0 object_state_flags
 local load_stage_scroll_sprite 059098 r1 object_low_byte
 local load_stage_scroll_sprite 05908A r7 tile_line
 local propagate_pending_flag 004398 r0 pending_flag
 local propagate_pending_flag 004398 t1 entering_count
 local render_scroll_and_camera 04DEAA t1 prompt_countdown
-local reset_scroll_and_stage_state 04DA92 r14 scroll_buffer_pointer
+local reset_scroll_and_stage_state 04DA92 r14 scroll_buffer_pointer scroll_clear_long
 local reset_scroll_and_stage_state 04DA90 r7 zero_word
 local reset_scroll_and_stage_state 04DA9E t1 rows_remaining
-local scroll_camera_layer_rows 05CCA4 r9 camera_state_pointer
+local scroll_camera_layer_rows 05CCA4 r9 camera_state_pointer sprite_pair_slot
 local scroll_camera_layer_rows 05CCCA t2 slot_delay
 local scroll_camera_layer_rows 05CCDE t1 slots_left
 local set_object_terrain_flags_by_kind 059272 r4 anim_state
@@ -29058,7 +29056,7 @@ local init_game_and_run_display_loop 0013BA t1 watchdog_read_after_clear
 local init_game_and_run_display_loop 0013E4 t1 clear_loop_counter
 local init_game_and_run_display_loop 001400 t1 sound_clear_loop_counter
 local init_video_and_palette 00169C r8 test_mode_selector
-local init_video_and_palette 01945C r9 palette_source_pointer
+local init_video_and_palette 01945C r9 palette_source_pointer palette_colour_word     # the cursor over the white palette's 16 colour words
 local init_video_and_palette 019456 r14 palette_ram_write_pointer
 local init_video_and_palette 019478 r5 eeprom_write_index
 local init_video_and_palette 01949C r6 eeprom_check_index
@@ -29113,8 +29111,8 @@ local handle_save_prompt_input 0188E6 r1 pressed_inputs_copy
 local handle_save_prompt_input 0188EC t2 direction_bits
 local leave_page_when_timer_ends 018A26 t1 current_scene_timer
 local update_coin_options_page 018292 r10 line_tile_address
-local update_coin_options_page 018290 r11 record_cursor
-local update_coin_options_page 01828A r12 record_list_cursor
+local update_coin_options_page 018290 r11 record_cursor settings_screen_line                # walks the line's record one field at a time
+local update_coin_options_page 01828A r12 record_list_cursor settings_screen_line_pointer   # the cursor over coin_options_line_addresses
 local update_coin_options_page 01827E r14 settings_block_address
 local update_coin_options_page 018296 r1 value_colour
 local update_coin_options_page 01829A r2 setting_value
@@ -29155,7 +29153,7 @@ local checksum_data_block 001C46 t1 word_index
 local checksum_data_block 001C4A t1 port_status
 local checksum_data_block 001C50 t1 blocks_remaining
 local clear_palette_and_tile_ram 0017EA r12 ram_cursor
-local clear_palette_and_tile_ram 0017F0 r13 palette_source
+local clear_palette_and_tile_ram 0017F0 r13 palette_source palette_colour_word        # the cursor over the white palette (first copy, a long at a time)
 local clear_palette_and_tile_ram 00184C r5 tile_attribute_word
 local clear_palette_and_tile_ram 001832 r6 palette_zero_word
 local clear_palette_and_tile_ram 0017FA t3 first_palette_address
@@ -29253,8 +29251,8 @@ local colour_editor_red_decrease 00B45A t1 current_red
 local colour_editor_area_decrease 00B2A4 r7 previous_area
 local colour_editor_area_decrease 00B2A4 t1 current_area
 local draw_game_option_lines 017D3C r10 line_tile_address
-local draw_game_option_lines 017D3A r11 command_cursor
-local draw_game_option_lines 017D34 r12 command_list_pointer
+local draw_game_option_lines 017D3A r11 command_cursor settings_screen_line                 # walks the line's record one field at a time
+local draw_game_option_lines 017D34 r12 command_list_pointer settings_screen_line_pointer   # the cursor over test_settings_line_addresses
 local draw_game_option_lines 017D28 r14 settings_block_address
 local draw_game_option_lines 017D40 r1 line_colour
 local draw_game_option_lines 017D44 r2 option_value
@@ -29280,11 +29278,11 @@ local wait_for_rom_check_exit 00CA6A t1 previous_scene_timer
 local write_byte_values_to_listed_addresses 00C868 r7 byte_value
 local clamp_colour_editor_palette 00B28A r7 area_last_palette
 local update_test_mode_display 00C962 r8 sprite_rom_cursor
-local update_test_mode_display 00C968 r14 test_data_cursor
+local update_test_mode_display 00C968 r14 test_data_cursor expected_graphics_sum       # the cursor over the four expected sums
 local update_test_mode_display 00C96E r0 test_status_bits
 local update_test_mode_display 00C9B6 r1 test_text_index
 local update_test_mode_display 00C976 r7 rom_word
-local update_test_mode_display 00C978 t1 expected_word_address
+local update_test_mode_display 00C978 t1 expected_word_address expected_graphics_sum   # the address of the sum compared with the ROM's
 local update_test_mode_display 00C980 t1 rom_slots_left
 local update_test_mode_display 00C9C8 t1 test_entries_left
 local test_tile_layer_pages 001B34 r9 video_read_pointer
@@ -29322,7 +29320,7 @@ local add_score_to_display 008724 t6 second_least_significant_display_sum
 local add_score_to_display 008726 t2 third_least_significant_score_digit
 local add_score_to_display 008726 t4 third_least_significant_display_digit
 local convert_value_to_decimal_digits 008B5A r11 bcd_accumulator
-local convert_value_to_decimal_digits 008B78 r13 constant_table_cursor
+local convert_value_to_decimal_digits 008B78 r13 constant_table_cursor bcd_power_digit   # the cursor over a power of two's three bytes, back to front
 local convert_value_to_decimal_digits 008B68 r14 digit_output_pointer
 local convert_value_to_decimal_digits 008B62 r6 hex_word
 local convert_value_to_decimal_digits 008B9A r7 packed_digit_pair
@@ -29396,8 +29394,8 @@ local apply_hits_to_first_blocks 0123D2 r6 combined_width
 local apply_hits_to_first_blocks 0123E6 r7 combined_height
 local copy_sprite_priority_and_flags 012770 r6 source_attack_nibble
 local copy_sprite_priority_and_flags 012750 r7 source_detail_nibble
-local decode_sprite_pair_entry 05CC06 r10 batch_record_pointer
-local decode_sprite_pair_entry 05CC0E r11 sprite_slot_pointer
+local decode_sprite_pair_entry 05CC06 r10 batch_record_pointer sprite_pair_batch     # the batch the entry points at
+local decode_sprite_pair_entry 05CC0E r11 sprite_slot_pointer sprite_pair_slot
 local decode_sprite_pair_entry 05CC0A r0 batch_entry_count
 local decode_sprite_pair_entry 05CBDE r1 slot_counter
 local decode_sprite_pair_entry 05CC26 t1 slot_count_remaining
@@ -29475,7 +29473,7 @@ local apply_mount_speed_delta 04FBEA r0 speed_x_delta
 local apply_mount_speed_delta 04FBEA t3 speed_x_raw
 local apply_mount_speed_delta 04FC12 t4 new_y_fixed
 local apply_mount_speed_delta 04FC06 t4 new_x_fixed
-local apply_object_velocity 055ED8 r9 velocity_table_pointer
+local apply_object_velocity 055ED8 r9 velocity_table_pointer frame_velocity   # the frame's speed and step
 local apply_object_velocity 055ECA r1 current_frame
 local boss_aim_and_spawn_group 056BAC r5 spawn_speed
 local boss_aim_and_spawn_rider_group 056BA2 r5 spawn_speed
@@ -29526,7 +29524,7 @@ local boss_spawn_group_with_horse 056972 r0 position_offset
 local boss_spawn_group_with_speed 0551B4 r0 first_group_sprite_index
 local boss_spawn_group_with_speed 0551BC r0 right_group_sprite_index
 local boss_spawn_wave_by_timer 056F52 t3 current_y_position
-local boss_spawn_wave_group 05529A r8 member_slot_pointer
+local boss_spawn_wave_group 05529A r8 member_slot_pointer object
 local boss_spawn_wave_group 055288 r0 member_count
 local boss_spawn_wave_group 055296 t2 last_member_index
 local boss_spawn_wave_group 0552CC t1 remaining_members
@@ -29545,7 +29543,7 @@ local clear_object_slots 0569D4 t1 slot_count_remaining
 local clear_object_word_fields 04F9EA r14 object_cursor
 local clear_object_word_fields 04F9F8 t1 words_remaining
 local dismount_horse_rider 05013C r0 spawn_state_word
-local dispatch_horse_rider_action 053F34 r9 action_table_base
+local dispatch_horse_rider_action 053F34 r9 action_table_base horse_rider_action_handlers   # the set the rider's move flags pick, indexed by its facing
 local draw_background_scroll_layer 055CEC r0 layer_flags
 local fetch_scroll_line_with_direction 057398 r6 scroll_step
 local handle_downward_movement 0580D4 t1 distance_from_origin
@@ -29558,7 +29556,7 @@ local horse_rider_directional_action 0540A0 r2 right_sprite_base
 local horse_rider_dismount_check 05489E t2 animation_state_mask
 local horse_rider_face_and_spawn 0543E0 t2 facing_bit
 local horse_rider_init_spawn_check 05495C t2 animation_state_mask
-local horse_rider_load_and_spawn 057926 r9 character_script_table
+local horse_rider_load_and_spawn 057926 r9 character_script_table run_sprite_codes   # the set of run sprites for the rider's character, indexed by frame
 local horse_rider_load_and_spawn 05792C r10 rider_script_table
 local horse_rider_load_and_spawn 057950 r2 script_entry_index
 local horse_rider_phase_action 054084 r13 spawn_offset_out
@@ -29577,7 +29575,7 @@ local horse_rider_update_animation 05482A r0 frame_index
 local horse_rider_update_animation 054830 r1 riding_frame_offset
 local horse_rider_update_dismount_timer 0519C0 t2 remaining_dismount_ticks
 local horse_rider_walk_phase_action 0540F2 r2 right_sprite_base
-local load_object_frame_data 0548D2 r9 frame_table_cursor
+local load_object_frame_data 0548D2 r9 frame_table_cursor horse_rider_facing_record   # the record of the facing, walked a field at a time
 local load_object_frame_data 0548D8 r0 facing_direction
 local load_object_frame_data 0548EC r0 frame_byte
 local load_object_frame_data 0548D8 t2 frame_nibble
@@ -29599,8 +29597,8 @@ local spawn_boss_duel 05718A r1 spawn_direction
 local spawn_boss_group_on_approach 0575B2 r9 featured_object_pointer object
 local spawn_boss_group_on_signal 051706 t2 masked_status_flags
 local spawn_boss_group_with_action 055326 r14 script_entry_pointer
-local spawn_boss_group_with_action 055328 t1 action_word_pointer
-local spawn_boss_group_with_action 05532A t1 action_index_pointer
+local spawn_boss_group_with_action 055328 t1 action_word_pointer boss_script_step_words   # the step's action word
+local spawn_boss_group_with_action 05532A t1 action_index_pointer boss_script_step_words   # the step's control word
 local spawn_boss_group_with_flip 0554FE t1 swapped_direction_word
 local spawn_boss_group_with_offset 056FDA r9 script_table_base
 local spawn_boss_group_with_offset 056F80 r0 script_table_index
@@ -29632,7 +29630,7 @@ local update_horse_rider_slot 04FE4E r10 spawn_record
 local update_horse_rider_timers 0542A6 t2 y_speed_low_byte
 local update_or_spawn_player_rider 04F5D8 r9 anchor_object
 local update_or_spawn_player_rider 04F5DC r10 spawn_data_base
-local update_or_spawn_player_rider 04F658 r14 carrier_object
+local update_or_spawn_player_rider 04F658 r14 carrier_object object
 local update_or_spawn_player_rider 04F814 r0 group_spawn_config
 local update_or_spawn_player_rider 051D6A r1 kind_x_offset
 local update_or_spawn_player_rider 04F5E4 r5 kind_and_stage_flags
@@ -29653,7 +29651,7 @@ local update_single_projectile_position 055866 r5 object_y_position
 local read_scripted_controls 0556A6 r0 pattern_entry
 local read_scripted_controls 0556AA r1 animation_mask
 local read_scripted_controls 0556CC t2 frame_delay
-local grow_boss_part_or_clear_slots 02782A r9 featured_object_ref
+local grow_boss_part_or_clear_slots 02782A r9 featured_object_ref object
 local check_group_slot_state 059EB0 t1 slot_count_remaining
 local check_object_below_threshold 0595C4 r1 frame_byte_count
 local check_sprite_row_collisions 0595F6 t1 row_count
@@ -29690,10 +29688,10 @@ local boss_part_scan_sprite_rows_for_collision 059670 r7 row_count
 local boss_part_scan_sprite_rows_for_collision 059686 t1 row_count_minus_one
 local boss_part_scan_sprite_rows_for_collision 05968A t1 scan_count
 local update_boss_movement_vector 058CEC r6 velocity_vector
-local update_boss_part_phase 027644 r9 featured_object_ref
+local update_boss_part_phase 027644 r9 featured_object_ref object
 local update_boss_projectiles 058AC6 t1 part_index
 local update_boss_spawn_state 05985A t3 boss_vertical_offset
-local update_boss_sprite_and_movement 058BEE r9 table_entry_pointer
+local update_boss_sprite_and_movement 058BEE r9 table_entry_pointer object
 local update_boss_sprite_and_movement 058BF2 r10 sprite_stream_table
 local update_boss_sprite_and_movement 058CBE r0 angle_lookup
 local update_boss_sprite_and_movement 058C0E r1 side_offset
@@ -29717,7 +29715,7 @@ local step_brother_state 0280EA r7 state_shift
 local advance_frame_data 013966 t2 frame_counter
 local add_boss_damage_to_player 01411A r7 damage_index
 local add_boss_damage_to_player 01411A t2 damage_source
-local add_boss_damage_to_player 01412C t2 damage_address
+local add_boss_damage_to_player 01412C t2 damage_address player_damage
 local check_group_hit_flash_phase 0141D4 r7 health_ratio
 local enable_rider_group 02AECE r9 shared_sprite object
 local fill_tile_ram_pattern 02ADB8 r9 tile_write_cursor
@@ -29793,13 +29791,13 @@ local update_entity_scroll_position 01432C t4 new_x_fixed
 local update_entity_scroll_position 014340 t4 new_y_fixed
 local update_group_members 014396 r14 group_counts_base
 local update_group_members 014444 t1 member_count
-local update_group_members 0143AE t1 group_count_address
+local update_group_members 0143AE t1 group_count_address group_count
 local update_group_members 0143CA t1 next_count
 local update_npc_random_action 029FBC t1 npc_x
 local update_npc_random_action 02A06A t2 facing_random_bit
 local update_rider_behaviour 029DFA r6 behavior_state
 local update_rider_behaviour 029E14 r7 step_table_offset
-local update_rider_group 02AE68 r9 rider_sub_object
+local update_rider_group 02AE68 r9 rider_sub_object object
 local update_wave_spawner 013906 r14 wave_sprite_table
 local update_wave_spawner 013928 r2 spawn_x_offset
 local update_wave_spawner 0138F0 r7 difficulty_offset
@@ -30170,7 +30168,7 @@ local read_sprite_editor_controls 00BED0 t1 repeat_left_key_three
 local read_sprite_editor_controls 00BEF2 t1 repeat_left_key_four
 local select_sprite_editor_handler 00BE28 r4 pressed_key_number
 local select_sprite_editor_handler 00BE2E r7 step_flags
-local calculate_difficulty_rank 011D5C r14 rank_step_pointer
+local calculate_difficulty_rank 011D5C r14 rank_step_pointer rank_step_by_stage
 local calculate_difficulty_rank 011CEC r6 players_playing_mask
 local calculate_difficulty_rank 011CF2 r7 lives_lost_total
 local calculate_difficulty_rank 011D22 r7 difficulty_index
@@ -30181,8 +30179,8 @@ local calculate_difficulty_rank 011D48 t1 p4_lives_lost_val
 local update_initials_entry 00A952 r6 newly_pressed_directions
 local update_initials_entry 00A950 r7 newly_pressed_keys
 local update_initials_entry 00A9AC r7 letter_slot
-local update_initials_entry 00A9B0 t1 letter_address
-local update_initials_entry 00A9DE t1 lower_letter_address
+local update_initials_entry 00A9B0 t1 letter_address initials_letter
+local update_initials_entry 00A9DE t1 lower_letter_address initials_letter
 local update_initials_entry 00A9DE t2 letter_before_step
 local update_initials_entry 00A99E t2 repeat_frames_up
 local update_initials_entry 00A9CC t2 repeat_frames_down
@@ -30210,7 +30208,7 @@ local set_up_high_score_display 00AD5E r7 saved_output_flags
 local set_up_high_score_display 05ADE2 r7 job_value
 local set_up_ranking_screen 00A53A r7 output_mask
 local set_up_ranking_screen 05ADE2 r7 job_value
-local insert_high_score 00A4C6 r14 table_cursor
+local insert_high_score 00A4C6 r14 table_cursor high_score
 local insert_high_score 00A4F0 r5 displaced_score
 local insert_high_score 00A4E8 r6 initials_to_shift
 local insert_scores_into_ranking 00A3CA r1 any_score_inserted
@@ -30249,8 +30247,8 @@ local run_initials_entry 00A7F6 r8 initials_entry
 local run_initials_entry 00A822 r12 label_tile_position
 local run_initials_entry 00A8F4 t1 frame_in_second
 local run_initials_entry 00A904 t1 seconds_left
-local compute_bounty_shares 005280 r13 best_share_pointer
-local compute_bounty_shares 005278 r14 share_pointer
+local compute_bounty_shares 005280 r13 best_share_pointer player_share
+local compute_bounty_shares 005278 r14 share_pointer player_share
 local compute_bounty_shares 0051EA r0 scroll_state_a
 local compute_bounty_shares 005222 r0 total_boss_damage
 local compute_bounty_shares 005272 r0 rounding_remainder
@@ -30273,7 +30271,7 @@ local advance_wave_timer 05B800 t1 timer_countdown
 local fill_spawn_slots_from_lists 0127EA r4 slot_count
 local allocate_level_objects 012BC4 r10 clear_value
 local allocate_level_objects 012B7E r12 object_block
-local allocate_level_objects 012B9A r14 part_count_address
+local allocate_level_objects 012B9A r14 part_count_address part_count
 local allocate_level_objects 012BA4 r7 free_slots_needed
 local allocate_level_objects 012C0E r7 group_flag_index
 local allocate_level_objects 012C34 r7 level_x_word
@@ -30350,12 +30348,12 @@ local allocate_level_objects 012D38 t8 slot_clear_cursor_9
 local allocate_wave_entry 01284E t2 scroll_position
 local allocate_wave_entry 0128A4 t1 slot_count
 local allocate_wave_entry 0128FA t1 next_slot_count
-local apply_object_frame 013038 r7 animation_data_pointer
+local apply_object_frame 013038 r7 animation_data_pointer animation_pointers    # the animations the object plays, read by the animation number
 local apply_object_frame 013068 t1 parts_left
-local check_enemy_state_seven 05B146 r9 enemy_object_address
-local check_object_and_increment 05B0DA r9 enemy_object
+local check_enemy_state_seven 05B146 r9 enemy_object_address object
+local check_object_and_increment 05B0DA r9 enemy_object object
 local clear_bit_four_advance_frame 024354 r7 flag_offset
-local clear_bit_four_advance_frame 024362 t1 flag_address
+local clear_bit_four_advance_frame 024362 t1 flag_address script_flag_byte
 local clear_test_mode_display 017A06 r6 saved_demo_sounds
 local clear_test_mode_display 017A22 r7 cleared_byte_count
 local clear_group_bullet_active 01364C t1 slots_remaining
@@ -30381,14 +30379,14 @@ local init_wave_spawn_pointers 01278E r7 shift_table_offset
 local initialise_wave_from_enemy 024326 r0 mode_byte
 local initialise_wave_from_enemy 024330 t2 wave_mode
 local load_stage_object_batch 05BF36 t1 remaining_objects
-local load_stage_object_entry 05BFF8 r13 sprite_data_cursor
+local load_stage_object_entry 05BFF8 r13 sprite_data_cursor sprite_cell_record
 local load_stage_object_entry 05BFFC t1 sprite_flags_pointer
 local load_stage_object_entry 05C000 t1 scale_pointer
 local move_object_by_speed 05BF64 r6 speed_divisor
 local move_object_by_speed 05BF92 r7 y_step
 local move_object_by_speed 05BF9A t4 x_position_fixed
 local move_object_by_speed 05BFAA t4 y_position_fixed
-local parse_stage_object_frame 0131CE r14 frame_data_pointer
+local parse_stage_object_frame 0131CE r14 frame_data_pointer direction_step    # the step for the pose's number of facings
 local parse_stage_object_frame 01332A r1 direction_stride
 local parse_stage_object_frame 01332E r2 double_stride
 local parse_stage_object_frame 0131F2 r4 direction_offset
@@ -30399,7 +30397,7 @@ local parse_stage_object_frame 0131E0 t2 angle_bias
 local parse_stage_object_frame 013388 t1 flags_field_address
 local parse_stage_object_frame 013256 t1 flags_field_address_2
 local process_timed_spawns 012EF4 r7 camera_x_position
-local process_wave_spawn_slots 012918 r11 slot_pointer
+local process_wave_spawn_slots 012918 r11 slot_pointer wave_slot
 local process_wave_spawn_slots 012922 r4 slot_flags
 local process_wave_spawn_slots 0129BE r7 enemy_group_index
 local process_wave_spawn_slots 012A88 t2 spawn_countdown
@@ -30437,17 +30435,17 @@ local tick_sprite_scroll_timer 05C396 t1 scroll_ticks_remaining
 local tick_wave_scroll_sequence 05C8FC t1 substep_countdown
 local tick_wave_timer 05B8AC t1 timer_countdown
 local tick_wave_wait_clear 05C9D2 t1 substep_countdown
-local set_direction_of_every_part 0135D8 r14 member_pointer
+local set_direction_of_every_part 0135D8 r14 member_pointer object
 local set_direction_of_every_part 0135E2 t1 members_remaining
-local recompute_direction_from_angle_and_flag_frame_reparse 0135E8 r12 member_base
-local recompute_direction_from_angle_and_flag_frame_reparse 0135FC r14 table_entry_pointer
+local recompute_direction_from_angle_and_flag_frame_reparse 0135E8 r12 member_base object
+local recompute_direction_from_angle_and_flag_frame_reparse 0135FC r14 table_entry_pointer direction_step    # the step for the object's number of facings
 local recompute_direction_from_angle_and_flag_frame_reparse 0135EA r7 direction_count
 local recompute_direction_from_angle_and_flag_frame_reparse 0135EA t2 direction_raw
 local recompute_direction_from_angle_and_flag_frame_reparse 013606 t2 angle_bias
-local flag_every_part_for_frame_reparse 013626 r14 member_pointer
+local flag_every_part_for_frame_reparse 013626 r14 member_pointer object
 local flag_every_part_for_frame_reparse 013632 t1 members_remaining
 local load_default_settings_over_the_free_play_block 017AB0 r9 work_block_cursor
-local load_default_settings_over_the_free_play_block 017AB6 r10 table_cursor
+local load_default_settings_over_the_free_play_block 017AB6 r10 table_cursor default_eeprom_byte     # the cursor over the default image, a long at a time
 local load_default_settings_over_the_free_play_block 017ABE t3 work_block_entry_address
 local load_default_settings_over_the_free_play_block 017AC0 t1 entries_remaining
 local boss_palette_cycle_step_with_protection_wave_write 05B6A6 r7 palette_cycle_index
@@ -30455,14 +30453,14 @@ local update_object_sprite_zoom_and_position 05C02A r13 scale_table_base
 local update_object_sprite_zoom_and_position 05C038 r2 scale_factor
 local update_object_sprite_zoom_and_position 05C048 r3 offset_y_scaled
 local wait_out_power_on_screen 0022F6 t1 frames_remaining
-local update_type_80_object 024DFA r9 enemy_object
-local update_type_80_object_alt 024DFA r9 enemy_object
+local update_type_80_object 024DFA r9 enemy_object object
+local update_type_80_object_alt 024DFA r9 enemy_object object
 local update_wave_countdown 05B98E t1 timer_countdown
 local update_wave_sprite_scroll 05CB66 t1 substep_countdown
 local flash_palette_colour 0270C8 r9 colour_source
 local flash_palette_colour 0270D2 r12 palette_write_cursor
 local flash_palette_colour 0270EA t1 palette_count
-local init_boss_object 027558 r9 boss_state_base
+local init_boss_object 027558 r9 boss_state_base object
 local init_train_car_object 0264B2 r9 shared_state_object object
 local init_train_car_object 02646A r4 parts_remaining
 local init_train_part_object 027348 r5 car_group_spacing
@@ -30476,7 +30474,7 @@ local setup_train_car_group 027388 r9 stage_flag_base
 local setup_train_car_object 027454 r5 car_group_spacing
 local setup_train_car_object 027454 r6 car_group_offset
 local tick_object_and_clear_if_flagged 027388 r9 stage_flag_base
-local checksum_default_settings 019924 r9 test_table_pointer
+local checksum_default_settings 019924 r9 test_table_pointer default_eeprom_byte                     # the cursor over the image's first 120 bytes
 local checksum_default_settings 01992A r0 checksum_byte
 local checksum_default_settings 01992C r1 running_sum
 local checksum_default_settings 019934 t1 byte_count
@@ -30489,7 +30487,7 @@ local dequeue_sound_byte 00B1DE r7 command_byte
 local enqueue_sound_byte 00B1B2 r14 write_cursor
 local write_eeprom_byte 01980E r3 bit_flags
 local write_eeprom_byte 019846 t1 bit_count
-local write_default_settings_to_eeprom 0199B0 r9 trailer_data
+local write_default_settings_to_eeprom 0199B0 r9 trailer_data default_eeprom_byte                    # the cursor over the image's first 118 bytes
 local write_default_settings_to_eeprom 0199B6 r7 eeprom_address_word
 local write_default_settings_to_eeprom 0199C8 t1 status_byte_one
 local write_default_settings_to_eeprom 0199D2 t1 loop_count
@@ -30539,7 +30537,7 @@ local write_indexed_text_entry_to_tile_layer 019A14 r7 text_char_byte
 011086 data wave_display_colour_cycles  # the 4 palette cycles init_wave_display starts and update_wave_sprite_scroll removes, 50 frames later (unclear which scene)
 011098 data wave_screen_colour_cycles  # the 10 palette cycles the wave screen (set_up_ranking_screen) starts on top of the cycles of 010DA4 (unclear which screen)
 013792 data part_wobble_offset_pairs  # small signed offset pairs (0 to 4, -1) by a stream's word times 4; frame_command_set_four_part_base_offsets and 0137c4 copy a pair to the base offsets of the object's parts (unclear: looks like a wobble curve)
-013FB8  table  object_slot_run_ends[9]  u32   # the end address of the run of blocks of each slot kind in the sprite RAM (object_slots holds the start: pairs of 8 bytes, so this count runs over the starts between); the wave spawner walks each run from its end back to its start
+013FB8 table object_slot_run_ends[9] u32 object  # the end address of the run of blocks of each slot kind in the sprite RAM (object_slots holds the start: pairs of 8 bytes, so this count runs over the starts between); the wave spawner walks each run from its end back to its start
 014132 data damage_player_by_hit_mask  # which player (0-3) a hit's source mask (combat_detail & 15) belongs to, the highest bit set; add_boss_damage_to_player adds the damage to that player's boss_damage counter
 014214 data health_blink_frame_masks  # a 16-bit mask by health ratio (0 to 8): the frames of the 16-frame cycle in which a hurt entity flashes or spawns (0x0777 healthy down to 0)
 014486 data entity_group_bounds_box  # x min/max and y min/max (0x40-0x1C0, -0x28-0x148) of the area around the screen where a wave entity's group stays alive; check_group_bounds clears the group outside it
@@ -30804,3 +30802,817 @@ param horse_rider_check_spawn_or_advance d6 member_counter
 param horse_rider_update_animation d6 member_counter
 param boss_spawn_group_with_mount d6 member_counter
 param boss_spawn_group_with_horse d6 member_counter
+
+# ---- mem_access_2: the structures, fields and tables the memory by address was read as (build/names/mem_access_2.txt)
+013FB4 table object_slot_run_starts[16] u32 object
+0146AC table player_object_addresses[5] u32 object
+01E910 table player_slot_addresses[4] u32 object
+struct wave_slot 20
+field wave_slot 00 flags u8
+field wave_slot 01 spawn_flags u8
+field wave_slot 02 spawns_left u8
+field wave_slot 03 countdown u8
+field wave_slot 04 x_fixed u32
+field wave_slot 04 x u16
+field wave_slot 08 y_fixed u32
+field wave_slot 08 y u16
+field wave_slot 0C data_pointer u32 level_script_byte
+field wave_slot 12 blocked u16
+field wave_slot 16 wave_number u16
+struct colour_cycle 0A
+field colour_cycle 00 flags u8
+field colour_cycle 01 delay u8
+field colour_cycle 02 step_pointer u32 colour_cycle_step
+field colour_cycle 06 colour_pointer u32
+struct high_score 08
+field high_score 00 initials u32
+field high_score 04 score u32
+local setup_boss_first_group 0544A8 a1 source_object object
+local update_boss_state 050326 a1 source_object object
+local update_boss_state 050672 a1 source_object_2 object
+local update_boss_projectile_position 0597C2 a1 source_object object
+local spawn_boss_projectile_on_frame_change 0597EE a1 source_object object
+local spawn_boss_projectile_on_frame_change 05980C a0 source_object_2 object
+local update_boss_sprite_and_movement 058C9C a1 source_object object
+local update_mounted_sprite_batch 050E96 a1 source_object object
+local mounted_enemy_update 047DCA a1 linked_object object
+local compute_rider_mount_offset 048364 a5 linked_object object
+local update_mounted_enemy_sprite 048476 a5 linked_object object
+local update_mounted_enemy_sprite 0484BA a5 linked_object_2 object
+local update_mounted_horse 048E4A a1 linked_object object
+local find_nearest_spawn_target 024AC6 a1 linked_object object
+
+# ---- the flags functions hand back, named by what 1 means (09-12-2026, build/names/flag_names.txt) ----
+flag check_sprite_collision carry ground_found
+flag check_sprite_collision extend ground_found_x
+flag find_object_box_at_point carry sprite_found
+flag find_object_box_at_point extend sprite_found_x
+flag find_closest_sprite_for_target carry target_found
+flag find_nearest_riding_sprite carry riding_ready
+flag check_vertical_range carry near_goal
+flag check_object_vertical_proximity carry in_proximity
+flag check_vertical_proximity_four_zones carry in_proximity
+flag check_horizontal_proximity_four_zones carry in_proximity
+flag check_object_screen_proximity carry within_screen_distance
+flag check_screen_proximity_four carry within_screen_distance
+flag check_screen_scroll_position carry early_first_stage
+flag check_screen_boundary carry inside_zone
+flag check_object_not_ready_for_entry carry not_ready_for_entry
+flag check_object_hit_condition carry player_target
+flag find_live_player carry live_player_found
+flag is_object_idle zero object_idle
+flag find_idle_sprite_slot zero object_idle
+flag clear_object_records carry no_parts_left
+flag get_nearest_player_object zero no_player
+flag decode_sprite_pair_entry carry no_free_slot
+flag check_player1_input zero no_button_pressed
+flag update_player2_input_flags zero no_button_pressed
+flag update_player3_input_flags zero no_button_pressed
+flag check_player4_input zero no_button_pressed
+
+# ---- memoria: the memory reached through a computed address, outside the level and wave code (build/names/memoria.txt)
+local update_boss_sprite_and_movement 058D5E r10 source_object_2 object
+local clear_object_records 058B04 r9 source_object object
+struct initials_entry 5
+field initials_entry 00 cursor u8
+field initials_entry 01 first_letter u8
+field initials_entry 02 second_letter u8
+field initials_entry 03 third_letter u8
+field initials_entry 04 repeat_frames u8
+struct sprite_pair_slot 0C
+field sprite_pair_slot 00 layer u8
+field sprite_pair_slot 01 delay u8
+field sprite_pair_slot 02 x u16
+field sprite_pair_slot 04 y u16
+field sprite_pair_slot 06 tile_position u16
+field sprite_pair_slot 08 command_pointer u32
+struct tile_slot 10
+field tile_slot 00 flags u8
+field tile_slot 01 countdown u8
+field tile_slot 02 step_pointer u32
+field tile_slot 06 tile_pointer u32
+
+# ---- oleadas: the records of the levels and the waves, and the cursors that walk them (build/names/oleadas.txt)
+struct stage_record 72 rom
+field stage_record 00 control_flags u8
+field stage_record 01 a_map_rows u8
+field stage_record 02 a_tile_setting u16
+field stage_record 04 b_tile_setting u16
+field stage_record 06 b_map_rows u8
+field stage_record 07 scroll_directions u8
+field stage_record 08 camera_end u16
+field stage_record 0A a_camera_keys u32 rom
+field stage_record 0E b_camera_keys u32 rom
+field stage_record 12 a_map u32 rom
+field stage_record 16 b_map u32 rom
+field stage_record 1A spare_pointer_one u32 rom
+field stage_record 1E spare_pointer_two u32 rom
+field stage_record 22 spare_pointer_three u32 rom
+field stage_record 26 spare_pointer_four u32 rom
+field stage_record 2A a_block_table u32 rom
+field stage_record 2E b_block_table u32 rom
+field stage_record 32 a_x u16
+field stage_record 34 a_y u16
+field stage_record 36 b_x u16
+field stage_record 38 b_y u16
+field stage_record 3A a_rate_x u32
+field stage_record 3E a_rate_y u32
+field stage_record 42 b_rate_x u32
+field stage_record 46 b_rate_y u32
+field stage_record 4A a_progress u16
+field stage_record 4C b_progress u16
+field stage_record 4E priority_a u8
+field stage_record 4F priority_b u8
+field stage_record 50 tile_bank_a u8
+field stage_record 51 tile_bank_b u8
+field stage_record 52 a_wrap_one u8
+field stage_record 53 a_wrap_two u8
+field stage_record 54 a_wrap_three u8
+field stage_record 55 a_wrap_four u8
+field stage_record 56 b_wrap_one u8
+field stage_record 57 b_wrap_two u8
+field stage_record 58 b_wrap_three u8
+field stage_record 59 b_wrap_four u8
+field stage_record 5A a_object_list u32 rom
+field stage_record 5E b_object_list u32 rom
+field stage_record 62 a_tile_base u32
+field stage_record 66 b_tile_base u32
+field stage_record 6A a_palette_base u32
+field stage_record 6E b_palette_base u32
+struct wave_record 08 rom
+field wave_record 00 flags u8
+field wave_record 01 delay u8
+field wave_record 02 slot u8
+field wave_record 02 jump u32 wave_record
+field wave_record 03 kind u8
+field wave_record 04 status u16
+field wave_record 06 x_offset s8
+field wave_record 07 y_offset s8
+015128 table object_part_counts[128] u8
+struct spawn_trigger 04 rom
+field spawn_trigger 00 position u16
+field spawn_trigger 02 wave u16
+field spawn_trigger 03 conditions u8
+field wave_slot 10 trigger_flags u8
+field wave_slot 12 distance u32
+elements level_script_byte u8 rom
+015FEC table wave_scripts[128] u32 level_script_byte
+elements part_count u8 rom
+local allocate_level_objects 012D04 a6 part_count_pointer part_count
+struct tile_layer_record 18 rom
+field tile_layer_record 00 threshold u32
+field tile_layer_record 04 tile_ram_start u32
+field tile_layer_record 08 tile_ram_limit u32
+field tile_layer_record 0C source u32 rom
+field tile_layer_record 10 rows u8
+field tile_layer_record 11 columns u8
+field tile_layer_record 12 stride u16
+field tile_layer_record 14 command_stream u32 rom
+struct tile_layer_list 04
+field tile_layer_list 00 next_record u32 tile_layer_record
+struct layer_speed 04
+field layer_speed 00 speed s32
+field layer_speed 00 direction s16
+local advance_wave_spawner 013D60 a5 wave_cursor wave_record
+struct part_data_record 08 rom
+field part_data_record 00 flags_and_contact u16
+field part_data_record 02 rest_y u16
+field part_data_record 04 health u16
+field part_data_record 06 attack u8
+field part_data_record 07 extra_flags u8
+elements wave_difficulty_words u16 rom
+elements wave_spawn_offsets s8 rom
+struct wave_sprite_spawner 18 rom
+field wave_sprite_spawner 08 y_by_difficulty u32 wave_difficulty_words
+field wave_sprite_spawner 0C speed_by_difficulty u32 wave_difficulty_words
+field wave_sprite_spawner 10 offsets_by_direction u32 wave_spawn_offsets
+field wave_sprite_spawner 14 sprite_table u32 rom
+elements boss_health_by_players u16 rom
+elements stage_object_words u16 rom
+struct sprite_cell_record 08 rom
+field sprite_cell_record 00 sprite_flags u8
+field sprite_cell_record 01 scale u8
+field sprite_cell_record 02 sprite_code u16
+field sprite_cell_record 04 sprite_attributes u16
+field sprite_cell_record 06 offset_x s8
+field sprite_cell_record 07 offset_y s8
+
+
+# ---- the program's data the C read by its address, named (09-12-2026, build/names/rom.txt) ----
+elements palette_colour_word u16        # the colour words of a 16-colour palette, copied to the palette RAM
+00E1C0 data test_text_white_palette     # starts at the piece's start; the assets' palettes piece palettes_00e1c0 takes this name
+00E1E0 data test_text_red_palette       # starts at the piece's start; the assets' palettes piece palettes_00e1e0 takes this name
+local clear_palette_and_tile_ram 001800 r13 next_palette_source palette_colour_word   # the cursor over the red palette and then over the white one six times more (the 8 test palettes)
+elements bcd_power_digit u8             # the packed decimal digit pairs of a power of two, read backwards from the end of its record
+008BBE data bcd_powers_of_two           # starts at the piece's start (48 bytes: 16 records of 3 bytes); the assets' piece data_008bbe takes this name
+elements big_digit_pattern_byte u8      # the bytes of a big digit's pattern, two cells (a nibble each) a byte
+00A058 data big_digit_patterns          # starts at the piece's start (756 bytes = 21 patterns); the assets' piece data_00a058 takes this name
+00995A data big_digit_tile_codes        # starts at the piece's start (6 bytes); the assets' piece data_00995a takes this name
+struct scroll_layer_entry 14 rom   # the record of a scroll layer: where its position, its tile RAM page and its map are
+field scroll_layer_entry 00 x_position_place u32        # the work RAM address of the layer's x position (layer_a_x or layer_b_x, 16.16): calculate_tile_offset reads its high word
+field scroll_layer_entry 04 base_y_place u32            # the work RAM address of the layer's y before the screen shake (layer_a_base_y or layer_b_base_y)
+field scroll_layer_entry 08 page_start u32            # where the layer's page of the tile RAM starts (601000 layer A, 602000 layer B): the block's place in it is added to this
+field scroll_layer_entry 0C page_end u32              # where the layer's page ends (it is the start of the next page): copy_metatile_block's limit
+field scroll_layer_entry 10 map_data_place u32  # the work RAM address of the pointer to the layer's map (layer_a_map_data or layer_b_map_data)
+00C3AA data scroll_layer_entries        # starts at the piece's start (40 bytes = 2 records); the assets' piece data_00c3aa takes this name
+elements expected_graphics_sum u16  # the sum the graphics ROM check expects, a word each
+00CC98 data expected_graphics_sums  # starts at the piece's start (8 bytes = 4 words); the assets' piece data_00cc98 takes this name
+elements default_eeprom_byte u8         # the bytes of the default EEPROM image (a long at a time by load_default_settings_over_the_free_play_block)
+019A52 data default_eeprom_image        # starts at the piece's start (126 bytes); the assets' piece data_019a52 takes this name
+001DC6 data eeprom_signature_entries    # starts at the piece's start (6 bytes; the table eeprom_signature_bytes names its last five); the assets' piece test_values_001dc6 takes this name
+local checksum_default_settings 019938 r9 signature_cursor default_eeprom_byte                       # the cursor over eeprom_signature_entries' six bytes
+local write_default_settings_to_eeprom 0199DA r9 signature_cursor default_eeprom_byte                # the cursor over eeprom_signature_entries' six bytes
+struct settings_screen_line 0A rom   # a line of the test mode settings screens
+field settings_screen_line 00 value_place u32       # the tile RAM place the value is drawn at
+field settings_screen_line 04 setting_index u16            # which byte of the settings block the line shows (and the default_eeprom_image byte it is compared with)
+field settings_screen_line 06 draw_routine u32             # the routine that draws the value (draw_lives_per_credit_line, draw_extra_life_line, draw_no_or_yes...)
+elements settings_screen_line_pointer u32 settings_screen_line   # the list of the addresses of a page's lines
+01905C data coin_options_line_addresses # starts at the piece's start (20 bytes = 5 addresses); the assets' piece data_01905c takes this name: the addresses of the five value lines of the COIN OPTIONS page, the last five lines of test_settings_screen_lines
+struct protection_record 18 rom   # the scene the protection chip's answer picks for a wave stage
+field protection_record 00 layer_a_x_start u16             # layer A's x at the start (its high word: the 16.16 position's whole part)
+field protection_record 02 layer_b_x_start u16             # layer B's x at the start
+field protection_record 04 layer_a_y_start u16             # layer A's base y at the start
+field protection_record 06 layer_b_y_start u16             # layer B's base y at the start
+field protection_record 08 layer_a_priority u8             # layer A's priority byte: bit 7 the flag setup_wave_stage_scene hands process_display_command, the rest written to the priority chip
+field protection_record 09 layer_b_priority u8             # layer B's priority byte, the same way
+field protection_record 0A tile_bank_first u8              # the first tile ROM bank written to the tile chip
+field protection_record 0B tile_bank_second u8             # the second tile ROM bank written to the tile chip
+field protection_record 0C first_map u32                   # the display commands drawn first (FFFFFFFF none)
+field protection_record 10 second_map u32                  # the display commands drawn second (FFFFFFFF none)
+field protection_record 14 scene_setup u32                 # the scene's setup routine (noop_tile_fill_end, load_palette_and_clear_screen, parse_picture_block_fc...)
+struct protection_scene_routine 04 rom   # the end of a protection record: the scene routine
+field protection_scene_routine 00 routine u32              # the scene's setup routine
+local setup_wave_stage_scene 05A5DC s4 scene_routine_slot protection_scene_routine        # the stack slot keeping the record's routine field's address while the two maps are drawn (the slot held wave_count before)
+struct protection_map_set 0C rom   # the three maps drawn for a protection answer
+field protection_map_set 00 text_layer_map u32             # the map drawn on the text layer (the tile RAM's first page)
+field protection_map_set 04 layer_a_map u32                # the map drawn on layer A
+field protection_map_set 08 layer_b_map u32                # the map drawn on layer B
+struct protection_bank_map 06 rom   # the tile banks and map of a protection screen
+field protection_bank_map 00 tile_bank_first u8            # the first tile ROM bank written to the tile chip
+field protection_bank_map 01 tile_bank_second u8           # the second tile ROM bank written to the tile chip
+field protection_bank_map 02 map u32                       # the display commands that draw the screen
+struct protection_bank_map_pointer 04 rom   # the end of a protection screen record: the map
+field protection_bank_map_pointer 00 map u32               # the record's map, as init_display_with_protection reads it from its stack slot
+local init_display_with_protection 05AD88 s4 map_pointer_slot protection_bank_map_pointer             # the stack slot keeping the address of the record's map field
+struct sprite_pair_batch 02 rom   # the header of a layer B object batch of sprites
+field sprite_pair_batch 00 entries_less_one u16            # the number of sprites in the batch, less one (the count of a dbf loop)
+elements tile_map_word_byte u8          # the bytes of a tile map's words, copied one at a time
+05D4FE data full_screen_tile_map_destination   # starts at the piece's start (4 bytes: a tile RAM address); the assets' piece data_05d4fe takes this name
+local load_graphics_table 05AF28 r14 tile_word_cursor tile_map_word_byte             # the cursor over full_screen_tile_map_words (the register it ends in is handed back as source_address)
+constant test_memory_pages 10203 RAMP_FIRST_LONG           # the first long of the ascending byte ramp the memory test writes (bytes 0, 1, 2, 3; each long adds 4 to every byte)
+constant test_tile_layer_pages 10203 RAMP_FIRST_LONG       # the same ramp for the tile RAM test
+elements animation_pointers u32    # what an object's animations field points at: the pointer to each of its animations, by animation number; element -1 (the word before) is the pointer to the table of poses the frames use
+struct direction_step 02 rom    # for an object that has 2, 4, 8, 16 or 32 facings: the half of one facing's width the angle is rounded by, and the shift that turns the angle into the facing's number
+field direction_step 00 half_step u8    # added to the angle (less the object's angle offset) before the shift, so that the facing changes half way between two facings
+field direction_step 01 angle_shift u8    # how many bits the rounded angle is shifted down to give the facing's number (8 for one facing, 3 for 32)
+struct unit_vector 04 rom    # the x and y of a vector one long (256 is one) for each of the 256 angles
+field unit_vector 00 x_unit s16    # the angle's cosine times 256
+field unit_vector 02 y_unit s16    # the angle's sine times 256, up being negative as on the screen (the game negates it for the speed)
+local compute_direction_vector 01491E r14 unit_vector_cursor unit_vector    # the vector of the angle, read the x and then the y
+struct spawn_delay_pair 02 rom    # for one difficulty rank, the frames a wave spawner waits for before its first spawn and then between the following ones
+field spawn_delay_pair 00 first_delay u8    # the frames before the first spawn (load_frame_data puts it in the low byte of terrain_flags)
+field spawn_delay_pair 01 repeat_delay u8    # the frames between one spawn and the next (advance_frame_data puts it there after each spawn)
+elements spawn_counts_by_rank u8    # for each difficulty rank, how many times the spawner spawns before it is done (it goes to colour_priority)
+elements spawn_speeds_by_rank u16    # for each difficulty rank, the speed the spawned objects start with (256 is one pixel a frame)
+elements spawn_min_offsets_by_rank u16    # for each difficulty rank, the least base_offset_y the spawner must have to spawn (12 or 0); under it the spawner goes back to loading (what base_offset_y measures there is unclear)
+struct aim_spawn_offset 02 rom    # where a spawned object starts, from the player, for one of the 16 directions the spawner aims in
+field aim_spawn_offset 00 x_offset s8    # the x offset (negated when the player is mirrored)
+field aim_spawn_offset 01 y_offset s8    # the y offset
+struct spawn_part_record 18 rom    # what an object's table field points at in a wave spawner's records: six pointers, 4 bytes into a 28-byte record whose first four bytes are its update routine
+field spawn_part_record 00 spawn_delays u32 spawn_delay_pair    # the delays before each spawn, one pair for each difficulty rank
+field spawn_part_record 04 spawn_counts u32 spawn_counts_by_rank    # the number of spawns of the wave for each difficulty rank
+field spawn_part_record 08 spawn_speeds u32 spawn_speeds_by_rank    # the speed of the spawned objects for each difficulty rank
+field spawn_part_record 0C spawn_min_offsets u32 spawn_min_offsets_by_rank    # the least base_offset_y for each difficulty rank
+field spawn_part_record 10 spawn_points u32 aim_spawn_offset    # where the spawned objects start for each of the 16 aiming directions
+field spawn_part_record 14 spawn_parts u32    # the table of the objects the wave spawns: a count byte and then 6 bytes for each (kind, x and y offsets, whether the angle is the spawner's, a mask and a base for the direction)
+local advance_frame_data 01397E r13 part_record_pointer spawn_part_record    # the record the object takes its spawn delays from
+constant calculate_camera_scroll_bounds 18000 PUSH_SPEED_X_CEILING    # the most the horizontal push speed may reach, 1.5 (16.16: 0x18000), which clamp_mount_position limits it to (the vertical one is 2.0)
+constant sum_sprite_rom 7FFFF SPRITE_CHECK_TOP_WORD    # the highest of the 0x80000 sprite graphics words (four bytes each, 2 MB) the check adds up, which it counts down from
+struct boss_dialog_line 0C rom   # a line of the boss's speech: how long to wait before the next one, which sound to play (the other 8 bytes of each record are never read)
+field boss_dialog_line 00 time u8   # the wait before the next line, counted down in the object's action time (the low byte of the record's first word; the cursor starts one byte into the record)
+field boss_dialog_line 01 sound u16   # the sound the line plays through queue_or_play_sound (the low byte is the sound number)
+026B16 data boss_dialogue_lines   # the 4 records of the boss's speech, 12 bytes each, picked by the object's wait counting down (3 to 0); the C's cursor starts one byte into each (0x26B17), the record is a word of time, a word of sound and 8 bytes nobody reads
+struct position_offset_pair 04 rom   # an x and a y offset the game adds to a position (the mounted sprite on its mount, a group's spawn point, a boss projectile on its source)
+field position_offset_pair 00 x_offset s16   # added to the x position
+field position_offset_pair 02 y_offset s16   # added to the y position
+0505CA data mounted_sprite_offset_pairs   # the 17 (x, y) pairs the linked sprite of a mounted boss is moved by, indexed by the mount's frame number: frames 5-10 the first six, the rest are the shared and tail pairs named inside it (apply_mounted_sprite_offset)
+050C40 data boss_group_offset_pairs   # the 11 (x, y) pairs a spawned boss group's position is moved by, for frames 0xCA-0xD4 and again 0x12C-0x136 (and the first one for frames 0x15E-0x15F): 44 bytes, the first 12 are this piece, the rest are boss_group_tail_offset_pairs (the table runs on into the next piece)
+050C4C data boss_group_tail_offset_pairs   # the last 8 pairs of boss_group_offset_pairs, the ones frames 0x11E-0x125 use (apply_position_offset_table starts there for them); every pair is (2, 0x25)
+struct mount_point_offset 02 rom   # where an object sits on its target for one facing: a signed x and a signed y byte
+field mount_point_offset 00 x_offset s8   # added to the target's x
+field mount_point_offset 01 y_offset s8   # added to the target's y
+0483B4 data rider_mount_point_offsets   # 16 (x, y) signed-byte pairs, one for each of the 16 facings (the angle byte's top 4 bits): where a mounted object sits on its target (apply_scroll_speed_offset; compute_rider_mount_offset's rider_mount_y_by_facing is its y bytes)
+struct boss_angle_pose 04 rom   # a boss's pose for one of its 16 facings: the flags word (its low byte goes to the boss's health, bit 15 changes how the boss's five parts are drawn) and the sprite it spawns
+field boss_angle_pose 00 flags u16   # the low byte goes to the boss's health; with bit 15 set the five objects after the boss take its draw order and a contact bit, otherwise they lose it (set_sprite_flip_priority)
+field boss_angle_pose 02 sprite u16   # the sprite number the group is spawned with
+053E22 table boss_phase_angle_poses[16] boss_angle_pose   # the 16 poses (flags, sprite 0x160-0x170) the boss takes as it turns through the 16 facings in its phase; spawn_boss_group_with_phase_data indexes it by the angle byte's top nibble
+0546F8 table boss_first_group_angle_poses[16] boss_angle_pose   # the 16 poses (flags, sprite 0x62-0x6A) of the first group the boss spawns when its phase starts, by the same facing
+elements horse_rider_action_handlers u32   # the horse rider's eight action handlers of one set: the code addresses dispatch_horse_rider_action jumps to
+053F5A data horse_rider_spawn_action_handlers   # the 8 handlers of the default set (spawn phases, set, state and facing variants, group action), by the facing byte's top 3 bits
+053F7A data horse_rider_move_action_handlers   # the 8 handlers used when the object's move flag 8 is set (sprite, directional, ne, sw, md, walk, run and stand actions)
+053F9A data horse_rider_attack_action_handlers   # the 8 handlers used when the object's move flag 0x10 is set (attacks 54 and 58, variants a, b and c)
+struct horse_rider_facing_record 04 rom   # what a horse rider takes on when it faces one of the 15 directions: its angle, the angle byte of its animations field, its health bits and its direction
+field horse_rider_facing_record 00 angle u8   # the object's angle
+field horse_rider_facing_record 01 animation_angle u8   # the top byte of the object's animations field (the angle the animation shows)
+field horse_rider_facing_record 02 health_bits u8   # the low byte of the object's health, unless its top bit is set
+field horse_rider_facing_record 03 direction u8   # the object's direction
+struct boss_script_step 04 rom   # a step of a script the boss group follows: what to do and how long, 4 bytes (the players' scripts have the same steps)
+field boss_script_step 00 action u16   # the sprite (frame) of the step
+field boss_script_step 02 control u16   # the time of the step in its low bits, 0x40 says the next long is a jump
+elements boss_script_step_words u16   # the two words of a script step the group's action reads one after the other (the action, then the control)
+elements boss_character_script_starts u32 boss_script_step   # the first step of the rider's script for each of the four characters (the object's kind, 0-3)
+05504A data boss_rider_script_starts_third   # the four characters' script starts of the third rider group (start health 0x17F-0x181), by the object's kind
+05505A data boss_rider_script_starts_second   # the four characters' script starts of the second rider group (start health 0x17C-0x17E)
+05506A data boss_rider_script_starts_first   # the four characters' script starts of the first rider group (start health 0xEC-0xEE)
+05507A data boss_rider_script_starts_third_facing   # the third group's script starts when the rider faces the other way (the object's target angle has bit 1)
+05508A data boss_rider_script_starts_second_facing   # the second group's, facing the other way
+05509A data boss_rider_script_starts_first_facing   # the first group's, facing the other way
+local boss_spawn_rider_group 054FAC r9 script_starts_by_character boss_character_script_starts   # the table kept on the stack while the group spawns, read by the object's kind to find the script the rider starts
+struct frame_velocity 04 rom   # what an object does on one frame of its action: the x speed it takes and the y it is moved by
+field frame_velocity 00 x_speed s16   # the object's x speed (negated when it faces left)
+field frame_velocity 02 y_step s16   # added to the object's y
+055F14 data horse_rider_frame_velocities   # the 4 frames (0x15-0x18) of an object whose health high byte is 1: the x speed and the y step of each; frame 0x18 then starts a jump (apply_object_velocity)
+struct boss_entrance_position 08 rom   # where a boss of one character starts (x, y above the screen) and where its first group is aimed at (x, y)
+field boss_entrance_position 00 start_x u16   # the starting x
+field boss_entrance_position 02 start_y s16   # the starting y
+field boss_entrance_position 04 aim_x u16   # the x the first group is aimed at
+field boss_entrance_position 06 aim_y u16   # the y the first group is aimed at
+0682DE data boss_entrance_positions   # the entry records of the four characters' bosses (by the object's kind), x and y of the start and of the aim (set_object_scroll_base)
+0682FE data boss_entrance_positions_last_stage   # the same for stage 6, which has its own
+elements run_sprite_codes u16   # the sprite code a run frame spawns the group with, for each of the six frames 5-10
+06837E data horse_rider_run_sprite_codes   # the six sprites (0x95-0x98 and back) the horse rider's group takes for frames 5-10 of its run
+06838A data horse_rider_run_sprite_codes_other_character   # the six sprites (0x87-0x8A and back) used when the object is kind 2 and its target angle has bit 1 set
+struct angle_sprite_stream 06 rom   # a sprite stream for one of the 16 angles: the flags it ORs into the sprite flags and the sprite stream to play
+field angle_sprite_stream 00 sprite_flags u16   # ORed into the boss's sprite flags (0 or 0x20)
+field angle_sprite_stream 02 stream u32   # the sprite stream the boss plays at that angle
+058EDA data boss_angle_sprite_streams   # the 16 (flags, sprite stream) records of the boss's thrown object by angle (the angle byte's top nibble), the normal set
+058F3A data boss_angle_sprite_streams_alternate   # the same 16 for the boss's source when bit 0 of its byte 0x27 is set
+local update_boss_sprite_and_movement 058CC2 r9 angle_stream_record angle_sprite_stream   # the record of the object's angle
+struct boss_part_pose 0A rom   # one of the 8 directions of the boss's two-part sprite: the sprite flags of each part and the x and y of each
+field boss_part_pose 00 sprite_flags u8   # ORed into the first part's sprite flags (the mirroring)
+field boss_part_pose 01 second_sprite_flags u8   # ORed into the second part's (the next block's) sprite flags
+field boss_part_pose 02 x_offset s16   # added to the first part's x
+field boss_part_pose 04 y_offset s16   # added to the first part's y
+field boss_part_pose 06 second_x_offset s16   # added to the second part's x
+field boss_part_pose 08 second_y_offset s16   # added to the second part's y
+058F9A table boss_part_poses[8] boss_part_pose   # the 8 poses of the two-part sprite, by the angle byte's top 3 bits (a direction every 45 degrees)
+local update_boss_sprite_and_movement 058D14 r9 part_pose_record boss_part_pose   # the pose of the object's direction; the cursor that walks its fields is data_pointer
+struct boss_part_nudge 04 rom   # the extra x and y the first part is moved by in one of the 8 directions
+field boss_part_nudge 00 x_offset s16   # added to the part's x (negated for directions 0 and 4 when the source's facing bit, 0x10 of its byte 0xB, is set)
+field boss_part_nudge 02 y_offset s16   # added to the part's y
+058FEA table boss_part_nudges[8] boss_part_nudge   # the 8 nudges (one for each direction) of the first part when the source object holds it (its byte 0x27 bit 1)
+struct boss_part_spread 4 rom   # one (x, y) offset of a part from the boss: a direction's row is four of them, one for each of the four sizes (the object's move flags 0-3); the code starts at the pair the move flags pick and reads two (the first part's x and y, then the second part's)
+field boss_part_spread 00 x s16
+field boss_part_spread 02 y s16
+05900A table boss_part_spreads[32] boss_part_spread   # the 8 directions' rows of four spread offsets (the same 4 rows repeat twice) read when the source holds the boss's object (its byte 0x27 bit 1)
+059FB2 data boss_projectile_offset_pairs   # the 4 (x, y) pairs a boss projectile is placed by relative to its source (the source's index 0-3); the alternate four follow (compute_sprite_position)
+
+# ---- jugadores: the players' blocks and the per-player tables as structures (build/names/jugadores.txt)
+struct player_record 40
+field player_record 00 lives u8   # the player's lives (p1_lives ... p4_lives)
+field player_record 02 next_extend u32   # the score at which the player gets the next extra life, BCD (p1_next_extend ...)
+field player_record 06 score u32   # the player's score, BCD (p1_score ...)
+field player_record 0A extends u8   # extra lives the player has had from score: two at most (p1_extends ...)
+field player_record 0B continue_timer u8   # the player's continue countdown, from 19 (p1_continue_timer ...)
+field player_record 11 exit_state u8   # cleared when a stage's riders ride off (p1_exit_state ...; unclear)
+field player_record 12 exit_step u8   # set to 4 when a stage's riders ride off (p1_exit_step ...; unclear)
+struct player_character 1
+field player_character 00 character u8   # who the player plays: 0 Steve, 1 Billy, 2 Bob, 3 Cormano (p1_character ...)
+struct controls_byte 1
+field controls_byte 00 buttons u8   # a player's joystick and buttons (inverted), this frame or a frame ago (p1_controls ... p4_controls_last)
+struct player_damage 2
+field player_damage 00 damage u16   # the damage the player has done to the boss (boss_damage_p1 ...)
+struct player_share 2
+field player_share 00 percent u8   # the player's percentage of the boss's damage (high byte of bounty_share_p1 ...)
+field player_share 01 fraction u8   # what is left of the percentage, in 256ths
+field player_share 00 scaled u16   # the percentage and its fraction as one word (bounty_share_p1 ..., bounty_share_floor)
+struct coin_slot 5
+field coin_slot 00 count u8   # the coins counted so far toward the next credit
+field coin_slot 01 first_coins u8   # the coins the slot takes for its first credit: the coins setting plus the extra coins (slot_1_first_coins ...)
+field coin_slot 02 first_credits u8   # the credits it gives for those coins (slot_1_first_credits ...)
+field coin_slot 03 later_coins u8   # the coins it takes for each later credit (slot_1_coins_per_credit ...)
+field coin_slot 04 later_credits u8   # the credits it gives for those coins (slot_1_credits_per_coins ...)
+struct coin_counter 3
+field coin_counter 00 on u8   # nonzero while the counter is driven (coin_counter_1_on, coin_counter_2_on)
+field coin_counter 01 pulses u8   # the coins still to count on it (coin_counter_1_pulses)
+field coin_counter 02 timer u8   # the frames left of the counter's pulse: 60 when it starts, off at 30
+struct coin_credit 2
+field coin_credit 00 credits u8   # the credits in the player's coin slot, not yet turned into lives (p1_credits ...)
+struct window_box 8 rom   # a rectangle of the screen the game tests an object's position against: the objects inside it stay, or count as on screen
+field window_box 00 x_min u16   # the object is inside from this x ...
+field window_box 02 x_max u16   # ... up to (not including) this one
+field window_box 04 y_min s16   # and from this y ...
+field window_box 06 y_max s16   # ... up to (not including) this one
+
+# ---- ram: pointers to a variable, a table or a record that had no structure (build/names/ram.txt)
+struct scroll_layer_record 38 rom
+field scroll_layer_record 00 speed_place u32 layer_speed
+field scroll_layer_record 04 position_place u32 layer_position
+field scroll_layer_record 08 previous_position_place u32 layer_position
+field scroll_layer_record 0C step_place u32 layer_step
+field scroll_layer_record 10 update_routine u32
+field scroll_layer_record 14 locate_routine u32
+field scroll_layer_record 18 draw_routine u32
+field scroll_layer_record 1C fill_routine u32
+field scroll_layer_record 24 data_place u32
+field scroll_layer_record 28 row_count_place u32   # where the layer's strip row count is (a byte)
+field scroll_layer_record 2C row_list_place u32   # where the pointer to the layer's row list is: an entry a row, 0 skips it and one with the high bit ends the list
+field scroll_layer_record 30 strip_buffer u32   # the buffer the layer's tile strips are copied to
+field scroll_layer_record 34 tile_base_place u32   # where the pointer to the layer's tile pixels is
+struct layer_position 4
+field layer_position 00 position u32
+field layer_position 00 pixels u16
+struct layer_step 1
+field layer_step 00 step u8
+local dispatch_layer_render 04F554 r10 done_step_pointer layer_step
+local dispatch_scroll_handler 04F33C r9 restored_handler_record scroll_layer_record
+local prepare_layer_render_state 04F502 r9 restored_handler_record scroll_layer_record
+local run_scroll_layer_handler 04F2CC r9 restored_handler_record scroll_layer_record
+local run_sprite_layer_handler 04F548 r9 restored_handler_record scroll_layer_record
+local run_sprite_layer_handler 04F554 r10 done_step_pointer layer_step
+struct colour_cycle_step 06 rom
+field colour_cycle_step 00 flags u8
+field colour_cycle_step 01 delay u8
+field colour_cycle_step 02 colour u16
+field colour_cycle_step 02 next_steps u32 colour_cycle_step
+struct script_flag_byte 1
+field script_flag_byte 00 flags u8
+struct initials_letter 1
+field initials_letter 00 letter u8
+struct group_count 1
+field group_count 00 count u8
+struct boss_spawn_counter 1 board   # a spawn countdown byte inside a boss object (its fields 0A and 17), in the sprite RAM
+field boss_spawn_counter 00 count u8
+struct job_queue_entry 2
+field job_queue_entry 00 job u16
+local init_game_and_run_display_loop 001578,001560 r8 job_queue_cursor job_queue_entry
+struct boss_spawn_record 15
+field boss_spawn_record 00 counter u8
+field boss_spawn_record 10 flags u8
+field boss_spawn_record 11 facing u8
+field boss_spawn_record 12 status u16
+field boss_spawn_record 14 script_end u8
+local draw_player_status 004772,00478C,0047A0,0047BA r14 credits_pointer coin_credit
+local update_or_spawn_player_rider 051DC6 r9 shared_anchor_object object
+local init_rider_wave 02AD0A r8 restored_enemy object
+struct text_record 06 rom
+field text_record 00 text_data u32 rom
+
+# ---- memoria 2: the expressions and the stack (build/names/memoria2.txt)
+elements horse_x_by_kind u16 rom
+elements horse_y_by_kind u16 rom
+elements horse_goal_by_kind u16 rom
+05866C table horse_x_tables[8] u32 horse_x_by_kind
+067A76 table horse_y_tables[8] u32 horse_y_by_kind
+067A16 table horse_goal_tables[8] u32 horse_goal_by_kind
+struct object_position 4 rom
+field object_position 00 x u16
+field object_position 02 y u16
+0076F4 table appear_position_tables[4] u32 object_position
+0079A8 table transition_position_tables[4] u32 object_position
+0078D6 table object_by_status[4] u32 object
+elements rank_step_by_stage u8 rom
+
+# ---- punteros: the pointers the memory round left (objects held in the globals, cursors over the program's data, the board's memories) (build/names/punteros.txt)
+scoped global horse_rider_charge_sound_on_state 106158 featured_object u32 object
+# (dropped 09-12-2026: featured_object is 0 here at times, and the program reads the ROM at 0 + 2: OBJECT() would not) scoped global spawn_boss_group_when_enemies_ready 106158 featured_object u32 object
+scoped global spawn_boss_rider_group 106158 featured_object u32 object
+scoped global update_or_spawn_player_rider 106158 featured_object u32 object
+scoped global update_or_spawn_player_rider 10615C shared_object u32 object
+scoped global boss_rider_transition_timer 106158 featured_object u32 object
+# (dropped 09-12-2026: featured_object is 0 here at times, and the program reads the ROM at 0 + 2: OBJECT() would not) scoped global boss_slide_scroll 106158 featured_object u32 object
+scoped global decrement_object_counter 106158 featured_object u32 object
+scoped global horse_rider_countdown_and_spawn 106158 featured_object u32 object
+scoped global mirror_spawn_x_in_stage_five 10615C shared_object u32 object
+scoped global spawn_boss_group_when_ready 10615C shared_object u32 object
+scoped global horse_rider_countdown_spawn 10615C shared_object u32 object
+scoped global advance_when_camera_stopped 10615C shared_object u32 object
+scoped global raise_parts_draw_order_on_part_animation 10615C shared_object u32 object
+scoped global load_stage_background 106158 featured_object u32 object
+scoped global tick_object_and_clear_if_flagged 106158 featured_object u32 object
+scoped global setup_train_car_group 106158 featured_object u32 object
+struct text_command_record 06 rom
+field text_command_record 00 text_data u32 rom
+field text_command_record 04 display_time u16
+scoped global advance_wave_text_display 106158 featured_object u32 text_command_record
+scoped global wait_for_text_palette_fade 106158 featured_object u32 text_command_record
+scoped global erase_text_and_start_next 106158 featured_object u32 text_command_record
+local check_platform_proximity 020E2C r13 target_slot object
+local mounted_rider_sprite_check 04831C r13 mounted_object object
+local update_object_subpixel_position 01FFB0 r13 linked_object object
+elements boss_object_pointer u32 ram object
+local step_object_part_animation 013148 r8 restored_object object
+local step_object_part_animation 013148 r12 restored_layer object
+local frame_command_jump_by_part_animation 013842 r8 restored_object object
+local frame_command_jump_by_part_animation 013842 r12 restored_saved_object object
+struct boss_score_place 0A rom
+field boss_score_place 00 x u16
+field boss_score_place 02 y u16
+field boss_score_place 04 vram_base u32
+field boss_score_place 08 digit_style u16
+007CEA table boss_score_places[4] u32 boss_score_place
+struct bonus_hit_counter 1
+field bonus_hit_counter 00 hits u8
+0078C6 table bonus_hit_counters[4] u32 bonus_hit_counter
+local boss_rider_aim_at_scroll_position 05731E r9 position_table position_offset_pair
+struct rider_probe_offsets 08 rom
+field rider_probe_offsets 00 x u16
+field rider_probe_offsets 02 y u16
+field rider_probe_offsets 04 second_x u16
+field rider_probe_offsets 06 tile_data u16
+struct test_poke 06 rom
+field test_poke 00 value u16
+field test_poke 02 address u32
+struct colour_cycle_list 02 rom
+field colour_cycle_list 00 count u16
+elements colour_cycle_entry u32 rom   # an entry of a colour cycle list: where a cycle's steps are
+elements scroll_clear_long u32 ram
+elements script_argument_word u16 rom
+param advance_object_data_pointer a2 argument_cursor script_argument_word
+param advance_script_on_animation_end a2 argument_cursor script_argument_word
+param advance_wave_command a2 argument_cursor script_argument_word
+param check_flags_advance_frame a2 argument_cursor script_argument_word
+param check_group_x_and_advance a2 argument_cursor script_argument_word
+param check_group_x_bounds a2 argument_cursor script_argument_word
+param clear_bit_four_advance_frame a2 argument_cursor script_argument_word
+param clear_flag_advance_script a2 argument_cursor script_argument_word
+param clear_object_flag_with_delay a2 argument_cursor script_argument_word
+param group_check_member_flag a2 argument_cursor script_argument_word
+param group_check_member_flag_no_advance a2 argument_cursor script_argument_word
+param load_delay_and_count_down a2 argument_cursor script_argument_word
+param set_object_script_flag a2 argument_cursor script_argument_word
+param start_animation_from_script a2 argument_cursor script_argument_word
+param start_scripted_enemy_animation a2 argument_cursor script_argument_word
+param update_sprite_direction_frame a2 argument_cursor script_argument_word
+param tick_wave_timer_and_load a2 argument_cursor script_argument_word
+param store_nearest_player_for_script_slot a2 argument_cursor script_argument_word
+elements metatile_byte u8 rom
+local render_scroll_layer_rows 04EE8A r13 tile_row_pointer metatile_byte
+local fill_row_strip_attributes 04F0C2 r13 attribute_row_pointer metatile_byte
+local fill_column_strip_attributes 04F1AA r13 attribute_row_pointer metatile_byte
+# round 3 of the 99 % (09-12-2026): locals the C named after a register or a number
+local apply_mount_speed_delta 04FBEA t2 carrier_x_speed_scaled
+local update_or_spawn_player_rider 04F928 r14 spawn_data_table
+local update_horse_rider_slot 04FE78 r10 boss_script_record
+local horse_rider_update_animation 054874 r1 shooting_frame_offset
+local horse_rider_update_animation 05486E r0 animation_frame_number
+local load_object_frame_data 054908 r0 direction_and_angle_byte
+local load_sprite_sequence 055376 r2 overflow_sprite_count
+local boss_run_group_timer 056302 r0 terrain_or_projectile_code
+local load_boss_sprite_data 058B60 r0 sprite_flag_byte
+local update_boss_sprite_and_movement 058C46 r1 scroll_offset_step
+local update_boss_sprite_and_movement 058D1E r9 sprite_stream_pointer
+local update_boss_sprite_and_movement 058CA0 r10 angle_streams_base
+local update_boss_sprite_and_movement 058D10 r0 part_pose_offset
+local spawn_boss_attack_variant 059F50 r14 free_block_object
+local spawn_boss_group_from_direction 053B74 r2 facing_frame_base
+local boss_spawn_rider_group 054FBA r0 health_phase_index
+local boss_spawn_rider_group 054FAC r1 base_script_index
+local render_rider_scroll 02B2CA r1 layer_b_initial_speed_x
+local render_rider_scroll 02B2D0 r2 layer_b_initial_x_offset
+local spawn_group_facing_player 04585E r14 nearest_player_object
+local apply_scroll_speed 024654 r1 layer_b_negated_x_move
+local calculate_object_approach 029574 r7 player_object_then_random_seed
+local rider_map_and_sprite_collision_to_action_43_or_7 04CA44 r6 probe_axis_value
+local update_rider_behaviour 029E28 r7 step_jump_offset
+local set_object_health_from_table 01458A r7 extra_health_index
+local turn_angle_within_range 014DB0 r2 distance_to_range_start
+local turn_angle_within_range 014D8C r7 forward_turn_distance
+local turn_angle_within_range 014DAA r1 distance_to_range_edge
+local pick_random_active_player 01E8D4 t1 mask_before_first_shift
+local pick_random_active_player 01E8DA t1 mask_before_second_shift
+local pick_random_active_player 01E8E0 t1 mask_before_third_shift
+local check_ledge_ahead 01EC96 r0 horizontal_probe_offset
+local check_ledge_ahead 01ECC8 r1 vertical_probe_offset
+local check_ledge_ahead 01ECC2 r7 probe_y_with_offset
+local check_rider_screen_proximity 028552 r0 object_y_distance_from_rider
+local transition_object_animation 007944 r6 position_table_offset
+local transition_object_animation 00787C r7 scale_table_index
+local init_horse_rider_object 007AC0 r4 angle_table_offset
+local apply_object_jump_push 01FE9E r0 push_step
+local apply_rider_sprite_offset 01C4AC r6 probe_reach
+local initialise_object_group 029428 r6 spacing_seed
+local update_projectile_flight 044D90 r6 projectile_box_offset_x
+local spawn_horse_rider 048BBC r7 hit_sound_and_score_code
+local handle_rider_fall_collision 04AA58 r7 y_then_random_seed
+local play_stage_music 00501E r7 stage_music_number
+local show_bounty_results_screen 00538C r7 winner_table_offset
+local show_bounty_results_screen 005432 r12 share_row_tile_position
+local start_initials_entry 00A614 r12 label_tile_cursor
+local run_initials_entry 00A836 r8 entry_record_pointer
+local run_initials_entry 00A862 r12 initials_label_position
+local finish_initials_entry 00AB5A r0 player_hiscore_rank
+local finish_initials_entry 00AAD0 r12 initials_display_tile_position
+local calculate_difficulty_rank 011D32 r7 lives_lost_running_sum
+local calculate_difficulty_rank 011D38 t2 lives_lost_p1
+local calculate_difficulty_rank 011D40 t2 lives_lost_to_p2
+local calculate_difficulty_rank 011D6E t3 rank_score_before_step
+local calculate_difficulty_rank 011D48 t2 lives_lost_to_p3
+local draw_bonus_hit_results 006CD8 r12 hits_text_cursor
+local draw_bonus_reward_scores 006EBC r7 bonus_hits_counted
+local draw_bonus_reward_scores 006EB4 r12 score_row_tile_cursor
+local init_wave_spawn_pointers 0127AE r7 stage_table_offset
+local allocate_level_objects 012D0E r7 slot_search_counter
+local allocate_level_objects 012D2C r10 zero_fill_value
+local allocate_level_objects 012D9C r7 object_x_offset
+local parse_stage_object_frame 0131D0 r7 angle_direction_value
+local parse_stage_object_frame 013348 r7 flags_field_offset
+local parse_stage_object_frame 013214 r14 object_data_cursor
+local move_object_by_speed 05BFA2 r7 scaled_y_speed
+local update_object_sprite_zoom_and_position 05C058 r3 sprite_offset_y_scaled
+local load_wave_tile_data 00C672 r7 row_control_word
+local load_wave_tile_data 00C65E r7 row_skip_count
+local parse_map_block_command 00C7AE r12 command_record_pointer
+local execute_next_map_command 00C846 r12 command_record_pointer
+local execute_next_map_command 00C846 r14 next_command_pointer
+local init_camera_speeds 04DD92 r1 layer_b_initial_speed_x
+local init_camera_speeds 04DD98 r2 layer_b_initial_x_offset
+local advance_text_layer_row 05CE0E r12 layer_page_tile_address
+local process_coin_inputs 0026DC r0 coin_counter_bits
+local count_coin_toward_credit 00291C t3 credits_to_add
+local count_coin_toward_credit 002902 t3 lives_gained
+local credit_coin_directly 002940 t3 lives_to_add
+local animate_star_scale 002FEC r7 scale_table_offset_y
+local load_current_sprite_table 004CDA r7 sprite_list_offset
+local init_video_and_palette 0194BE r7 eeprom_block_offset
+local init_game_and_run_display_loop 00157E r1 display_command_offset
+local init_game_and_run_display_loop 0013E8 r8 queue_clear_cursor
+local init_game_and_run_display_loop 00140A r14 command_result_pointer
+local init_game_and_run_display_loop 0013D8 r0 queue_fill_word
+local init_game_and_run_display_loop 0013A8 r1 fill_word_one
+local check_graphics_roms 00CAFE r1 tile_sum_a_or_c
+local check_graphics_roms 00CAB2 r2 tile_rom_sum_total
+local sum_sprite_rom 00CBCC r7 rom_byte_read
+local sum_tile_rom_bank_setting 00CC28 r7 rom_byte_read
+local write_eeprom_byte 019812 t1 data_byte_before_shift
+local compute_block_checksum 019908 r0 block_byte_or_complement
+local checksum_default_settings 01994E r0 settings_byte_or_complement
+local write_indexed_text_entry_to_tile_layer 019A38 r6 block_colour_byte
+local write_indexed_text_entry_to_tile_layer 019A3A r7 block_char_byte
+local write_indexed_text_entry_to_tile_layer 019A36 r8 block_vram_cursor
+local write_indexed_text_entry_to_tile_layer 019A32 r12 block_table_cursor
+local draw_coin_a_rate 01837A r3 plural_letter_tile
+local draw_coin_a_rate 01837E r4 credits_given_count
+local draw_coin_b_rate 0183D8 r3 plural_letter_tile
+local draw_coin_b_rate 0183DC r4 credits_given_count
+local handle_coin_options_input 0184EC r0 cursor_move_mask
+local update_sound_test_code 018FCA r0 button_bits_or_step
+local clear_palette_and_tile_ram 001828 r12 fill_cursor
+local clear_palette_and_tile_ram 001814 r13 repeated_palette_source
+local clear_palette_and_tile_ram 001846 r6 tile_fill_word
+local draw_text_records_until_end 00187A r5 text_record_palette
+local show_power_on_check_results 0019D6 t1 failure_bits_before_shift
+local test_memory_pages 001A78 r9 pattern_cursor
+local test_memory_pages 001AB6 r1 ramp_pattern
+local test_tile_layer_pages 001B52 r9 video_cursor
+local test_tile_layer_pages 001B9C r1 ramp_pattern
+local checksum_data_block 001C3E r5 rom_byte
+local checksum_data_block 001C54 r13 checksum_word_address
+local clear_tile_layers 00848A r1 extra_layer_attribute_word
+local clear_tile_layers 00848A r2 extra_layer_code_word
+local write_digits_blank_leading_zeros 017E12 r5 digit_tile
+local handle_game_options_input 017FE4 r1 change_button_bits
+local handle_game_options_input 017F0A r0 move_button_bits
+local shift_out_eeprom_bits 0196A8 t1 command_word_before_shift
+local update_game_controls 0064E6 r14 demo_stream_pointer
+local copy_metatile_block 00C470 r9 wrapped_row_cursor
+local render_normal_scroll_layer 04E49A r0 parallax_divisor
+local render_normal_scroll_layer 04E4EA r0 clamped_speed_x
+local render_normal_scroll_layer 04E494 r1 divided_speed_x
+local render_flipped_scroll_layer 04E722 r0 parallax_divisor
+local compute_scroll_offset 04EB2E r0 tile_overshoot
+local fetch_scroll_tile_attributes 05A3C4 r10 protection_data_address
+local draw_text_strings 05ACE4 r7 text_char
+local start_palette_fade 00CCEC r7 green_or_blue_level
+local step_palette_fade 00CD64 r7 green_or_blue_level
+local load_next_palette_bank 00CFDC r7 palette_step_offset
+local load_next_palette_bank_alt 00D022 r7 palette_step_offset
+local start_palette_fade_from_records 05C2E4 r4 green_or_blue_level
+local draw_game_text 00868A r7 digit_colour_byte
+local update_bonus_score_display 0086D0 r4 score_slot_number
+local convert_value_to_decimal_digits 008BAC r6 last_bcd_word
+local convert_value_to_decimal_digits 008B90 r14 unpacked_digit_cursor
+local convert_value_to_decimal_digits 008B64 t1 value_before_shift
+local set_camera_axis_table 04E2C6 r0 camera_rate_target_word
+local draw_stage_text_block 0094AE r12 glyph_tile_ram_position
+local resolve_sprite_overlaps 011F52 r4 x_gap
+local resolve_sprite_overlaps 011F66 r5 y_gap
+local resolve_sprite_overlaps 011F4C r6 x_overlap_limit
+local resolve_sprite_overlaps 011F60 r7 y_overlap_limit
+local apply_object_hits_to_players 01215A r4 x_gap
+local apply_object_hits_to_players 01216E r5 y_gap
+local apply_object_hits_to_players 012154 r6 x_overlap_limit
+local apply_object_hits_to_players 012168 r7 y_overlap_limit
+local apply_late_block_hits_to_players 0122BE r4 x_gap
+local apply_late_block_hits_to_players 0122D2 r5 y_gap
+local apply_late_block_hits_to_players 0122B8 r6 x_overlap_limit
+local apply_late_block_hits_to_players 0122CC r7 y_overlap_limit
+local collect_boss_objects 0285FA r9 boss_table_cursor
+local decode_sprite_pair_entry 05CC14 r1 max_slot_scan_count
+local draw_player_status 0048DE r12 tile_write_cursor
+local draw_score_line 008EBA r12 score_line_tile_address
+local build_char_tiles 0098FA r6 low_pattern_nibble
+# round 4 of the 99 % (09-12-2026): stack slots and the last locals named after a register
+local update_boss_scroll_layer 051364 s8 saved_map_base
+local fetch_scroll_line_with_sprite_check 05145A s8 saved_scroll_offset
+local update_or_spawn_player_rider 04F79A s8 saved_anchor_object
+local update_or_spawn_player_rider 04F79A sC saved_scroll_flags
+local horse_rider_phase_action 054060 s8 saved_spawn_offset
+local horse_rider_phase_action 054060 sC saved_spawn_index
+local horse_rider_phase_action_b 054146 s8 saved_spawn_offset
+local horse_rider_phase_action_b 054146 sC saved_spawn_index
+local horse_rider_spawn_or_attack 0541EC s8 saved_source_data
+local horse_rider_spawn_or_attack 0541EC sC saved_state_byte
+local advance_rider_phase 056DA4 s8 saved_rider_sprite_offset_x
+local update_boss_sprite_and_movement 058D36 s8 saved_sprite_stream_pointer
+local spawn_boss_group_from_direction 053BB8 s8 saved_facing_frame_base
+local spawn_boss_group_from_direction 053BB8 sC saved_direction_index
+local boss_spawn_rider_group 054F8C s8 saved_script_index
+local boss_spawn_rider_group 054F98 s10 saved_spawn_offset_y
+local spawn_boss_projectile_slot 059C70 s8 saved_boss_object
+local parse_map_block_command 00C786 s8 saved_stream_or_record_base
+local parse_map_block_command 00C7A0 sC saved_command_delay_address
+local execute_next_map_command 00C838 sC saved_command_record
+local advance_text_layer_row 05CDEA sC saved_layer_state
+local handle_frame_interrupt 001EF2 s28 saved_ground_distance
+local handle_frame_interrupt 001EF2 s2C saved_probe_tile_kind
+local handle_frame_interrupt 001EF2 s30 saved_probe_tile_number
+local handle_frame_interrupt 001EF2 s34 saved_second_probe_x
+local handle_frame_interrupt 001EF2 s38 saved_probe_y
+local handle_frame_interrupt 001EF2 s3C saved_probe_x
+local read_and_shift_inputs 00204C s4 saved_fifth_input
+local read_and_shift_inputs 00204C s6 saved_fourth_input
+local read_and_shift_inputs 00204C s8 saved_third_input
+local read_and_shift_inputs 00204C sA saved_second_input
+local read_and_shift_inputs 00204C sC saved_first_input
+local copy_metatile_block 00C3FE sC saved_source_data
+local prepare_layer_render_state 04F4E4 s8 saved_sprite_flags
+local init_scroll_layer_display 05A4A6 s8 saved_command_stream
+local setup_wave_stage_scene 05A5DC sC saved_layer_b_priority_flag
+local setup_wave_stage_scene 05A5DC s10 saved_layer_a_priority_flag
+local fill_tile_ram_layers 05A678 s8 saved_source_data
+local draw_sprite_batch 05CC34 s8 saved_start_x
+local draw_sprite_batch 05CC34 sC saved_batch_flags
+local draw_sprite_batch 05CC34 s10 saved_entry_count
+local draw_sprite_batch 05CC5E s14 saved_batch_table
+local draw_continue_prompt 0098A2 s4 saved_tile_index
+local retreat_boss_wave_phase 021366 r13 incoming_object_pointer
+local retreat_boss_wave_phase 021366 r0 incoming_sub_state
+local horse_rider_phase_action_b 054188 r7 facing_flag_result
+local horse_rider_spawn_or_attack 054230 r3 animation_link_result
+local boss_run_group_timer 056310 r0 projectile_type
+local update_boss_sprite_and_movement 058D4E r9 sprite_stream_cursor
+local update_boss_sprite_and_movement 058D8A r0 status_bits
+local rider_map_and_sprite_collision_to_action_43_or_7 04CA56 r6 probe_x_coordinate
+local turn_angle_within_range 014DB4 r1 distance_to_range_end
+local check_ledge_ahead 01ECC4 r0 slope_probe_offset
+local transition_object_animation 007960 r7 scale_table_index_from_angle
+local compute_bounty_shares 0051BA r13 frame_tile_data_table
+local compute_bounty_shares 0051EA r1 frame_scroll_flags
+local show_bounty_results_screen 0053A0 r7 name_record_offset
+local show_bounty_results_screen 005460 r12 text_entry_tile_position
+local start_initials_entry 00A63E r12 rank_label_tile_position
+local run_initials_entry 00A876 r8 initials_entry_record
+local run_initials_entry 00A8A2 r12 player_label_position
+local finish_initials_entry 00AB70 r0 later_player_hiscore_rank
+local finish_initials_entry 00AAF0 r12 finish_label_tile_position
+local calculate_difficulty_rank 011D38 r7 lives_lost_capped
+local draw_bonus_hit_results 006D22 r12 hits_row_cursor
+local draw_bonus_reward_scores 006F08 r7 hits_for_payout
+local draw_bonus_reward_scores 006F00 r12 reward_row_tile_cursor
+local parse_stage_object_frame 013270 r14 frame_record_cursor
+local update_camera_scroll 04DF3C r6 scroll_speed_word
+local update_vertical_camera_scroll 04E0E8 r6 vertical_speed_word
+local advance_text_layer_row 05CE36 r12 slot_tile_ram_address
+local init_game_and_run_display_loop 00149C r0 display_list_status
+local check_graphics_roms 00CB22 r1 bank_sum_low_word
+local sum_sprite_rom 00CBD0 r7 sprite_rom_byte_sample
+local sum_tile_rom_bank_setting 00CC32 r7 tile_rom_byte_sample
+local compute_block_checksum 019914 r0 checksum_complement
+local checksum_default_settings 019952 r0 last_byte_or_complement
+local update_sound_test_code 018FDC r0 code_step_amount
+local clear_palette_and_tile_ram 001840 r12 tile_ram_write_cursor
+local test_memory_pages 001ABC r9 ramp_cursor
+local test_memory_pages 001AE6 r1 ramp_check_pattern
+local test_tile_layer_pages 001BA2 r9 ramp_video_cursor
+local test_tile_layer_pages 001BDA r1 ramp_check_pattern
+local update_game_controls 006516 r14 p3_p4_demo_stream_pointer
+local render_normal_scroll_layer 04E504 r0 target_speed_x
+local locate_layer_a_row_strip 04ECC2 r11 attribute_buffer_address
+local start_palette_fade 00CD04 r7 blue_level
+local step_palette_fade 00CD74 r7 blue_level
+local start_palette_fade_from_records 05C2FC r4 blue_level
+local update_bonus_score_display 0086DC r4 second_score_slot_number
+local resolve_sprite_overlaps 011F94 r4 later_x_gap
+local resolve_sprite_overlaps 011FA8 r5 later_y_gap
+local resolve_sprite_overlaps 011F8E r6 later_x_overlap_limit
+local resolve_sprite_overlaps 011FA2 r7 later_y_overlap_limit
+local apply_object_hits_to_players 0121A6 r4 later_x_gap
+local apply_object_hits_to_players 0121BA r5 later_y_gap
+local apply_object_hits_to_players 0121A0 r6 later_x_overlap_limit
+local apply_object_hits_to_players 0121B4 r7 later_y_overlap_limit
+local apply_late_block_hits_to_players 0122FC r4 later_x_gap
+local apply_late_block_hits_to_players 012310 r5 later_y_gap
+local apply_late_block_hits_to_players 0122F6 r6 later_x_overlap_limit
+local apply_late_block_hits_to_players 01230A r7 later_y_overlap_limit
+elements glyph_byte u8 rom

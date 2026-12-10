@@ -15,7 +15,7 @@
    word at offset 0x40. */
 void run_animation_phase_action(uint16_t phase_action, uint32_t object, uint32_t *p_sound_number, uint32_t *p_next_object)
 {
-	switch ((uint32_t)(int16_t)phase_action)
+	switch (phase_action)
 	{
 	case 0:
 		apply_animation_phase(object);
@@ -47,10 +47,10 @@ void apply_animation_phase(uint32_t object)
 	uint8_t new_link_bit_four = 0;
 
 	angle = (uint8_t)(OBJECT(object)->link >> 24u) & 0xFu;
-	OBJECT(object)->angle = (uint8_t)angle;
+	OBJECT(object)->angle = angle;
 	if (angle == 0u)
 	{
-		OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)OBJECT(object)->status << 2));
+		OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)(OBJECT(object)->status << 2));
 		OBJECT(object)->animation = 3u;
 		OBJECT(object)->animation_flags = 0u;
 		probe_tile_kind_0_15 = angle;
@@ -68,16 +68,16 @@ void apply_animation_phase(uint32_t object)
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object + 0x80u)->draw_order = 0x40u;
 	status = OBJECT(object)->status;
-	sprite_base_offset = TABLE32(data_0076f4, (uint32_t)(int16_t)((uint32_t)status << 2));
-	sprite_offset = (uint16_t)((uint32_t)data_0077ce[angle] << 2);
-	OBJECT(object)->x = mem_read16(sprite_base_offset + sprite_offset);
-	OBJECT(object)->y = mem_read16(sprite_base_offset + 2u + sprite_offset);
+	sprite_base_offset = TABLE32(appear_position_tables, (uint32_t)(int16_t)(status << 2));
+	sprite_offset = data_0077ce[angle] << 2;
+	OBJECT(object)->x = OBJECT_POSITION(sprite_base_offset + (sprite_offset / 4u) * 0x4u)->x;
+	OBJECT(object)->y = OBJECT_POSITION(sprite_base_offset + (sprite_offset / 4u) * 0x4u)->y;
 	OBJECT(object)->scale = 0x20u;
 	OBJECT(object + 0x80u)->scale = 0x20u;
 	palette_index = OBJECT(object)->speed;
 	OBJECT(object)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)palette_index);
 	OBJECT(object + 0x80u)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)palette_index);
-	OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)status << 2));
+	OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)(status << 2));
 	OBJECT(object)->animation = 2u;
 	OBJECT(object)->animation_flags = 0u;
 	link_flags = (uint8_t)(OBJECT(object)->link >> 24u);
@@ -119,7 +119,7 @@ uint32_t play_phase_sound_and_advance(uint32_t fallback_sound, uint32_t object)
 	}
 	OBJECT(object)->angle = fallback_sound;
 	OBJECT(object)->angle = data_0077ce[fallback_sound];
-	sound_byte = (uint8_t)TABLE16(data_0077de, (uint32_t)(int16_t)((uint32_t)OBJECT(object)->speed << 1));
+	sound_byte = TABLE16(data_0077de, (uint32_t)(int16_t)(OBJECT(object)->speed << 1));
 	queue_or_play_sound(sound_byte, 0u);
 	OBJECT(object)->state++;
 	return fallback_sound;
@@ -129,10 +129,10 @@ uint32_t play_phase_sound_and_advance(uint32_t fallback_sound, uint32_t object)
    from lookup tables, returning the related object address. */
 uint32_t transition_object_animation(uint32_t object)
 {
-	uint16_t angle_table_offset = 0, colour_palette_index = 0, d6 = 0, d7 = 0, speed = 0, status = 0, table_index = 0;
-	uint32_t a6 = 0, object_2 = 0, position_table = 0;
+	uint16_t angle_table_offset = 0, colour_palette_index = 0, position_table_offset = 0, scale_table_index = 0, scale_table_index_from_angle = 0, speed = 0, status = 0, table_index = 0;
+	uint32_t object_2 = 0, object_position = 0, position_table = 0;
 
-	object_2 = 0x180000u + (int16_t)((uint32_t)OBJECT(object)->angle << 8);
+	object_2 = 0x180000u + (int16_t)(OBJECT(object)->angle << 8);
 	if (OBJECT(object_2)->countdown_byte == 0u)
 	{
 		OBJECT(object)->state++;
@@ -141,17 +141,17 @@ uint32_t transition_object_animation(uint32_t object)
 		OBJECT(object)->draw_order = 0x20u;
 		OBJECT(object + 0x80u)->draw_order = 0x20u;
 		status = OBJECT(object)->status;
-		a6 = TABLE32(data_0079a8, (uint32_t)(int16_t)((uint32_t)status << 2));
-		d6 = (uint16_t)((uint32_t)OBJECT(object)->angle << 2);
-		OBJECT(object)->x = mem_read16(a6 + d6);
-		OBJECT(object)->y = mem_read16(a6 + 2u + d6);
-		d7 = data_007b56[OBJECT(object)->angle];
-		OBJECT(object)->scale = data_0078e6[d7];
-		OBJECT(object + 0x80u)->scale = data_0078e6[d7];
+		object_position = TABLE32(transition_position_tables, (uint32_t)(int16_t)(status << 2));
+		position_table_offset = OBJECT(object)->angle << 2;
+		OBJECT(object)->x = OBJECT_POSITION(object_position + (position_table_offset / 4u) * 0x4u)->x;
+		OBJECT(object)->y = OBJECT_POSITION(object_position + (position_table_offset / 4u) * 0x4u)->y;
+		scale_table_index_from_angle = data_007b56[OBJECT(object)->angle];
+		OBJECT(object)->scale = data_0078e6[scale_table_index_from_angle];
+		OBJECT(object + 0x80u)->scale = data_0078e6[scale_table_index_from_angle];
 		speed = OBJECT(object)->speed;
 		OBJECT(object)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)speed);
 		OBJECT(object + 0x80u)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)speed);
-		OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)((uint32_t)status << 2));
+		OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)(status << 2));
 		OBJECT(object)->animation = 1u;
 		OBJECT(object)->animation_flags = 0u;
 		probe_x_8_15 = status;
@@ -163,7 +163,7 @@ uint32_t transition_object_animation(uint32_t object)
 	OBJECT(object + 0x80u)->flags &= 0x7Fu;
 	OBJECT(object)->draw_order = 0x40u;
 	OBJECT(object + 0x80u)->draw_order = 0x40u;
-	angle_table_offset = (uint16_t)((uint32_t)OBJECT(object)->angle << 2);
+	angle_table_offset = OBJECT(object)->angle << 2;
 	OBJECT(object)->x = data_0078ec[angle_table_offset / 2u];
 	OBJECT(object)->y = transition_object_y_by_angle[angle_table_offset / 2u];
 	table_index = data_007b56[OBJECT(object)->angle];
@@ -173,13 +173,13 @@ uint32_t transition_object_animation(uint32_t object)
 	OBJECT(object)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)colour_palette_index);
 	OBJECT(object + 0x80u)->colour_override = TABLE8(data_00790c, (uint32_t)(int16_t)colour_palette_index);
 	status = OBJECT(object)->status;
-	d7 = (uint16_t)((uint32_t)status << 2);
-	OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)d7);
+	scale_table_index = (uint16_t)(status << 2);
+	OBJECT(object)->animations = TABLE32(animation_bases_0078b6, (uint32_t)(int16_t)scale_table_index);
 	OBJECT(object)->animation = 0u;
 	OBJECT(object)->animation_flags = 0u;
-	position_table = TABLE32(data_0078c6, (uint32_t)(int16_t)d7);
-	mem_write8(position_table, mem_read8(position_table) + 1u);
-	mem_write8(TABLE32(data_0078d6, (uint32_t)(int16_t)d7) + 0x31u, 2u);
+	position_table = TABLE32(bonus_hit_counters, (uint32_t)(int16_t)scale_table_index);
+	BONUS_HIT_COUNTER(position_table)->hits++;
+	OBJECT(TABLE32(object_by_status, (uint32_t)(int16_t)scale_table_index))->state = 2u;
 	OBJECT(object_2)->state = 0xFFu;
 	OBJECT(object_2)->countdown_byte = 0u;
 	probe_x_8_15 = status;
@@ -216,7 +216,7 @@ void countdown_object_timer(uint32_t object)
 /* Dispatches an object command: 0 loads the object's record, 4 does nothing. */
 void dispatch_object_command(uint16_t command, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)command)
+	switch (command)
 	{
 	case 0:
 		load_object_record(object);
@@ -233,9 +233,9 @@ void load_object_record(uint32_t object)
 {
 	uint32_t record_pointer = 0;
 
-	record_pointer = TABLE32(base_records_007dea, (uint32_t)(int16_t)((uint32_t)OBJECT(object)->status << 2));
+	record_pointer = TABLE32(base_records_007dea, (uint32_t)(int16_t)(OBJECT(object)->status << 2));
 	OBJECT(object)->parts = 1u;
-	OBJECT(object)->draw_order = (uint8_t)mem_read16(record_pointer);
+	OBJECT(object)->draw_order = mem_read16(record_pointer);
 	record_pointer += 2u;
 	OBJECT(object)->x = mem_read16(record_pointer);
 	record_pointer += 2u;
@@ -253,7 +253,7 @@ void empty_object_command(void)
    sub-action depending on the event value. */
 void dispatch_object_event(uint16_t event, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)event)
+	switch (event)
 	{
 	case 0:
 		init_object_default_state(object);

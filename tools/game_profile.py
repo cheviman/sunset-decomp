@@ -61,7 +61,20 @@ EFFECT_READ_AREAS = [(0x5A0000, 0x5A0020), (0x1C0400, 0x1C0402)]
 # whole of the sprite RAM (the K053245 sees 8 words of each, the even words of its first 0x20 bytes; the game keeps
 # the object in the rest). Every loop over them steps 0x80 and reads the same fields: tick_all_game_objects
 # (183880-183F7F), run_sprite_ram_handlers (180000-1812FF), update_active_sprite_objects (180000-181C7F)
-STRUCT_ARRAYS = {"object": (0x180000, 128)}
+STRUCT_ARRAYS = {
+    "object": (0x180000, 128),
+    "sprite_pair_slot": (0x1061D8, 46),
+    "tile_slot": (0x105300, 80),
+    "player_record": (0x104200, 4),   # the four players' blocks, 0x40 bytes each
+    "player_character": (0x1041A4, 4),   # who each player plays
+    "controls_byte": (0x104058, 8),   # the controls of the four players this frame, then a frame ago
+    "player_damage": (0x10585A, 4),   # the damage each player has done to the boss
+    "player_share": (0x105862, 5),   # the four players' shares of it and the zero one after them
+    "coin_slot": (0x104020, 4),   # the coin slots' records
+    "coin_counter": (0x104034, 2),   # the two coin counters' records
+    "coin_credit": (0x104044, 4),   # the credits each player's coin slot has taken, one byte every two bytes
+    "job_queue_entry": (0x104540, 224),   # (the job queue, 0x1C0 bytes of words: init_game_and_run_display_loop walks it by 2)
+}
 # the board's memories the game uses as plain memory: the sprite RAM, its objects (board(), game/support.h)
 PLAIN_HARDWARE = ("SPRITES",)
 # the board's memories, as game/support.h names them (addresses the code computes into them)
@@ -223,6 +236,162 @@ MEMORY_ROUTINES = {
     'draw_tall_font_glyph': 'write of two quads of sprite data into tile RAM at four layer offsets',
     'refresh_character_select_sprites': 'setup of the four text layers and copy of the digit font patterns',
     'advance_text_layer_row': "copy of a text-layer row's metatile block into tile RAM",
+    # memoria round (build/names/memoria.txt): clears, copies, queues, digits, text, tile and palette writers
+    'clear_object_slots': 'clears a run of memory from the address it is given',
+    'clear_object_word_fields': 'clears a run of memory from the address it is given',
+    'load_sprite_table': 'copies a block of memory from one address to another',
+    'find_free_block_in_run': 'scans a table of slots in the work RAM by pointer',
+    'blink_edited_sprite': 'copies a block of memory from one address to another',
+    'read_edited_sprite_flags': 'copies a block of memory from one address to another',
+    'write_edited_sprite_flags': 'copies a block of memory from one address to another',
+    'draw_initials_text': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'scroll_camera_layer_rows': 'scans a table of slots in the work RAM by pointer',
+    'enqueue_job_word': 'appends to or takes from a circular queue by its pointer',
+    'enqueue_job_words_from_table': 'appends to or takes from a circular queue by its pointer',
+    'clear_memory_bytes': 'clears a run of memory from the address it is given',
+    'write_row_scroll_values': 'writes tile entries into the tile RAM by address',
+    'compute_block_checksum': 'adds up a block of memory by address',
+    'dequeue_sound_byte': 'appends to or takes from a circular queue by its pointer',
+    'enqueue_sound_byte': 'appends to or takes from a circular queue by its pointer',
+    'write_settings_to_eeprom': 'copies a block of memory from one address to another',
+    'check_settings_changed': 'copies a block of memory from one address to another',
+    'copy_edited_settings_to_use': 'copies a block of memory from one address to another',
+    'draw_premium_start_value': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'checksum_data_block': 'adds up a block of memory by address',
+    'draw_difficulty_line': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_lives_per_credit_line': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_text_records_until_end': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'read_settings_from_eeprom': 'copies a block of memory from one address to another',
+    'write_digits_blank_leading_zeros': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'blink_edited_palette_colour_between_black_and_white': 'reads or writes palette RAM entries by address',
+    'compute_scroll_offset': 'writes tile entries into the tile RAM by address',
+    'compute_tile_scroll_offset': 'writes tile entries into the tile RAM by address',
+    'dispatch_display_command': 'writes tile entries into the tile RAM by address',
+    'load_map_block_from_record': 'writes tile entries into the tile RAM by address',
+    'locate_block_attribute_row': 'writes tile entries into the tile RAM by address',
+    'locate_block_tile_row': 'writes tile entries into the tile RAM by address',
+    'pack_red_green_blue_editor_fields_into_palette_colour': 'reads or writes palette RAM entries by address',
+    'read_tile_run_first_byte': 'writes tile entries into the tile RAM by address',
+    'record_all_player_inputs': 'appends a pair to the input log through its pointer',
+    'record_player_one_input': 'appends a pair to the input log through its pointer',
+    'record_player_three_input': 'appends a pair to the input log through its pointer',
+    'record_player_two_input': 'appends a pair to the input log through its pointer',
+    'render_scroll_tile_rows': 'writes tile entries into the tile RAM by address',
+    'unpack_palette_colour_into_red_green_blue_editor_fields': 'reads or writes palette RAM entries by address',
+    'write_blank_tile_entry': 'writes tile entries into the tile RAM by address',
+    'write_counting_tile_run': 'writes tile entries into the tile RAM by address',
+    'write_tile_run_from_stream': 'writes tile entries into the tile RAM by address',
+    'copy_palette_from_record': 'reads or writes palette RAM entries by address',
+    'get_fade_palette_address': 'reads or writes palette RAM entries by address',
+    'load_listed_palettes_into_palette_banks': 'reads or writes palette RAM entries by address',
+    'read_colour_cycle_address': 'reads or writes palette RAM entries by address',
+    'read_palette_record_entry': 'reads or writes palette RAM entries by address',
+    'draw_five_glyph_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'draw_font_string_records': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_four_glyph_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'draw_game_text': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_record_digits_each_preceded_by_a_glyph': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'draw_record_digits_with_blanks': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'draw_score_digits_with_glyphs': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'draw_seven_glyph_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'draw_six_glyph_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'draw_three_glyph_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'draw_two_digit_score_value_with_fill_colour': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'write_five_score_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'write_four_score_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'write_last_two_score_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'write_record_digits_as_pairs_into_buffer_with_end_marker': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'write_score_digit_pair': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'write_score_display_pairs': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'write_three_score_digits': 'writes the digits of a packed BCD record as cells into a buffer or the tile RAM',
+    'clear_font_string': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'clear_font_string_records': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'clear_large_glyph_text_with_sections': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'clear_score_display': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'clear_sprite_pair_slot': 'clears a run of memory from the address it is given',
+    'collect_boss_objects': 'scans a table of slots in the work RAM by pointer',
+    'copy_controls_if_playing': 'copies a block of memory from one address to another',
+    'decode_sprite_pair_entry': 'scans a table of slots in the work RAM by pointer',
+    'draw_large_glyph_text_with_priority_and_sections': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_mixed_digit_record': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_mixed_digit_string': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_mixed_score_record': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_sprite_batch': 'copies a block of memory from one address to another',
+    'draw_stage_text_block': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'find_next_sprite_slot': 'scans a table of slots in the work RAM by pointer',
+    'build_char_tiles': 'writes tile entries into the tile RAM by address',
+    'draw_font_text_row': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_pixel_text_blocks_until_end_marker': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'draw_text_entry': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'erase_text_record': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'pad_text_line': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'write_font_string': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    'write_tile_cells': 'writes text, tiles or glyph cells into the tile RAM at the cursor it is given',
+    # the stream readers: each walks a stream of the program's data (a script's arguments, a sprite sequence,
+    # offsets) with a cursor and reads it a byte or a word at a time, as the original does (accepted 09-12-2026)
+    'setup_boss_score_display': 'reads its arguments or data from a stream through a cursor',
+    'load_sprite_sequence': 'reads its arguments or data from a stream through a cursor',
+    'read_sprite_offsets': 'reads its arguments or data from a stream through a cursor',
+    'set_sprite_attributes': 'reads its arguments or data from a stream through a cursor',
+    'setup_boss_attack_layer': 'reads its arguments or data from a stream through a cursor',
+    'spawn_boss_group_with_action': 'reads its arguments or data from a stream through a cursor',
+    'update_horse_rider_slot': 'reads its arguments or data from a stream through a cursor',
+    'load_boss_sprite_data': 'reads its arguments or data from a stream through a cursor',
+    'advance_object_data_pointer': 'reads its arguments or data from a stream through a cursor',
+    'check_group_x_and_advance': 'reads its arguments or data from a stream through a cursor',
+    'check_group_x_bounds': 'reads its arguments or data from a stream through a cursor',
+    'init_object_sprite_group': 'reads its arguments or data from a stream through a cursor',
+    'set_object_script_flag': 'reads its arguments or data from a stream through a cursor',
+    'setup_enemy_group': 'reads its arguments or data from a stream through a cursor',
+    'spawn_group_facing_player': 'reads its arguments or data from a stream through a cursor',
+    'spawn_group_from_data': 'reads its arguments or data from a stream through a cursor',
+    'stagger_group_spacing': 'reads its arguments or data from a stream through a cursor',
+    'start_animation_from_script': 'reads its arguments or data from a stream through a cursor',
+    'store_nearest_player_for_script_slot': 'reads its arguments or data from a stream through a cursor',
+    'update_sprite_direction_frame': 'reads its arguments or data from a stream through a cursor',
+    'init_sprite_from_data': 'reads its arguments or data from a stream through a cursor',
+    'start_scripted_enemy_animation': 'reads its arguments or data from a stream through a cursor',
+    'advance_wave_spawner': 'reads its arguments or data from a stream through a cursor',
+    'load_object_data_from_table': 'reads its arguments or data from a stream through a cursor',
+    'load_object_record': 'reads its arguments or data from a stream through a cursor',
+    'enemy_init_from_data': 'reads its arguments or data from a stream through a cursor',
+    'apply_offset_to_position': 'reads its arguments or data from a stream through a cursor',
+    'write_sprite_entry': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_clear_animation_flags': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_move_object_by_deltas': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_move_sprite_by_deltas': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_play_boss_sound_and_skip_link': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_play_sound': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_set_animation_flags': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_set_draw_order': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_set_sprite_mirror': 'reads its arguments or data from a stream through a cursor',
+    'frame_command_set_sprite_zoom': 'reads its arguments or data from a stream through a cursor',
+    'initialise_wave_from_enemy': 'reads its arguments or data from a stream through a cursor',
+    'parse_wave_command': 'reads its arguments or data from a stream through a cursor',
+    'read_level_object_block_header': 'reads its arguments or data from a stream through a cursor',
+    'execute_next_map_command': 'reads its arguments or data from a stream through a cursor',
+    'parse_map_block_command': 'reads its arguments or data from a stream through a cursor',
+    'update_wave_tile_display': 'reads its arguments or data from a stream through a cursor',
+    'update_camera_scroll': 'reads its arguments or data from a stream through a cursor',
+    'update_vertical_camera_scroll': 'reads its arguments or data from a stream through a cursor',
+    'init_demo_scene': 'reads its arguments or data from a stream through a cursor',
+    'update_coin_options_page': 'reads its arguments or data from a stream through a cursor',
+    'draw_game_option_lines': 'reads its arguments or data from a stream through a cursor',
+    'update_test_mode_display': 'reads its arguments or data from a stream through a cursor',
+    'load_default_settings': 'reads its arguments or data from a stream through a cursor',
+    'run_wave_command_list': 'reads its arguments or data from a stream through a cursor',
+    'update_game_controls': 'reads its arguments or data from a stream through a cursor',
+    'set_camera_axis_table': 'reads its arguments or data from a stream through a cursor',
+    'start_camera_axis_move': 'reads its arguments or data from a stream through a cursor',
+    'place_layer_a_objects': 'reads its arguments or data from a stream through a cursor',
+    'place_layer_b_objects': 'reads its arguments or data from a stream through a cursor',
+    'schedule_next_wave_event': 'reads its arguments or data from a stream through a cursor',
+    'start_timed_spawn_script': 'reads its arguments or data from a stream through a cursor',
+    'start_text_display': 'reads its arguments or data from a stream through a cursor',
+    # stream readers, clears and the registers saved below the stack (09-12-2026, build/names/memoria2.txt)
+    'dispatch_object_action': 'saves eight registers below the stack pointer (memory_sp - 0x20 and up) before it calls the handler of the action and takes them back after it: the frame is the original program own and the handlers it calls run in it',
+    'frame_command_jump_by_part_animation': 'saves the registers it uses below the stack pointer before it calls the handler of a frame command and takes them back after it: the frame is the original program own and the handlers it calls run in it',
+    'step_object_part_animation': 'saves eleven registers below the stack pointer before it calls the handler of each frame command and takes them back after it: the frame is the original program own and the handlers it calls run in it',
 }
 # a parameter a function passes on, as it came in, to one that takes a structure there is that structure in it too
 # (tools/core decompiler/pointers.py ENTRY_BY_USE): what it reads through it reads as fields
@@ -233,6 +402,38 @@ POINTERS_BY_USE = True
 FLAG_SHIFT_X = True
 FLAG_COPIES = True
 FLAG_DIRECT_BRANCHES = True
+# a flag nothing reads is 'ignored', one whose callers all name it takes that name, one handed back as it came goes
+# straight on, and one that is always the same is that constant (tools/core decompiler/emit.py)
+FLAG_DUMMIES = True
+FLAG_CALL_NAMES = True
+FLAG_FORWARD = True
+FLAG_CONSTANTS = True
+# a cursor a function walks as one of the program's data records is that record in it (decompiler/pointers.py)
+POINTERS_BY_USE_RECORDS = True
+# no cast where the value's bits are already known to fit, or where C converts the same way into a narrower
+# variable or parameter (decompiler/cprint.py, emit.py)
+CAST_BOUNDS = True
+CAST_IMPLICIT = True
+# the results a function hands back are written through their pointers where no caller can pass the same variable twice
+# (decompiler/emit.py; the sound program's too)
+COPY_BACK_DIRECT = True
+SOUND_COPY_BACK_DIRECT = True
+# a register that holds two values, one in a part: the write of the part changes it in place in the global it is carried in
+CARRIED_JOINS_IN_PLACE = True
+# an address made of a base and a constant is written where it is used, not bound once in a temporary
+CONSTANT_ADDRESS_TEMPS = True
+# a base up to 0x400 bytes inside a named piece of the data, a code line held as a value, and an address inside a table
+# are printed by name
+NAMED_TABLE_DISTANCE = 0x400
+NAMED_CODE_LABEL_VALUES = True
+NAMED_TABLE_INTERIORS = True
+# the sound program's jumps through a table switch on the index the table is read with (z80/indexes.py)
+SOUND_INDEXED_JUMPS = True
+# jmp (A6) where the function never writes A6 is a return to the address its caller left there
+LINK_JUMPS_RETURN = ("A6",)
+# the structurer tries bigger tail copies before a control variable, up to 40 % growth of the function
+STRUCTURE_BIGGER_COPIES = ((80, 64, 16), (200, 160, 32))
+STRUCTURE_BIGGER_GROWTH = 40
 # a table of states holds FFFFFFFF, as it holds zero, for a state with no handler
 TABLE_UNUSED_ENTRIES = (0, 0xFFFFFFFF)
 # a family of objects whose name starts with another's reads the fields that one names too

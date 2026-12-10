@@ -19,7 +19,7 @@ void frame_command_set_two_part_base_offsets(uint32_t object, uint32_t *p_stream
 	uint16_t stream_value = 0;
 
 	*p_table_pointer = data_023d54_ADDRESS;
-	stream_value = (uint16_t)((uint32_t)mem_read16(*p_stream_pointer) << 1);
+	stream_value = (uint16_t)(mem_read16(*p_stream_pointer) << 1);
 	OBJECT(object + 0x80u)->base_offset_x = TABLE16(data_023d54, (uint32_t)(int16_t)stream_value);
 	OBJECT(object + 0x100u)->base_offset_x = TABLE16(data_023d54, (uint32_t)(int16_t)stream_value);
 	fetch_x_offset_0_7 = stream_value;
@@ -49,7 +49,7 @@ uint32_t set_draw_order_from_y(uint32_t object)
 		rows_left = count - 1u;
 		count = rows_left;
 	} while (rows_left != 0xFFFFu);
-	draw_order = (uint8_t)TABLE16(data_023d94, (uint32_t)(int16_t)table_offset);
+	draw_order = TABLE16(data_023d94, (uint32_t)(int16_t)table_offset);
 	OBJECT(object)->draw_order = draw_order;
 	OBJECT(object + 0x80u)->draw_order = draw_order;
 	OBJECT(object + 0x100u)->draw_order = draw_order;
@@ -115,7 +115,7 @@ uint32_t frame_command_attach_layer_beside_object(uint32_t target_position, uint
 uint32_t check_rider_screen_proximity(uint32_t rider)
 {
 	uint32_t sprite_nearby = 0;
-	uint16_t d0 = 0, y_distance_from_rider = 0;
+	uint16_t object_y_distance_from_rider = 0, y_distance_from_rider = 0;
 	uint32_t object = 0;
 
 	sprite_nearby = 0u;
@@ -131,10 +131,10 @@ uint32_t check_rider_screen_proximity(uint32_t rider)
 			probe_x_8_15 = y_distance_from_rider;
 			if (y_distance_from_rider < 0x50u)
 			{
-				d0 = (uint16_t)(OBJECT(object)->y - OBJECT(rider)->box_y + 0x28u);
-				probe_x_8_15 = d0;
-				sprite_nearby = d0 < 0x50u;
-				if (d0 < 0x50u)
+				object_y_distance_from_rider = (uint16_t)(OBJECT(object)->y - OBJECT(rider)->box_y + 0x28u);
+				probe_x_8_15 = object_y_distance_from_rider;
+				sprite_nearby = object_y_distance_from_rider < 0x50u;
+				if (object_y_distance_from_rider < 0x50u)
 					break;
 			}
 		}

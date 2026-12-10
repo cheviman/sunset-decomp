@@ -15,18 +15,17 @@
    depending on its type. */
 void update_wave_spawner_objects(uint32_t object, uint32_t *p_count, uint32_t *p_frame_countdown, uint32_t *p_spawn_direction, uint32_t *p_spawn_speed_x, uint32_t *p_spawn_speed_y, uint32_t *p_frame_table)
 {
-	uint32_t frame_countdown = *p_frame_countdown;
-	uint32_t count = 0, object_2 = 0, sub_object_index = 0;
+	uint32_t object_2 = 0, sub_object_index = 0;
 	uint16_t stack = 0;
 	uint16_t next_sub_object_index = 0;
 	uint32_t jump_target = 0;
 
-	count = OBJECT(object)->parts;
-	count = (uint16_t)(count - 1u);
+	*p_count = OBJECT(object)->parts;
+	*p_count = (uint16_t)(*p_count - 1u);
 	object_2 = object;
 	do
 	{
-		stack = count;
+		stack = *p_count;
 		if (OBJECT(object_2)->table != 0u)
 		{
 			*p_frame_table = OBJECT(object_2)->table;
@@ -34,42 +33,36 @@ void update_wave_spawner_objects(uint32_t object, uint32_t *p_count, uint32_t *p
 			switch (jump_target)
 			{
 			case update_wave_object_ADDRESS:
-				update_wave_object(object, object_2, &frame_countdown, p_spawn_direction, p_spawn_speed_x, p_spawn_speed_y, p_frame_table);
+				update_wave_object(object, object_2, p_frame_countdown, p_spawn_direction, p_spawn_speed_x, p_spawn_speed_y, p_frame_table);
 				break;
 			case run_wave_spawner_state_ADDRESS:
-				run_wave_spawner_state(object, object_2, &frame_countdown, p_spawn_direction, p_spawn_speed_x, p_spawn_speed_y, p_frame_table);
+				run_wave_spawner_state(object, object_2, p_frame_countdown, p_spawn_direction, p_spawn_speed_x, p_spawn_speed_y, p_frame_table);
 				break;
 			}
 		}
 		sub_object_index = stack;
 		next_sub_object_index = sub_object_index - 1u;
-		count = next_sub_object_index;
+		*p_count = next_sub_object_index;
 		object_2 += 0x80u;
 	} while (next_sub_object_index != 0xFFFFu);
-	probe_x_8_15 = count;
-	*p_count = count;
-	*p_frame_countdown = (*p_frame_countdown & 0xFFFF0000u) | (frame_countdown & 0xFFFFu);
+	probe_x_8_15 = *p_count;
 }
 
 /* When the object's state is non-negative, dispatches the spawner on the high byte of its terrain_flags:
    0 loads its frame data, 1 runs update_wave_spawner. */
 void update_wave_object(uint32_t player, uint32_t spawner, uint32_t *p_frame_countdown, uint32_t *p_spawn_direction, uint32_t *p_spawn_speed_x, uint32_t *p_spawn_speed_y, uint32_t *p_frame_table)
 {
-	uint32_t frame_countdown = *p_frame_countdown;
-
-	if ((int8_t)OBJECT(player)->state >= 0)
+	if ((int8_t)OBJECT(player)->state < 0)
+		return;
+	switch ((uint8_t)(OBJECT(spawner)->terrain_flags >> 8u))
 	{
-		switch ((uint32_t)(int8_t)(uint8_t)(OBJECT(spawner)->terrain_flags >> 8u))
-		{
-		case 0:
-			load_frame_data(spawner, *p_frame_table);
-			break;
-		case 1:
-			update_wave_spawner(player, spawner, &frame_countdown, p_spawn_direction, p_spawn_speed_x, p_spawn_speed_y, p_frame_table);
-			break;
-		}
+	case 0:
+		load_frame_data(spawner, *p_frame_table);
+		return;
+	case 1:
+		update_wave_spawner(player, spawner, p_frame_countdown, p_spawn_direction, p_spawn_speed_x, p_spawn_speed_y, p_frame_table);
+		return;
 	}
-	*p_frame_countdown = (*p_frame_countdown & 0xFFFF0000u) | (frame_countdown & 0xFFFFu);
 }
 
 /* Loads the spawner's per-difficulty values: the byte for difficulty_rank from the first table into the
@@ -80,8 +73,8 @@ void load_frame_data(uint32_t object, uint32_t frame_table)
 	uint16_t difficulty_offset = 0;
 
 	difficulty_offset = (uint16_t)((uint32_t)(int8_t)difficulty_rank << 1);
-	OBJECT(object)->terrain_flags = (OBJECT(object)->terrain_flags & 0xFF00u) | (mem_read8(mem_read32(frame_table) + (int16_t)difficulty_offset) & 0xFFu);
-	OBJECT(object)->colour_priority = mem_read8(mem_read32(frame_table + 4u) + (int16_t)((int16_t)difficulty_offset >> 1));
+	OBJECT(object)->terrain_flags = (OBJECT(object)->terrain_flags & 0xFF00u) | (SPAWN_DELAY_PAIR(SPAWN_PART_RECORD(frame_table)->spawn_delays + (int16_t)difficulty_offset)->first_delay & 0xFFu);
+	OBJECT(object)->colour_priority = SPAWN_COUNTS_BY_RANK(SPAWN_PART_RECORD(frame_table)->spawn_counts + ((int16_t)((int16_t)difficulty_offset >> 1)));
 	OBJECT(object)->terrain_flags = (OBJECT(object)->terrain_flags & 0xFFu) | (((uint8_t)(OBJECT(object)->terrain_flags >> 8u) + 1u & 0xFFu) << 8u);
 }
 
@@ -90,8 +83,6 @@ void load_frame_data(uint32_t object, uint32_t frame_table)
 void update_wave_spawner(uint32_t player, uint32_t spawner, uint32_t *p_frame_countdown, uint32_t *p_spawn_direction, uint32_t *p_spawn_speed_x, uint32_t *p_spawn_speed_y, uint32_t *p_spawn_data)
 {
 	uint16_t frame_countdown = (uint16_t)*p_frame_countdown;
-	uint32_t spawn_speed_y = *p_spawn_speed_y;
-	uint32_t spawn_data = *p_spawn_data;
 	uint8_t aim_angle = 0;
 	uint16_t difficulty_offset = 0, spawn_x_offset = 0;
 	uint32_t spawn_result = 0, sprite_table = 0, wave_sprite_table = 0;
@@ -104,36 +95,36 @@ void update_wave_spawner(uint32_t player, uint32_t spawner, uint32_t *p_frame_co
 		if (frame_counter == 1u)
 		{
 			difficulty_offset = (uint16_t)((uint32_t)(int8_t)difficulty_rank << 1);
-			probe_y_0_15 = mem_read16(mem_read32(spawn_data + 8u) + (int16_t)difficulty_offset);
-			spawn_speed_y = (spawn_speed_y & ~0xFFFFu) | mem_read16(mem_read32(spawn_data + 0xCu) + (int16_t)difficulty_offset);
-			fetch_x_offset_0_7 = spawn_speed_y;
-			if ((uint16_t)OBJECT(spawner)->base_offset_y < (uint16_t)spawn_speed_y)
+			probe_y_0_15 = WAVE_DIFFICULTY_WORDS(WAVE_SPRITE_SPAWNER(*p_spawn_data)->y_by_difficulty + (int16_t)difficulty_offset);
+			*p_spawn_speed_y = LINKED(*p_spawn_speed_y, WAVE_DIFFICULTY_WORDS(WAVE_SPRITE_SPAWNER(*p_spawn_data)->speed_by_difficulty + (int16_t)difficulty_offset));
+			fetch_x_offset_0_7 = *p_spawn_speed_y;
+			if ((uint16_t)OBJECT(spawner)->base_offset_y < (uint16_t)*p_spawn_speed_y)
 				decrement_sprite_timer(spawner);
 			else
 			{
-				wave_sprite_table = mem_read32(spawn_data + 0x10u);
+				wave_sprite_table = WAVE_SPRITE_SPAWNER(*p_spawn_data)->offsets_by_direction;
 				fetch_x_offset_16_31 = 0u;
-				spawn_speed_y = OBJECT(spawner)->aim_angle;
+				*p_spawn_speed_y = OBJECT(spawner)->aim_angle;
 				if (OBJECT(player)->mirrored != 0u)
-					spawn_speed_y = (uint8_t)(0u - spawn_speed_y);
-				spawn_speed_y = (uint8_t)(spawn_speed_y + 8u);
-				spawn_speed_y = spawn_speed_y >> 4;
-				spawn_speed_y = (uint16_t)(spawn_speed_y << 1);
-				fetch_x_offset_0_7 = spawn_speed_y;
-				spawn_x_offset = (uint16_t)(int8_t)mem_read8(wave_sprite_table + spawn_speed_y);
-				frame_countdown = (uint16_t)(int8_t)mem_read8(wave_sprite_table + 1u + spawn_speed_y);
+					*p_spawn_speed_y = (uint8_t)(0u - *p_spawn_speed_y);
+				*p_spawn_speed_y = (uint8_t)(*p_spawn_speed_y + 8u);
+				*p_spawn_speed_y = *p_spawn_speed_y >> 4;
+				*p_spawn_speed_y = (uint16_t)(*p_spawn_speed_y << 1);
+				fetch_x_offset_0_7 = *p_spawn_speed_y;
+				spawn_x_offset = (uint16_t)WAVE_SPAWN_OFFSETS(wave_sprite_table + (int32_t)*p_spawn_speed_y);
+				frame_countdown = (uint16_t)WAVE_SPAWN_OFFSETS(wave_sprite_table + ((int32_t)(*p_spawn_speed_y + 1u)));
 				if (OBJECT(player)->mirrored != 0u)
 					spawn_x_offset = (uint16_t)(0u - spawn_x_offset);
 				second_probe_x_0_15 = (uint16_t)(spawn_x_offset + OBJECT(player)->x);
 				frame_countdown += OBJECT(player)->y;
 				probe_tile_number_8_15 = frame_countdown;
 				aim_angle = OBJECT(spawner)->aim_angle;
-				sprite_table = mem_read32(spawn_data + 0x14u);
-				spawn_or_defer_wave(aim_angle, (uint8_t)frame_countdown, spawner, sprite_table, p_spawn_direction, p_spawn_speed_x, &spawn_speed_y, &spawn_result, &spawn_data);
+				sprite_table = WAVE_SPRITE_SPAWNER(*p_spawn_data)->sprite_table;
+				spawn_or_defer_wave(aim_angle, frame_countdown, spawner, sprite_table, p_spawn_direction, p_spawn_speed_x, p_spawn_speed_y, &spawn_result, p_spawn_data);
 				switch ((uint16_t)(spawn_result << 2))
 				{
 				case 0:
-					spawn_data = advance_frame_data(spawner, spawn_data);
+					*p_spawn_data = advance_frame_data(spawner, *p_spawn_data);
 					break;
 				case 4:
 					set_frame_byte(spawner);
@@ -149,15 +140,13 @@ void update_wave_spawner(uint32_t player, uint32_t spawner, uint32_t *p_frame_co
 		}
 	}
 	*p_frame_countdown = (*p_frame_countdown & 0xFFFF0000u) | frame_countdown;
-	*p_spawn_speed_y = spawn_speed_y;
-	*p_spawn_data = spawn_data;
 }
 
 /* Decrements the object's frame countdown; while it is above one it sets a flag and loads the next frame
    byte from the current table, otherwise it resets the flag and decrements the frame counter. */
 uint32_t advance_frame_data(uint32_t object, uint32_t fallback_table)
 {
-	uint32_t table = 0;
+	uint32_t part_record_pointer = 0;
 	uint8_t frame_counter = 0;
 
 	frame_counter = OBJECT(object)->colour_priority;
@@ -165,9 +154,9 @@ uint32_t advance_frame_data(uint32_t object, uint32_t fallback_table)
 	if (frame_counter != 1u)
 	{
 		OBJECT(object)->script_flags |= 1u;
-		table = OBJECT(object)->table;
-		OBJECT(object)->terrain_flags = (OBJECT(object)->terrain_flags & 0xFF00u) | (mem_read8(DATA32(table) + 1u + (int16_t)((uint32_t)(int8_t)difficulty_rank << 1)) & 0xFFu);
-		return table;
+		part_record_pointer = OBJECT(object)->table;
+		OBJECT(object)->terrain_flags = (OBJECT(object)->terrain_flags & 0xFF00u) | (SPAWN_DELAY_PAIR(SPAWN_PART_RECORD(part_record_pointer)->spawn_delays + (int16_t)((uint32_t)(int8_t)difficulty_rank << 1))->repeat_delay & 0xFFu);
+		return part_record_pointer;
 	}
 	OBJECT(object)->script_flags = 1u;
 	OBJECT(object)->terrain_flags = (OBJECT(object)->terrain_flags & 0xFFu) | (((uint8_t)(OBJECT(object)->terrain_flags >> 8u) - 1u & 0xFFu) << 8u);
@@ -200,18 +189,15 @@ void reset_sprite_timer(uint32_t object)
    emit the next batch of wave sprites. */
 void run_wave_spawner_state(uint32_t spawner_object, uint32_t wave_data, uint32_t *p_y_position, uint32_t *p_sprite_direction, uint32_t *p_speed_x, uint32_t *p_y_speed, uint32_t *p_frame_table)
 {
-	uint32_t y_position = *p_y_position;
-
-	switch ((uint32_t)(int8_t)(uint8_t)(OBJECT(wave_data)->terrain_flags >> 8u))
+	switch ((uint8_t)(OBJECT(wave_data)->terrain_flags >> 8u))
 	{
 	case 0:
 		load_frame_data(wave_data, *p_frame_table);
-		break;
+		return;
 	case 1:
-		process_wave_spawner(spawner_object, wave_data, &y_position, p_sprite_direction, p_speed_x, p_y_speed, p_frame_table);
-		break;
+		process_wave_spawner(spawner_object, wave_data, p_y_position, p_sprite_direction, p_speed_x, p_y_speed, p_frame_table);
+		return;
 	}
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
 }
 
 /* Decrements the wave data frame counter, and when it reaches one, loads the y speed from the data table
@@ -219,11 +205,9 @@ void run_wave_spawner_state(uint32_t spawner_object, uint32_t wave_data, uint32_
 void process_wave_spawner(uint32_t object, uint32_t wave_data, uint32_t *p_y_position, uint32_t *p_sprite_direction, uint32_t *p_speed_x, uint32_t *p_y_speed, uint32_t *p_data_pointer)
 {
 	uint16_t y_position = (uint16_t)*p_y_position;
-	uint32_t y_speed = *p_y_speed;
-	uint32_t data_pointer = *p_data_pointer;
 	uint8_t aim_angle = 0;
 	uint16_t difficulty_offset = 0, spawn_x_offset = 0;
-	uint32_t sprite_full = 0, table_address = 0, wave_sprite_table = 0;
+	uint32_t sprite_full = 0, sprite_table = 0, wave_sprite_table = 0;
 	uint8_t frame_counter = 0;
 
 	if ((OBJECT(wave_data)->script_flags & 0x10u) != 0u && (uint8_t)OBJECT(wave_data)->terrain_flags != 0xFFu)
@@ -233,35 +217,35 @@ void process_wave_spawner(uint32_t object, uint32_t wave_data, uint32_t *p_y_pos
 		if (frame_counter == 1u)
 		{
 			difficulty_offset = (uint16_t)((uint32_t)(int8_t)difficulty_rank << 1);
-			probe_y_0_15 = mem_read16(mem_read32(data_pointer + 8u) + (int16_t)difficulty_offset);
-			y_speed = (y_speed & ~0xFFFFu) | mem_read16(mem_read32(data_pointer + 0xCu) + (int16_t)difficulty_offset);
-			fetch_x_offset_0_7 = y_speed;
-			if ((uint16_t)OBJECT(wave_data)->base_offset_y < (uint16_t)y_speed)
+			probe_y_0_15 = WAVE_DIFFICULTY_WORDS(WAVE_SPRITE_SPAWNER(*p_data_pointer)->y_by_difficulty + (int16_t)difficulty_offset);
+			*p_y_speed = LINKED(*p_y_speed, WAVE_DIFFICULTY_WORDS(WAVE_SPRITE_SPAWNER(*p_data_pointer)->speed_by_difficulty + (int16_t)difficulty_offset));
+			fetch_x_offset_0_7 = *p_y_speed;
+			if ((uint16_t)OBJECT(wave_data)->base_offset_y < (uint16_t)*p_y_speed)
 				decrement_sprite_timer(wave_data);
 			else
 			{
-				wave_sprite_table = mem_read32(data_pointer + 0x10u);
+				wave_sprite_table = WAVE_SPRITE_SPAWNER(*p_data_pointer)->offsets_by_direction;
 				fetch_x_offset_16_31 = 0u;
-				y_speed = OBJECT(wave_data)->aim_angle;
+				*p_y_speed = OBJECT(wave_data)->aim_angle;
 				if (OBJECT(object)->mirrored != 0u)
-					y_speed = (uint8_t)(0u - y_speed);
-				y_speed = (uint8_t)(y_speed + 8u);
-				y_speed = y_speed >> 4;
-				y_speed = (uint16_t)(y_speed << 1);
-				spawn_x_offset = (uint16_t)(int8_t)mem_read8(wave_sprite_table + y_speed);
-				y_position = (uint16_t)(int8_t)mem_read8(wave_sprite_table + 1u + y_speed);
+					*p_y_speed = (uint8_t)(0u - *p_y_speed);
+				*p_y_speed = (uint8_t)(*p_y_speed + 8u);
+				*p_y_speed = *p_y_speed >> 4;
+				*p_y_speed = (uint16_t)(*p_y_speed << 1);
+				spawn_x_offset = (uint16_t)WAVE_SPAWN_OFFSETS(wave_sprite_table + (int32_t)*p_y_speed);
+				y_position = (uint16_t)WAVE_SPAWN_OFFSETS(wave_sprite_table + ((int32_t)(*p_y_speed + 1u)));
 				if (OBJECT(object)->mirrored != 0u)
 					spawn_x_offset = (uint16_t)(0u - spawn_x_offset);
 				second_probe_x_0_15 = (uint16_t)(spawn_x_offset + OBJECT(object)->x);
 				y_position += OBJECT(object)->y;
 				probe_tile_number_8_15 = y_position;
 				aim_angle = OBJECT(wave_data)->aim_angle;
-				table_address = mem_read32(data_pointer + 0x14u);
-				spawn_wave_sprites(aim_angle, y_position, wave_data, table_address, p_sprite_direction, p_speed_x, &y_speed, &sprite_full, &data_pointer);
+				sprite_table = WAVE_SPRITE_SPAWNER(*p_data_pointer)->sprite_table;
+				spawn_wave_sprites(aim_angle, y_position, wave_data, sprite_table, p_sprite_direction, p_speed_x, p_y_speed, &sprite_full, p_data_pointer);
 				switch ((uint16_t)(sprite_full << 2))
 				{
 				case 0:
-					data_pointer = advance_frame_data(wave_data, data_pointer);
+					*p_data_pointer = advance_frame_data(wave_data, *p_data_pointer);
 					break;
 				case 4:
 					set_frame_byte(wave_data);
@@ -277,8 +261,6 @@ void process_wave_spawner(uint32_t object, uint32_t wave_data, uint32_t *p_y_pos
 		}
 	}
 	*p_y_position = (*p_y_position & 0xFFFF0000u) | y_position;
-	*p_y_speed = y_speed;
-	*p_data_pointer = data_pointer;
 }
 
 /* Spawns wave sprites immediately unless a global deferral flag or a pending-wave flag is set, in which
@@ -302,9 +284,9 @@ void spawn_wave_sprites(uint8_t direction, uint16_t y_position, uint32_t entity,
 	uint32_t sprite_slot = 0;
 	uint16_t sprites_remaining = 0;
 
-	x_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	x_offset = (uint16_t)(second_probe_x_0_15 & 0xFFFFu);
-	y_position = (uint16_t)((y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u));
+	x_position = probe_y_0_15 & 0xFFFFu;
+	x_offset = second_probe_x_0_15 & 0xFFFFu;
+	y_position = (y_position & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
 	*p_sprite_direction = load_sprite_table(direction, x_position, x_offset, y_position, entity, table_address);
 	sprite_slot = SPRITE_RAM + 0x3880u;
 	*p_data_pointer = 0x105C20u;
@@ -349,7 +331,7 @@ uint32_t load_sprite_table(uint8_t direction, uint16_t x_position, uint16_t x_of
 		mem_write16(work_buffer_pointer + 2u, (int8_t)mem_read8(table) + x_offset);
 		table++;
 		mem_write16(work_buffer_pointer + 4u, (int8_t)mem_read8(table) + y_offset);
-		direction_mask = (uint8_t)direction;
+		direction_mask = direction;
 		table++;
 		angle_flag = mem_read8(table);
 		table++;
@@ -372,25 +354,20 @@ uint32_t load_sprite_table(uint8_t direction, uint16_t x_position, uint16_t x_of
    its kind, speed, angle, speed vector and position from the 8-byte data record. */
 void init_sprite_from_data(uint32_t data, uint32_t *p_direction, uint32_t *p_speed, uint32_t *p_x_component, uint32_t *p_sprite_slot, uint32_t *p_carry)
 {
-	uint32_t direction = *p_direction;
-	uint32_t speed = *p_speed;
-	uint32_t x_component = *p_x_component;
-	uint32_t sprite_slot = *p_sprite_slot;
-	uint32_t carry = *p_carry;
 	uint32_t ignored = 0, y_component = 0;
 	uint32_t slot_clear_cursor = 0, slot_clear_cursor_2 = 0, slot_clear_cursor_3 = 0, slot_clear_cursor_4 = 0, slot_clear_cursor_5 = 0, slot_clear_cursor_6 = 0, slot_clear_cursor_7 = 0, slot_clear_cursor_8 = 0, slot_clear_cursor_9 = 0, slot_clear_cursor_10 = 0, slot_clear_cursor_11 = 0, slot_clear_cursor_12 = 0, slot_clear_cursor_13 = 0, slot_clear_cursor_14 = 0, slot_clear_cursor_15 = 0, slot_clear_cursor_16 = 0, slot_clear_cursor_17 = 0, slot_clear_cursor_18 = 0, slot_clear_cursor_19 = 0, slot_clear_cursor_20 = 0, slot_clear_cursor_21 = 0, slot_clear_cursor_22 = 0, slot_clear_cursor_23 = 0, slot_clear_cursor_24 = 0, slot_clear_cursor_25 = 0, slot_clear_cursor_26 = 0, slot_clear_cursor_27 = 0, slot_clear_cursor_28 = 0, slot_clear_cursor_29 = 0, slot_clear_cursor_30 = 0, slot_clear_cursor_31 = 0, slot_clear_cursor_32 = 0;
 
 	for (;;)
 	{
-		if ((OBJECT(sprite_slot)->flags & 1u) != 0u)
+		if ((OBJECT(*p_sprite_slot)->flags & 1u) != 0u)
 		{
-			sprite_slot += 0x80u;
-			if (sprite_slot < SPRITE_RAM + 0x3F80u)
+			*p_sprite_slot += 0x80u;
+			if (*p_sprite_slot < SPRITE_RAM + 0x3F80u)
 				continue;
-			carry = 1u;
+			*p_carry = 1u;
 			break;
 		}
-		slot_clear_cursor = sprite_slot + 0x80u - 4u;
+		slot_clear_cursor = *p_sprite_slot + 0x80u - 4u;
 		OBJECT(slot_clear_cursor - 0x7Cu)->y_acceleration = 0;
 		OBJECT(slot_clear_cursor - 0x7Cu)->y_speed = 0;
 		slot_clear_cursor_2 = slot_clear_cursor - 4u;
@@ -497,29 +474,25 @@ void init_sprite_from_data(uint32_t data, uint32_t *p_direction, uint32_t *p_spe
 		OBJECT(slot_clear_cursor_32)->flags = 0u;
 		OBJECT(slot_clear_cursor_32)->contact_mask = 0u;
 		OBJECT(slot_clear_cursor_32)->sprite_control = 0u;
-		OBJECT(sprite_slot)->flags = 1u;
-		OBJECT(sprite_slot)->kind = mem_read8(data);
-		OBJECT(sprite_slot)->parts = 1u;
-		speed = mem_read16(data + 6u);
-		OBJECT(sprite_slot)->speed = speed;
-		direction = mem_read8(data + 1u);
-		OBJECT(sprite_slot)->angle = direction;
-		compute_direction_vector((uint16_t)direction, (uint16_t)speed, &x_component, &y_component, &ignored);
-		fetch_x_offset_0_7 = x_component;
-		fetch_x_offset_16_31 = x_component;
-		OBJECT(sprite_slot)->x_speed = (x_component & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
-		OBJECT(sprite_slot)->y_speed = y_component;
-		OBJECT(sprite_slot)->x = mem_read16(data + 2u);
-		OBJECT(sprite_slot)->y = mem_read16(data + 4u);
-		carry = 0u;
-		ground_distance_0_7 = speed;
+		OBJECT(*p_sprite_slot)->flags = 1u;
+		OBJECT(*p_sprite_slot)->kind = mem_read8(data);
+		OBJECT(*p_sprite_slot)->parts = 1u;
+		*p_speed = mem_read16(data + 6u);
+		OBJECT(*p_sprite_slot)->speed = *p_speed;
+		*p_direction = mem_read8(data + 1u);
+		OBJECT(*p_sprite_slot)->angle = *p_direction;
+		compute_direction_vector(*p_direction, *p_speed, p_x_component, &y_component, &ignored);
+		fetch_x_offset_0_7 = *p_x_component;
+		fetch_x_offset_16_31 = *p_x_component;
+		*p_x_component = (*p_x_component & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+		OBJECT(*p_sprite_slot)->x_speed = *p_x_component;
+		OBJECT(*p_sprite_slot)->y_speed = y_component;
+		OBJECT(*p_sprite_slot)->x = mem_read16(data + 2u);
+		OBJECT(*p_sprite_slot)->y = mem_read16(data + 4u);
+		*p_carry = 0u;
+		ground_distance_0_7 = *p_speed;
 		break;
 	}
-	*p_direction = direction;
-	*p_speed = speed;
-	*p_x_component = x_component;
-	*p_sprite_slot = sprite_slot;
-	*p_carry = carry;
 }
 
 /* Frees the sprite RAM object slots from 81 up (clear_sprite_ram_block does the top ones) by zeroing
@@ -575,8 +548,8 @@ void add_boss_damage_to_player(uint16_t velocity, uint32_t entity)
 		damage_index = damage_source;
 		if (damage_source != 0u)
 		{
-			damage_address = boss_damage_p1_ADDRESS + (uint16_t)((uint32_t)damage_player_by_hit_mask[damage_index] << 1);
-			mem_write16(damage_address, mem_read16(damage_address) + velocity);
+			damage_address = PLAYER_DAMAGE_ADDRESS(0) + (uint16_t)(damage_player_by_hit_mask[damage_index] << 1);
+			PLAYER_DAMAGE(damage_address)->damage += velocity;
 		}
 	}
 }
@@ -614,7 +587,6 @@ uint32_t set_group_hit_flash_colour(uint32_t entity_group)
    blink. */
 void tick_group_hit_flash_timer(uint32_t entity, uint32_t *p_count, uint32_t *p_spawn_ready, uint32_t *p_spawn_index, uint32_t *p_spawn_flags)
 {
-	uint32_t count = *p_count;
 	uint32_t object = 0;
 	uint8_t colour_hold = 0;
 	uint16_t part_count = 0;
@@ -626,8 +598,8 @@ void tick_group_hit_flash_timer(uint32_t entity, uint32_t *p_count, uint32_t *p_
 	if (colour_hold != 1u)
 		return;
 	object = entity;
-	count = OBJECT(entity)->parts;
-	count = (uint16_t)(count - 1u);
+	*p_count = OBJECT(entity)->parts;
+	*p_count = (uint16_t)(*p_count - 1u);
 	*p_spawn_flags = (*p_spawn_flags & 0xFFFFu) | (fetch_x_offset_16_31 & ~0xFFFFu);
 	check_group_hit_flash_phase(entity, p_spawn_ready, p_spawn_index, p_spawn_flags);
 	do
@@ -636,14 +608,13 @@ void tick_group_hit_flash_timer(uint32_t entity, uint32_t *p_count, uint32_t *p_
 		{
 			OBJECT(object)->colour = OBJECT(object)->saved_colour;
 			*p_spawn_ready = probe_y_0_15 & 0xFFu;
-			set_entity_second_flash_colour((uint8_t)*p_spawn_ready, object);
+			set_entity_second_flash_colour(*p_spawn_ready, object);
 		}
-		part_count = count - 1u;
-		count = part_count;
-		probe_x_8_15 = count;
+		part_count = *p_count - 1u;
+		*p_count = part_count;
+		probe_x_8_15 = *p_count;
 		object += 0x80u;
 	} while (part_count != 0xFFFFu);
-	*p_count = count;
 }
 
 /* For an entity with start_health and a non-negative state, sets its colour_hold to 1 and tests a blink
@@ -661,7 +632,7 @@ void check_group_hit_flash_phase(uint32_t entity, uint32_t *p_spawn_ready, uint3
 	{
 		*p_spawn_index = 0u;
 		second_probe_x_0_15 = 0u;
-		health_ratio = (uint32_t)OBJECT(entity)->health << 3;
+		health_ratio = OBJECT(entity)->health << 3;
 		start_health = OBJECT(entity)->start_health;
 		health_ratio = start_health == 0u ? health_ratio : m68k_divu(health_ratio, start_health);
 		if (start_health == 0u)
@@ -776,7 +747,7 @@ void reset_entity_and_enqueue(uint32_t entity)
 	tick_entity_hit_flash_timer(entity);
 	wave_command = 0x402u;
 	stack = wave_command;
-	value = (uint16_t)(((OBJECT(entity)->combat_detail & 0xFu) << 4) | stack);
+	value = ((OBJECT(entity)->combat_detail & 0xFu) << 4) | stack;
 	enqueue_job_word(value);
 }
 
@@ -854,57 +825,18 @@ uint32_t apply_scroll_movement_to_object(uint32_t scroll_offset, uint32_t group)
 void update_group_members(uint32_t *p_count, uint32_t *p_sprite_y, uint32_t *p_group_position, uint32_t *p_group)
 {
 	uint16_t sprite_y = (uint16_t)*p_sprite_y;
-	uint32_t group_position = *p_group_position;
-	uint32_t group = *p_group;
-	uint32_t count = 0, group_counts_base = 0, object = 0;
-	uint16_t member_count = 0, next_count = 0;
-	uint32_t group_count_address = 0;
+	uint32_t group_counts_base = 0, object = 0;
+	uint16_t next_count = 0, member_count = 0;
 
-	object = group;
-	count = OBJECT(group)->parts;
-	count = (uint16_t)(count - 1u);
-	if (OBJECT(group)->flags != 0u)
-	{
-		do
-		{
-			group_position = LINKED(group_position, OBJECT(group)->x);
-			group_position = LINKED(group_position, (uint16_t)(group_position + OBJECT(object)->box_offset_x));
-			OBJECT(object)->box_x = group_position;
-			group_position = LINKED(group_position, OBJECT(group)->y);
-			group_position = LINKED(group_position, (uint16_t)(group_position + OBJECT(object)->box_offset_y));
-			OBJECT(object)->box_y = group_position;
-			if ((OBJECT(object)->flags & 0x40u) != 0u)
-			{
-				group_position = LINKED(group_position, OBJECT(group)->x);
-				group_position = LINKED(group_position, (uint16_t)(group_position + OBJECT(object)->sprite_offset_x));
-				group_position = LINKED(group_position, (uint16_t)(group_position + (int8_t)(uint8_t)(OBJECT(object)->target >> 24u)));
-				OBJECT(object)->sprite_x = group_position;
-				group_position = LINKED(group_position, OBJECT(group)->y);
-				group_position = LINKED(group_position, (uint16_t)(group_position + OBJECT(object)->sprite_offset_y));
-				sprite_y = (uint16_t)(int8_t)(uint8_t)(OBJECT(object)->target >> 16u);
-				fetch_x_offset_0_7 = sprite_y;
-				group_position = LINKED(group_position, (uint16_t)(group_position + sprite_y));
-				OBJECT(object)->sprite_y = group_position;
-			}
-			OBJECT(object)->sprite_flags &= 0x7Fu;
-			if ((OBJECT(object)->flags & 0x80u) != 0u && ((OBJECT(object)->contact_mask & 0x80u) == 0u || (vblank_count & 1u) == 0u))
-				OBJECT(object)->sprite_flags |= 0x80u;
-			member_count = count - 1u;
-			count = member_count;
-			object += 0x80u;
-		} while (member_count != 0xFFFFu);
-		group = object;
-		probe_x_8_15 = count;
-	}
-	else
+	object = *p_group;
+	*p_count = OBJECT(*p_group)->parts;
+	*p_count = (uint16_t)(*p_count - 1u);
+	if (OBJECT(*p_group)->flags == 0u)
 	{
 		group_counts_base = enemy_group_counts_ADDRESS;
-		group_position = OBJECT(group)->ride_state;
-		if (group_position <= 7u && enemy_group_counts(group_position) != 0u)
-		{
-			group_count_address = group_counts_base + group_position;
-			mem_write8(group_count_address, mem_read8(group_count_address) - 1u);
-		}
+		*p_group_position = OBJECT(*p_group)->ride_state;
+		if (*p_group_position <= 7u && enemy_group_counts(*p_group_position) != 0u)
+			enemy_group_counts(*p_group_position)--;
 		do
 		{
 			OBJECT(object)->flags = 0u;
@@ -913,17 +845,45 @@ void update_group_members(uint32_t *p_count, uint32_t *p_sprite_y, uint32_t *p_g
 			OBJECT(object)->sprite_control = 0u;
 			OBJECT(object)->frame_extra = 0u;
 			OBJECT(object)->draw_order = 0u;
-			next_count = count - 1u;
-			count = next_count;
+			next_count = *p_count - 1u;
+			*p_count = next_count;
 			object += 0x80u;
 		} while (next_count != 0xFFFFu);
-		group = object;
-		probe_x_8_15 = count;
+		*p_group = object;
+		probe_x_8_15 = *p_count;
+		return;
 	}
-	*p_count = count;
+	do
+	{
+		*p_group_position = (*p_group_position & ~0xFFFFu) | OBJECT(*p_group)->x;
+		*p_group_position = (*p_group_position & ~0xFFFFu) | (uint16_t)(*p_group_position + OBJECT(object)->box_offset_x);
+		OBJECT(object)->box_x = *p_group_position;
+		*p_group_position = (*p_group_position & ~0xFFFFu) | OBJECT(*p_group)->y;
+		*p_group_position = (*p_group_position & ~0xFFFFu) | (uint16_t)(*p_group_position + OBJECT(object)->box_offset_y);
+		OBJECT(object)->box_y = *p_group_position;
+		if ((OBJECT(object)->flags & 0x40u) != 0u)
+		{
+			*p_group_position = (*p_group_position & ~0xFFFFu) | OBJECT(*p_group)->x;
+			*p_group_position = (*p_group_position & ~0xFFFFu) | (uint16_t)(*p_group_position + OBJECT(object)->sprite_offset_x);
+			*p_group_position = (*p_group_position & ~0xFFFFu) | (uint16_t)(*p_group_position + (int8_t)(uint8_t)(OBJECT(object)->target >> 24u));
+			OBJECT(object)->sprite_x = *p_group_position;
+			*p_group_position = (*p_group_position & ~0xFFFFu) | OBJECT(*p_group)->y;
+			*p_group_position = (*p_group_position & ~0xFFFFu) | (uint16_t)(*p_group_position + OBJECT(object)->sprite_offset_y);
+			sprite_y = (uint16_t)(int8_t)(uint8_t)(OBJECT(object)->target >> 16u);
+			fetch_x_offset_0_7 = sprite_y;
+			*p_group_position = (*p_group_position & ~0xFFFFu) | (uint16_t)(*p_group_position + sprite_y);
+			OBJECT(object)->sprite_y = *p_group_position;
+		}
+		OBJECT(object)->sprite_flags &= 0x7Fu;
+		if ((OBJECT(object)->flags & 0x80u) != 0u && ((OBJECT(object)->contact_mask & 0x80u) == 0u || (vblank_count & 1u) == 0u))
+			OBJECT(object)->sprite_flags |= 0x80u;
+		member_count = *p_count - 1u;
+		*p_count = member_count;
+		object += 0x80u;
+	} while (member_count != 0xFFFFu);
+	*p_group = object;
+	probe_x_8_15 = *p_count;
 	*p_sprite_y = (*p_sprite_y & 0xFFFF0000u) | sprite_y;
-	*p_group_position = group_position;
-	*p_group = group;
 }
 
 /* Checks whether the entity lies outside the rectangular bounds defined by the group bounds table and
@@ -942,10 +902,10 @@ void check_group_bounds(uint32_t group, uint32_t bounds)
 	uint16_t x = 0, y = 0;
 
 	x = OBJECT(group)->x;
-	if ((int16_t)mem_read16(bounds) <= (int16_t)x && (int16_t)x < (int16_t)mem_read16(bounds + 2u))
+	if ((int16_t)WINDOW_BOX(bounds)->x_min <= (int16_t)x && (int16_t)x < (int16_t)WINDOW_BOX(bounds)->x_max)
 	{
 		y = OBJECT(group)->y;
-		if ((int16_t)y < (int16_t)mem_read16(bounds + 4u) || (int16_t)mem_read16(bounds + 6u) <= (int16_t)y)
+		if ((int16_t)y < WINDOW_BOX(bounds)->y_min || WINDOW_BOX(bounds)->y_max <= (int16_t)y)
 		{
 			OBJECT(group)->flags = 0u;
 			OBJECT(group)->contact_mask = 0u;
@@ -991,7 +951,7 @@ uint32_t turn_group_angle_toward_target(uint32_t frame_index, uint32_t group)
 	if (OBJECT(group)->turn_speed <= (uint8_t)frame_index)
 		current_angle += turn_step;
 	else
-		current_angle = (uint8_t)goal_angle;
+		current_angle = goal_angle;
 	frame_index = (frame_index & ~0xFFu) | current_angle;
 	probe_tile_kind_0_15 = current_angle;
 	return frame_index;
@@ -1004,8 +964,8 @@ void turn_angle_toward_target_angle_by_turn_speed(uint32_t group)
 	uint8_t absolute_difference = 0, current_angle = 0, goal_angle = 0;
 	uint8_t angle_difference = 0;
 
-	current_angle = mem_read8(group + 0x26u);
-	goal_angle = mem_read8(group + 0x27u);
+	current_angle = OBJECT(group)->angle;
+	goal_angle = OBJECT(group)->target_angle;
 	if (current_angle == goal_angle)
 		return;
 	angle_difference = goal_angle - current_angle;
@@ -1131,52 +1091,42 @@ void start_enemy_countdown(uint32_t enemy)
    clears its action, starts animation 7 and advances script_position. */
 void update_dying_enemy_fall(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot)
 {
-	uint32_t x_position = *p_x_position;
-	uint32_t y_position = *p_y_position;
-	uint32_t target_slot = *p_target_slot;
-
 	if ((int8_t)OBJECT(enemy)->state < 0)
-		start_enemy_death_state(enemy);
-	else
 	{
-		OBJECT(enemy)->countdown--;
-		x_position = (x_position & ~0xFFu) | OBJECT(enemy)->action;
-		x_position = (x_position & ~0xFFu) | (uint8_t)(x_position - 2u);
-		if ((uint8_t)x_position >= 2u || (int16_t)OBJECT(enemy)->countdown >= 0)
-			run_rider_direction_handler(enemy, &x_position, &y_position, p_collision_tile, p_y_distance, &target_slot, p_output_slot);
-		else
-		{
-			OBJECT(enemy)->script_position++;
-			OBJECT(enemy)->action = 0u;
-			OBJECT(enemy)->sub_step = 0u;
-			OBJECT(enemy)->x_acceleration = 0;
-			OBJECT(enemy)->x_speed = 0;
-			OBJECT(enemy)->y_acceleration = 0;
-			OBJECT(enemy)->y_speed = 0;
-			target_slot = (target_slot & ~0xFFFFu) | 0x707u;
-			if ((uint8_t)OBJECT(enemy)->link != 0xEu)
-				target_slot = (target_slot & ~0xFFFFu) | ((uint16_t)target_slot >> 8);
-			OBJECT(enemy)->animation = target_slot;
-			OBJECT(enemy)->animation_flags = 0u;
-			fetch_x_offset_0_7 = target_slot;
-		}
+		start_enemy_death_state(enemy);
+		return;
 	}
-	*p_x_position = x_position;
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
-	*p_target_slot = target_slot;
+	OBJECT(enemy)->countdown--;
+	*p_x_position = (*p_x_position & ~0xFFu) | OBJECT(enemy)->action;
+	*p_x_position = (*p_x_position & ~0xFFu) | (uint8_t)(*p_x_position - 2u);
+	if ((uint8_t)*p_x_position >= 2u || (int16_t)OBJECT(enemy)->countdown >= 0)
+	{
+		run_rider_direction_handler(enemy, p_x_position, p_y_position, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
+		return;
+	}
+	OBJECT(enemy)->script_position++;
+	OBJECT(enemy)->action = 0u;
+	OBJECT(enemy)->sub_step = 0u;
+	OBJECT(enemy)->x_acceleration = 0;
+	OBJECT(enemy)->x_speed = 0;
+	OBJECT(enemy)->y_acceleration = 0;
+	OBJECT(enemy)->y_speed = 0;
+	*p_target_slot = (*p_target_slot & ~0xFFFFu) | 0x707u;
+	if ((uint8_t)OBJECT(enemy)->link != 0xEu)
+		*p_target_slot = (*p_target_slot & ~0xFFFFu) | ((uint16_t)*p_target_slot >> 8);
+	OBJECT(enemy)->animation = *p_target_slot;
+	OBJECT(enemy)->animation_flags = 0u;
+	fetch_x_offset_0_7 = *p_target_slot;
 }
 
 /* Resets the enemy's death state if it is dying, otherwise runs its normal movement and collision
    handler. */
 void update_enemy_death_or_move(uint32_t enemy, uint32_t *p_x_position, uint32_t *p_y_position, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_target_slot, uint32_t *p_output_slot)
 {
-	uint32_t y_position = *p_y_position;
-
 	if ((int8_t)OBJECT(enemy)->state < 0)
 		start_enemy_death_state(enemy);
 	else
-		run_rider_direction_handler(enemy, p_x_position, &y_position, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
-	*p_y_position = (*p_y_position & 0xFFFF0000u) | (y_position & 0xFFFFu);
+		run_rider_direction_handler(enemy, p_x_position, p_y_position, p_collision_tile, p_y_distance, p_target_slot, p_output_slot);
 }
 
 /* Puts the enemy into its dying state: sets script_position and action to 8, clears its combat bits,
@@ -1439,7 +1389,7 @@ void start_scripted_enemy_animation(uint32_t object)
 {
 	uint8_t animation = 0;
 
-	animation = (uint8_t)mem_read16(script_arguments);
+	animation = SCRIPT_ARGUMENT_WORD(script_arguments);
 	if ((uint8_t)OBJECT(object)->link != 0xEu)
 		animation++;
 	OBJECT(object)->animation = animation;
@@ -1451,14 +1401,12 @@ void start_scripted_enemy_animation(uint32_t object)
    enemies if the position is below a threshold. */
 void initialise_rider_wave_entry(uint32_t rider, uint32_t *p_screen_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_wave_data)
 {
-	uint32_t screen_position = *p_screen_position;
-	uint32_t speed_x = *p_speed_x;
 	uint8_t sound_byte = 0;
 	uint32_t ignored = 0, ignored_3 = 0, ignored_4 = 0, table_address = 0;
 
-	screen_position = (screen_position & ~0xFFFFu) | OBJECT(rider)->y;
-	probe_x_8_15 = screen_position;
-	if ((uint16_t)screen_position < 0x61u)
+	*p_screen_position = (*p_screen_position & ~0xFFFFu) | OBJECT(rider)->y;
+	probe_x_8_15 = *p_screen_position;
+	if ((uint16_t)*p_screen_position < 0x61u)
 	{
 		OBJECT(rider)->y = 0x60u;
 		OBJECT(rider)->y_acceleration = 0;
@@ -1466,31 +1414,27 @@ void initialise_rider_wave_entry(uint32_t rider, uint32_t *p_screen_position, ui
 		sound_byte = 0x4Eu;
 		queue_or_play_sound(sound_byte, 0u);
 		table_address = child_script_028b66_ADDRESS;
-		initialise_wave_batch(rider, table_address, &ignored, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored_3, &ignored_4, p_wave_data);
-		screen_position = probe_x_0_7 & 0xFFu;
+		initialise_wave_batch(rider, table_address, &ignored, p_speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored_3, &ignored_4, p_wave_data);
+		*p_screen_position = probe_x_0_7 & 0xFFu;
 		OBJECT(rider)->step++;
 		OBJECT(rider)->countdown_byte = 0x28u;
 	}
-	*p_screen_position = screen_position;
-	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
 }
 
 /* Counts the brother's countdown_byte down, runs advance_wave_spawner_direct, and when that reports 0xF
    sets the delay to 0x28 and advances its step. */
 void update_brother_wave_motion(uint32_t brother, uint32_t *p_direction, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data)
 {
-	uint32_t spawn_data = *p_spawn_data;
 	uint32_t ignored = 0;
 
 	clear_parts_flags_bit7_on_countdown(brother);
-	advance_wave_spawner_direct(brother, &ignored, &spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
+	advance_wave_spawner_direct(brother, &ignored, p_spawn_data, p_speed_x, p_speed_y, p_speed_z, p_wave_data);
 	*p_direction = probe_x_0_7 & 0xFFu;
 	if (*p_direction == 0xFu)
 	{
 		OBJECT(brother)->delay = 0x28u;
 		OBJECT(brother)->step++;
 	}
-	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
 /* Counts the entity's countdown_byte down and, when it runs out, clears flags bit 7 on the object and
@@ -1553,20 +1497,16 @@ void empty_brother_state_c(void)
    rider's data. */
 void spawn_rider_wave_batch(uint32_t rider, uint32_t *p_screen_position, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_object_pointer, uint32_t *p_wave_data)
 {
-	uint32_t speed_x = *p_speed_x;
 	uint32_t ignored = 0, ignored_2 = 0, table_address = 0;
 
 	if ((uint8_t)OBJECT(rider)->link == 0u)
 	{
 		table_address = brother_wave_type_minus_45_step_ADDRESS;
-		initialise_wave_batch(rider, table_address, p_screen_position, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored, &ignored_2, p_wave_data);
+		initialise_wave_batch(rider, table_address, p_screen_position, p_speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored, &ignored_2, p_wave_data);
+		return;
 	}
-	else
-	{
-		table_address = child_script_028bc0_ADDRESS;
-		initialise_wave_batch(rider, table_address, p_screen_position, &speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored, &ignored_2, p_wave_data);
-	}
-	*p_speed_x = (*p_speed_x & 0xFFFF0000u) | (speed_x & 0xFFFFu);
+	table_address = child_script_028bc0_ADDRESS;
+	initialise_wave_batch(rider, table_address, p_screen_position, p_speed_x, p_speed_y, p_speed_z, p_object_pointer, &ignored, &ignored_2, p_wave_data);
 }
 
 /* Subtracts 17 from the object's y and then runs the handler that sets colour_override and draw_order on
@@ -1598,7 +1538,7 @@ uint32_t frame_command_set_parts_colour_and_draw_order(uint32_t stream_data, uin
 /* Handles the boss object's current state by spawning an explosion object or clearing its motion fields. */
 uint32_t handle_boss_phase(uint32_t return_value, uint16_t index, uint32_t object)
 {
-	switch ((uint32_t)(int16_t)index)
+	switch (index)
 	{
 	case 0:
 		return spawn_explosion_object(object);
@@ -1660,7 +1600,8 @@ void load_brother_group_data(uint32_t brother, uint32_t *p_count, uint32_t *p_sc
 	load_object_data_from_table(brother, p_count, &sprite_scroll_offset, &data_pointer);
 	compute_launch_at_right_player(sprite_scroll_offset, brother, p_scroll_x, p_scroll_tile);
 	fetch_x_offset_0_7 = *p_scroll_tile;
-	OBJECT(brother)->x_speed = (*p_scroll_tile & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	*p_scroll_tile = (*p_scroll_tile & ~0xFFu) | (fetch_x_offset_0_7 & 0xFFu);
+	OBJECT(brother)->x_speed = *p_scroll_tile;
 	link = 0x10u;
 	link_2 = OBJECT(brother)->link;
 	linked_object_slot = link_2;
@@ -1700,23 +1641,22 @@ uint32_t set_countdown_by_difficulty(uint32_t seed, uint32_t object)
    or screen check handlers. */
 void update_rider_behaviour(uint32_t object, uint32_t *p_x_position, uint32_t *p_tile_number, uint32_t *p_collision_tile, uint32_t *p_y_distance, uint32_t *p_state_value, uint32_t *p_target_slot)
 {
-	uint32_t x_position = *p_x_position;
-	uint16_t d7 = 0, step_table_offset = 0, y_position = 0;
+	uint16_t step_jump_offset = 0, step_table_offset = 0, y_position = 0;
 	uint32_t behavior_state = 0, ignored = 0;
 
-	x_position |= probe_x_8_15 & 0xFF00u;
-	y_position = (uint16_t)(probe_y_0_15 & 0xFFFFu);
-	update_rider_map_animations((uint16_t)x_position, y_position, *p_tile_number, object, p_collision_tile, p_y_distance, &behavior_state, &ignored, p_target_slot);
+	*p_x_position |= probe_x_8_15 & 0xFF00u;
+	y_position = probe_y_0_15 & 0xFFFFu;
+	update_rider_map_animations(*p_x_position, y_position, *p_tile_number, object, p_collision_tile, p_y_distance, &behavior_state, &ignored, p_target_slot);
 	if ((OBJECT(object)->contact_mask & 0x20u) == 0u)
 	{
-		d7 = (uint16_t)((uint32_t)(int8_t)OBJECT(object)->step << 2);
-		switch ((uint32_t)(int16_t)d7)
+		step_jump_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(object)->step << 2);
+		switch (step_jump_offset)
 		{
 		case 0:
-			update_npc_random_action(d7, object, &x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state);
+			update_npc_random_action(step_jump_offset, object, p_x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state);
 			break;
 		case 4:
-			x_position = boss_enter_screen(x_position, d7, object);
+			*p_x_position = boss_enter_screen(*p_x_position, step_jump_offset, object);
 			break;
 		case 8:
 			behavior_state = choose_action_by_x_span(behavior_state, object);
@@ -1726,17 +1666,16 @@ void update_rider_behaviour(uint32_t object, uint32_t *p_x_position, uint32_t *p
 	else
 	{
 		step_table_offset = (uint16_t)((uint32_t)(int8_t)OBJECT(object)->step << 2);
-		switch ((uint32_t)(int16_t)step_table_offset)
+		switch (step_table_offset)
 		{
 		case 0:
-			update_enemy_spawn_behaviour(step_table_offset, object, &x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state);
+			update_enemy_spawn_behaviour(step_table_offset, object, p_x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state);
 			break;
 		case 4:
-			entity_check_screen_and_respond(step_table_offset, object, &x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state, p_target_slot);
+			entity_check_screen_and_respond(step_table_offset, object, p_x_position, p_tile_number, p_collision_tile, p_y_distance, &behavior_state, p_target_slot);
 			break;
 		}
 	}
-	*p_x_position = x_position;
 	*p_state_value = (*p_state_value & 0xFFFF0000u) | (behavior_state & 0xFFFFu);
 }
 
@@ -1744,85 +1683,75 @@ void update_rider_behaviour(uint32_t object, uint32_t *p_x_position, uint32_t *p
    proximity and nearby sprite slots to decide whether to randomize state or begin active movement. */
 void update_enemy_spawn_behaviour(uint32_t seed, uint32_t enemy, uint32_t *p_timer, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_angle, uint32_t *p_facing_offset)
 {
-	uint32_t timer = *p_timer;
-	uint32_t angle = *p_angle;
-	uint32_t facing_offset = *p_facing_offset;
-	uint32_t zero = 0, carry = 0;
-	uint32_t lookup_result = 0, object = 0;
+	uint32_t ignored = 0, carry = 0;
+	uint32_t object = 0, object_2 = 0;
 	uint16_t enemy_x = 0;
 
 	if ((uint8_t)(OBJECT(enemy)->link >> 16u) == 0u)
+	{
 		set_object_facing(enemy);
-	else if ((uint8_t)(OBJECT(enemy)->link >> 16u) == 1u)
+		return;
+	}
+	if ((uint8_t)(OBJECT(enemy)->link >> 16u) == 1u)
 	{
 		OBJECT(enemy)->mirrored = 0u;
 		OBJECT(enemy)->action = 9u;
 		clear_player_state_and_velocities(enemy);
+		return;
 	}
-	else
+	*p_timer = (*p_timer & ~0xFFFFu) | OBJECT(enemy)->x;
+	enemy_x = *p_timer;
+	*p_timer = (*p_timer & ~0xFFFFu) | (uint16_t)(enemy_x - 0x60u);
+	probe_x_8_15 = *p_timer;
+	if (enemy_x < 0x60u)
 	{
-		timer = (timer & ~0xFFFFu) | OBJECT(enemy)->x;
-		enemy_x = timer;
-		timer = (timer & ~0xFFFFu) | (uint16_t)(enemy_x - 0x60u);
-		probe_x_8_15 = timer;
-		if (enemy_x < 0x60u)
+		OBJECT(enemy)->mirrored = 0u;
+		OBJECT(enemy)->action = 9u;
+		clear_player_state_and_velocities(enemy);
+		return;
+	}
+	*p_timer = (*p_timer & ~0xFFFFu) | (uint16_t)(*p_timer - 0x20u);
+	probe_x_8_15 = *p_timer;
+	if ((uint16_t)*p_timer >= 0x100u)
+	{
+		OBJECT(enemy)->mirrored = 0u;
+		OBJECT(enemy)->action = 9u;
+		clear_player_state_and_velocities(enemy);
+		return;
+	}
+	carry = check_screen_proximity_four(enemy);
+	if (carry)
+	{
+		randomize_object_state(seed, enemy);
+		return;
+	}
+	carry = find_nearby_sprite_slot(enemy);
+	if (carry == 0u)
+	{
+		if (OBJECT(enemy)->action_time_byte == 0u)
 		{
-			OBJECT(enemy)->mirrored = 0u;
-			OBJECT(enemy)->action = 9u;
-			clear_player_state_and_velocities(enemy);
+			set_object_facing(enemy);
+			return;
 		}
-		else
+		*p_timer = set_object_direction_by_position(enemy);
+		return;
+	}
+	if ((uint8_t)(OBJECT(enemy)->link >> 24u) != 0u)
+	{
+		update_nearest_player(enemy, p_timer, p_speed_x, p_speed_y, p_angle, p_facing_offset, &seed, &object);
+		if (OBJECT(object)->mode != 0u)
 		{
-			timer = (timer & ~0xFFFFu) | (uint16_t)(timer - 0x20u);
-			probe_x_8_15 = timer;
-			if ((uint16_t)timer >= 0x100u)
+			object = enemy;
+			get_nearest_player_object(object, &seed, &object_2, &ignored);
+			if ((OBJECT(object_2)->contact_mask & 0x20u) != 0u)
 			{
-				OBJECT(enemy)->mirrored = 0u;
-				OBJECT(enemy)->action = 9u;
+				OBJECT(enemy)->action = 3u;
 				clear_player_state_and_velocities(enemy);
-			}
-			else
-			{
-				carry = check_screen_proximity_four(enemy);
-				if (carry)
-					randomize_object_state(seed, enemy);
-				else
-				{
-					carry = find_nearby_sprite_slot(enemy);
-					if (carry)
-					{
-						if ((uint8_t)(OBJECT(enemy)->link >> 24u) == 0u)
-							randomize_object_state(seed, enemy);
-						else
-						{
-							update_nearest_player(enemy, &timer, p_speed_x, p_speed_y, &angle, &facing_offset, &seed, &object);
-							if (OBJECT(object)->mode == 0u)
-								randomize_object_state(seed, enemy);
-							else
-							{
-								object = enemy;
-								get_nearest_player_object(object, &seed, &lookup_result, &zero);
-								if ((mem_read8(lookup_result + 3u) & 0x20u) == 0u)
-									randomize_object_state(seed, enemy);
-								else
-								{
-									OBJECT(enemy)->action = 3u;
-									clear_player_state_and_velocities(enemy);
-								}
-							}
-						}
-					}
-					else if (OBJECT(enemy)->action_time_byte == 0u)
-						set_object_facing(enemy);
-					else
-						timer = set_object_direction_by_position(enemy);
-				}
+				return;
 			}
 		}
 	}
-	*p_timer = timer;
-	*p_angle = (*p_angle & 0xFFFF0000u) | (angle & 0xFFFFu);
-	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
+	randomize_object_state(seed, enemy);
 }
 
 /* Faces the object by its x position (mirrored 1 when x is 0x100 or more, otherwise 0), advances its
@@ -1836,7 +1765,7 @@ uint32_t set_object_direction_by_position(uint32_t object)
 	if (OBJECT(object)->x >= 0x100u)
 		facing_direction = (uint8_t)(facing_direction + 1u);
 	OBJECT(object)->step++;
-	set_object_direction((uint8_t)facing_direction, object);
+	set_object_direction(facing_direction, object);
 	return facing_direction;
 }
 
@@ -1891,17 +1820,17 @@ void set_object_facing(uint32_t object)
 	}
 	if (OBJECT(object)->mirrored != 0u)
 	{
-		angle = (uint16_t)(0u - (angle | (probe_x_8_15 & 0xFF00u)));
+		angle = (uint16_t)(0u - (0x40u | (probe_x_8_15 & 0xFF00u)));
 		probe_x_8_15 = angle;
 	}
-	OBJECT(object)->angle = (uint8_t)angle;
-	OBJECT(object + 0x80u)->angle = (uint8_t)angle;
-	OBJECT(object + 0x100u)->angle = (uint8_t)angle;
-	OBJECT(object + 0x180u)->angle = (uint8_t)angle;
-	OBJECT(object + 0x200u)->angle = (uint8_t)angle;
-	OBJECT(object + 0x280u)->angle = (uint8_t)angle;
-	OBJECT(object + 0x300u)->angle = (uint8_t)angle;
-	OBJECT(object + 0x380u)->angle = (uint8_t)angle;
+	OBJECT(object)->angle = angle;
+	OBJECT(object + 0x80u)->angle = angle;
+	OBJECT(object + 0x100u)->angle = angle;
+	OBJECT(object + 0x180u)->angle = angle;
+	OBJECT(object + 0x200u)->angle = angle;
+	OBJECT(object + 0x280u)->angle = angle;
+	OBJECT(object + 0x300u)->angle = angle;
+	OBJECT(object + 0x380u)->angle = angle;
 	OBJECT(object)->mirrored = 0u;
 }
 
@@ -1909,10 +1838,9 @@ void set_object_facing(uint32_t object)
    collision and clears state, generates a random speed, or enters a follow state based on the result. */
 void entity_check_screen_and_respond(uint32_t seed, uint32_t entity, uint32_t *p_speed_x, uint32_t *p_screen_x, uint32_t *p_screen_y, uint32_t *p_y_distance, uint32_t *p_facing_offset, uint32_t *p_target_slot)
 {
-	uint32_t screen_x = *p_screen_x;
 	uint32_t facing_offset = *p_facing_offset;
-	uint32_t zero = 0, carry = 0, extend = 0;
-	uint32_t lookup_result = 0, object = 0;
+	uint32_t ignored = 0, carry = 0, ignored_2 = 0;
+	uint32_t object = 0, object_2 = 0;
 
 	carry = check_screen_proximity_four(entity);
 	if (carry)
@@ -1923,8 +1851,9 @@ void entity_check_screen_and_respond(uint32_t seed, uint32_t entity, uint32_t *p
 	{
 		facing_offset = (uint16_t)second_probe_x_0_15;
 		fetch_x_offset_0_7 = facing_offset;
-		seed = (uint16_t)((screen_x & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u));
-		check_sprite_collision(screen_x, entity, 0u, p_screen_y, p_y_distance, &facing_offset, &seed, p_target_slot, &carry, &extend);
+		*p_screen_x = (*p_screen_x & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+		seed = (uint16_t)*p_screen_x;
+		check_sprite_collision(*p_screen_x, entity, 0u, p_screen_y, p_y_distance, &facing_offset, &seed, p_target_slot, &carry, &ignored_2);
 		probe_tile_kind_0_15 = *p_screen_y;
 		if (carry == 0u)
 		{
@@ -1932,7 +1861,7 @@ void entity_check_screen_and_respond(uint32_t seed, uint32_t entity, uint32_t *p
 			OBJECT(entity)->action = 9u;
 			clear_player_state_and_velocities(entity);
 		}
-		else if ((uint8_t)screen_x != 3u)
+		else if ((uint8_t)*p_screen_x != 3u)
 		{
 			set_countdown_by_difficulty(seed, entity);
 			OBJECT(entity)->action = 4u;
@@ -1940,14 +1869,14 @@ void entity_check_screen_and_respond(uint32_t seed, uint32_t entity, uint32_t *p
 		}
 		else
 		{
-			update_nearest_player(entity, p_speed_x, &screen_x, p_screen_y, p_y_distance, &facing_offset, &seed, &object);
+			update_nearest_player(entity, p_speed_x, p_screen_x, p_screen_y, p_y_distance, &facing_offset, &seed, &object);
 			if (OBJECT(object)->mode == 0u)
 				randomize_object_state(seed, entity);
 			else
 			{
 				object = entity;
-				get_nearest_player_object(object, &seed, &lookup_result, &zero);
-				if ((mem_read8(lookup_result + 3u) & 0x20u) == 0u)
+				get_nearest_player_object(object, &seed, &object_2, &ignored);
+				if ((OBJECT(object_2)->contact_mask & 0x20u) == 0u)
 					randomize_object_state(seed, entity);
 				else
 				{
@@ -1957,7 +1886,6 @@ void entity_check_screen_and_respond(uint32_t seed, uint32_t entity, uint32_t *p
 			}
 		}
 	}
-	*p_screen_x = screen_x;
 	*p_facing_offset = (*p_facing_offset & 0xFFFF0000u) | (facing_offset & 0xFFFFu);
 }
 
@@ -1971,25 +1899,22 @@ void empty_handler_before_npc_random_action(void)
    screen proximity, nearby sprite slots and its countdown_byte. */
 void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_value, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_sprite)
 {
-	uint32_t timer_value = *p_timer_value;
-	uint32_t speed_z = *p_speed_z;
-	uint32_t sprite = *p_sprite;
-	uint32_t zero = 0, carry = 0;
-	uint32_t lookup_result = 0, object = 0;
+	uint32_t ignored = 0, carry = 0;
+	uint32_t object = 0, object_2 = 0;
 	uint8_t facing_random_bit = 0;
 	uint16_t npc_x = 0;
 
-	timer_value = (timer_value & ~0xFFFFu) | OBJECT(npc)->x;
-	npc_x = timer_value;
-	timer_value = (timer_value & ~0xFFFFu) | (uint16_t)(npc_x - 0x60u);
-	probe_x_8_15 = timer_value;
+	*p_timer_value = (*p_timer_value & ~0xFFFFu) | OBJECT(npc)->x;
+	npc_x = *p_timer_value;
+	*p_timer_value = (*p_timer_value & ~0xFFFFu) | (uint16_t)(npc_x - 0x60u);
+	probe_x_8_15 = *p_timer_value;
 	if (npc_x < 0x60u)
 		OBJECT(npc)->step++;
 	else
 	{
-		timer_value = (timer_value & ~0xFFFFu) | (uint16_t)(timer_value - 0x20u);
-		probe_x_8_15 = timer_value;
-		if ((uint16_t)timer_value >= 0x100u)
+		*p_timer_value = (*p_timer_value & ~0xFFFFu) | (uint16_t)(*p_timer_value - 0x20u);
+		probe_x_8_15 = *p_timer_value;
+		if ((uint16_t)*p_timer_value >= 0x100u)
 			OBJECT(npc)->step++;
 		else
 		{
@@ -1998,7 +1923,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 				pick_random_player_action(seed, npc);
 			else
 			{
-				update_nearest_player(npc, &timer_value, p_speed_x, p_speed_y, &speed_z, &sprite, &seed, &object);
+				update_nearest_player(npc, p_timer_value, p_speed_x, p_speed_y, p_speed_z, p_sprite, &seed, &object);
 				if (OBJECT(object)->mode == 0u)
 				{
 					carry = find_nearby_sprite_slot(npc);
@@ -2029,8 +1954,8 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 				else
 				{
 					object = npc;
-					get_nearest_player_object(object, &seed, &lookup_result, &zero);
-					if ((mem_read8(lookup_result + 3u) & 0x20u) != 0u)
+					get_nearest_player_object(object, &seed, &object_2, &ignored);
+					if ((OBJECT(object_2)->contact_mask & 0x20u) != 0u)
 					{
 						carry = find_nearby_sprite_slot(npc);
 						if (carry)
@@ -2118,9 +2043,6 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
 			}
 		}
 	}
-	*p_timer_value = timer_value;
-	*p_speed_z = (*p_speed_z & 0xFFFF0000u) | (speed_z & 0xFFFFu);
-	*p_sprite = (*p_sprite & 0xFFFF0000u) | (sprite & 0xFFFFu);
 }
 
 /* Keeps the enemy on screen and, when its countdown_byte runs out, sets rider_wave_lock, switches the
@@ -2128,7 +2050,7 @@ void update_npc_random_action(uint32_t seed, uint32_t npc, uint32_t *p_timer_val
    exit step 4, spawns the four rider groups with init_rider_spawn and advances its step. */
 void init_rider_wave(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_sprite_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot)
 {
-	uint32_t rider = 0, shared_object_pointer = 0;
+	uint32_t restored_enemy = 0, rider = 0, shared_object_pointer = 0;
 	uint32_t stack = 0;
 	uint8_t countdown_byte = 0;
 
@@ -2152,14 +2074,14 @@ void init_rider_wave(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_sprit
 	nearby_player = shared_object_pointer;
 	OBJECT(shared_object_pointer)->flags &= 0x7Fu;
 	OBJECT(shared_object_pointer + 0x80u)->flags &= 0x7Fu;
-	p1_exit_state = 0u;
-	p1_exit_step = 4u;
-	p2_exit_state = 0u;
-	p2_exit_step = 4u;
-	p3_exit_state = 0u;
-	p3_exit_step = 4u;
-	p4_exit_state = 0u;
-	p4_exit_step = 4u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->exit_state = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(0))->exit_step = 4u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->exit_state = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(1))->exit_step = 4u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->exit_state = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(2))->exit_step = 4u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->exit_state = 0u;
+	PLAYER_RECORD(PLAYER_RECORD_ADDRESS(3))->exit_step = 4u;
 	stack = enemy;
 	rider = SPRITE_RAM + 0x1C80u;
 	init_rider_spawn(rider, p_sprite_index, p_sprite_count, p_sprite_flags, p_sprite_attributes, p_source_data, p_object_slot);
@@ -2169,9 +2091,10 @@ void init_rider_wave(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_sprit
 	init_rider_spawn(rider, p_sprite_index, p_sprite_count, p_sprite_flags, p_sprite_attributes, p_source_data, p_object_slot);
 	rider = SPRITE_RAM + 0x2580u;
 	init_rider_spawn(rider, p_sprite_index, p_sprite_count, p_sprite_flags, p_sprite_attributes, p_source_data, p_object_slot);
+	restored_enemy = stack;
 	io_write8(PRIORITY_5C0713, 4u);
 	io_write8(PRIORITY_5C0715, 0x3Fu);
-	mem_write8(stack + 0x73u, mem_read8(stack + 0x73u) + 1u);
+	OBJECT(restored_enemy)->step++;
 }
 
 /* When the rider slot is in use, clears flags bit 7 on its six parts, sets its status and state 3,
@@ -2179,8 +2102,7 @@ void init_rider_wave(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_sprit
    and contact_mask bits 4-5 set to 1. */
 void init_rider_spawn(uint32_t rider, uint32_t *p_sprite_index, uint32_t *p_count, uint32_t *p_sprite_flags, uint32_t *p_sprite_attributes, uint32_t *p_source_data, uint32_t *p_object_slot)
 {
-	uint32_t sprite_index = *p_sprite_index;
-	uint32_t carry = 0;
+	uint32_t ignored_8 = 0;
 	uint32_t count = 0, ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0, ignored_5 = 0, ignored_6 = 0, ignored_7 = 0;
 
 	if (OBJECT(rider)->flags == 0u)
@@ -2201,17 +2123,16 @@ void init_rider_spawn(uint32_t rider, uint32_t *p_sprite_index, uint32_t *p_coun
 	count = 0x153u;
 	probe_x_8_15 = 0x153u;
 	spawn_boss_group_plain(rider, &count, p_count, &ignored_3, p_sprite_attributes, p_source_data, &ignored_6, &ignored_7, &ignored_4, &ignored_5);
-	boss_group_spawn_facing_right(rider, &sprite_index, p_sprite_flags, p_sprite_attributes, p_source_data, &ignored_6, &ignored_7, p_object_slot, &ignored_5, &carry);
-	sprite_index = IN_PAGE(sprite_index, OBJECT(rider)->kind);
-	sprite_index = LINKED(sprite_index, sprite_index & 3u);
-	sprite_index = LINKED(sprite_index, (uint16_t)(sprite_index << 1));
-	probe_x_8_15 = sprite_index;
+	boss_group_spawn_facing_right(rider, p_sprite_index, p_sprite_flags, p_sprite_attributes, p_source_data, &ignored_6, &ignored_7, p_object_slot, &ignored_5, &ignored_8);
+	*p_sprite_index = IN_PAGE(*p_sprite_index, OBJECT(rider)->kind);
+	*p_sprite_index = LINKED(*p_sprite_index, *p_sprite_index & 3u);
+	*p_sprite_index = LINKED(*p_sprite_index, (uint16_t)(*p_sprite_index << 1));
+	probe_x_8_15 = *p_sprite_index;
 	nearby_player = data_0586b4_ADDRESS;
-	OBJECT(rider)->x = data_0586b4[(uint16_t)sprite_index / 2u];
+	OBJECT(rider)->x = data_0586b4[(uint16_t)*p_sprite_index / 2u];
 	OBJECT(rider)->y = 0x38u;
 	OBJECT(rider)->contact_mask &= 0xCFu;
 	OBJECT(rider)->contact_mask |= 0x10u;
-	*p_sprite_index = sprite_index;
 }
 
 /* Stops the enemy at the edge and fills two tile RAM regions with alternating 0 and 0x31 byte patterns. */
@@ -2259,7 +2180,6 @@ void stop_enemy_at_edge(uint32_t enemy)
    its step. */
 void spawn_wave_with_palette(uint32_t enemy, uint32_t *p_sub_state, uint32_t *p_spawn_data, uint32_t *p_speed_x, uint32_t *p_speed_y, uint32_t *p_speed_z, uint32_t *p_wave_data_pointer)
 {
-	uint32_t spawn_data = *p_spawn_data;
 	uint32_t entity = 0, ignored = 0, ignored_2 = 0, record = 0, table_address = 0;
 
 	stop_enemy_at_edge(enemy);
@@ -2267,11 +2187,10 @@ void spawn_wave_with_palette(uint32_t enemy, uint32_t *p_sub_state, uint32_t *p_
 	copy_palette_from_record(record, p_speed_y, &ignored, p_wave_data_pointer);
 	entity = enemy;
 	table_address = child_script_02ae20_ADDRESS;
-	spawn_wave_from_entity(entity, p_sub_state, &spawn_data, p_speed_x, p_speed_y, p_speed_z, &ignored, &ignored_2, p_wave_data_pointer, &table_address);
+	spawn_wave_from_entity(entity, p_sub_state, p_spawn_data, p_speed_x, p_speed_y, p_speed_z, &ignored, &ignored_2, p_wave_data_pointer, &table_address);
 	OBJECT(enemy)->countdown_byte = 0x60u;
 	OBJECT(enemy)->step++;
 	OBJECT(enemy)->countdown &= 0xFF00u;
-	*p_spawn_data = (*p_spawn_data & 0xFFFF0000u) | (spawn_data & 0xFFFFu);
 }
 
 /* Counts down the enemy's timer, stopping it at the edge, and on expiry plays a sound and resets the
@@ -2309,7 +2228,7 @@ void update_rider_group(uint32_t enemy, uint32_t *p_sprite_index, uint32_t *p_re
 	stop_enemy_at_edge(enemy);
 	rider_sub_object = featured_object;
 	nearby_player = rider_sub_object;
-	if (mem_read8(rider_sub_object + 2u) != 0u)
+	if (OBJECT(rider_sub_object)->flags != 0u)
 		return;
 	render_rider_scroll(p_sprite_index, p_result_flags, p_scroll_base, p_x_speed, p_y_speed, p_speed_flags, p_extra_flags, p_handler_type);
 	OBJECT(enemy)->step++;

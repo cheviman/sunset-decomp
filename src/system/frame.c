@@ -102,15 +102,15 @@ void handle_frame_interrupt(void)
 {
 	uint8_t command = 0, sixth_input_value = 0;
 	uint32_t input_state_a = 0, input_state_b = 0, input_state_c = 0, input_state_d = 0, saved_sound_command = 0, sprite_control_word = 0;
-	uint32_t saved_script_arguments = 0, saved_nearby_player = 0, stack = 0, stack_28 = 0, stack_2C = 0, stack_30 = 0, stack_34 = 0, stack_38 = 0, stack_3C = 0;
+	uint32_t saved_script_arguments = 0, saved_nearby_player = 0, stack = 0, saved_ground_distance = 0, saved_probe_tile_kind = 0, saved_probe_tile_number = 0, saved_second_probe_x = 0, saved_probe_y = 0, saved_probe_x = 0;
 	uint8_t watchdog_status = 0;
 
-	stack_3C = (probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u) | (probe_x_16_31 & ~0xFFFFu);
-	stack_38 = (probe_y_0_15 & 0xFFFFu) | (probe_y_16_31 & ~0xFFFFu);
-	stack_34 = (second_probe_x_0_15 & 0xFFFFu) | (second_probe_x_16_31 & ~0xFFFFu);
-	stack_30 = (probe_tile_number_0_7 & 0xFFu) | (probe_tile_number_8_15 & 0xFF00u) | (probe_tile_number_16_31 & ~0xFFFFu);
-	stack_2C = (probe_tile_kind_0_15 & 0xFFFFu) | (probe_tile_kind_16_31 & ~0xFFFFu);
-	stack_28 = (ground_distance_0_7 & 0xFFu) | (ground_distance_8_31 & ~0xFFu);
+	saved_probe_x = (probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u) | (probe_x_16_31 & ~0xFFFFu);
+	saved_probe_y = (probe_y_0_15 & 0xFFFFu) | (probe_y_16_31 & ~0xFFFFu);
+	saved_second_probe_x = (second_probe_x_0_15 & 0xFFFFu) | (second_probe_x_16_31 & ~0xFFFFu);
+	saved_probe_tile_number = (probe_tile_number_0_7 & 0xFFu) | (probe_tile_number_8_15 & 0xFF00u) | (probe_tile_number_16_31 & ~0xFFFFu);
+	saved_probe_tile_kind = (probe_tile_kind_0_15 & 0xFFFFu) | (probe_tile_kind_16_31 & ~0xFFFFu);
+	saved_ground_distance = (ground_distance_0_7 & 0xFFu) | (ground_distance_8_31 & ~0xFFu);
 	stack = (fetch_x_offset_0_7 & 0xFFu) | (fetch_x_offset_8_15 & 0xFF00u) | (fetch_x_offset_16_31 & ~0xFFFFu);
 	saved_nearby_player = nearby_player;
 	saved_script_arguments = script_arguments;
@@ -120,12 +120,12 @@ void handle_frame_interrupt(void)
 	shift_input_history();
 	process_coin_inputs();
 	empty_frame_interrupt_hook();
-	sprite_control_word = stack_3C;
-	probe_y_0_15 = stack_38;
-	second_probe_x_0_15 = stack_34;
-	probe_tile_number_8_15 = stack_30;
-	probe_tile_kind_0_15 = stack_2C;
-	ground_distance_0_7 = stack_28;
+	sprite_control_word = saved_probe_x;
+	probe_y_0_15 = saved_probe_y;
+	second_probe_x_0_15 = saved_second_probe_x;
+	probe_tile_number_8_15 = saved_probe_tile_number;
+	probe_tile_kind_0_15 = saved_probe_tile_kind;
+	ground_distance_0_7 = saved_ground_distance;
 	saved_sound_command = stack;
 	fetch_x_offset_0_7 = saved_sound_command;
 	fetch_x_offset_16_31 = saved_sound_command;
@@ -145,13 +145,13 @@ void handle_frame_interrupt(void)
 	probe_x_8_15 = sprite_control_word;
 	take_interrupts();
 	vblank_count++;
-	command = (uint8_t)(fetch_x_offset_0_7 & 0xFFu);
+	command = fetch_x_offset_0_7 & 0xFFu;
 	dequeue_sound_byte(command);
 	input_state_a = probe_y_0_15 & 0xFFFFu;
 	input_state_b = second_probe_x_0_15 & 0xFF00u;
 	input_state_c = probe_tile_number_8_15 & 0xFF00u;
 	input_state_d = probe_tile_kind_0_15 & 0xFFFFu;
-	sixth_input_value = (uint8_t)(ground_distance_0_7 & 0xFFu);
+	sixth_input_value = ground_distance_0_7 & 0xFFu;
 	read_and_shift_inputs(sixth_input_value, &sprite_control_word, &input_state_a, &input_state_b, &input_state_c, &input_state_d);
 	probe_x_8_15 = sprite_control_word;
 	probe_y_0_15 = input_state_a;
@@ -162,7 +162,7 @@ void handle_frame_interrupt(void)
 	do
 	{
 	} while ((io_read8(IO_1C0103) & 4u) != 0u);
-	switch ((uint32_t)(int8_t)game_mode)
+	switch (game_mode)
 	{
 	case 0:
 		dispatch_power_on_step();
@@ -204,7 +204,7 @@ void read_and_shift_inputs(uint8_t sixth_input_value, uint32_t *p_first_input_va
 	uint16_t fifth_input_value = (uint16_t)*p_fifth_input_value;
 	uint8_t player1_controls = 0, player2_controls = 0;
 	uint32_t fifth_input_sign_extended = 0, first_input_sign_extended = 0, fourth_input_sign_extended = 0, second_input_sign_extended = 0, third_input_sign_extended = 0;
-	uint16_t stack = 0, stack_4 = 0, stack_6 = 0, stack_8 = 0, stack_A = 0, stack_C = 0;
+	uint16_t stack = 0, saved_fifth_input = 0, saved_fourth_input = 0, saved_third_input = 0, saved_second_input = 0, saved_first_input = 0;
 
 	system_inputs_oldest = system_inputs_before;
 	system_inputs_before = system_inputs_last;
@@ -213,31 +213,28 @@ void read_and_shift_inputs(uint8_t sixth_input_value, uint32_t *p_first_input_va
 	board_inputs_before = board_inputs_last;
 	board_inputs_last = board_inputs;
 	controls_three_frames_ago = controls_two_frames_ago;
-	controls_two_frames_ago = (((uint32_t)p1_controls_last << 24u) | ((uint32_t)p2_controls_last << 16u) | ((uint32_t)p3_controls_last << 8u) | p4_controls_last);
-	p1_controls_last = p1_controls;
-	p2_controls_last = p2_controls;
-	p3_controls_last = p3_controls;
-	p4_controls_last = p4_controls;
-	stack_C = first_input_value;
-	stack_A = second_input_value;
-	stack_8 = third_input_value;
-	stack_6 = fourth_input_value;
-	stack_4 = fifth_input_value;
+	controls_two_frames_ago = AT32(CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons, -3);
+	AT32(CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons, -3) = AT32(CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons, -3);
+	saved_first_input = first_input_value;
+	saved_second_input = second_input_value;
+	saved_third_input = third_input_value;
+	saved_fourth_input = fourth_input_value;
+	saved_fifth_input = fifth_input_value;
 	stack = sixth_input_value;
 	system_inputs = ~io_read8(IO_1C0101);
 	player1_controls = (uint8_t)~io_read8(IO_1C0001);
-	p1_controls = player1_controls;
+	CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons = player1_controls;
 	player2_controls = (uint8_t)~io_read8(IO_1C0003);
-	p2_controls = player2_controls;
+	CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(1))->buttons = player2_controls;
 	random_input_mix += player1_controls + player2_controls;
-	p3_controls = ~io_read8(IO_1C0005);
-	p4_controls = ~io_read8(IO_1C0007);
+	CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(2))->buttons = ~io_read8(IO_1C0005);
+	CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(3))->buttons = ~io_read8(IO_1C0007);
 	board_inputs = ~io_read8(IO_1C0103);
-	first_input_sign_extended = (int16_t)stack_C;
-	second_input_sign_extended = (int16_t)stack_A;
-	third_input_sign_extended = (int16_t)stack_8;
-	fourth_input_sign_extended = (int16_t)stack_6;
-	fifth_input_sign_extended = (int16_t)stack_4;
+	first_input_sign_extended = (int16_t)saved_first_input;
+	second_input_sign_extended = (int16_t)saved_second_input;
+	third_input_sign_extended = (int16_t)saved_third_input;
+	fourth_input_sign_extended = (int16_t)saved_fourth_input;
+	fifth_input_sign_extended = (int16_t)saved_fifth_input;
 	probe_tile_kind_0_15 = fifth_input_sign_extended;
 	ground_distance_0_7 = (int16_t)stack;
 	*p_first_input_value = first_input_sign_extended;
@@ -359,7 +356,7 @@ void write_row_scroll_values(uint32_t dest_sprite_ram, uint32_t third_source_tab
 void check_graphics_roms(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low, uint32_t *p_tile_write_high)
 {
 	uint8_t scroll_y = 0;
-	uint32_t d0 = 0, d1 = 0, d2 = 0, sprite_sum_a = 0, sprite_sum_b = 0, tile_rom_address = 0, tile_sum_b = 0, tile_sum_d = 0;
+	uint32_t bank_sum_low_word = 0, d1 = 0, sprite_sum_a = 0, sprite_sum_b = 0, tile_rom_address = 0, tile_rom_sum_total = 0, tile_sum_a_or_c = 0, tile_sum_b = 0, tile_sum_d = 0;
 
 	sprite_sum_a = 0u;
 	sprite_sum_b = 0u;
@@ -371,13 +368,14 @@ void check_graphics_roms(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low
 	probe_x_8_15 = sprite_sum_a;
 	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFF00u) | (sprite_sum_b & 0xFF00u);
 	sprite_rom_sum_a = (probe_x_0_7 & 0xFFu) | (probe_x_8_15 & 0xFF00u);
-	sprite_rom_sum_b = (sprite_sum_b & ~0xFF00u) | (second_probe_x_0_15 & 0xFF00u);
+	sprite_sum_b = (sprite_sum_b & ~0xFF00u) | (second_probe_x_0_15 & 0xFF00u);
+	sprite_rom_sum_b = sprite_sum_b;
 	tile_rom_address = tile_rom_sum_a_ADDRESS;
 	set_interrupt_mask_six();
 	tile_chip_control &= ~4u;
 	io_write8(TILES_603A00, tile_chip_control);
-	d0 = 0u;
-	d2 = 0u;
+	*p_scroll_x_result = 0u;
+	tile_rom_sum_total = 0u;
 	probe_y_0_15 = 0u;
 	tile_sum_d = 0u;
 	probe_tile_number_8_15 = 0u;
@@ -388,7 +386,7 @@ void check_graphics_roms(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low
 		io_write8(TILES_603B00, 0x32u);
 		tile_sum_b = 0u;
 		tile_sum_d = 0u;
-		sum_tile_rom_bank_setting(&d0, &tile_sum_b, &d2, &tile_sum_d);
+		sum_tile_rom_bank_setting(p_scroll_x_result, &tile_sum_b, &tile_rom_sum_total, &tile_sum_d);
 		probe_y_0_15 = tile_sum_b;
 		probe_tile_number_8_15 = tile_sum_d;
 		if (rom_check_abort == 0u)
@@ -396,20 +394,20 @@ void check_graphics_roms(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low
 			tile_rom_banks = 0x7654u;
 			io_write8(TILES_603E00, 0x54u);
 			io_write8(TILES_603B00, 0x76u);
-			d1 = probe_y_0_15 & 0xFFFFu;
+			tile_sum_a_or_c = probe_y_0_15 & 0xFFFFu;
 			tile_sum_d = (tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-			sum_tile_rom_bank_setting(&d0, &d1, &d2, &tile_sum_d);
-			probe_y_0_15 = d1;
+			sum_tile_rom_bank_setting(p_scroll_x_result, &tile_sum_a_or_c, &tile_rom_sum_total, &tile_sum_d);
+			probe_y_0_15 = tile_sum_a_or_c;
 			probe_tile_number_8_15 = tile_sum_d;
 			if (rom_check_abort == 0u)
 			{
 				tile_rom_banks = 0xBA98u;
 				io_write8(TILES_603E00, 0x98u);
 				io_write8(TILES_603B00, 0xBAu);
-				d1 = probe_y_0_15 & 0xFFFFu;
+				bank_sum_low_word = probe_y_0_15 & 0xFFFFu;
 				tile_sum_d = (tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-				sum_tile_rom_bank_setting(&d0, &d1, &d2, &tile_sum_d);
-				probe_y_0_15 = d1;
+				sum_tile_rom_bank_setting(p_scroll_x_result, &bank_sum_low_word, &tile_rom_sum_total, &tile_sum_d);
+				probe_y_0_15 = bank_sum_low_word;
 				probe_tile_number_8_15 = tile_sum_d;
 				if (rom_check_abort == 0u)
 				{
@@ -418,31 +416,31 @@ void check_graphics_roms(uint32_t *p_scroll_x_result, uint32_t *p_tile_write_low
 					io_write8(TILES_603B00, 0xFEu);
 					d1 = probe_y_0_15 & 0xFFFFu;
 					tile_sum_d = (tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
-					sum_tile_rom_bank_setting(&d0, &d1, &d2, &tile_sum_d);
+					sum_tile_rom_bank_setting(p_scroll_x_result, &d1, &tile_rom_sum_total, &tile_sum_d);
 					probe_y_0_15 = d1;
 					probe_tile_number_8_15 = tile_sum_d;
 				}
 			}
 		}
 	}
-	d0 = (d0 & ~0xFFFFu) | (uint16_t)(d0 + probe_y_0_15);
-	d2 = (uint16_t)(d2 + ((tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u)));
-	tile_rom_sum_a = d0;
-	tile_rom_sum_b = d2;
+	*p_scroll_x_result = (*p_scroll_x_result & ~0xFFFFu) | (uint16_t)(*p_scroll_x_result + probe_y_0_15);
+	tile_sum_d = (tile_sum_d & ~0xFF00u) | (probe_tile_number_8_15 & 0xFF00u);
+	tile_rom_sum_total = (uint16_t)(tile_rom_sum_total + tile_sum_d);
+	tile_rom_sum_a = *p_scroll_x_result;
+	tile_rom_sum_b = tile_rom_sum_total;
 	tile_rom_banks = 0u;
 	io_write8(TILES_603E00, 0u);
 	io_write8(TILES_603B00, 0u);
 	rom_check_running = 0u;
-	probe_x_0_7 = d0;
-	probe_x_8_15 = d0;
-	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFF00u) | (d2 & 0xFF00u);
+	probe_x_0_7 = *p_scroll_x_result;
+	probe_x_8_15 = *p_scroll_x_result;
+	second_probe_x_0_15 = (second_probe_x_0_15 & ~0xFF00u) | (tile_rom_sum_total & 0xFF00u);
 	set_interrupt_mask_zero();
 	tile_chip_control |= 4u;
 	io_write8(TILES_603A00, tile_chip_control);
-	probe_x_0_7 = d0;
-	probe_x_8_15 = d0;
-	second_probe_x_0_15 = d2;
-	*p_scroll_x_result = d0;
+	probe_x_0_7 = *p_scroll_x_result;
+	probe_x_8_15 = *p_scroll_x_result;
+	second_probe_x_0_15 = tile_rom_sum_total;
 }
 
 /* Sums the sprite ROM for the graphics ROM check: for each address counting down it writes the address
@@ -452,12 +450,12 @@ void sum_sprite_rom(uint16_t scroll_y, uint32_t *p_scroll_x, uint32_t *p_scroll_
 {
 	uint16_t scroll_x = (uint16_t)*p_scroll_x;
 	uint16_t scroll_y_accum = (uint16_t)*p_scroll_y_accum;
-	uint16_t d7 = 0, port_sample = 0, rom_byte_b_sum = 0;
+	uint16_t d7 = 0, port_sample = 0, rom_byte_b_sum = 0, rom_byte_read = 0, sprite_rom_byte_sample = 0;
 	uint32_t rom_address = 0, rom_byte_a_port = 0, rom_byte_b_port = 0, rom_byte_c_port = 0, rom_byte_d_port = 0;
 	uint8_t rom_byte_a = 0, rom_byte_b = 0, rom_byte_c = 0, rom_byte_d = 0;
 	uint32_t rom_address_before_step = 0;
 
-	rom_address = 0x7FFFFu;
+	rom_address = SPRITE_CHECK_TOP_WORD;
 	*p_tile_write_low = 0x5A0010u;
 	*p_tile_write_high = 0x5A0014u;
 	rom_byte_a_port = 0x5A001Cu;
@@ -474,13 +472,13 @@ void sum_sprite_rom(uint16_t scroll_y, uint32_t *p_scroll_x, uint32_t *p_scroll_
 		io_write16(*p_tile_write_high, rom_address);
 		rom_address = (rom_address << 16) | (rom_address >> 16);
 		rom_byte_a = io_read8(rom_byte_a_port);
-		d7 = rom_byte_a;
+		rom_byte_read = rom_byte_a;
 		(void)rom_byte_a;
-		scroll_x += d7;
+		scroll_x += rom_byte_read;
 		rom_byte_b = io_read8(rom_byte_b_port);
-		d7 = rom_byte_b;
+		sprite_rom_byte_sample = rom_byte_b;
 		(void)rom_byte_b;
-		rom_byte_b_sum = (uint16_t)(probe_y_0_15 + d7);
+		rom_byte_b_sum = (uint16_t)(probe_y_0_15 + sprite_rom_byte_sample);
 		probe_y_0_15 = rom_byte_b_sum;
 		rom_byte_c = io_read8(rom_byte_c_port);
 		d7 = rom_byte_c;
@@ -516,7 +514,7 @@ void sum_sprite_rom(uint16_t scroll_y, uint32_t *p_scroll_x, uint32_t *p_scroll_
 void sum_tile_rom_bank_setting(uint32_t *p_sum_blue, uint32_t *p_sum_green, uint32_t *p_sum_red, uint32_t *p_sum_alpha)
 {
 	uint8_t rom_window_index = 0;
-	uint16_t colour_component = 0, count = 0, d7 = 0;
+	uint16_t colour_component = 0, count = 0, d7 = 0, rom_byte_read = 0, tile_rom_byte_sample = 0;
 	uint32_t shifted_input_byte = 0, tile_ram_address = 0;
 	uint8_t board_status = 0;
 	uint16_t entries_left = 0;
@@ -533,11 +531,11 @@ void sum_tile_rom_bank_setting(uint32_t *p_sum_blue, uint32_t *p_sum_green, uint
 		io_write8(IO_1C0301, board_output);
 		do
 		{
-			d7 = io_read8(tile_ram_address);
-			*p_sum_alpha = (uint16_t)(*p_sum_alpha + d7);
+			rom_byte_read = io_read8(tile_ram_address);
+			*p_sum_alpha = (uint16_t)(*p_sum_alpha + rom_byte_read);
 			tile_ram_address += 2u;
-			d7 = io_read8(tile_ram_address);
-			*p_sum_red = (uint16_t)(*p_sum_red + d7);
+			tile_rom_byte_sample = io_read8(tile_ram_address);
+			*p_sum_red = (uint16_t)(*p_sum_red + tile_rom_byte_sample);
 			tile_ram_address += 2u;
 			d7 = io_read8(tile_ram_address);
 			*p_sum_green = (uint16_t)(*p_sum_green + d7);
@@ -550,7 +548,7 @@ void sum_tile_rom_bank_setting(uint32_t *p_sum_blue, uint32_t *p_sum_green, uint
 		} while (entries_left != 0xFFFFu);
 		board_status = io_read8(IO_1C0401);
 		shifted_input_byte = probe_tile_kind_0_15 & 0xFFFFu;
-		read_and_shift_inputs((uint8_t)count, p_sum_blue, p_sum_green, p_sum_red, p_sum_alpha, &shifted_input_byte);
+		read_and_shift_inputs(count, p_sum_blue, p_sum_green, p_sum_red, p_sum_alpha, &shifted_input_byte);
 		probe_tile_kind_0_15 = (probe_tile_kind_0_15 & ~0xFFu) | (shifted_input_byte & 0xFFu);
 		poll_rom_check_abort();
 		if (rom_check_abort != 0u)

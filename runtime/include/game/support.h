@@ -76,7 +76,16 @@ extern "C" {
 
 /* A structure of the game's in work RAM at 'address', 'size' bytes (ram.h: OBJECT(address)): the host's place of
    it, where it runs the other way round, so that ram.h declares its fields from its end */
-#define ram(address, size) ssriders_work_ram_at((address), (size))
+void outside_work_ram(uint32_t address, uint32_t size);    /* (stops the game: game_program.c) */
+
+static inline void *ram_at(uint32_t address, uint32_t size)
+{
+	address &= 0xFFFFFFu;
+	if (address < SSRIDERS_WORK_RAM || address + size > SSRIDERS_WORK_RAM + SSRIDERS_WORK_RAM_SIZE)
+		outside_work_ram(address, size);    /* (a structure ram.h declares in the work RAM, at an address the program keeps elsewhere) */
+	return ssriders_work_ram_at(address, size);
+}
+#define ram(address, size) ram_at((address), (size))
 
 /* ---- the program's data ---- */
 
@@ -142,8 +151,13 @@ extern const size_t game_table_count;
 /* The board's sprite RAM, which the game uses as plain memory for its objects (the profile's PLAIN_HARDWARE):
    the host's place of the 'size' bytes from 'address', a big-endian value there a little-endian one here (the
    board keeps it the other way round, as the work RAM). OBJECT(address) is board(address, sizeof(struct object)) */
+void outside_sprite_ram(uint32_t address, uint32_t size);    /* (stops the game: game_program.c) */
+
 static inline void *board(uint32_t address, uint32_t size)
 {
+	address &= 0xFFFFFFu;
+	if (address < SSRIDERS_SPRITE_RAM || address + size > SSRIDERS_SPRITE_RAM + SSRIDERS_SPRITE_RAM_SIZE)
+		outside_sprite_ram(address, size);    /* (an object at an address the program keeps elsewhere: 0 reads the ROM) */
 	return ssriders_sprite_ram_at(address, size);
 }
 #define BOARD8(address)   (*(uint8_t *)board((address), 1u))

@@ -37,22 +37,22 @@ void check_extra_lives(void)
 		return;
 	if ((players_playing & 1u) != 0u)
 	{
-		channel = p1_lives_ADDRESS;
+		channel = PLAYER_RECORD_ADDRESS(0);
 		grant_extra_life_for_score(channel);
 	}
 	if ((players_playing & 2u) != 0u)
 	{
-		channel = p2_lives_ADDRESS;
+		channel = PLAYER_RECORD_ADDRESS(1);
 		grant_extra_life_for_score(channel);
 	}
 	if ((players_playing & 4u) != 0u)
 	{
-		channel = p3_lives_ADDRESS;
+		channel = PLAYER_RECORD_ADDRESS(2);
 		grant_extra_life_for_score(channel);
 	}
 	if ((players_playing & 8u) != 0u)
 	{
-		channel = p4_lives_ADDRESS;
+		channel = PLAYER_RECORD_ADDRESS(3);
 		grant_extra_life_for_score(channel);
 	}
 }
@@ -62,24 +62,24 @@ void check_extra_lives(void)
    further-extend score as the next threshold. */
 void grant_extra_life_for_score(uint32_t channel)
 {
-	uint8_t d7 = 0, sound_byte = 0;
-	uint8_t t1 = 0, t2 = 0;
+	uint8_t extends = 0, lives = 0, sound_byte = 0;
+	uint8_t lives_2 = 0, extends_2 = 0;
 
-	if (mem_read8(channel + 0xAu) >= 2u || mem_read32(channel + 6u) < mem_read32(channel + 2u))
+	if (PLAYER_RECORD(channel)->extends >= 2u || PLAYER_RECORD(channel)->score < PLAYER_RECORD(channel)->next_extend)
 		return;
-	t1 = mem_read8(channel);
-	d7 = (uint8_t)(t1 + 1u);
-	if (t1 <= (uint8_t)(t1 + 1u))
+	lives_2 = PLAYER_RECORD(channel)->lives;
+	lives = (uint8_t)(lives_2 + 1u);
+	if (lives_2 <= (uint8_t)(lives_2 + 1u))
 	{
-		mem_write8(channel, d7);
+		PLAYER_RECORD(channel)->lives = lives;
 		sound_byte = 0x6Eu;
 		queue_or_play_sound(sound_byte, 0u);
 	}
-	t2 = mem_read8(channel + 0xAu);
-	d7 = (uint8_t)(t2 + 1u);
-	if (t2 <= (uint8_t)(t2 + 1u))
-		mem_write8(channel + 0xAu, d7);
-	mem_write32(channel + 2u, (((uint32_t)further_extend_top << 24u) | ((uint32_t)further_extend_high << 16u) | ((uint32_t)further_extend_mid << 8u) | further_extend_low));
+	extends_2 = PLAYER_RECORD(channel)->extends;
+	extends = (uint8_t)(extends_2 + 1u);
+	if (extends_2 <= (uint8_t)(extends_2 + 1u))
+		PLAYER_RECORD(channel)->extends = extends;
+	PLAYER_RECORD(channel)->next_extend = (((uint32_t)further_extend_top << 24u) | ((uint32_t)further_extend_high << 16u) | ((uint32_t)further_extend_mid << 8u) | further_extend_low);
 }
 
 /* Unused: Adds the further-extend BCD score to the four bytes that end at offset 5 of the given BCD
@@ -125,7 +125,7 @@ void update_stage_end_scene(uint32_t player_flags, uint32_t display_state, uint3
 	score_slot_count = step_colour_cycles(score_slot_count);
 	propagate_pending_flag();
 	process_player_joins(&player_flags, &display_state, &score_slot_count, &extra);
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		begin_stage_end_scene();
@@ -213,7 +213,7 @@ void run_play_ended_scene(void)
 	step_colour_cycles(0u);
 	draw_all_player_statuses(&ignored, &ignored_2, &ignored_3, &ignored_4);
 	process_player_joins(&ignored_5, &ignored_6, &ignored, &ignored_2);
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		break;
@@ -254,7 +254,7 @@ void leave_play_ended_scene(void)
    the steps, 8 runs the high score entry and 9 returns to the attract. */
 void dispatch_end_screen_step(void)
 {
-	switch ((uint32_t)(int8_t)scene_step)
+	switch (scene_step)
 	{
 	case 0:
 		start_end_screen();
@@ -339,7 +339,7 @@ void set_up_end_screen(void)
    after a continue. */
 void dispatch_end_screen_substep(void)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		wait_for_player_to_continue();
@@ -557,7 +557,7 @@ void dispatch_ranking_entry_substep(void)
 {
 	update_game_controls(0u);
 	empty_scene_dispatch_hook();
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		dispatch_ranking_setup_step();
@@ -574,7 +574,7 @@ void dispatch_ranking_entry_substep(void)
 void dispatch_wave_display_state(uint32_t extra_one, uint32_t extra_two, uint32_t extra_three, uint32_t extra_four)
 {
 	empty_scene_dispatch_hook();
-	switch ((uint32_t)(int8_t)scene_subsubstep)
+	switch (scene_subsubstep)
 	{
 	case 0:
 		dispatch_wave_display(extra_one, extra_two, extra_three, extra_four);
@@ -595,7 +595,7 @@ void dispatch_wave_display_state(uint32_t extra_one, uint32_t extra_two, uint32_
    wait and queue jobs, set up the sprites, wait for the timer. */
 void dispatch_wave_display(uint32_t flags, uint32_t extra_one, uint32_t extra_two, uint32_t sound_number)
 {
-	switch ((uint32_t)(int8_t)scene_minor_step)
+	switch (scene_minor_step)
 	{
 	case 0:
 		clear_screen_and_next_bounty();
@@ -726,7 +726,7 @@ void advance_wave_display_step(uint32_t flags, uint32_t extra_one, uint32_t extr
 	uint32_t ignored = 0, sprite_config_pointer = 0;
 
 	draw_all_player_statuses(&extra_two, &sound_number, &ignored, &sprite_config_pointer);
-	switch ((uint32_t)(int8_t)scene_minor_step)
+	switch (scene_minor_step)
 	{
 	case 0:
 		start_wave_sprite_sequence(flags, extra_one, extra_two, sound_number, sprite_config_pointer);
@@ -864,7 +864,7 @@ void advance_wave_frame_substate(uint32_t flags, uint32_t extra_one, uint32_t ex
 
 	draw_all_player_statuses(&extra_two, &sound_number, &ignored, &sprite_config_pointer);
 	step_byte_offset = (uint16_t)((uint32_t)(int8_t)scene_minor_step << 2);
-	switch ((uint32_t)(int16_t)step_byte_offset)
+	switch (step_byte_offset)
 	{
 	case 0:
 		run_normal_game_frame(flags, extra_one, extra_two, sound_number, step_byte_offset, sprite_config_pointer);
@@ -942,7 +942,7 @@ void delay_then_run_sprite_editor_page_handler(void)
 	} while (delay_count != 0xFFFFu);
 	if (sprite_editor_code_step == 0u)
 		sprite_editor_code_step = 1u;
-	switch ((uint32_t)(int16_t)((uint32_t)sprite_editor_page << 2))
+	switch ((uint16_t)(sprite_editor_page << 2))
 	{
 	case 0:
 		sprite_editor_index_page();
@@ -1000,10 +1000,10 @@ void sprite_editor_index_page(void)
 		sprite_editor_blink_sprite();
 		return;
 	case sprite_editor_next_sprite_ADDRESS:
-		sprite_editor_next_sprite((uint8_t)step_amount);
+		sprite_editor_next_sprite(step_amount);
 		return;
 	case sprite_editor_previous_sprite_ADDRESS:
-		sprite_editor_previous_sprite((uint8_t)step_amount);
+		sprite_editor_previous_sprite(step_amount);
 		return;
 	case sprite_editor_index_next_page_ADDRESS:
 		sprite_editor_index_next_page();
@@ -1080,10 +1080,10 @@ void sprite_editor_priority_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_priority_increase_ADDRESS:
-		sprite_editor_priority_increase((uint8_t)step_amount);
+		sprite_editor_priority_increase(step_amount);
 		return;
 	case sprite_editor_priority_decrease_ADDRESS:
-		sprite_editor_priority_decrease((uint8_t)step_amount);
+		sprite_editor_priority_decrease(step_amount);
 		return;
 	case sprite_editor_priority_next_page_ADDRESS:
 		sprite_editor_priority_next_page();
@@ -1148,10 +1148,10 @@ void sprite_editor_attributes_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_attributes_increase_ADDRESS:
-		sprite_editor_attributes_increase((uint8_t)step_amount);
+		sprite_editor_attributes_increase(step_amount);
 		return;
 	case sprite_editor_attributes_decrease_ADDRESS:
-		sprite_editor_attributes_decrease((uint8_t)step_amount);
+		sprite_editor_attributes_decrease(step_amount);
 		return;
 	case sprite_editor_attributes_next_page_ADDRESS:
 		sprite_editor_attributes_next_page();
@@ -1282,10 +1282,10 @@ void sprite_editor_colour_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_colour_increase_ADDRESS:
-		sprite_editor_colour_increase((uint8_t)step_amount);
+		sprite_editor_colour_increase(step_amount);
 		return;
 	case sprite_editor_colour_decrease_ADDRESS:
-		sprite_editor_colour_decrease((uint8_t)step_amount);
+		sprite_editor_colour_decrease(step_amount);
 		return;
 	case sprite_editor_colour_next_page_ADDRESS:
 		sprite_editor_colour_next_page();
@@ -1341,10 +1341,10 @@ void sprite_editor_x_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_x_increase_ADDRESS:
-		sprite_editor_x_increase((uint16_t)step_amount);
+		sprite_editor_x_increase(step_amount);
 		return;
 	case sprite_editor_x_decrease_ADDRESS:
-		sprite_editor_x_decrease((uint16_t)step_amount);
+		sprite_editor_x_decrease(step_amount);
 		return;
 	case sprite_editor_x_next_page_ADDRESS:
 		sprite_editor_x_next_page();
@@ -1401,10 +1401,10 @@ void sprite_editor_y_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_y_increase_ADDRESS:
-		sprite_editor_y_increase((uint16_t)step_amount);
+		sprite_editor_y_increase(step_amount);
 		return;
 	case sprite_editor_y_decrease_ADDRESS:
-		sprite_editor_y_decrease((uint16_t)step_amount);
+		sprite_editor_y_decrease(step_amount);
 		return;
 	case sprite_editor_y_next_page_ADDRESS:
 		sprite_editor_y_next_page();
@@ -1461,10 +1461,10 @@ void sprite_editor_zoom_y_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_zoom_y_increase_ADDRESS:
-		sprite_editor_zoom_y_increase((uint16_t)step_amount);
+		sprite_editor_zoom_y_increase(step_amount);
 		return;
 	case sprite_editor_zoom_y_decrease_ADDRESS:
-		sprite_editor_zoom_y_decrease((uint16_t)step_amount);
+		sprite_editor_zoom_y_decrease(step_amount);
 		return;
 	case sprite_editor_zoom_y_next_page_ADDRESS:
 		sprite_editor_zoom_y_next_page();
@@ -1521,10 +1521,10 @@ void sprite_editor_zoom_x_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_zoom_x_increase_ADDRESS:
-		sprite_editor_zoom_x_increase((uint16_t)step_amount);
+		sprite_editor_zoom_x_increase(step_amount);
 		return;
 	case sprite_editor_zoom_x_decrease_ADDRESS:
-		sprite_editor_zoom_x_decrease((uint16_t)step_amount);
+		sprite_editor_zoom_x_decrease(step_amount);
 		return;
 	case sprite_editor_zoom_x_next_page_ADDRESS:
 		sprite_editor_zoom_x_next_page();
@@ -1581,10 +1581,10 @@ void sprite_editor_effect_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_effect_increase_ADDRESS:
-		sprite_editor_effect_increase((uint8_t)step_amount);
+		sprite_editor_effect_increase(step_amount);
 		return;
 	case sprite_editor_effect_decrease_ADDRESS:
-		sprite_editor_effect_decrease((uint8_t)step_amount);
+		sprite_editor_effect_decrease(step_amount);
 		return;
 	case sprite_editor_effect_next_page_ADDRESS:
 		sprite_editor_effect_next_page();
@@ -1641,10 +1641,10 @@ void sprite_editor_code_step_page(void)
 		sprite_editor_reload_and_draw();
 		return;
 	case sprite_editor_code_step_increase_ADDRESS:
-		sprite_editor_code_step_increase((uint8_t)step_amount);
+		sprite_editor_code_step_increase(step_amount);
 		return;
 	case sprite_editor_code_step_decrease_ADDRESS:
-		sprite_editor_code_step_decrease((uint8_t)step_amount);
+		sprite_editor_code_step_decrease(step_amount);
 		return;
 	case sprite_editor_code_step_first_page_ADDRESS:
 		sprite_editor_code_step_first_page();
@@ -1723,13 +1723,13 @@ void read_sprite_editor_controls(uint32_t *p_scroll_state, uint32_t *p_scroll_st
 	uint16_t scroll_step = (uint16_t)*p_scroll_step;
 	uint16_t repeat_left_key_one = 0, repeat_left_key_two = 0, repeat_left_key_three = 0, repeat_left_key_four = 0;
 
-	if ((p1_controls & 0x10u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 0x10u) != 0u)
 		scroll_state = 0x10u;
-	if ((p1_controls & 0x20u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 0x20u) != 0u)
 		sprite_editor_blink = 1u;
-	if ((p1_controls & 4u) != 0u)
+	if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 4u) != 0u)
 	{
-		if ((p1_controls_last & 4u) == 0u)
+		if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 4u) == 0u)
 		{
 			scroll_step = 1u;
 			sprite_editor_repeat = 0xAu;
@@ -1745,9 +1745,9 @@ void read_sprite_editor_controls(uint32_t *p_scroll_state, uint32_t *p_scroll_st
 			}
 		}
 	}
-	else if ((p1_controls & 8u) != 0u)
+	else if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 8u) != 0u)
 	{
-		if ((p1_controls_last & 8u) == 0u)
+		if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 8u) == 0u)
 		{
 			scroll_step = 2u;
 			sprite_editor_repeat = 0xAu;
@@ -1763,9 +1763,9 @@ void read_sprite_editor_controls(uint32_t *p_scroll_state, uint32_t *p_scroll_st
 			}
 		}
 	}
-	else if ((p1_controls & 2u) != 0u)
+	else if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 2u) != 0u)
 	{
-		if ((p1_controls_last & 2u) == 0u)
+		if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 2u) == 0u)
 		{
 			scroll_step = 3u;
 			sprite_editor_repeat = 0xCu;
@@ -1781,9 +1781,9 @@ void read_sprite_editor_controls(uint32_t *p_scroll_state, uint32_t *p_scroll_st
 			}
 		}
 	}
-	else if ((p1_controls & 1u) != 0u)
+	else if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(0))->buttons & 1u) != 0u)
 	{
-		if ((p1_controls_last & 1u) == 0u)
+		if ((CONTROLS_BYTE(CONTROLS_BYTE_ADDRESS(4))->buttons & 1u) == 0u)
 		{
 			scroll_step = 4u;
 			sprite_editor_repeat = 0xCu;
@@ -1954,7 +1954,7 @@ void draw_sprite_editor_fields(void)
 	}
 	if (sprite_editor_page != 9u || (vblank_count & 7u) != 0u)
 	{
-		digit = (uint8_t)sprite_editor_effect;
+		digit = sprite_editor_effect;
 		buffer_pointer = data_00c2dc;
 		write_one_digit_value_cell(digit, buffer_pointer);
 	}

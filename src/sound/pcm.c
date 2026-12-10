@@ -18,8 +18,8 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 {
 	bool note_byte_reached = false;
 	uint32_t zero = 0, carry = 0;
-	uint8_t a = 0, b = 0, c = 0, count = 0, current_byte = 0, de_2 = 0, flags = 0, length_base = 0, level = 0, octave = 0, pitch_shape_delay = 0, pitch_shape_depth = 0, pitch_shape_number = 0, release_level = 0, repeat_2_count = 0, repeat_count = 0, segment_pass = 0, stretch_period = 0, sweep_pitch_step = 0, sweep_volume_low = 0, word_high = 0, word_low = 0;
-	uint16_t bc = 0, de = 0, field_pointer = 0, held_word = 0, hl = 0, sound_record_pointer = 0, sweep_volume = 0, track_pointer = 0, word = 0;
+	uint8_t a = 0, b = 0, c = 0, count = 0, current_byte = 0, de_2 = 0, flags = 0, length_base = 0, level = 0, octave = 0, pitch_shape_delay = 0, pitch_shape_depth = 0, pitch_shape_number = 0, release_level = 0, repeat_2_count = 0, repeat_count = 0, segment_pass = 0, stretch_period = 0, sweep_low_byte = 0, sweep_pitch_step = 0, sweep_volume_low = 0, word_high = 0, word_low = 0;
+	uint16_t bc = 0, de = 0, field_pointer = 0, glide_held_pair = 0, held_word = 0, hl = 0, sound_record_pointer = 0, sweep_volume = 0, track_pointer = 0, word = 0;
 	uint16_t saved_channel = 0;
 	uint8_t stretch_timer = 0, release_timer = 0, glide_amount = 0, fadeout_doubled = 0, attenuation_overflow = 0, clamp_marker = 0, shape_level = 0, length_nibble = 0, release_period_nibble = 0, drum_kit_nibble = 0, pitch_shape_delay_nibble = 0, sweep_count = 0, sweep_timer = 0, jump_address_high = 0, extended_length_nibble = 0, drum_number_nibble = 0, hold_factor_bits = 0, pitch_step_nibble = 0, note_glide_amount = 0, note_fadeout_doubled = 0, note_attenuation_overflow = 0, note_clamp_marker = 0, note_shape_level = 0;
 	uint16_t stretched_wait = 0, remaining_wait = 0, remaining_hold_ticks = 0, glided_pitch = 0, pitch_shape_cursor = 0, sweep_volume_word = 0, sweep_volume_cursor = 0, attenuation_with_fadeout = 0, unused_attenuation_cursor = 0, attenuation_with_unused = 0, release_level_cursor = 0, previous_sweep_volume = 0, parked_word = 0, parked_track_pointer = 0, note_length_word = 0, length_unit_word = 0, note_wait_ticks = 0, shifted_wait_ticks = 0, computed_hold_ticks = 0, detune_word = 0, detune_cursor = 0, note_glided_pitch = 0, note_pitch_shape_cursor = 0, note_sweep_volume_word = 0, note_sweep_volume_cursor = 0, note_attenuation_with_fadeout = 0, note_release_level_cursor = 0;
@@ -310,14 +310,13 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 		z80_block(82);
 		c = (current_byte + 0x30u) << 1;
 		count = 0u;
-		hl = track_commands_3_ADDRESS + c;
 		octave = z80_read8(track_pointer);
-		jump_target = SOUND_ROM16(hl);
+		jump_target = track_commands_3[c / 2u];
 		switch (jump_target)
 		{
 		case 0x00480Eu:
 			z80_block(79);
-			c = SOUND_ROM8(pcm_volume_steps_ADDRESS + (((uint32_t)count << 8) | (z80_read8(track_pointer) & 0xFu)));
+			c = TABLE8(pcm_volume_steps, (uint16_t)(((uint32_t)count << 8) | (z80_read8(track_pointer) & 0xFu)));
 			a = CHANNEL(channel_2)->pcm.dynamic_scale;
 			if (a == 0u)
 			{
@@ -365,8 +364,7 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 			z80_block(104);
 			a &= 0x7Fu;
 			c = ((uint32_t)a << 1) | (a >> 7);
-			hl = pcm_shapes_62_ADDRESS + (((uint32_t)count << 8) | c);
-			CHANNEL(channel_2)->pcm.pan_shape = SOUND_ROM16(hl);
+			CHANNEL(channel_2)->pcm.pan_shape = TABLE16(pcm_shapes_62, (uint16_t)(((uint32_t)count << 8) | c));
 			z80_block(6);
 			track_pointer++;
 			continue;
@@ -549,8 +547,9 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 				continue;
 			}
 			z80_block(133);
-			hl = pcm_shapes_60_ADDRESS + (((uint32_t)count << 8) | (uint8_t)(((uint32_t)pitch_shape_number << 1) | carry));
-			c = SOUND_ROM8(hl);
+			c = ((uint32_t)pitch_shape_number << 1) | carry;
+			hl = pcm_shapes_60_ADDRESS + (((uint32_t)count << 8) | c);
+			c = TABLE8(pcm_shapes_60, (uint16_t)(((uint32_t)count << 8) | c));
 			count = SOUND_ROM8(hl + 1u);
 			CHANNEL(channel_2)->pcm.pitch_shape = ((uint32_t)count << 8) | c;
 			track_pointer++;
@@ -607,8 +606,7 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 			CHANNEL(channel_2)->pcm.saved_level = CHANNEL(channel_2)->pcm.level;
 			CHANNEL(channel_2)->pcm.level = level;
 			c = (uint32_t)level << 1;
-			hl = pcm_shapes_5e_ADDRESS + (((uint32_t)count << 8) | c);
-			CHANNEL(channel_2)->pcm.volume_shape = SOUND_ROM16(hl);
+			CHANNEL(channel_2)->pcm.volume_shape = TABLE16(pcm_shapes_5e, (uint16_t)(((uint32_t)count << 8) | c));
 			z80_block(6);
 			track_pointer++;
 			continue;
@@ -1098,8 +1096,8 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 		hl_alt = hl;
 		c = (a >> 1) | ((uint32_t)a << 7);
 		octave = CHANNEL(channel_2)->pcm.octave;
-		hl = pcm_drum_kits_ADDRESS + (uint8_t)(((uint32_t)octave << 1) | (octave >> 7));
-		hl = SOUND_ROM16(hl) + c;
+		de = (uint8_t)(((uint32_t)octave << 1) | (octave >> 7));
+		hl = TABLE16(pcm_drum_kits, de) + c;
 		sound_record_pointer = z80_read16(hl);
 		return pcm_sound_start(sound_record_pointer, channel_2, pcm_voice);
 	}
@@ -1223,9 +1221,10 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 	a += z80_read8(hl);
 	hl++;
 	a = global_transpose + (a + z80_read8(hl));
+	c = ((uint32_t)a << 1) | (a >> 7);
 	de = hl;
-	hl = pcm_pitches_ADDRESS - 0x2u + (((uint32_t)b << 8) | (uint8_t)(((uint32_t)a << 1) | (a >> 7)));
-	c = SOUND_ROM8(hl);
+	hl = pcm_pitches_ADDRESS - 0x2u + (((uint32_t)b << 8) | c);
+	c = TABLE8(pcm_pitches, (uint16_t)((((uint32_t)b << 8) | c) - 2u));
 	b = SOUND_ROM8(hl + 1u);
 	hl = de + 1u;
 	sweep_volume_low = z80_read8(hl);
@@ -1298,9 +1297,9 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 	}
 	z80_block(168);
 	hl++;
-	de_2 = z80_read8(hl);
+	sweep_low_byte = z80_read8(hl);
 	hl++;
-	note_sweep_volume_word = de_2 | ((uint32_t)z80_read8(hl) << 8);
+	note_sweep_volume_word = sweep_low_byte | ((uint32_t)z80_read8(hl) << 8);
 	note_sweep_volume_cursor = hl;
 	hl = note_sweep_volume_cursor + 1u;
 	note_attenuation_with_fadeout = note_sweep_volume_word + a;
@@ -1352,10 +1351,10 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 	if (a >> 7 != 0u)
 	{
 		z80_cycles(7);
-		bc = ((uint32_t)b << 8) | c;
-		pcm_pan_shape_step(channel_2, &bc, &held_pointer, &hl, &a);
-		b = (uint8_t)(bc >> 8);
-		c = (uint8_t)bc;
+		glide_held_pair = ((uint32_t)b << 8) | c;
+		pcm_pan_shape_step(channel_2, &glide_held_pair, &held_pointer, &hl, &a);
+		b = (uint8_t)(glide_held_pair >> 8);
+		c = (uint8_t)glide_held_pair;
 	}
 	z80_block(17);
 	held_word = ((uint32_t)b << 8) | c;
@@ -1380,8 +1379,8 @@ uint16_t pcm_voice_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
    voice on the chip. */
 void pcm_key_on_with_end(uint16_t field_pointer, uint16_t channel_record, uint16_t pcm_voice)
 {
-	uint8_t b = 0, start_offset_high = 0, start_offset_low = 0, voice_keys = 0;
-	uint16_t hl = 0, start_base = 0, voice_start = 0;
+	uint8_t key_on_voice_keys = 0, start_offset_high = 0, start_offset_low = 0, voice_keys = 0;
+	uint16_t start_base = 0, voice_start = 0, voice_start_address = 0;
 
 	z80_block(302);
 	field_pointer++;
@@ -1393,13 +1392,13 @@ void pcm_key_on_with_end(uint16_t field_pointer, uint16_t channel_record, uint16
 	start_offset_high = z80_read8((uint16_t)(field_pointer + 1u));
 	voice_start = start_base + (((uint32_t)start_offset_high << 8) | start_offset_low);
 	z80_write16((uint16_t)(pcm_voice + 4u), voice_start);
-	hl = z80_read16((uint16_t)(channel_record + 0x47u)) - (((uint32_t)start_offset_high << 8) | start_offset_low);
-	z80_write16((uint16_t)(pcm_voice + 2u), hl);
+	voice_start_address = z80_read16((uint16_t)(channel_record + 0x47u)) - (((uint32_t)start_offset_high << 8) | start_offset_low);
+	z80_write16((uint16_t)(pcm_voice + 2u), voice_start_address);
 	voice_keys = current_voice_mask & 0xFu;
-	b = voice_keys;
+	key_on_voice_keys = voice_keys;
 	voice_keys = voice_key_and_reverse_copy & ~voice_keys;
 	z80_write8(PCM_FA28, voice_keys);
-	voice_keys |= b;
+	voice_keys |= key_on_voice_keys;
 	voice_key_and_reverse_copy = voice_keys;
 	z80_write8(PCM_FA28, voice_keys);
 }
@@ -1408,55 +1407,38 @@ void pcm_key_on_with_end(uint16_t field_pointer, uint16_t channel_record, uint16
    shape's next value. */
 void pcm_volume_shape_step(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint16_t *p_field_pointer, uint8_t *p_volume_level)
 {
-	uint16_t word = (uint16_t)*p_word;
-	uint16_t voice_pitch = (uint16_t)*p_voice_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-	uint8_t volume_level = (uint8_t)*p_volume_level;
 	uint16_t shape_word = 0;
 	uint8_t volume_shape_timer = 0;
 	uint16_t caller_word = 0, caller_voice_pitch = 0;
 
 	z80_block(35);
-	volume_level &= 0x7Fu;
+	*p_volume_level &= 0x7Fu;
 	volume_shape_timer = CHANNEL(channel)->pcm.volume_shape_timer;
 	CHANNEL(channel)->pcm.volume_shape_timer = volume_shape_timer - 1u;
 	if (volume_shape_timer != 1u)
-		z80_cycles(6);
-	else
 	{
-		z80_block(65);
-		caller_word = word;
-		shape_word = bc_alt;
-		bc_alt = caller_word;
-		caller_voice_pitch = voice_pitch;
-		voice_pitch = de_alt;
-		de_alt = caller_voice_pitch;
-		hl_alt = field_pointer;
-		word = (shape_word & ~0xFFu) | CHANNEL(channel)->pcm.volume_shape_period;
-		CHANNEL(channel)->pcm.volume_shape_timer = (uint8_t)word;
-		volume_level = CHANNEL(channel)->pcm.volume_shape_index + 1u;
-		pcm_volume_shape_next(channel, &word, &voice_pitch, &field_pointer, &volume_level);
+		z80_cycles(6);
+		return;
 	}
-	*p_word = word;
-	*p_voice_pitch = voice_pitch;
-	*p_field_pointer = field_pointer;
-	*p_volume_level = volume_level;
+	z80_block(65);
+	caller_word = *p_word;
+	shape_word = bc_alt;
+	bc_alt = caller_word;
+	caller_voice_pitch = *p_voice_pitch;
+	*p_voice_pitch = de_alt;
+	de_alt = caller_voice_pitch;
+	hl_alt = *p_field_pointer;
+	*p_word = (shape_word & ~0xFFu) | CHANNEL(channel)->pcm.volume_shape_period;
+	CHANNEL(channel)->pcm.volume_shape_timer = (uint8_t)*p_word;
+	*p_volume_level = CHANNEL(channel)->pcm.volume_shape_index + 1u;
+	pcm_volume_shape_next(channel, p_word, p_voice_pitch, p_field_pointer, p_volume_level);
 }
 
 /* Reads the next value of a PCM voice's volume shape, from the pointer the voice keeps (+5E). */
 void pcm_volume_shape_next(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint16_t *p_shape_pointer, uint8_t *p_shape_index)
 {
-	uint16_t word = (uint16_t)*p_word;
-	uint16_t voice_pitch = (uint16_t)*p_voice_pitch;
-	uint8_t shape_index = (uint8_t)*p_shape_index;
-	uint16_t shape_start = 0;
-
 	z80_block(38);
-	shape_start = CHANNEL(channel)->pcm.volume_shape;
-	*p_word = word;
-	*p_voice_pitch = voice_pitch;
-	*p_shape_pointer = shape_start;
-	*p_shape_index = shape_index;
+	*p_shape_pointer = CHANNEL(channel)->pcm.volume_shape;
 	pcm_volume_shape_read(channel, p_word, p_voice_pitch, p_shape_pointer, p_shape_index);
 }
 
@@ -1465,20 +1447,16 @@ void pcm_volume_shape_next(uint16_t channel, uint16_t *p_word, uint16_t *p_voice
    (with bit 7 set: the level is a shape's). */
 void pcm_volume_shape_read(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint16_t *p_shape_pointer, uint8_t *p_shape_index)
 {
-	uint16_t word = (uint16_t)*p_word;
-	uint16_t voice_pitch = (uint16_t)*p_voice_pitch;
-	uint16_t shape_pointer = (uint16_t)*p_shape_pointer;
-	uint8_t shape_index = (uint8_t)*p_shape_index;
 	uint8_t command_arg = 0, shape_position = 0;
-	uint16_t restored_voice_pitch = 0, restored_word = 0, shape_cursor = 0;
+	uint16_t shape_cursor = 0;
 	uint8_t position_offset = 0, shape_pointer_low = 0, command_nibble = 0;
-	uint16_t active_word = 0, active_position_word = 0, shape_cursor_at_level = 0, active_word_at_loop = 0, active_position_at_loop = 0, caller_word_at_loop = 0, caller_voice_pitch_at_loop = 0;
+	uint16_t active_word_at_loop = 0, active_position_at_loop = 0, caller_word_at_loop = 0, caller_voice_pitch_at_loop = 0, active_word = 0, active_position_word = 0, shape_cursor_at_level = 0;
 
 	z80_block(22);
-	shape_position = shape_index;
-	position_offset = shape_index;
-	shape_pointer_low = (uint8_t)shape_pointer;
-	shape_cursor = (shape_pointer & ~0xFFu) | (uint8_t)(position_offset + shape_pointer_low);
+	shape_position = *p_shape_index;
+	position_offset = *p_shape_index;
+	shape_pointer_low = (uint8_t)*p_shape_pointer;
+	shape_cursor = (*p_shape_pointer & ~0xFFu) | (uint8_t)(position_offset + shape_pointer_low);
 	if ((uint8_t)(position_offset + shape_pointer_low) < position_offset)
 	{
 		z80_block(4);
@@ -1487,27 +1465,11 @@ void pcm_volume_shape_read(uint16_t channel, uint16_t *p_word, uint16_t *p_voice
 	for (;;)
 	{
 		z80_block(24);
-		shape_index = z80_read8(shape_cursor);
-		if (shape_index < 0xF0u)
-		{
-			z80_block(73);
-			CHANNEL(channel)->pcm.volume_shape_index = shape_position;
-			active_word = word;
-			restored_word = bc_alt;
-			bc_alt = active_word;
-			active_position_word = (voice_pitch & ~0xFFu) | shape_position;
-			restored_voice_pitch = de_alt;
-			de_alt = active_position_word;
-			shape_cursor_at_level = shape_cursor;
-			shape_pointer = hl_alt;
-			hl_alt = shape_cursor_at_level;
-			shape_index = (shape_index & 0x7Fu) | 0x80u;
-			CHANNEL(channel)->pcm.level = shape_index;
-			shape_index &= 0x7Fu;
+		*p_shape_index = z80_read8(shape_cursor);
+		if (*p_shape_index < 0xF0u)
 			break;
-		}
 		z80_block(17);
-		command_nibble = shape_index & 0xFu;
+		command_nibble = *p_shape_index & 0xFu;
 		command_arg = command_nibble;
 		if (command_nibble != 0u)
 		{
@@ -1539,38 +1501,45 @@ void pcm_volume_shape_read(uint16_t channel, uint16_t *p_word, uint16_t *p_voice
 		z80_block(65);
 		shape_cursor++;
 		CHANNEL(channel)->pcm.volume_shape_loop_count++;
-		if (CHANNEL(channel)->pcm.volume_shape_loop_count == z80_read8(shape_cursor))
+		if (CHANNEL(channel)->pcm.volume_shape_loop_count != z80_read8(shape_cursor))
 		{
-			z80_block(43);
-			CHANNEL(channel)->pcm.volume_shape_loop_start = 0u;
-			shape_cursor++;
-			shape_position += 2u;
-			continue;
+			z80_block(44);
+			active_word_at_loop = *p_word;
+			active_position_at_loop = (*p_voice_pitch & ~0xFFu) | shape_position;
+			caller_word_at_loop = bc_alt;
+			*p_word = active_word_at_loop;
+			bc_alt = caller_word_at_loop;
+			caller_voice_pitch_at_loop = de_alt;
+			*p_voice_pitch = active_position_at_loop;
+			de_alt = caller_voice_pitch_at_loop;
+			*p_shape_index = CHANNEL(channel)->pcm.volume_shape_loop_start;
+			pcm_volume_shape_next(channel, p_word, p_voice_pitch, p_shape_pointer, p_shape_index);
+			return;
 		}
-		z80_block(44);
-		active_word_at_loop = word;
-		active_position_at_loop = (voice_pitch & ~0xFFu) | shape_position;
-		caller_word_at_loop = bc_alt;
-		restored_word = active_word_at_loop;
-		bc_alt = caller_word_at_loop;
-		caller_voice_pitch_at_loop = de_alt;
-		restored_voice_pitch = active_position_at_loop;
-		de_alt = caller_voice_pitch_at_loop;
-		shape_index = CHANNEL(channel)->pcm.volume_shape_loop_start;
-		pcm_volume_shape_next(channel, &restored_word, &restored_voice_pitch, &shape_pointer, &shape_index);
-		break;
+		z80_block(43);
+		CHANNEL(channel)->pcm.volume_shape_loop_start = 0u;
+		shape_cursor++;
+		shape_position += 2u;
 	}
-	*p_word = restored_word;
-	*p_voice_pitch = restored_voice_pitch;
-	*p_shape_pointer = shape_pointer;
-	*p_shape_index = shape_index;
+	z80_block(73);
+	CHANNEL(channel)->pcm.volume_shape_index = shape_position;
+	active_word = *p_word;
+	*p_word = bc_alt;
+	bc_alt = active_word;
+	active_position_word = (*p_voice_pitch & ~0xFFu) | shape_position;
+	*p_voice_pitch = de_alt;
+	de_alt = active_position_word;
+	shape_cursor_at_level = shape_cursor;
+	*p_shape_pointer = hl_alt;
+	hl_alt = shape_cursor_at_level;
+	*p_shape_index = (*p_shape_index & 0x7Fu) | 0x80u;
+	CHANNEL(channel)->pcm.level = *p_shape_index;
+	*p_shape_index &= 0x7Fu;
 }
 
 /* Waits out a PCM voice's pitch shape delay, then steps the pitch shape. */
 void pcm_pitch_shape_step(uint16_t word, uint16_t channel, uint16_t *p_voice_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t voice_pitch = (uint16_t)*p_voice_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
 	uint8_t pitch_shape_delay_timer = 0;
 
 	z80_block(33);
@@ -1585,8 +1554,6 @@ void pcm_pitch_shape_step(uint16_t word, uint16_t channel, uint16_t *p_voice_pit
 			return;
 		}
 	}
-	*p_voice_pitch = voice_pitch;
-	*p_field_pointer = field_pointer;
 	pcm_pitch_shape_tick(word, channel, p_voice_pitch, p_field_pointer);
 }
 
@@ -1594,8 +1561,6 @@ void pcm_pitch_shape_step(uint16_t word, uint16_t channel, uint16_t *p_voice_pit
    shape's next value. */
 void pcm_pitch_shape_tick(uint16_t word, uint16_t channel, uint16_t *p_voice_pitch, uint16_t *p_field_pointer)
 {
-	uint16_t voice_pitch = (uint16_t)*p_voice_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
 	uint8_t pitch_shape_period = 0, pitch_shape_position = 0;
 	uint8_t pitch_shape_timer = 0;
 
@@ -1603,31 +1568,25 @@ void pcm_pitch_shape_tick(uint16_t word, uint16_t channel, uint16_t *p_voice_pit
 	pitch_shape_timer = CHANNEL(channel)->pcm.pitch_shape_timer;
 	CHANNEL(channel)->pcm.pitch_shape_timer = pitch_shape_timer - 1u;
 	if (pitch_shape_timer != 1u)
-		z80_cycles(6);
-	else
 	{
-		z80_block(65);
-		bc_alt = word;
-		de_alt = voice_pitch;
-		hl_alt = field_pointer;
-		pitch_shape_period = CHANNEL(channel)->pcm.pitch_shape_period;
-		CHANNEL(channel)->pcm.pitch_shape_timer = pitch_shape_period;
-		pitch_shape_position = CHANNEL(channel)->pcm.pitch_shape_index + 1u;
-		pcm_pitch_shape_next(pitch_shape_period, channel, pitch_shape_position, &voice_pitch, &field_pointer);
+		z80_cycles(6);
+		return;
 	}
-	*p_voice_pitch = voice_pitch;
-	*p_field_pointer = field_pointer;
+	z80_block(65);
+	bc_alt = word;
+	de_alt = *p_voice_pitch;
+	hl_alt = *p_field_pointer;
+	pitch_shape_period = CHANNEL(channel)->pcm.pitch_shape_period;
+	CHANNEL(channel)->pcm.pitch_shape_timer = pitch_shape_period;
+	pitch_shape_position = CHANNEL(channel)->pcm.pitch_shape_index + 1u;
+	pcm_pitch_shape_next(pitch_shape_period, channel, pitch_shape_position, p_voice_pitch, p_field_pointer);
 }
 
 /* Reads the next value of a PCM voice's pitch shape, from the pointer the voice keeps (+60). */
 void pcm_pitch_shape_next(uint8_t shape_period, uint16_t channel, uint8_t pitch_shape_position, uint16_t *p_voice_pitch, uint16_t *p_shape_pointer)
 {
-	uint16_t shape_start = 0, unused_voice_pitch = 0;
-
 	z80_block(38);
-	shape_start = CHANNEL(channel)->pcm.pitch_shape;
-	*p_voice_pitch = unused_voice_pitch;
-	*p_shape_pointer = shape_start;
+	*p_shape_pointer = CHANNEL(channel)->pcm.pitch_shape;
 	pcm_pitch_shape_read(shape_period, channel, pitch_shape_position, p_voice_pitch, p_shape_pointer);
 }
 
@@ -1636,17 +1595,16 @@ void pcm_pitch_shape_next(uint8_t shape_period, uint16_t channel, uint8_t pitch_
    pitch shape offset. */
 void pcm_pitch_shape_read(uint8_t shape_period, uint16_t channel, uint8_t pitch_shape_position, uint16_t *p_voice_pitch, uint16_t *p_shape_pointer)
 {
-	uint16_t shape_pointer = (uint16_t)*p_shape_pointer;
-	uint8_t a = 0, count = 0, d = 0, e = 0, offset_high = 0, pitch_shape_loop_start = 0, shape_byte = 0, shape_position = 0;
-	uint16_t pitch_shape_offset = 0, restored_voice_pitch = 0, shape_cursor = 0;
+	uint8_t a = 0, command_nibble_copy = 0, count = 0, e = 0, offset_high = 0, pitch_high_byte = 0, pitch_shape_loop_start = 0, shape_byte = 0, shape_byte_low = 0, shape_position = 0;
+	uint16_t pitch_shape_offset = 0, shape_cursor = 0;
 	uint8_t position_offset = 0, shape_pointer_low = 0, command_nibble = 0;
 	uint16_t shape_step_word = 0, stored_offset = 0;
 
 	z80_block(22);
 	shape_position = pitch_shape_position;
 	position_offset = pitch_shape_position;
-	shape_pointer_low = (uint8_t)shape_pointer;
-	shape_cursor = (shape_pointer & ~0xFFu) | (uint8_t)(position_offset + shape_pointer_low);
+	shape_pointer_low = (uint8_t)*p_shape_pointer;
+	shape_cursor = (*p_shape_pointer & ~0xFFu) | (uint8_t)(position_offset + shape_pointer_low);
 	if ((uint8_t)(position_offset + shape_pointer_low) < position_offset)
 	{
 		z80_block(4);
@@ -1701,7 +1659,7 @@ void pcm_pitch_shape_read(uint8_t shape_period, uint16_t channel, uint8_t pitch_
 					}
 					z80_block(29);
 					pitch_shape_loop_start = CHANNEL(channel)->pcm.pitch_shape_loop_start;
-					pcm_pitch_shape_next(shape_period, channel, pitch_shape_loop_start, &restored_voice_pitch, &shape_pointer);
+					pcm_pitch_shape_next(shape_period, channel, pitch_shape_loop_start, p_voice_pitch, p_shape_pointer);
 					break;
 				}
 				z80_block(58);
@@ -1729,19 +1687,19 @@ void pcm_pitch_shape_read(uint8_t shape_period, uint16_t channel, uint8_t pitch_
 			offset_high--;
 		}
 		z80_block(37);
-		e = shape_byte;
-		a = CHANNEL(channel)->pcm.pitch_shape_depth;
-		if (a == 0u)
+		shape_byte_low = shape_byte;
+		command_nibble_copy = CHANNEL(channel)->pcm.pitch_shape_depth;
+		if (command_nibble_copy == 0u)
 		{
 			z80_block(4);
-			a++;
+			command_nibble_copy++;
 		}
 		z80_block(4);
-		count = a;
+		count = command_nibble_copy;
 		for (;;)
 		{
 			z80_block(19);
-			pitch_shape_offset += ((uint32_t)offset_high << 8) | e;
+			pitch_shape_offset += ((uint32_t)offset_high << 8) | shape_byte_low;
 			count--;
 			if (count == 0u)
 				break;
@@ -1750,35 +1708,24 @@ void pcm_pitch_shape_read(uint8_t shape_period, uint16_t channel, uint8_t pitch_
 		z80_block(52);
 		CHANNEL(channel)->pcm.pitch_shape_offset = pitch_shape_offset;
 		bc_alt = ((uint32_t)count << 8) | (shape_period & 0xFFu);
-		shape_step_word = ((uint32_t)offset_high << 8) | e;
-		d = (uint8_t)(de_alt >> 8);
+		shape_step_word = ((uint32_t)offset_high << 8) | shape_byte_low;
+		pitch_high_byte = (uint8_t)(de_alt >> 8);
 		e = (uint8_t)de_alt;
 		de_alt = shape_step_word;
 		stored_offset = pitch_shape_offset;
-		shape_pointer = hl_alt;
+		*p_shape_pointer = hl_alt;
 		hl_alt = stored_offset;
-		restored_voice_pitch = ((uint32_t)d << 8) | e;
+		*p_voice_pitch = ((uint32_t)pitch_high_byte << 8) | e;
 		break;
 	}
-	*p_voice_pitch = restored_voice_pitch;
-	*p_shape_pointer = shape_pointer;
 }
 
 /* Starts a PCM voice's glide (pcm_voice_update 4206, on a note while the glide is set): marks it active
    and takes its first step toward the target pitch. */
 void pcm_glide_start(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint16_t *p_field_pointer, uint8_t *p_glide_amount)
 {
-	uint16_t word = (uint16_t)*p_word;
-	uint16_t voice_pitch = (uint16_t)*p_voice_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-	uint8_t glide_amount = (uint8_t)*p_glide_amount;
-
 	z80_block(19);
 	CHANNEL(channel)->pcm.glide_active = 1u;
-	*p_word = word;
-	*p_voice_pitch = voice_pitch;
-	*p_field_pointer = field_pointer;
-	*p_glide_amount = glide_amount;
 	pcm_glide(channel, p_word, p_voice_pitch, p_field_pointer, p_glide_amount);
 }
 
@@ -1787,14 +1734,10 @@ void pcm_glide_start(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch
    equal. */
 void pcm_glide(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint16_t *p_field_pointer, uint8_t *p_glide_amount)
 {
-	uint16_t word = (uint16_t)*p_word;
-	uint16_t voice_pitch = (uint16_t)*p_voice_pitch;
-	uint16_t field_pointer = (uint16_t)*p_field_pointer;
-	uint8_t glide_amount = (uint8_t)*p_glide_amount;
 	uint32_t carry = 0, carry_alt = 0;
-	uint8_t a = 0, rate_bits = 0, restored_word_low = 0;
-	uint16_t bc = 0, count = 0, glide_step = 0, hl = 0, pitch_difference = 0, restored_word = 0;
-	uint16_t stack = 0, saved_hl = 0;
+	uint8_t a = 0, restored_fraction_byte = 0, restored_word_low = 0;
+	uint16_t count = 0, glide_step = 0, hl = 0, pitch_difference = 0, restored_word = 0, saved_hl_value = 0, scaled_difference_sum = 0;
+	uint16_t stack = 0, saved_scaled_difference_sum = 0;
 	uint8_t current_pitch_high = 0, target_pitch_low = 0, rate_bits_before_rotation = 0, step_check = 0, caller_word_low = 0, step_check_saved = 0;
 	uint16_t caller_word = 0, callee_word = 0, current_pitch = 0, target_pitch = 0, larger_pitch = 0, counter_word = 0, step_value = 0, restored_field_pointer = 0;
 
@@ -1805,45 +1748,41 @@ void pcm_glide(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint
 		return;
 	}
 	z80_block(96);
-	stack = voice_pitch;
-	caller_word = word;
+	stack = *p_voice_pitch;
+	caller_word = *p_word;
 	restored_word = bc_alt;
 	bc_alt = caller_word;
-	de_alt = voice_pitch;
-	hl_alt = field_pointer;
+	de_alt = *p_voice_pitch;
+	hl_alt = *p_field_pointer;
 	glide_step = stack;
 	pitch_difference = CHANNEL(channel)->pcm.glide_pitch;
 	stack = pitch_difference;
-	a_alt = glide_amount;
-	rate_bits = (uint8_t)(glide_step >> 8);
+	a_alt = *p_glide_amount;
+	*p_glide_amount = (uint8_t)(glide_step >> 8);
 	current_pitch_high = pitch_difference >> 8;
-	carry = rate_bits < current_pitch_high;
-	if (rate_bits == current_pitch_high)
+	carry = *p_glide_amount < current_pitch_high;
+	if (*p_glide_amount == current_pitch_high)
 	{
 		z80_block(18);
-		rate_bits = (uint8_t)glide_step;
-		carry = rate_bits < (uint8_t)pitch_difference;
-		if (rate_bits == (uint8_t)pitch_difference)
+		*p_glide_amount = (uint8_t)glide_step;
+		carry = *p_glide_amount < (uint8_t)pitch_difference;
+		if (*p_glide_amount == (uint8_t)pitch_difference)
 		{
 			z80_block(47);
 			CHANNEL(channel)->pcm.glide_active &= ~1u;
 			callee_word = restored_word;
-			word = bc_alt;
+			*p_word = bc_alt;
 			bc_alt = callee_word;
 			current_pitch = stack;
-			voice_pitch = de_alt;
+			*p_voice_pitch = de_alt;
 			de_alt = current_pitch;
 			target_pitch = glide_step;
-			field_pointer = hl_alt;
+			*p_field_pointer = hl_alt;
 			hl_alt = target_pitch;
-			*p_word = word;
-			*p_voice_pitch = voice_pitch;
-			*p_field_pointer = field_pointer;
-			*p_glide_amount = rate_bits;
 			return;
 		}
 		z80_block(10);
-		if (rate_bits < (uint8_t)pitch_difference)
+		if (*p_glide_amount < (uint8_t)pitch_difference)
 		{
 			z80_block(4);
 			larger_pitch = pitch_difference;
@@ -1854,7 +1793,7 @@ void pcm_glide(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint
 	else
 	{
 		z80_block(10);
-		if (rate_bits < pitch_difference >> 8)
+		if (*p_glide_amount < pitch_difference >> 8)
 		{
 			z80_block(4);
 			larger_pitch = pitch_difference;
@@ -1865,12 +1804,12 @@ void pcm_glide(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint
 			z80_block(10);
 	}
 	z80_block(44);
-	target_pitch_low = rate_bits;
-	a = a_alt;
+	target_pitch_low = *p_glide_amount;
+	restored_fraction_byte = a_alt;
 	a_alt = target_pitch_low;
 	carry_alt = carry;
 	pitch_difference = glide_step - pitch_difference;
-	hl = 0u;
+	scaled_difference_sum = 0u;
 	count = (restored_word & 0xFFu) | 0x800u;
 	for (;;)
 	{
@@ -1878,12 +1817,12 @@ void pcm_glide(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint
 		carry = (pitch_difference >> 8) & 1u;
 		pitch_difference = (pitch_difference & 0xFFu) | ((uint32_t)(uint8_t)((int8_t)(pitch_difference >> 8) >> 1) << 8);
 		pitch_difference = (pitch_difference & ~0xFFu) | (uint8_t)(((uint8_t)pitch_difference >> 1) | (carry << 7));
-		rate_bits_before_rotation = a;
-		a = ((uint32_t)rate_bits_before_rotation << 1) | (rate_bits_before_rotation >> 7);
+		rate_bits_before_rotation = restored_fraction_byte;
+		restored_fraction_byte = ((uint32_t)rate_bits_before_rotation << 1) | (rate_bits_before_rotation >> 7);
 		if (rate_bits_before_rotation >> 7)
 		{
 			z80_block(11);
-			hl += pitch_difference;
+			scaled_difference_sum += pitch_difference;
 		}
 		z80_block(8);
 		count = (count & 0xFFu) | ((uint32_t)(uint8_t)((count >> 8) - 1u) << 8);
@@ -1892,12 +1831,12 @@ void pcm_glide(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint
 		z80_cycles(5);
 	}
 	z80_block(18);
-	step_check = hl | (hl >> 8);
+	step_check = scaled_difference_sum | (scaled_difference_sum >> 8);
 	a = step_check;
 	if (step_check == 0u)
 	{
 		z80_block(4);
-		hl = (hl & ~0xFFu) | (uint8_t)(hl + 1u);
+		scaled_difference_sum = (scaled_difference_sum & ~0xFFu) | (uint8_t)(scaled_difference_sum + 1u);
 	}
 	z80_block(14);
 	a_alt = a;
@@ -1905,82 +1844,62 @@ void pcm_glide(uint16_t channel, uint16_t *p_word, uint16_t *p_voice_pitch, uint
 	if (carry)
 	{
 		z80_block(33);
-		pitch_difference = hl;
-		hl = 0u - pitch_difference;
+		pitch_difference = scaled_difference_sum;
+		scaled_difference_sum = 0u - pitch_difference;
 	}
 	z80_block(84);
-	saved_hl = hl;
+	saved_scaled_difference_sum = scaled_difference_sum;
 	counter_word = count;
 	restored_word_low = (uint8_t)bc_alt;
 	bc_alt = counter_word;
 	de_alt = pitch_difference;
-	step_value = hl;
+	step_value = scaled_difference_sum;
 	hl = hl_alt;
 	hl_alt = step_value;
 	caller_word_low = restored_word_low;
-	bc = saved_hl;
+	saved_hl_value = saved_scaled_difference_sum;
 	restored_field_pointer = hl;
-	voice_pitch = stack + bc;
-	field_pointer = restored_field_pointer;
+	*p_voice_pitch = stack + saved_hl_value;
+	*p_field_pointer = restored_field_pointer;
 	step_check_saved = a_alt;
-	glide_amount = caller_word_low;
+	*p_glide_amount = caller_word_low;
 	a_alt = step_check_saved;
-	word = (bc & ~0xFFu) | glide_amount;
-	glide_amount++;
-	*p_word = word;
-	*p_voice_pitch = voice_pitch;
-	*p_field_pointer = field_pointer;
-	*p_glide_amount = glide_amount;
+	*p_word = (saved_hl_value & ~0xFFu) | *p_glide_amount;
+	(*p_glide_amount)++;
 }
 
 /* Each time a PCM voice's pan shape timer runs out, reloads it from the shape's period and reads the
    shape's next value. */
 void pcm_pan_shape_step(uint16_t channel, uint16_t *p_held_word, uint16_t *p_held_pointer, uint16_t *p_held_cursor, uint8_t *p_pan)
 {
-	uint16_t held_word = (uint16_t)*p_held_word;
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint16_t held_cursor = (uint16_t)*p_held_cursor;
-	uint8_t pan = (uint8_t)*p_pan;
 	uint8_t pan_shape_timer = 0;
 	uint16_t parked_pointer = 0;
 
 	z80_block(35);
-	pan &= 0x7Fu;
+	*p_pan &= 0x7Fu;
 	pan_shape_timer = CHANNEL(channel)->pcm.pan_shape_timer;
 	CHANNEL(channel)->pcm.pan_shape_timer = pan_shape_timer - 1u;
 	if (pan_shape_timer != 1u)
-		z80_cycles(6);
-	else
 	{
-		z80_block(65);
-		bc_alt = held_word;
-		parked_pointer = held_pointer;
-		held_pointer = de_alt;
-		de_alt = parked_pointer;
-		hl_alt = held_cursor;
-		CHANNEL(channel)->pcm.pan_shape_timer = CHANNEL(channel)->pcm.pan_shape_period;
-		pan = CHANNEL(channel)->pcm.pan_shape_index + 1u;
-		pcm_pan_shape_next(channel, &held_word, &held_pointer, &held_cursor, &pan);
+		z80_cycles(6);
+		return;
 	}
-	*p_held_word = held_word;
-	*p_held_pointer = held_pointer;
-	*p_held_cursor = held_cursor;
-	*p_pan = pan;
+	z80_block(65);
+	bc_alt = *p_held_word;
+	parked_pointer = *p_held_pointer;
+	*p_held_pointer = de_alt;
+	de_alt = parked_pointer;
+	hl_alt = *p_held_cursor;
+	CHANNEL(channel)->pcm.pan_shape_timer = CHANNEL(channel)->pcm.pan_shape_period;
+	*p_pan = CHANNEL(channel)->pcm.pan_shape_index + 1u;
+	pcm_pan_shape_next(channel, p_held_word, p_held_pointer, p_held_cursor, p_pan);
 }
 
 /* Reads the next value of a PCM voice's pan shape, from the pointer the voice keeps (+62). */
 void pcm_pan_shape_next(uint16_t channel, uint16_t *p_held_word, uint16_t *p_held_pointer, uint16_t *p_held_cursor, uint8_t *p_shape_index)
 {
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint8_t shape_index = (uint8_t)*p_shape_index;
-	uint16_t pan_shape_pointer = 0, parked_word = 0;
-
 	z80_block(38);
-	pan_shape_pointer = CHANNEL(channel)->pcm.pan_shape;
-	*p_held_word = parked_word;
-	*p_held_pointer = held_pointer;
-	*p_held_cursor = pan_shape_pointer;
-	*p_shape_index = shape_index;
+	*p_held_cursor = CHANNEL(channel)->pcm.pan_shape;
 	pcm_pan_shape_read(channel, p_held_word, p_held_pointer, p_held_cursor, p_shape_index);
 }
 
@@ -1989,19 +1908,16 @@ void pcm_pan_shape_next(uint16_t channel, uint16_t *p_held_word, uint16_t *p_hel
    high four bits how many periods the step lasts (0 is 1). */
 void pcm_pan_shape_read(uint16_t channel, uint16_t *p_held_word, uint16_t *p_held_pointer, uint16_t *p_shape_pointer, uint8_t *p_start_index)
 {
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint16_t shape_pointer = (uint16_t)*p_shape_pointer;
-	uint8_t start_index = (uint8_t)*p_start_index;
-	uint8_t a = 0, count = 0, event_byte = 0, pan = 0, pan_shape_timer = 0, pan_shape_timer_2 = 0, restored_word_high = 0, restored_word_low = 0, shape_index = 0;
-	uint16_t event_pointer = 0, hl = 0, restored_word = 0;
+	uint8_t count = 0, count_nibble_rotated = 0, event_byte = 0, pan_shape_timer = 0, pan_shape_timer_2 = 0, restored_word_high = 0, restored_word_low = 0, shape_index = 0;
+	uint16_t event_pointer = 0;
 	uint8_t index_to_add = 0, pointer_low_byte = 0, count_nibble = 0;
 	uint16_t parked_count_and_timer = 0, parked_pointer_and_index = 0, parked_event_pointer = 0;
 
 	z80_block(22);
-	shape_index = start_index;
-	index_to_add = start_index;
-	pointer_low_byte = (uint8_t)shape_pointer;
-	event_pointer = (shape_pointer & ~0xFFu) | (uint8_t)(index_to_add + pointer_low_byte);
+	shape_index = *p_start_index;
+	index_to_add = *p_start_index;
+	pointer_low_byte = (uint8_t)*p_shape_pointer;
+	event_pointer = (*p_shape_pointer & ~0xFFu) | (uint8_t)(index_to_add + pointer_low_byte);
 	if ((uint8_t)(index_to_add + pointer_low_byte) < index_to_add)
 	{
 		z80_block(4);
@@ -2019,17 +1935,17 @@ void pcm_pan_shape_read(uint16_t channel, uint16_t *p_held_word, uint16_t *p_hel
 				z80_block(65);
 				event_pointer++;
 				CHANNEL(channel)->pcm.pan_shape_loop_count++;
-				if (CHANNEL(channel)->pcm.pan_shape_loop_count == z80_read8(event_pointer))
+				if (CHANNEL(channel)->pcm.pan_shape_loop_count != z80_read8(event_pointer))
 				{
-					z80_block(24);
-					event_pointer++;
-					shape_index += 2u;
-					continue;
+					z80_block(29);
+					*p_start_index = CHANNEL(channel)->pcm.pan_shape_loop_start;
+					pcm_pan_shape_next(channel, p_held_word, p_held_pointer, p_shape_pointer, p_start_index);
+					return;
 				}
-				z80_block(29);
-				pan = CHANNEL(channel)->pcm.pan_shape_loop_start;
-				pcm_pan_shape_next(channel, &restored_word, &held_pointer, &hl, &pan);
-				break;
+				z80_block(24);
+				event_pointer++;
+				shape_index += 2u;
+				continue;
 			}
 			z80_block(58);
 			CHANNEL(channel)->pcm.pan_shape_loop_count = 0u;
@@ -2039,71 +1955,64 @@ void pcm_pan_shape_read(uint16_t channel, uint16_t *p_held_word, uint16_t *p_hel
 			continue;
 		}
 		z80_block(10);
-		if (event_byte >= 0xF0u)
+		if (event_byte < 0xF0u)
+			break;
+		z80_block(24);
+		event_byte &= 0xFu;
+		if (event_byte == 0xFu)
 		{
-			z80_block(24);
-			event_byte &= 0xFu;
-			if (event_byte == 0xFu)
-			{
-				z80_block(20);
-				shape_index--;
-				event_pointer--;
-				continue;
-			}
-			z80_block(58);
-			CHANNEL(channel)->pcm.pan_shape_timer = event_byte;
-			CHANNEL(channel)->pcm.pan_shape_period = event_byte;
-			shape_index++;
-			event_pointer++;
+			z80_block(20);
+			shape_index--;
+			event_pointer--;
 			continue;
 		}
-		z80_block(52);
-		CHANNEL(channel)->pcm.pan_shape_index = shape_index;
-		count_nibble = event_byte & ~0xFu;
-		a = (count_nibble >> 1) | ((uint32_t)count_nibble << 7);
-		a = (a >> 1) | ((uint32_t)a << 7);
-		a = (a >> 1) | ((uint32_t)a << 7);
-		a = (a >> 1) | ((uint32_t)a << 7);
-		if (count_nibble == 0u)
-		{
-			z80_block(4);
-			a++;
-		}
-		z80_block(27);
-		count = a;
-		pan_shape_timer = 0u;
-		pan_shape_timer_2 = CHANNEL(channel)->pcm.pan_shape_timer;
-		for (;;)
-		{
-			z80_block(12);
-			pan_shape_timer += pan_shape_timer_2;
-			count--;
-			if (count == 0u)
-				break;
-			z80_cycles(5);
-		}
-		z80_block(80);
-		CHANNEL(channel)->pcm.pan_shape_timer = pan_shape_timer;
-		pan = (z80_read8(event_pointer) & 0xFu) | 0x80u;
-		CHANNEL(channel)->pcm.pan = pan;
-		pan &= 0xFu;
-		parked_count_and_timer = ((uint32_t)count << 8) | pan_shape_timer_2;
-		restored_word_high = (uint8_t)(bc_alt >> 8);
-		restored_word_low = (uint8_t)bc_alt;
-		bc_alt = parked_count_and_timer;
-		parked_pointer_and_index = (held_pointer & ~0xFFu) | shape_index;
-		held_pointer = de_alt;
-		de_alt = parked_pointer_and_index;
-		parked_event_pointer = event_pointer;
-		hl = hl_alt;
-		hl_alt = parked_event_pointer;
-		restored_word = ((uint32_t)restored_word_high << 8) | restored_word_low;
-		break;
+		z80_block(58);
+		CHANNEL(channel)->pcm.pan_shape_timer = event_byte;
+		CHANNEL(channel)->pcm.pan_shape_period = event_byte;
+		shape_index++;
+		event_pointer++;
 	}
-	*p_held_word = restored_word;
-	*p_held_pointer = held_pointer;
-	*p_shape_pointer = hl;
-	*p_start_index = pan;
+	z80_block(52);
+	CHANNEL(channel)->pcm.pan_shape_index = shape_index;
+	count_nibble = event_byte & ~0xFu;
+	count_nibble_rotated = (count_nibble >> 1) | ((uint32_t)count_nibble << 7);
+	count_nibble_rotated = (count_nibble_rotated >> 1) | ((uint32_t)count_nibble_rotated << 7);
+	count_nibble_rotated = (count_nibble_rotated >> 1) | ((uint32_t)count_nibble_rotated << 7);
+	count_nibble_rotated = (count_nibble_rotated >> 1) | ((uint32_t)count_nibble_rotated << 7);
+	if (count_nibble == 0u)
+	{
+		z80_block(4);
+		count_nibble_rotated++;
+	}
+	z80_block(27);
+	count = count_nibble_rotated;
+	pan_shape_timer = 0u;
+	pan_shape_timer_2 = CHANNEL(channel)->pcm.pan_shape_timer;
+	for (;;)
+	{
+		z80_block(12);
+		pan_shape_timer += pan_shape_timer_2;
+		count--;
+		if (count == 0u)
+			break;
+		z80_cycles(5);
+	}
+	z80_block(80);
+	CHANNEL(channel)->pcm.pan_shape_timer = pan_shape_timer;
+	*p_start_index = (z80_read8(event_pointer) & 0xFu) | 0x80u;
+	CHANNEL(channel)->pcm.pan = *p_start_index;
+	*p_start_index &= 0xFu;
+	parked_count_and_timer = ((uint32_t)count << 8) | pan_shape_timer_2;
+	restored_word_high = (uint8_t)(bc_alt >> 8);
+	restored_word_low = (uint8_t)bc_alt;
+	bc_alt = parked_count_and_timer;
+	parked_pointer_and_index = (*p_held_pointer & ~0xFFu) | shape_index;
+	*p_held_pointer = de_alt;
+	de_alt = parked_pointer_and_index;
+	parked_event_pointer = event_pointer;
+	*p_shape_pointer = hl_alt;
+	hl_alt = parked_event_pointer;
+	*p_held_word = ((uint32_t)restored_word_high << 8) | restored_word_low;
 }
 
 /* Writes a PCM voice's pan (0-7; 4, the middle, while the flag commands FB and FA set and clear at F68E
@@ -2111,16 +2020,14 @@ void pcm_pan_shape_read(uint16_t channel, uint16_t *p_held_word, uint16_t *p_hel
    three bits by the voice's number, and into the program's copy of it (F689/F68A). */
 void pcm_write_pan(uint16_t held_word, uint8_t pan, uint16_t *p_held_pointer, uint16_t *p_held_cursor)
 {
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint16_t held_cursor = (uint16_t)*p_held_cursor;
-	uint8_t a = 0, c = 0, pair_pan_value = 0, pan_bits = 0, voice_number = 0;
+	uint8_t a = 0, pair_pan_value = 0, pan_bits = 0, pan_bits_rotated = 0, pan_bits_shifted = 0, voice_number = 0;
 	uint16_t pan_copy_pointer = 0, pan_register_port = 0;
 	uint16_t odd_voice_pan_copy_pointer = 0, odd_voice_pan_register_port = 0, even_voice_pan_copy_pointer = 0, even_voice_pan_register_port = 0;
 
 	z80_block(32);
 	bc_alt = held_word;
-	de_alt = held_pointer;
-	hl_alt = held_cursor;
+	de_alt = *p_held_pointer;
+	hl_alt = *p_held_cursor;
 	pan_bits = pan;
 	if (stereo_panning_enabled != 0u)
 		z80_cycles(5);
@@ -2148,34 +2055,30 @@ void pcm_write_pan(uint16_t held_word, uint8_t pan, uint16_t *p_held_pointer, ui
 		z80_block(66);
 		a = ((uint32_t)pan_bits << 1) | (pan_bits >> 7);
 		a = ((uint32_t)a << 1) | (a >> 7);
-		c = ((uint32_t)a << 1) | (a >> 7);
-		a = (z80_read8(pan_copy_pointer) & 7u) | c;
+		pan_bits_shifted = ((uint32_t)a << 1) | (a >> 7);
+		a = (z80_read8(pan_copy_pointer) & 7u) | pan_bits_shifted;
 		z80_write8(pan_copy_pointer, a);
 		z80_write8(pan_register_port, a);
-		bc_alt = ((uint32_t)voice_number << 8) | c;
+		bc_alt = ((uint32_t)voice_number << 8) | pan_bits_shifted;
 		odd_voice_pan_copy_pointer = pan_copy_pointer;
-		held_pointer = de_alt;
+		*p_held_pointer = de_alt;
 		de_alt = odd_voice_pan_copy_pointer;
 		odd_voice_pan_register_port = pan_register_port;
-		held_cursor = hl_alt;
+		*p_held_cursor = hl_alt;
 		hl_alt = odd_voice_pan_register_port;
+		return;
 	}
-	else
-	{
-		z80_block(46);
-		a = (z80_read8(pan_copy_pointer) & 0x38u) | pan_bits;
-		z80_write8(pan_copy_pointer, a);
-		z80_write8(pan_register_port, a);
-		bc_alt = ((uint32_t)voice_number << 8) | pan_bits;
-		even_voice_pan_copy_pointer = pan_copy_pointer;
-		held_pointer = de_alt;
-		de_alt = even_voice_pan_copy_pointer;
-		even_voice_pan_register_port = pan_register_port;
-		held_cursor = hl_alt;
-		hl_alt = even_voice_pan_register_port;
-	}
-	*p_held_pointer = held_pointer;
-	*p_held_cursor = held_cursor;
+	z80_block(46);
+	pan_bits_rotated = (z80_read8(pan_copy_pointer) & 0x38u) | pan_bits;
+	z80_write8(pan_copy_pointer, pan_bits_rotated);
+	z80_write8(pan_register_port, pan_bits_rotated);
+	bc_alt = ((uint32_t)voice_number << 8) | pan_bits;
+	even_voice_pan_copy_pointer = pan_copy_pointer;
+	*p_held_pointer = de_alt;
+	de_alt = even_voice_pan_copy_pointer;
+	even_voice_pan_register_port = pan_register_port;
+	*p_held_cursor = hl_alt;
+	hl_alt = even_voice_pan_register_port;
 }
 
 /* Loads the PCM sample the argument picks from the sample table into a K053260 voice's record: its
@@ -2183,37 +2086,37 @@ void pcm_write_pan(uint16_t held_word, uint8_t pan, uint16_t *p_held_pointer, ui
    points at, and sets the voices' keys from its reverse and KADPCM bits. */
 void pcm_load_sample(uint16_t channel, uint16_t *p_held_word, uint16_t *p_track_pointer)
 {
-	uint16_t held_word = (uint16_t)*p_held_word;
-	uint16_t track_pointer = (uint16_t)*p_track_pointer;
-	uint8_t a = 0, b = 0, bank = 0, c = 0, hold = 0, key_mask = 0, length_high = 0, length_low = 0, level = 0, pan = 0, release_period = 0;
-	uint16_t de = 0, hl = 0, length = 0, loop_length = 0, sample_cursor = 0, sample_field_pointer = 0, sample_pointer = 0, start = 0;
+	uint8_t a = 0, b = 0, bank = 0, c = 0, hold = 0, key_mask = 0, length_high = 0, length_low = 0, level = 0, pan = 0, release_period = 0, sample_index_high = 0, voice_mask_high_bits = 0;
+	uint16_t de = 0, hl = 0, length = 0, loop_length = 0, sample_cursor = 0, sample_field_pointer = 0, sample_start_pointer = 0, start = 0;
 	uint8_t saved_length_high = 0, saved_length_low = 0;
 	uint8_t parked_level = 0, volume_shape_offset = 0, release_nibble = 0;
 	uint16_t length_before_swap = 0, start_before_swap = 0, plain_start_before_swap = 0, parked_hold_word = 0, parked_field_pointer = 0, saved_track_pointer = 0, pan_shape_word = 0, reparked_field_pointer = 0;
 
+	sample_index_high = (uint8_t)(*p_held_word >> 8);
 	z80_block(146);
-	track_pointer++;
-	key_mask = z80_read8(track_pointer);
-	sample_cursor = pcm_sample_pointers_ADDRESS + (((uint32_t)(held_word >> 8) << 8) | (uint8_t)(((uint32_t)key_mask << 1) | (key_mask >> 7)));
-	length_low = SOUND_ROM8(sample_cursor);
+	(*p_track_pointer)++;
+	key_mask = z80_read8(*p_track_pointer);
+	c = ((uint32_t)key_mask << 1) | (key_mask >> 7);
+	sample_cursor = pcm_sample_pointers_ADDRESS + (((uint32_t)sample_index_high << 8) | c);
+	length_low = TABLE8(pcm_sample_pointers, (uint16_t)(((uint32_t)sample_index_high << 8) | c));
 	sample_cursor++;
 	length_high = SOUND_ROM8(sample_cursor);
 	saved_length_high = length_high;
 	saved_length_low = length_low;
 	bc_alt = ((uint32_t)length_high << 8) | length_low;
-	de_alt = track_pointer;
+	de_alt = *p_track_pointer;
 	hl_alt = sample_cursor;
 	hl = ((uint32_t)saved_length_high << 8) | saved_length_low;
 	c = voice_key_and_reverse_copy;
-	a = current_voice_mask & ~0xFu;
+	voice_mask_high_bits = current_voice_mask & ~0xFu;
 	if (((z80_read8(hl) >> 3) & 1u) == 0u)
 	{
 		z80_block(12);
-		a = ~a & c;
-		c = a;
+		voice_mask_high_bits = ~voice_mask_high_bits & c;
+		c = voice_mask_high_bits;
 	}
 	z80_block(76);
-	voice_key_and_reverse_copy = a | c;
+	voice_key_and_reverse_copy = voice_mask_high_bits | c;
 	c = voice_loop_and_adpcm_copy;
 	a = current_voice_mask & ~0xFu;
 	if (((z80_read8(hl) >> 4) & 1u) == 0u)
@@ -2262,7 +2165,7 @@ void pcm_load_sample(uint16_t channel, uint16_t *p_held_word, uint16_t *p_track_
 		CHANNEL(channel)->pcm.start = start;
 		CHANNEL(channel)->pcm.bank = bank;
 		start_before_swap = start;
-		de = hl;
+		sample_start_pointer = hl;
 		hl = start_before_swap + (((uint32_t)b << 8) | c);
 		CHANNEL(channel)->pcm.loop_start = hl;
 	}
@@ -2281,7 +2184,7 @@ void pcm_load_sample(uint16_t channel, uint16_t *p_held_word, uint16_t *p_track_
 		hl++;
 		CHANNEL(channel)->pcm.bank = z80_read8(hl);
 		plain_start_before_swap = sample_field_pointer;
-		de = hl;
+		sample_start_pointer = hl;
 		hl = plain_start_before_swap;
 		if ((CHANNEL(channel)->pcm.sample_flags >> 3) & 1u)
 		{
@@ -2292,8 +2195,8 @@ void pcm_load_sample(uint16_t channel, uint16_t *p_held_word, uint16_t *p_track_
 		CHANNEL(channel)->pcm.start = hl;
 	}
 	z80_block(31);
-	de++;
-	level = z80_read8(de);
+	sample_start_pointer++;
+	level = z80_read8(sample_start_pointer);
 	if (level >> 7)
 	{
 		z80_block(85);
@@ -2308,10 +2211,10 @@ void pcm_load_sample(uint16_t channel, uint16_t *p_held_word, uint16_t *p_track_
 	}
 	z80_block(82);
 	CHANNEL(channel)->pcm.level = level;
-	de++;
-	hold = z80_read8(de);
-	de++;
-	release_nibble = z80_read8(de) & ~0xFu;
+	sample_start_pointer++;
+	hold = z80_read8(sample_start_pointer);
+	sample_start_pointer++;
+	release_nibble = z80_read8(sample_start_pointer) & ~0xFu;
 	release_period = (release_nibble >> 1) | ((uint32_t)release_nibble << 7);
 	release_period = (release_period >> 1) | ((uint32_t)release_period << 7);
 	release_period = (release_period >> 1) | ((uint32_t)release_period << 7);
@@ -2324,15 +2227,15 @@ void pcm_load_sample(uint16_t channel, uint16_t *p_held_word, uint16_t *p_track_
 	z80_block(107);
 	CHANNEL(channel)->pcm.hold = hold;
 	CHANNEL(channel)->pcm.release_period = release_period;
-	CHANNEL(channel)->pcm.release_step = z80_read8(de) & 0xFu;
-	de++;
+	CHANNEL(channel)->pcm.release_step = z80_read8(sample_start_pointer) & 0xFu;
+	sample_start_pointer++;
 	pan = CHANNEL(channel)->track_pan;
 	if (pan != 0u)
 		z80_cycles(5);
 	else
 	{
 		z80_block(26);
-		pan = z80_read8(de);
+		pan = z80_read8(sample_start_pointer);
 		CHANNEL(channel)->pcm.pan = pan;
 	}
 	z80_block(17);
@@ -2340,38 +2243,35 @@ void pcm_load_sample(uint16_t channel, uint16_t *p_held_word, uint16_t *p_track_
 	b = (uint8_t)(bc_alt >> 8);
 	c = (uint8_t)bc_alt;
 	bc_alt = parked_hold_word;
-	parked_field_pointer = de;
-	track_pointer = de_alt;
+	parked_field_pointer = sample_start_pointer;
+	*p_track_pointer = de_alt;
 	de_alt = parked_field_pointer;
 	hl_alt = hl;
 	if (pan >> 7 == 0u)
 	{
 		z80_cycles(6);
-		sample_pointer = ((uint32_t)b << 8) | c;
+		*p_held_word = ((uint32_t)b << 8) | c;
+		return;
 	}
-	else
-	{
-		z80_block(119);
-		bc_alt = ((uint32_t)b << 8) | c;
-		saved_track_pointer = track_pointer;
-		pan &= 0x7Fu;
-		hl = pcm_shapes_62_ADDRESS + (uint8_t)(((uint32_t)pan << 1) | (pan >> 7));
-		c = SOUND_ROM8(hl);
-		hl++;
-		b = SOUND_ROM8(hl);
-		CHANNEL(channel)->pcm.pan_shape = ((uint32_t)b << 8) | c;
-		pan_shape_word = ((uint32_t)b << 8) | c;
-		b = (uint8_t)(bc_alt >> 8);
-		c = (uint8_t)bc_alt;
-		bc_alt = pan_shape_word;
-		reparked_field_pointer = de_alt;
-		track_pointer = saved_track_pointer;
-		de_alt = reparked_field_pointer;
-		hl_alt = hl;
-		sample_pointer = ((uint32_t)b << 8) | c;
-	}
-	*p_held_word = sample_pointer;
-	*p_track_pointer = track_pointer;
+	z80_block(119);
+	bc_alt = ((uint32_t)b << 8) | c;
+	saved_track_pointer = *p_track_pointer;
+	pan &= 0x7Fu;
+	c = ((uint32_t)pan << 1) | (pan >> 7);
+	hl = pcm_shapes_62_ADDRESS + c;
+	c = TABLE8(pcm_shapes_62, c);
+	hl++;
+	b = SOUND_ROM8(hl);
+	CHANNEL(channel)->pcm.pan_shape = ((uint32_t)b << 8) | c;
+	pan_shape_word = ((uint32_t)b << 8) | c;
+	b = (uint8_t)(bc_alt >> 8);
+	c = (uint8_t)bc_alt;
+	bc_alt = pan_shape_word;
+	reparked_field_pointer = de_alt;
+	*p_track_pointer = saved_track_pointer;
+	de_alt = reparked_field_pointer;
+	hl_alt = hl;
+	*p_held_word = ((uint32_t)b << 8) | c;
 }
 
 /* Works out a PCM voice's volume: adds up its attenuations (volume, dynamic, F697 twice, the sweep, +2C,
@@ -2379,20 +2279,16 @@ void pcm_load_sample(uint16_t channel, uint16_t *p_held_word, uint16_t *p_track_
    giving 0 when less than 4 is left. */
 void pcm_sound_volume(uint16_t channel, uint16_t *p_held_word, uint16_t *p_held_pointer, uint16_t *p_held_cursor, uint8_t *p_incoming_volume)
 {
-	uint16_t held_word = (uint16_t)*p_held_word;
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint16_t held_cursor = (uint16_t)*p_held_cursor;
-	uint8_t incoming_volume = (uint8_t)*p_incoming_volume;
-	uint8_t a = 0, voice_volume = 0;
-	uint16_t modulation_sum = 0, random_word = 0, release_level = 0, restored_pointer = 0, unused_attenuation = 0;
+	uint8_t restored_volume = 0, voice_volume = 0;
+	uint16_t modulation_sum = 0, random_word = 0, release_level = 0, unused_attenuation = 0;
 	uint8_t overflow_bits = 0, parked_modulation_byte = 0, unmodulated_volume = 0;
 	uint16_t parked_random_word = 0, parked_release_level = 0, parked_modulation_sum = 0;
 
 	z80_block(291);
-	bc_alt = held_word;
-	de_alt = held_pointer;
-	hl_alt = held_cursor;
-	a_alt = incoming_volume;
+	bc_alt = *p_held_word;
+	de_alt = *p_held_pointer;
+	hl_alt = *p_held_cursor;
+	a_alt = *p_incoming_volume;
 	unused_attenuation = CHANNEL(channel)->pcm_sound.unused_attenuation;
 	modulation_sum = (uint8_t)(CHANNEL(channel)->pcm_sound.volume + CHANNEL(channel)->pcm_sound.dynamic) + (uint8_t)((uint32_t)fade_step_count << 1) + CHANNEL(channel)->pcm_sound.sweep_volume + unused_attenuation;
 	release_level = CHANNEL(channel)->pcm_sound.release_level;
@@ -2412,38 +2308,34 @@ void pcm_sound_volume(uint16_t channel, uint16_t *p_held_word, uint16_t *p_held_
 	}
 	z80_block(18);
 	parked_modulation_byte = voice_volume;
-	a = a_alt;
+	restored_volume = a_alt;
 	a_alt = parked_modulation_byte;
-	unmodulated_volume = a;
-	incoming_volume = unmodulated_volume - modulation_sum;
+	unmodulated_volume = restored_volume;
+	*p_incoming_volume = unmodulated_volume - modulation_sum;
 	if (unmodulated_volume < (uint8_t)modulation_sum)
 	{
 		z80_block(4);
-		incoming_volume = 0u;
+		*p_incoming_volume = 0u;
 	}
 	else
 	{
 		z80_block(17);
-		if (incoming_volume < 4u)
+		if (*p_incoming_volume < 4u)
 		{
 			z80_block(4);
-			incoming_volume = 0u;
+			*p_incoming_volume = 0u;
 		}
 	}
 	z80_block(14);
 	parked_random_word = random_word;
-	held_word = bc_alt;
+	*p_held_word = bc_alt;
 	bc_alt = parked_random_word;
 	parked_release_level = release_level;
-	restored_pointer = de_alt;
+	*p_held_pointer = de_alt;
 	de_alt = parked_release_level;
 	parked_modulation_sum = modulation_sum;
-	held_cursor = hl_alt;
+	*p_held_cursor = hl_alt;
 	hl_alt = parked_modulation_sum;
-	*p_held_word = held_word;
-	*p_held_pointer = restored_pointer;
-	*p_held_cursor = held_cursor;
-	*p_incoming_volume = incoming_volume;
 }
 
 /* Runs the PCM sound player's record when it holds a sound, and does nothing when it is free. */
@@ -2486,8 +2378,8 @@ uint16_t pcm_sound_play(uint16_t held_pointer, uint16_t channel, uint16_t channe
    and pan, keying the voice on and clearing its release level. */
 uint16_t pcm_sound_start(uint16_t sound_record_pointer, uint16_t channel, uint16_t pcm_voice_registers)
 {
-	uint8_t a = 0, b = 0, c = 0, count = 0, length_high = 0, length_low = 0, pan = 0, pitch_shape_number = 0, sample_flags = 0, voice_volume = 0;
-	uint16_t bc = 0, de = 0, held_cursor = 0, held_word = 0, hl = 0, length_word = 0, loop_length = 0, loop_start = 0, note_pitch = 0, sound_cursor = 0, sound_field_pointer = 0;
+	uint8_t a = 0, b = 0, c = 0, count = 0, key_copy_low = 0, length_high = 0, length_low = 0, length_upper_byte = 0, pan = 0, pitch_shape_number = 0, sample_flags = 0, voice_volume = 0;
+	uint16_t bc = 0, de = 0, held_cursor = 0, held_word = 0, hl = 0, length_word = 0, loop_length = 0, loop_start = 0, note_pitch = 0, sound_cursor = 0, sound_field_cursor = 0, sound_field_pointer = 0, volume_shape_held_pair = 0;
 	uint8_t saved_b = 0;
 	uint16_t saved_de = 0, saved_de_2 = 0;
 	uint8_t kadpcm_bits = 0;
@@ -2516,20 +2408,20 @@ uint16_t pcm_sound_start(uint16_t sound_record_pointer, uint16_t channel, uint16
 	sound_field_pointer = sound_record_pointer;
 	sound_cursor = pitch_before_swap + (((uint32_t)length_high << 8) | length_low);
 	z80_write16(pcm_voice_registers, sound_cursor);
-	hl = sound_field_pointer + 1u;
-	c = voice_key_and_reverse_copy;
+	sound_field_cursor = sound_field_pointer + 1u;
+	key_copy_low = voice_key_and_reverse_copy;
 	voice_volume = current_voice_mask & ~0xFu;
-	if (((z80_read8(hl) >> 3) & 1u) == 0u)
+	if (((z80_read8(sound_field_cursor) >> 3) & 1u) == 0u)
 	{
 		z80_block(12);
-		voice_volume = ~voice_volume & c;
-		c = voice_volume;
+		voice_volume = ~voice_volume & key_copy_low;
+		key_copy_low = voice_volume;
 	}
 	z80_block(76);
-	voice_key_and_reverse_copy = voice_volume | c;
+	voice_key_and_reverse_copy = voice_volume | key_copy_low;
 	c = voice_loop_and_adpcm_copy;
 	a = current_voice_mask & ~0xFu;
-	if (((z80_read8(hl) >> 4) & 1u) == 0u)
+	if (((z80_read8(sound_field_cursor) >> 4) & 1u) == 0u)
 	{
 		z80_block(12);
 		a = ~a & c;
@@ -2539,39 +2431,39 @@ uint16_t pcm_sound_start(uint16_t sound_record_pointer, uint16_t channel, uint16
 	a |= c;
 	voice_loop_and_adpcm_copy = a;
 	z80_write8(PCM_FA2A, a);
-	sample_flags = z80_read8(hl);
+	sample_flags = z80_read8(sound_field_cursor);
 	CHANNEL(channel)->pcm_sound.sample_flags = sample_flags;
-	hl++;
+	sound_field_cursor++;
 	if ((sample_flags & 3u) < 2u)
 	{
 		z80_block(63);
-		c = z80_read8(hl);
-		hl++;
-		b = z80_read8(hl);
-		hl++;
-		de = z80_read8(hl);
-		hl++;
-		de |= (uint32_t)z80_read8(hl) << 8;
-		hl++;
-		a = z80_read8(hl);
+		c = z80_read8(sound_field_cursor);
+		sound_field_cursor++;
+		b = z80_read8(sound_field_cursor);
+		sound_field_cursor++;
+		de = z80_read8(sound_field_cursor);
+		sound_field_cursor++;
+		de |= (uint32_t)z80_read8(sound_field_cursor) << 8;
+		sound_field_cursor++;
+		a = z80_read8(sound_field_cursor);
 		start_before_swap = de;
-		de = hl;
+		de = sound_field_cursor;
 		held_cursor = start_before_swap;
 	}
 	else
 	{
 		z80_block(255);
-		c = z80_read8(hl);
-		hl++;
-		b = z80_read8(hl);
-		hl++;
-		de = z80_read8(hl);
-		hl++;
-		de |= (uint32_t)z80_read8(hl) << 8;
+		c = z80_read8(sound_field_cursor);
+		sound_field_cursor++;
+		length_upper_byte = z80_read8(sound_field_cursor);
+		sound_field_cursor++;
+		de = z80_read8(sound_field_cursor);
+		sound_field_cursor++;
+		de |= (uint32_t)z80_read8(sound_field_cursor) << 8;
 		saved_de = de;
 		loop_end_before_swap = de;
-		de = hl;
-		loop_length = loop_end_before_swap - (((uint32_t)b << 8) | c);
+		de = sound_field_cursor;
+		loop_length = loop_end_before_swap - (((uint32_t)length_upper_byte << 8) | c);
 		CHANNEL(channel)->pcm_sound.loop_length = loop_length;
 		hl = de + 1u;
 		de = z80_read8(hl);
@@ -2582,7 +2474,7 @@ uint16_t pcm_sound_start(uint16_t sound_record_pointer, uint16_t channel, uint16
 		saved_de_2 = de;
 		loop_base_before_swap = de;
 		de = hl;
-		loop_start = loop_base_before_swap + (((uint32_t)b << 8) | c);
+		loop_start = loop_base_before_swap + (((uint32_t)length_upper_byte << 8) | c);
 		CHANNEL(channel)->pcm_sound.loop_start = loop_start;
 		held_cursor = saved_de_2;
 		b = (uint8_t)(saved_de >> 8);
@@ -2600,10 +2492,10 @@ uint16_t pcm_sound_start(uint16_t sound_record_pointer, uint16_t channel, uint16
 	if (a >> 7 != 0u)
 	{
 		z80_cycles(7);
-		bc = ((uint32_t)b << 8) | c;
-		pcm_sound_set_volume_shape(channel, &bc, &de, &held_cursor, &a);
-		b = (uint8_t)(bc >> 8);
-		c = (uint8_t)bc;
+		volume_shape_held_pair = ((uint32_t)b << 8) | c;
+		pcm_sound_set_volume_shape(channel, &volume_shape_held_pair, &de, &held_cursor, &a);
+		b = (uint8_t)(volume_shape_held_pair >> 8);
+		c = (uint8_t)volume_shape_held_pair;
 	}
 	z80_block(30);
 	if (((CHANNEL(channel)->flags >> 1) & 1u) != 0u)
@@ -2698,8 +2590,8 @@ uint16_t pcm_sound_start(uint16_t sound_record_pointer, uint16_t channel, uint16
    volume to the voice, silencing it once its volume has run out. */
 uint16_t pcm_sound_update(uint16_t held_pointer, uint16_t channel, uint16_t channel_2, uint16_t pcm_voice_registers)
 {
-	uint8_t a = 0, c = 0, hold_ticks_high = 0, hold_ticks_low = 0, pan = 0, priority = 0, priority_2 = 0, release_level = 0, voice_volume = 0;
-	uint16_t bc = 0, held_word = 0, hold_ticks_word = 0, returned_pointer = 0;
+	uint8_t a = 0, hold_ticks_high = 0, hold_ticks_low = 0, pan = 0, priority = 0, priority_2 = 0, release_level = 0, release_level_step = 0, release_volume_remaining = 0, voice_volume = 0;
+	uint16_t bc = 0, held_word = 0, hold_ticks_pair = 0, hold_ticks_word = 0, returned_pointer = 0;
 	uint8_t priority_3 = 0, release_timer = 0, volume_before_release = 0;
 	uint16_t hold_ticks_left = 0;
 
@@ -2754,10 +2646,10 @@ uint16_t pcm_sound_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 	if (((CHANNEL(channel_2)->flags >> 1) & 1u) == 0u)
 	{
 		z80_block(33);
-		c = CHANNEL(channel_2)->pcm_sound.release_level;
+		release_level_step = CHANNEL(channel_2)->pcm_sound.release_level;
 		volume_before_release = voice_volume;
-		a = volume_before_release - c;
-		if (volume_before_release < c)
+		release_volume_remaining = volume_before_release - release_level_step;
+		if (volume_before_release < release_level_step)
 		{
 			z80_block(142);
 			z80_write8((uint16_t)(pcm_voice_registers + 7u), 0u);
@@ -2770,7 +2662,7 @@ uint16_t pcm_sound_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 			return returned_pointer;
 		}
 		z80_block(17);
-		if (a < 4u)
+		if (release_volume_remaining < 4u)
 		{
 			z80_block(142);
 			z80_write8((uint16_t)(pcm_voice_registers + 7u), 0u);
@@ -2783,7 +2675,7 @@ uint16_t pcm_sound_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 			return returned_pointer;
 		}
 		z80_block(18);
-		if (a >> 7 != 0u)
+		if (release_volume_remaining >> 7 != 0u)
 		{
 			z80_block(142);
 			z80_write8((uint16_t)(pcm_voice_registers + 7u), 0u);
@@ -2796,17 +2688,17 @@ uint16_t pcm_sound_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 			return returned_pointer;
 		}
 		z80_block(29);
-		z80_write8((uint16_t)(pcm_voice_registers + 7u), a);
+		z80_write8((uint16_t)(pcm_voice_registers + 7u), release_volume_remaining);
 	}
 	else
 	{
 		z80_block(17);
-		bc = ((uint32_t)hold_ticks_high << 8) | hold_ticks_low;
+		hold_ticks_pair = ((uint32_t)hold_ticks_high << 8) | hold_ticks_low;
 		held_pointer = (held_pointer & 0xFFu) | ((uint32_t)priority << 8);
-		pcm_sound_volume(channel_2, &bc, &held_pointer, &channel, &voice_volume);
+		pcm_sound_volume(channel_2, &hold_ticks_pair, &held_pointer, &channel, &voice_volume);
 		priority = (uint8_t)(held_pointer >> 8);
-		hold_ticks_high = (uint8_t)(bc >> 8);
-		c = (uint8_t)bc;
+		hold_ticks_high = (uint8_t)(hold_ticks_pair >> 8);
+		release_level_step = (uint8_t)hold_ticks_pair;
 		z80_block(29);
 		z80_write8((uint16_t)(pcm_voice_registers + 7u), voice_volume);
 	}
@@ -2814,19 +2706,19 @@ uint16_t pcm_sound_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
 	if (CHANNEL(channel_2)->pcm_sound.pitch_shape_number != 0u)
 	{
 		z80_cycles(7);
-		bc = ((uint32_t)hold_ticks_high << 8) | c;
+		bc = ((uint32_t)hold_ticks_high << 8) | release_level_step;
 		held_pointer = (held_pointer & 0xFFu) | ((uint32_t)priority << 8);
 		pcm_sound_pitch_step(channel_2, pcm_voice_registers, &bc, &held_pointer, &channel);
 		priority = (uint8_t)(held_pointer >> 8);
 		hold_ticks_high = (uint8_t)(bc >> 8);
-		c = (uint8_t)bc;
+		release_level_step = (uint8_t)bc;
 	}
 	z80_block(37);
 	pan = CHANNEL(channel_2)->pcm_sound.pan;
 	if (pan >> 7 != 0u)
 	{
 		z80_cycles(7);
-		held_word = ((uint32_t)hold_ticks_high << 8) | c;
+		held_word = ((uint32_t)hold_ticks_high << 8) | release_level_step;
 		held_pointer = (held_pointer & 0xFFu) | ((uint32_t)priority << 8);
 		held_pointer = pcm_sound_pan_step(held_word, held_pointer, channel, channel_2, pan);
 		priority = (uint8_t)(held_pointer >> 8);
@@ -2879,117 +2771,81 @@ uint16_t pcm_sound_update(uint16_t held_pointer, uint16_t channel, uint16_t chan
    pointer in the voice's record (+60) and reads its first value. */
 void pcm_sound_set_pitch_shape(uint16_t channel, uint8_t pitch_shape_number, uint16_t *p_held_word, uint16_t *p_held_pointer, uint16_t *p_held_cursor)
 {
-	uint16_t held_word = (uint16_t)*p_held_word;
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint16_t held_cursor = (uint16_t)*p_held_cursor;
 	uint8_t first_step_index = 0;
-	uint16_t hl = 0, pitch_shape = 0, pitch_shape_offset = 0, read_pointer = 0, table_cursor = 0, table_offset = 0;
+	uint16_t pitch_shape = 0, table_offset = 0;
 
 	z80_block(130);
-	bc_alt = held_word;
-	de_alt = held_pointer;
-	hl_alt = held_cursor;
+	bc_alt = *p_held_word;
+	de_alt = *p_held_pointer;
+	hl_alt = *p_held_cursor;
 	pitch_shape_number &= 0x7Fu;
 	table_offset = (uint8_t)(((uint32_t)pitch_shape_number << 1) | (pitch_shape_number >> 7));
-	table_cursor = pcm_shapes_60_ADDRESS + table_offset;
-	pitch_shape = SOUND_ROM16(table_cursor);
+	pitch_shape = TABLE16(pcm_shapes_60, table_offset);
 	CHANNEL(channel)->pcm_sound.pitch_shape = pitch_shape;
 	first_step_index = 0u;
-	hl = pitch_shape;
-	pcm_pitch_shape_read((uint8_t)table_offset, channel, first_step_index, &read_pointer, &hl);
+	*p_held_cursor = pitch_shape;
+	pcm_pitch_shape_read((uint8_t)table_offset, channel, first_step_index, p_held_pointer, p_held_cursor);
 	z80_block(48);
-	pitch_shape_offset = CHANNEL(channel)->pcm_sound.pitch_shape_offset;
-	*p_held_word = pitch_shape_offset;
-	*p_held_pointer = read_pointer;
-	*p_held_cursor = hl;
+	*p_held_word = CHANNEL(channel)->pcm_sound.pitch_shape_offset;
 }
 
 /* Steps a PCM sound's pitch shape and writes the voice's pitch as the record's note pitch plus the
    shape's offset. */
 void pcm_sound_pitch_step(uint16_t channel, uint16_t pcm_voice_registers, uint16_t *p_held_word, uint16_t *p_held_pointer, uint16_t *p_held_cursor)
 {
-	uint16_t held_word = (uint16_t)*p_held_word;
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint16_t held_cursor = (uint16_t)*p_held_cursor;
-	uint16_t pitch_shape_offset = 0, voice_pitch = 0;
-
 	z80_block(17);
-	pcm_pitch_shape_tick(held_word, channel, &held_pointer, &held_cursor);
+	pcm_pitch_shape_tick(*p_held_word, channel, p_held_pointer, p_held_cursor);
 	z80_block(135);
-	pitch_shape_offset = CHANNEL(channel)->pcm_sound.pitch_shape_offset;
-	voice_pitch = CHANNEL(channel)->pcm_sound.note_pitch + pitch_shape_offset;
-	z80_write16(pcm_voice_registers, voice_pitch);
-	*p_held_word = pitch_shape_offset;
-	*p_held_pointer = held_pointer;
-	*p_held_cursor = voice_pitch;
+	*p_held_word = CHANNEL(channel)->pcm_sound.pitch_shape_offset;
+	*p_held_cursor = CHANNEL(channel)->pcm_sound.note_pitch + *p_held_word;
+	z80_write16(pcm_voice_registers, *p_held_cursor);
 }
 
 /* Picks a PCM sound's volume shape from pcm_shapes_5e by the low seven bits of its volume byte, keeps
    its pointer in the voice's record (+5E) and reads its first value. */
 void pcm_sound_set_volume_shape(uint16_t channel, uint16_t *p_held_word, uint16_t *p_held_pointer, uint16_t *p_held_cursor, uint8_t *p_volume_shape_number)
 {
-	uint16_t held_word = (uint16_t)*p_held_word;
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint16_t held_cursor = (uint16_t)*p_held_cursor;
-	uint8_t volume_shape_number = (uint8_t)*p_volume_shape_number;
-	uint8_t shape_volume = 0;
-	uint16_t hl = 0, table_cursor = 0, table_entry_pointer = 0, table_offset = 0, volume_shape = 0;
+	uint16_t volume_shape = 0;
 	uint16_t parked_volume_shape = 0;
 
 	z80_block(130);
-	bc_alt = held_word;
-	de_alt = held_pointer;
-	hl_alt = held_cursor;
-	volume_shape_number &= 0x7Fu;
-	table_offset = (uint8_t)(((uint32_t)volume_shape_number << 1) | (volume_shape_number >> 7));
-	table_cursor = pcm_shapes_5e_ADDRESS + table_offset;
-	volume_shape = SOUND_ROM8(table_cursor);
-	table_cursor++;
-	volume_shape |= (uint32_t)SOUND_ROM8(table_cursor) << 8;
+	bc_alt = *p_held_word;
+	de_alt = *p_held_pointer;
+	hl_alt = *p_held_cursor;
+	*p_volume_shape_number &= 0x7Fu;
+	*p_held_word = (uint8_t)(((uint32_t)*p_volume_shape_number << 1) | (*p_volume_shape_number >> 7));
+	*p_held_cursor = 0x55FAu + *p_held_word;
+	volume_shape = TABLE8(pcm_shapes_5e, *p_held_word) | ((uint32_t)SOUND_ROM8(*p_held_cursor) << 8);
 	CHANNEL(channel)->pcm_sound.volume_shape = volume_shape;
 	parked_volume_shape = volume_shape;
-	table_entry_pointer = table_cursor;
-	hl = parked_volume_shape;
-	shape_volume = 0u;
-	pcm_volume_shape_read(channel, &table_offset, &table_entry_pointer, &hl, &shape_volume);
+	*p_held_pointer = *p_held_cursor;
+	*p_held_cursor = parked_volume_shape;
+	*p_volume_shape_number = 0u;
+	pcm_volume_shape_read(channel, p_held_word, p_held_pointer, p_held_cursor, p_volume_shape_number);
 	z80_block(10);
-	*p_held_word = table_offset;
-	*p_held_pointer = table_entry_pointer;
-	*p_held_cursor = hl;
-	*p_volume_shape_number = shape_volume;
 }
 
 /* Picks a PCM sound's pan shape from pcm_shapes_62 by the low seven bits of its pan byte, keeps its
    pointer in the voice's record (+62) and reads its first value. */
 void pcm_sound_set_pan_shape(uint16_t channel, uint16_t *p_held_word, uint16_t *p_held_pointer, uint16_t *p_held_cursor, uint8_t *p_pan_shape_number)
 {
-	uint16_t held_word = (uint16_t)*p_held_word;
-	uint16_t held_pointer = (uint16_t)*p_held_pointer;
-	uint16_t held_cursor = (uint16_t)*p_held_cursor;
-	uint8_t pan_shape_number = (uint8_t)*p_pan_shape_number;
-	uint8_t shape_pan = 0, shape_pointer_low = 0;
-	uint16_t pan_shape = 0, restored_word = 0, table_cursor = 0, table_entry_pointer = 0;
+	uint16_t pan_shape_offset = 0, pan_shape_table_pointer = 0;
 	uint16_t shape_pointer_word = 0;
 
 	z80_block(130);
-	pan_shape_number &= 0x7Fu;
-	bc_alt = held_word;
-	de_alt = held_pointer;
-	hl_alt = held_cursor;
-	table_cursor = pcm_shapes_62_ADDRESS + (uint8_t)(((uint32_t)pan_shape_number << 1) | (pan_shape_number >> 7));
-	shape_pointer_low = SOUND_ROM8(table_cursor);
-	table_cursor++;
-	shape_pointer_word = shape_pointer_low | ((uint32_t)SOUND_ROM8(table_cursor) << 8);
-	table_entry_pointer = table_cursor;
-	pan_shape = shape_pointer_word;
-	CHANNEL(channel)->pcm_sound.pan_shape = pan_shape;
-	shape_pan = 0u;
-	pcm_pan_shape_read(channel, &restored_word, &table_entry_pointer, &pan_shape, &shape_pan);
+	*p_pan_shape_number &= 0x7Fu;
+	bc_alt = *p_held_word;
+	de_alt = *p_held_pointer;
+	hl_alt = *p_held_cursor;
+	pan_shape_offset = (uint8_t)(((uint32_t)*p_pan_shape_number << 1) | (*p_pan_shape_number >> 7));
+	pan_shape_table_pointer = 0x5604u + pan_shape_offset;
+	shape_pointer_word = TABLE8(pcm_shapes_62, pan_shape_offset) | ((uint32_t)SOUND_ROM8(pan_shape_table_pointer) << 8);
+	*p_held_pointer = pan_shape_table_pointer;
+	*p_held_cursor = shape_pointer_word;
+	CHANNEL(channel)->pcm_sound.pan_shape = *p_held_cursor;
+	*p_pan_shape_number = 0u;
+	pcm_pan_shape_read(channel, p_held_word, p_held_pointer, p_held_cursor, p_pan_shape_number);
 	z80_block(10);
-	*p_held_word = restored_word;
-	*p_held_pointer = table_entry_pointer;
-	*p_held_cursor = pan_shape;
-	*p_pan_shape_number = shape_pan;
 }
 
 /* Steps a PCM sound's pan shape and writes the pan it reached to the K053260. */

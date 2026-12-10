@@ -16,7 +16,7 @@
    fourth and seventh brighten the screen and run stage frames until boss_encounter_state is zero. */
 void dispatch_stage_end_sequence(uint32_t event_data, uint32_t event_data2, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5)
 {
-	switch ((uint32_t)(int8_t)stage_number)
+	switch (stage_number)
 	{
 	case 0:
 		run_first_stage_end();
@@ -47,7 +47,7 @@ void dispatch_stage_end_sequence(uint32_t event_data, uint32_t event_data2, uint
    move scene_step on. */
 void run_first_stage_end(void)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		clear_screen_for_stage_end();
@@ -103,7 +103,7 @@ void finish_first_stage_end(void)
    checking extra lives, 1 moves scene_step on. */
 void run_second_and_fifth_stage_end(uint32_t event_data, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		run_scripted_sequence_with_extra_lives(event_data, event_data3, event_data4, event_data5);
@@ -131,7 +131,7 @@ void finish_second_and_fifth_stage_end(void)
    screen, 2 runs stage frames with the enemy wave commands until boss_encounter_state is zero. */
 void run_third_stage_end(uint32_t event_data, uint32_t event_data2, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		play_sound_effect_step();
@@ -198,7 +198,7 @@ void draw_score_and_dispatch_wave(uint32_t event_data, uint32_t event_data2, uin
    dimming, 2 runs the boss wave sequence, 3 moves scene_step on. */
 void run_fourth_stage_end(uint32_t event_data, uint32_t event_data2, uint32_t event_data3, uint32_t event_data4, uint32_t event_data5)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		play_sound_effect_step();
@@ -260,7 +260,7 @@ void finish_fourth_stage_end(void)
    move scene_step on. */
 void run_sixth_stage_end(void)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		clear_screen_for_stage_end();
@@ -284,7 +284,7 @@ void finish_sixth_stage_end(void)
    screen, 2 runs the boss group step. */
 void run_seventh_stage_end(uint32_t extra_one, uint32_t extra_two, uint32_t extra_three, uint32_t extra_four, uint32_t extra_five)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		play_sound_effect_step();
@@ -315,7 +315,7 @@ void step_boss_group_wave(uint32_t extra_one, uint32_t extra_two, uint32_t extra
    move scene_step on. */
 void run_eighth_stage_end(void)
 {
-	switch ((uint32_t)(int8_t)scene_substep)
+	switch (scene_substep)
 	{
 	case 0:
 		clear_screen_for_stage_end();
@@ -343,7 +343,7 @@ void dispatch_screen_phase(void)
 	uint32_t ignored = 0, ignored_2 = 0, ignored_3 = 0, ignored_4 = 0;
 
 	draw_all_player_statuses(&ignored, &ignored_2, &ignored_3, &ignored_4);
-	switch ((uint32_t)(int8_t)scene_minor_step)
+	switch (scene_minor_step)
 	{
 	case 0:
 		raise_screen_dimming_step();
@@ -420,7 +420,7 @@ void draw_bonus_total_labels(void)
 void draw_bonus_hit_results(void)
 {
 	uint8_t priority = 0, score_value = 0;
-	uint32_t a4 = 0, command_data = 0, hit_count_cursor = 0, ignored = 0, ignored_2 = 0, record = 0;
+	uint32_t a4 = 0, command_data = 0, hit_count_cursor = 0, hits_row_cursor = 0, hits_text_cursor = 0, ignored = 0, ignored_2 = 0, record = 0;
 	uint8_t substep_countdown = 0;
 
 	substep_countdown = subsubstep_timer;
@@ -480,9 +480,9 @@ void draw_bonus_hit_results(void)
 			draw_mixed_score_record(record, &ignored, &ignored_2);
 			priority = bonus_hits_p2_text_priority[0];
 			score_value = bonus_hits_p2;
-			a4 = bonus_hits_2up_text + 0x10u;
-			tile_ram_cursor = a4;
-			clear_text_tile_and_draw_row(priority, score_value, a4);
+			hits_text_cursor = bonus_hits_2up_text + 0x10u;
+			tile_ram_cursor = hits_text_cursor;
+			clear_text_tile_and_draw_row(priority, score_value, hits_text_cursor);
 		}
 		else
 		{
@@ -498,9 +498,9 @@ void draw_bonus_hit_results(void)
 			draw_mixed_score_record(record, &ignored, &ignored_2);
 			priority = bonus_hits_p3_text_priority[0];
 			score_value = bonus_hits_p3;
-			a4 = bonus_hits_3up_text + 0x10u;
-			tile_ram_cursor = a4;
-			clear_text_tile_and_draw_row(priority, score_value, a4);
+			hits_row_cursor = bonus_hits_3up_text + 0x10u;
+			tile_ram_cursor = hits_row_cursor;
+			clear_text_tile_and_draw_row(priority, score_value, hits_row_cursor);
 		}
 		else
 		{
@@ -533,8 +533,8 @@ void draw_bonus_hit_results(void)
 void draw_bonus_reward_scores(void)
 {
 	uint8_t priority = 0;
-	uint16_t bonus_points = 0, d7 = 0;
-	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, record = 0, record_tile_position = 0;
+	uint16_t bonus_hits_counted = 0, bonus_points = 0, d7 = 0, hits_for_payout = 0;
+	uint32_t a4 = 0, ignored = 0, ignored_2 = 0, record = 0, record_tile_position = 0, reward_row_tile_cursor = 0, score_row_tile_cursor = 0;
 
 	record = bonus_reward_text_ADDRESS;
 	draw_mixed_score_record(record, &ignored, &ignored_2);
@@ -545,10 +545,10 @@ void draw_bonus_reward_scores(void)
 		bonus_points = bonus_hits_p1;
 		if (bonus_points == 0x32u)
 		{
-			bonus_points = (uint8_t)((uint32_t)bonus_points << 1);
-			bonus_hits_p1 = (uint8_t)bonus_points;
+			bonus_points = (uint8_t)(bonus_points << 1);
+			bonus_hits_p1 = bonus_points;
 		}
-		bonus_points = (uint16_t)(bonus_points * 0x12Cu);
+		bonus_points = bonus_points * 0x12Cu;
 		priority = 3u;
 		draw_bonus_score_row(priority, bonus_points, record_tile_position);
 		bonus_payout_p1 = bonus_hits_p1 * 3u;
@@ -556,31 +556,31 @@ void draw_bonus_reward_scores(void)
 	if ((players_playing & 2u) != 0u)
 	{
 		record = text_006fb6_ADDRESS;
-		draw_mixed_score_record(record, &a4, &ignored_2);
-		d7 = bonus_hits_p2;
-		if (d7 == 0x32u)
+		draw_mixed_score_record(record, &score_row_tile_cursor, &ignored_2);
+		bonus_hits_counted = bonus_hits_p2;
+		if (bonus_hits_counted == 0x32u)
 		{
-			d7 = (uint8_t)((uint32_t)d7 << 1);
-			bonus_hits_p2 = (uint8_t)d7;
+			bonus_hits_counted = (uint8_t)(bonus_hits_counted << 1);
+			bonus_hits_p2 = bonus_hits_counted;
 		}
-		d7 = (uint16_t)(d7 * 0x12Cu);
+		bonus_hits_counted = bonus_hits_counted * 0x12Cu;
 		priority = 3u;
-		draw_bonus_score_row(priority, d7, a4);
+		draw_bonus_score_row(priority, bonus_hits_counted, score_row_tile_cursor);
 		bonus_payout_p2 = bonus_hits_p2 * 3u;
 	}
 	if ((players_playing & 4u) != 0u)
 	{
 		record = text_006fbe_ADDRESS;
-		draw_mixed_score_record(record, &a4, &ignored_2);
-		d7 = bonus_hits_p3;
-		if (d7 == 0x32u)
+		draw_mixed_score_record(record, &reward_row_tile_cursor, &ignored_2);
+		hits_for_payout = bonus_hits_p3;
+		if (hits_for_payout == 0x32u)
 		{
-			d7 = (uint8_t)((uint32_t)d7 << 1);
-			bonus_hits_p3 = (uint8_t)d7;
+			hits_for_payout = (uint8_t)(hits_for_payout << 1);
+			bonus_hits_p3 = hits_for_payout;
 		}
-		d7 = (uint16_t)(d7 * 0x12Cu);
+		hits_for_payout = hits_for_payout * 0x12Cu;
 		priority = 3u;
-		draw_bonus_score_row(priority, d7, a4);
+		draw_bonus_score_row(priority, hits_for_payout, reward_row_tile_cursor);
 		bonus_payout_p3 = bonus_hits_p3 * 3u;
 	}
 	if ((players_playing & 8u) == 0u)
@@ -595,10 +595,10 @@ void draw_bonus_reward_scores(void)
 	d7 = bonus_hits_p4;
 	if (d7 == 0x32u)
 	{
-		d7 = (uint8_t)((uint32_t)d7 << 1);
-		bonus_hits_p4 = (uint8_t)d7;
+		d7 = (uint8_t)(d7 << 1);
+		bonus_hits_p4 = d7;
 	}
-	d7 = (uint16_t)(d7 * 0x12Cu);
+	d7 = d7 * 0x12Cu;
 	priority = 3u;
 	draw_bonus_score_row(priority, d7, a4);
 	bonus_payout_p4 = bonus_hits_p4 * 3u;
