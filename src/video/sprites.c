@@ -99,7 +99,7 @@ void start_timed_spawn_script(void)
 {
 	uint32_t spawn_script_pointer = 0;
 
-	spawn_script_pointer = TABLE32(data_0071ca, (uint32_t)(int16_t)((bounty_index - 1u) << 2));
+	spawn_script_pointer = TABLE32(bounty_spawn_script_pointers, (uint32_t)(int16_t)((bounty_index - 1u) << 2));
 	timed_spawn_delay = mem_read8(spawn_script_pointer);
 	timed_spawn_cursor = spawn_script_pointer + 1u;
 }
@@ -2015,7 +2015,7 @@ void draw_sprite_batch(uint8_t flags, uint16_t start_x, uint16_t start_y, uint32
 			SPRITE_PAIR_SLOT(sprite_pair_slot)->x = start_x;
 			SPRITE_PAIR_SLOT(sprite_pair_slot)->y = start_y;
 			table += 2u;
-			tile_row_address = data_068be4_ADDRESS + (int16_t)SPRITE_PAIR_BATCH(table)->entries_less_one;
+			tile_row_address = sprite_batch_tile_row_pointers_ADDRESS + (int16_t)SPRITE_PAIR_BATCH(table)->entries_less_one;
 			table += 2u;
 			saved_batch_table = table;
 			SPRITE_PAIR_SLOT(sprite_pair_slot)->command_pointer = tile_row_address;

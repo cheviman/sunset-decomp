@@ -1137,7 +1137,7 @@ void rider_run_box_handler(uint32_t rider, uint32_t *p_speed, uint32_t *p_direct
 
 	if (OBJECT(rider + 0x80u)->action_time != 0u)
 		OBJECT(rider + 0x80u)->action_time--;
-	position_data = box_01e9f2_ADDRESS;
+	position_data = rider_state_probe_box_b_ADDRESS;
 	*p_target_slot_out = code_table_01e9fa_ADDRESS;
 	run_rider_state_dispatch(rider, position_data, p_speed, p_direction, p_collision_tile, p_y_distance, p_target_slot, p_target_slot_out);
 }
@@ -3476,9 +3476,9 @@ uint32_t compute_sprite_position(uint32_t source, uint32_t dest)
 	x = OBJECT(source)->x;
 	y = OBJECT(source)->y;
 	pair_byte_offset = (uint8_t)OBJECT(source + 0x80u)->y_acceleration << 2;
-	offset_table_base = boss_projectile_offset_pairs_ADDRESS;
+	offset_table_base = player_projectile_offset_pairs_ADDRESS;
 	if ((OBJECT(source)->move_flags & 8u) != 0u)
-		offset_table_base = boss_projectile_alternate_offset_pairs_ADDRESS;
+		offset_table_base = player_projectile_alternate_offset_pairs_ADDRESS;
 	y += DATA16(offset_table_base + 2u + pair_byte_offset);
 	OBJECT(dest)->x = x + DATA16(offset_table_base + pair_byte_offset);
 	OBJECT(dest)->y = y;
@@ -3488,7 +3488,7 @@ uint32_t compute_sprite_position(uint32_t source, uint32_t dest)
 }
 
 /* Clears an object's whole 128-byte block to zero, every field in turn, so the slot is blank before a
-   boss spawn routine fills it in. */
+   player spawn routine fills it in. */
 void clear_object_block(uint32_t array)
 {
 	OBJECT(array)->flags = 0u;
