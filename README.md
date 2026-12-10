@@ -42,7 +42,7 @@ As of 09-12-2026:
       K053251's priorities, the shadows or highlights and the palette's dimming), a picture hash per frame
       (`kref --video-hashes`) and the frames as BMP (`--video-dump`). The board model keeps the K053244's
       buffer, the sprites the chip draws, which the program fills through its register 6
-- [ ] The assets, each extractor with its `--check` (extract, rebuild, the ROM's bytes again): the K053260's samples
+- [x] The assets, each extractor with its `--check` (extract, rebuild, the ROM's bytes again): the K053260's samples
       as WAV files (`py tools/sound_assets.py`, then `--check`: 92 WAVs and `samples.txt` in `assets/sounds`); the
       sound program's data as text (`py tools/sound_data_assets.py`, then `--check`: its 967 pieces by name in
       `assets/sound_data`, the effects' tracks a command a line, the records a field a line, and the music, the songs'
@@ -114,7 +114,7 @@ As of 09-12-2026:
       fields, 71 have a name (39 before), each from the instruction that reads it (the demos' stage and lives, the
       high scores' initials and score, the players' animations and scripts, the pictures' tiles, columns and rows...);
       the rest keep their offset
-- [ ] The decompiler's first round (`py tools/decompile.py`: the 68000 program as C in `src/`, one C function per
+- [x] The decompiler's first round (`py tools/decompile.py`: the 68000 program as C in `src/`, one C function per
       original function, 4,029 of them). `tools/game_profile.py`'s 68000 block tells the core the board as the C
       sees it: the work RAM (104000-107FFF), the program (000000-0BFFFF), the devices reached through the bus by name
       (the palette, the K053245's sprite RAM, the inputs and control bytes at 1C0000-1C0400, the 053990, the K053244,
@@ -297,7 +297,7 @@ As of 09-12-2026:
       `SSRIDERS_RAM_SURVEY=1` lists every such place and goes on, and the 22 scenarios reach none. A record of the
       program's data read in part may start where there is no data (the wave spawner reads the delay byte of the
       next record, which starts on code): `data_record` stops only on a record with no byte of data
-- [ ] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
+- [x] The sound program's C (`py tools/decompile_sound.py`, `src/sound/`, the profile's `SOUND_` settings): a first
       round with 70 functions and no goto, which compiles with MSVC (the `ssriders_sound_program` object library).
       `sound_command` returns, for the command kinds 5 and 9 (which no effect has), to an address it pushed itself, a
       channel's record in the RAM (0EFF-0F0B, 0F85-0F8F: "push hl ... ret c"): the C says it as
